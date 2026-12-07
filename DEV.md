@@ -1452,8 +1452,8 @@ publish.cmd        # builds the page, then publish\Lunet.exe
   same file as `Lumenet.exe` for the desks from before the rename (they look for that name; it can go once none is
   left), named `v0.1.<number of commits>`, whose notes are the messages of the commits since the release
   before (`.github/release-notes.mjs`; the first release, those since the workflow came). A commit whose text
-  has the line `Release-Notes: none` is left out of them (the commits of `ESHOP-PLAN.md`, the plan of the
-  website and its shop). When a test fails, there is no release. The build there writes the repository into the exe, for its updates (see Updates).
+  has the line `Release-Notes: none` is left out of them (the commits of `RIVALS.html`, and of the plan of the
+  website and its shop while it was here; it lives in the site's own repository since 7 December 2026). When a test fails, there is no release. The build there writes the repository into the exe, for its updates (see Updates).
 
 **The rename from Lumenet (December 2026):** what people see or type says Lunet: the program and its files, the
 folders, the OSC addresses (`/lunet/...`), the Linux paths and services, the release files. The markers nobody
