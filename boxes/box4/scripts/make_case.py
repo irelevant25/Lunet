@@ -148,7 +148,7 @@ def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     made, h = parts()
     assy = cq.Assembly(name="dmxbox4 case")
-    color = cq.Color(0.78, 0.78, 0.80)
+    color = cq.Color(0.06, 0.06, 0.07)                   # black anodized
     for name, label in (("top", "top half"), ("bottom", "bottom half"), ("front", "front plate"),
                         ("back", "back plate")):
         assy.add(made[name], name=label, color=color)

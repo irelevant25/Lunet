@@ -24,7 +24,7 @@ internal static class LanPage
             <meta charset="utf-8">
             <meta name="viewport" content="width=device-width, initial-scale=1">
             <meta name="color-scheme" content="dark">
-            <title>Lumenet</title>
+            <title>Lunet</title>
             <style>
               html, body { height: 100%; margin: 0; }
               body {
@@ -88,7 +88,7 @@ internal static class LanPage
             <body>
             <main>
             <form method="post" action="{{LanGate.LoginPath}}">
-            <h1>Lumenet</h1>
+            <h1>Lunet</h1>
             <label for="password">Password</label>
             <input id="password" name="password" type="text" autocomplete="off" autocapitalize="characters"
               spellcheck="false" maxlength="12" required autofocus>

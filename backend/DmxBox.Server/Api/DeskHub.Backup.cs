@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace DmxBox.Server.Api;
 
-// The hub's part for the backups and the updates of Lumenet: both belong to the PC.
+// The hub's part for the backups and the updates of Lunet: both belong to the PC.
 internal partial class DeskHub
 {
     /// <summary>The backups: their folder, whether a save makes one, how many are kept, the newest. Only on the PC.</summary>
@@ -23,8 +23,8 @@ internal partial class DeskHub
     }
 
     /// <summary>
-    /// The version of Lumenet, and the newest release on GitHub: whether it is newer, what it brings, and
-    /// whether this Lumenet can update itself (Lumenet.exe can; the desk of run.cmd cannot). Asked only when
+    /// The version of Lunet, and the newest release on GitHub: whether it is newer, what it brings, and
+    /// whether this Lunet can update itself (Lunet.exe can; the desk of run.cmd cannot). Asked only when
     /// the About tab opens. Only on the PC. GitHub may take its time: the answer comes as a stream of one,
     /// which runs beside the page's other calls (see FindArtNetNodes).
     /// </summary>
@@ -34,7 +34,7 @@ internal partial class DeskHub
         UpdateInfo info;
         try
         {
-            RequireLocal("Lumenet can only be updated on the PC.");
+            RequireLocal("Lunet can only be updated on the PC.");
             info = await _update.CheckAsync(cancel);
         }
         catch (DeskException e)
@@ -47,17 +47,17 @@ internal partial class DeskHub
     }
 
     /// <summary>
-    /// Updates Lumenet.exe to the newest release: downloads it, puts it in place of the running one and
+    /// Updates Lunet.exe to the newest release: downloads it, puts it in place of the running one and
     /// starts it; this one ends a moment later, and the pages connect to the new one by themselves. Only on
-    /// the PC. The answer is a stream: how far the download is, and at the end the version Lumenet starts
+    /// the PC. The answer is a stream: how far the download is, and at the end the version Lunet starts
     /// again as.
     /// </summary>
-    /// <param name="cancel">The page went away: the download stops, and Lumenet stays as it is.</param>
+    /// <param name="cancel">The page went away: the download stops, and Lunet stays as it is.</param>
     public async IAsyncEnumerable<UpdateStep> InstallUpdate([EnumeratorCancellation] CancellationToken cancel = default)
     {
         try
         {
-            RequireLocal("Lumenet can only be updated on the PC.");
+            RequireLocal("Lunet can only be updated on the PC.");
         }
         catch (DeskException e)
         {

@@ -22,8 +22,8 @@ public sealed record BackupSetup(string Folder, bool OnSave, int Keep)
 
     // A whole path of a folder of backups, as this system writes one.
     private static readonly string WholePathExample = OperatingSystem.IsWindows()
-        ? @"G:\My Drive\Lumenet backups"
-        : "/media/usb/Lumenet backups";
+        ? @"G:\My Drive\Lunet backups"
+        : "/media/usb/Lunet backups";
 
     /// <summary>The setup, if it is possible.</summary>
     /// <exception cref="DeskException">The folder is no full path, or the number is out of range.</exception>
@@ -70,7 +70,10 @@ public sealed record BackupMade(string File, string[] Missing, BackupView Backup
 internal sealed class Backups
 {
     /// <summary>How the name of every backup begins; only such files are ever deleted.</summary>
-    public const string Prefix = "Lumenet backup - ";
+    public const string Prefix = "Lunet backup - ";
+
+    /// <summary>How the backups began before Lunet was renamed: they are still listed and kept in the count.</summary>
+    public const string OldPrefix = "Lumenet backup - ";
 
     private readonly Lock _lock = new();
     private readonly BackupSetupFile _file;
@@ -124,7 +127,7 @@ internal sealed class Backups
 
     /// <summary>
     /// Makes a backup of a text of Export: a ZIP in the folder, named after the project and the time,
-    /// "Lumenet backup - Concert - 2026-11-26 14.05.33.zip". It is written beside under another name and
+    /// "Lunet backup - Concert - 2026-11-26 14.05.33.zip". It is written beside under another name and
     /// takes its own one when it is whole, so that a sync never takes half a file. Older backups beyond
     /// the number to keep go.
     /// </summary>
@@ -167,7 +170,7 @@ internal sealed class Backups
     }
 
     /// <summary>
-    /// The folder "Lumenet backups" in "My Drive" of Google Drive for desktop, where it is installed: on a
+    /// The folder "Lunet backups" in "My Drive" of Google Drive for desktop, where it is installed: on a
     /// drive of its own (G:\My Drive), or in the user's folder (the way of the older Backup and Sync).
     /// Null where none is found.
     /// </summary>
@@ -184,7 +187,7 @@ internal sealed class Backups
         }
 
         string? found = candidates.FirstOrDefault(Directory.Exists);
-        return found is null ? null : Path.Combine(found, "Lumenet backups");
+        return found is null ? null : Path.Combine(found, "Lunet backups");
     }
 
     // Call with the lock held.
@@ -220,10 +223,11 @@ internal sealed class Backups
             GoogleDriveFolder());
     }
 
-    // The backups in a folder, the newest first.
+    // The backups in a folder, the newest first: those of Lumenet before the rename too.
     private static FileInfo[] BackupsIn(DirectoryInfo folder)
     {
-        return [.. folder.EnumerateFiles(Prefix + "*.zip").OrderByDescending(file => file.LastWriteTimeUtc).ThenByDescending(file => file.Name, StringComparer.Ordinal)];
+        return [.. folder.EnumerateFiles(Prefix + "*.zip").Concat(folder.EnumerateFiles(OldPrefix + "*.zip"))
+            .OrderByDescending(file => file.LastWriteTimeUtc).ThenByDescending(file => file.Name, StringComparer.Ordinal)];
     }
 
     // The backups beyond the newest "keep" go; one that cannot be deleted now stays until the next time.
@@ -319,7 +323,7 @@ internal sealed class BackupSetupFile
         {
             FileShape? shape = JsonSerializer.Deserialize<FileShape>(File.ReadAllText(_path), Options);
             if (shape is null || shape.Format != Format)
-                throw new DeskException("It is no setup of the backups of Lumenet.");
+                throw new DeskException("It is no setup of the backups of Lunet.");
 
             return new BackupSetup(shape.Folder ?? "", shape.OnSave ?? true, shape.Keep ?? BackupSetup.DefaultKeep).Checked();
         }

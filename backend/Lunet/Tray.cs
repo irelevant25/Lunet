@@ -4,11 +4,11 @@ using System.Drawing;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
-namespace Lumenet;
+namespace Lunet;
 
 /// <summary>
-/// Lumenet's icon in the notification area of the taskbar. A click opens the page in the browser;
-/// the menu opens the page, shows the log of the desk program, and ends Lumenet.
+/// Lunet's icon in the notification area of the taskbar. A click opens the page in the browser;
+/// the menu opens the page, shows the log of the desk program, and ends Lunet.
 /// </summary>
 internal sealed class Tray : ApplicationContext
 {
@@ -25,7 +25,7 @@ internal sealed class Tray : ApplicationContext
     private LogWindow? _logWindow;
 
     /// <param name="page">The address of the page: "http://localhost:5080/".</param>
-    /// <param name="version">Lumenet's version, for the icon's tip.</param>
+    /// <param name="version">Lunet's version, for the icon's tip.</param>
     /// <param name="log">The log of the desk program.</param>
     public Tray(string page, string version, LogBook log)
     {
@@ -35,7 +35,7 @@ internal sealed class Tray : ApplicationContext
         _icon = BuiltIn.Icon(SystemInformation.SmallIconSize);
 
         _menu = new ContextMenuStrip();
-        var open = new ToolStripMenuItem("Open Lumenet", null, (_, _) => OpenPage());
+        var open = new ToolStripMenuItem("Open Lunet", null, (_, _) => OpenPage());
         open.Font = new Font(open.Font, FontStyle.Bold); // what a click on the icon does
         _menu.Items.AddRange(
         [
@@ -51,7 +51,7 @@ internal sealed class Tray : ApplicationContext
         _notifyIcon = new NotifyIcon
         {
             Icon = _icon,
-            Text = $"Lumenet {version}\n{page}",
+            Text = $"Lunet {version}\n{page}",
             ContextMenuStrip = _menu,
             Visible = true,
         };
@@ -61,7 +61,7 @@ internal sealed class Tray : ApplicationContext
                 OpenPage();
         };
 
-        // Windows shuts down or the user signs out: Lumenet ends as with Exit.
+        // Windows shuts down or the user signs out: Lunet ends as with Exit.
         SystemEvents.SessionEnded += OnSessionEnded;
     }
 
@@ -78,13 +78,13 @@ internal sealed class Tray : ApplicationContext
         }
     }
 
-    /// <summary>Opens the page, from another thread (Lumenet was started a second time).</summary>
+    /// <summary>Opens the page, from another thread (Lunet was started a second time).</summary>
     public void OpenPageSoon()
     {
         _windows.Post(_ => OpenPage(), null);
     }
 
-    /// <summary>Ends Lumenet as Exit does, from another thread (an update put a new Lumenet in its place).</summary>
+    /// <summary>Ends Lunet as Exit does, from another thread (an update put a new Lunet in its place).</summary>
     public void ExitSoon()
     {
         _windows.Post(_ => Exit(), null);
@@ -93,7 +93,7 @@ internal sealed class Tray : ApplicationContext
     private void ShowLog()
     {
         if (_logWindow is null || _logWindow.IsDisposed)
-            _logWindow = new LogWindow(_log, $"Lumenet {_version}: log", BuiltIn.Icon(SystemInformation.IconSize));
+            _logWindow = new LogWindow(_log, $"Lunet {_version}: log", BuiltIn.Icon(SystemInformation.IconSize));
 
         if (_logWindow.WindowState == FormWindowState.Minimized)
             _logWindow.WindowState = FormWindowState.Normal;

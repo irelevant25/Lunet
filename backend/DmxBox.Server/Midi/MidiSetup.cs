@@ -253,7 +253,7 @@ internal static class MidiSetupCheck
 }
 
 /// <summary>
-/// midi.json: the MIDI setup of this PC, beside the LAN password (%LOCALAPPDATA%\Lumenet). A file
+/// midi.json: the MIDI setup of this PC, beside the LAN password (%LOCALAPPDATA%\Lunet). A file
 /// that is missing is no setup; one that cannot be read is put aside as midi.json.bad, and the
 /// desk starts without one.
 /// </summary>
@@ -296,7 +296,7 @@ internal sealed class MidiSetupFile
         {
             FileShape? shape = JsonSerializer.Deserialize<FileShape>(File.ReadAllText(_path), Options);
             if (shape is null || shape.Format != Format)
-                throw new DeskException("It is no MIDI setup of Lumenet.");
+                throw new DeskException("It is no MIDI setup of Lunet.");
 
             return MidiSetupCheck.Checked(WithoutSoundInputs(new MidiSetup(shape.Devices ?? [], shape.Mappings ?? [])));
         }

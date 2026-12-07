@@ -23,7 +23,7 @@ describe('the desk page', () => {
   }
 
   it('shows the name, 64 channel faders, 32 memory faders and the page buttons', () => {
-    expect(page.querySelector('h1')?.textContent).toContain('Lumenet');
+    expect(page.querySelector('h1')?.textContent).toContain('Lunet');
     expect(page.querySelectorAll('lm-channel-section lm-fader-strip').length).toBe(64);
     expect(page.querySelectorAll('lm-memory-section lm-fader-strip').length).toBe(32);
     expect(page.querySelectorAll('nav[aria-label="Channel pages"] button').length).toBe(8);

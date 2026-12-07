@@ -10,7 +10,7 @@ using Microsoft.Extensions.Primitives;
 namespace DmxBox.Server;
 
 /// <summary>
-/// The Lumenet server: the fader desk behind a SignalR hub for the UI in the browser, and the
+/// The Lunet server: the fader desk behind a SignalR hub for the UI in the browser, and the
 /// link from the desk to the dmxbox. Settings come from appsettings.json next to the program,
 /// from the environment and from the command line, for example "--Box:Host=127.0.0.1".
 /// </summary>
@@ -65,7 +65,7 @@ internal static class Program
 
         // "--Guard:On=true" (the Raspberry Pi's service): a guard ends the desk program when it stops answering,
         // and systemd starts it again; with "--Guard:RestartsDesk=true" the guard starts it again itself (a test
-        // desk). Lumenet.exe starts its guard itself (backend/Lumenet).
+        // desk). Lunet.exe starts its guard itself (backend/Lunet).
         if (app.Configuration.GetValue("Guard:On", false))
             StartGuard(app, args, restartsDesk: app.Configuration.GetValue("Guard:RestartsDesk", false));
 
@@ -75,12 +75,12 @@ internal static class Program
     /// <summary>Starts the guard beside the desk program that runs now (see <see cref="DeskGuard"/>).</summary>
     /// <param name="app">The desk program, started.</param>
     /// <param name="args">Its command line, to start it again with.</param>
-    /// <param name="restartsDesk">True when the guard starts it again after a crash itself (Lumenet.exe).</param>
+    /// <param name="restartsDesk">True when the guard starts it again after a crash itself (Lunet.exe).</param>
     public static void StartGuard(WebApplication app, string[] args, bool restartsDesk)
     {
         string address = app.Urls.FirstOrDefault(url => url.StartsWith("http://", StringComparison.Ordinal)) ?? "http://localhost:5080";
         address = address.Replace("://0.0.0.0", "://127.0.0.1", StringComparison.Ordinal).Replace("://[::]", "://127.0.0.1", StringComparison.Ordinal).Replace("://+", "://127.0.0.1", StringComparison.Ordinal).Replace("://*", "://127.0.0.1", StringComparison.Ordinal);
-        string folder = Path.GetDirectoryName(Path.GetFullPath(Setting(app.Configuration, "Autosave:File", DefaultAutosaveFile()))) ?? AppContext.BaseDirectory;
+        string folder = Path.GetDirectoryName(Path.GetFullPath(Setting(app.Configuration, "Autosave:File", DefaultAutosaveFile))) ?? AppContext.BaseDirectory;
         DeskGuard.Start(app.Services.GetRequiredService<GuardInfo>(), address, args, restartsDesk, folder, app.Services.GetRequiredService<ILogger<GuardInfo>>());
     }
 
@@ -103,8 +103,8 @@ internal static class Program
     /// This PC on the network. The tests pass a pretend one; null stands for the real one.
     /// </param>
     /// <param name="adjust">
-    /// Changes before anything is read from the settings. Lumenet.exe gives the server its log
-    /// window, the page and the examples it carries this way (see backend/Lumenet); null for none.
+    /// Changes before anything is read from the settings. Lunet.exe gives the server its log
+    /// window, the page and the examples it carries this way (see backend/Lunet); null for none.
     /// </param>
     public static WebApplication Build(
         string[] args, IBox? box = null, ThisPc? pc = null, Action<WebApplicationBuilder>? adjust = null)
@@ -120,10 +120,10 @@ internal static class Program
         AllowedHosts hosts = ReadAllowedHosts(builder.Configuration);
         ApplyDefaults(builder.Configuration);
         AllowedOrigins origins = ReadAllowedOrigins(builder.Configuration);
-        string passwordFile = Setting(builder.Configuration, "Lan:PasswordFile", DefaultPasswordFile());
+        string passwordFile = Setting(builder.Configuration, "Lan:PasswordFile", DefaultPasswordFile);
 
         // The simulated devices of sim.cmd say that they run in "simulators" beside the LAN
-        // password: %LOCALAPPDATA%\Lumenet\simulators for the desk of this PC, a folder of its own
+        // password: %LOCALAPPDATA%\Lunet\simulators for the desk of this PC, a folder of its own
         // for a test desk.
         builder.Services.AddSingleton(new Simulators(Path.Combine(Path.GetDirectoryName(Path.GetFullPath(passwordFile)) ?? "", "simulators")));
 
@@ -179,7 +179,7 @@ internal static class Program
         return app;
     }
 
-    // The sound files: their store (by default %LOCALAPPDATA%\Lumenet\sounds, beside the LAN password,
+    // The sound files: their store (by default %LOCALAPPDATA%\Lunet\sounds, beside the LAN password,
     // so that a test desk with a password file of its own has its own), and the engine that plays them
     // on the device of this PC, whose setup is kept beside the LAN password too (sound.json). The
     // setting "Sound:Output" at "none" opens no device at all: the tests, a test desk beside the real one.
@@ -399,9 +399,9 @@ internal static class Program
     // and their autosave, the boxes. The outputs besides the boxes follow in AddOutputs.
     private static void AddDesk(IServiceCollection services, IConfiguration settings, IBox? box)
     {
-        string projectsFolder = Setting(settings, "Projects:Folder", DefaultProjectsFolder());
+        string projectsFolder = Setting(settings, "Projects:Folder", DefaultProjectsFolder);
         string examplesFolder = Setting(settings, "Projects:Examples", Path.Combine(AppContext.BaseDirectory, "examples"));
-        string autosaveFile = Setting(settings, "Autosave:File", DefaultAutosaveFile());
+        string autosaveFile = Setting(settings, "Autosave:File", DefaultAutosaveFile);
         string boxHost = Setting(settings, "Box:Host", DefaultBoxHost);
         int boxPort = settings.GetValue("Box:Port", DmxBoxClient.DefaultPort);
 
@@ -484,7 +484,7 @@ internal static class Program
             provider.GetRequiredService<ILogger<DeskClock>>()));
         services.AddHostedService(provider => provider.GetRequiredService<DeskClock>());
 
-        // The guard beside the desk program, once one is started (Lumenet.exe, a Raspberry Pi): its port and token.
+        // The guard beside the desk program, once one is started (Lunet.exe, a Raspberry Pi): its port and token.
         services.AddSingleton<GuardInfo>();
     }
 
@@ -596,10 +596,10 @@ internal static class Program
             provider.GetRequiredService<SoundStore>()));
     }
 
-    // The updates of Lumenet: the newest release of the repository "Update:Repository" names ("owner/name";
-    // a release on GitHub writes its own into the program, see StampedRepository). Lumenet.exe puts a new
+    // The updates of Lunet: the newest release of the repository "Update:Repository" names ("owner/name";
+    // a release on GitHub writes its own into the program, see StampedRepository). Lunet.exe puts a new
     // version in its own place (ISelfReplace); the desk of run.cmd has no such way: git brings it the new
-    // one; Lumenet on Linux neither: its install command does. The tests put in one of their own first,
+    // one; Lunet on Linux neither: its install command does. The tests put in one of their own first,
     // with a pretend GitHub.
     private static void AddUpdate(IServiceCollection services, IConfiguration settings)
     {
@@ -617,7 +617,7 @@ internal static class Program
     }
 
     // "owner/name" of the repository whose release on GitHub made this program (publish.mjs passes it as
-    // LumenetRepository, the project file writes it in); null for one made on a PC, and for the tests.
+    // LunetRepository, the project file writes it in); null for one made on a PC, and for the tests.
     private static string? StampedRepository()
     {
         return typeof(Program).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
@@ -741,7 +741,7 @@ internal static class Program
 
     // The UI is built separately. The server hands its files out too: those in the folder of
     // the setting "Ui:Folder" (run.mjs builds the UI and names its folder there), or else those
-    // next to the program, in "wwwroot" (Lumenet.exe carries them inside itself instead). Another
+    // next to the program, in "wwwroot" (Lunet.exe carries them inside itself instead). Another
     // device gets the UI this way. Without the files the server offers the hub and the API only.
     private static void ServeUi(WebApplication app)
     {
@@ -788,34 +788,35 @@ internal static class Program
     }
 
     // A setting that is missing or empty counts as not given.
-    private static string Setting(IConfiguration settings, string key, string defaultValue)
+    // A setting, or its default when it is empty. The default is worked out only then: a default folder is moved
+    // from the old name when it is first asked for (AppFolders), so a test desk with folders of its own leaves the
+    // folders of the desk on the same PC alone.
+    private static string Setting(IConfiguration settings, string key, Func<string> defaultValue)
     {
         string? value = settings[key];
-        return string.IsNullOrWhiteSpace(value) ? defaultValue : value;
+        return string.IsNullOrWhiteSpace(value) ? defaultValue() : value;
     }
 
-    // The folders of the user, also before they exist: on Linux a new user (the service of the Raspberry Pi)
-    // has no ~/.local/share yet, and .NET would give an empty path for it, the program's own folder then.
+    private static string Setting(IConfiguration settings, string key, string defaultValue)
+    {
+        return Setting(settings, key, () => defaultValue);
+    }
+
     private static string DefaultProjectsFolder()
     {
-        return Path.Combine(UserFolder(Environment.SpecialFolder.MyDocuments), AppInfo.Name);
-    }
-
-    private static string UserFolder(Environment.SpecialFolder folder)
-    {
-        return Environment.GetFolderPath(folder, Environment.SpecialFolderOption.DoNotVerify);
+        return AppFolders.Documents;
     }
 
     // On this PC only, not in the documents: those may be copied to a cloud.
     private static string DefaultPasswordFile()
     {
-        return Path.Combine(UserFolder(Environment.SpecialFolder.LocalApplicationData), AppInfo.Name, "lan-password.txt");
+        return Path.Combine(AppFolders.Local, "lan-password.txt");
     }
 
     // On this PC only too: it is no project, only the work that is not saved yet.
     private static string DefaultAutosaveFile()
     {
-        return Path.Combine(UserFolder(Environment.SpecialFolder.LocalApplicationData), AppInfo.Name, "autosave.json");
+        return Path.Combine(AppFolders.Local, "autosave.json");
     }
 
     // At the start: the project that was open last. One whose file cannot be used is told in the log, and

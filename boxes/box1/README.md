@@ -9,7 +9,7 @@ takes its firmware from a programmer on J2. Not built yet. Until 2026-11-29 it w
 | [BOM.md](BOM.md) | What to order and buy, soldering, the firmware, the case and putting the box together |
 | `jlcpcb/` | The Gerber ZIP for JLCPCB (the board only) |
 | `dmxbox1_schematic.pdf`, `dmxbox1_assembly.pdf`, `dmxbox1_copper.pdf` | The drawings |
-| `case_print/` | The case printed in PETG: STL files for the slicer |
+| `case_print/` | The case printed in black PETG: STL files for the slicer |
 | `3d/` | The Blender model and the pictures |
 | `firmware/` | `box.h`, box 1's settings for its firmware (`firmware/pic32`); `build.cmd` builds `dmxbox1.hex`, `flash.cmd` writes it into the PIC with a programmer |
 | `dmxbox1.kicad_*`, `dmxbox1.pretty/` | The KiCad project, made by the scripts |

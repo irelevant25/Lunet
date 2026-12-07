@@ -40,7 +40,7 @@ internal static class Program
                   --console           a console on its DMX IN: 24 faders and 8 buttons on a page of
                                       their own, which the browser opens (C opens it again)
           --folder <folder>           where the desk looks for simulators: "simulators" beside its LAN
-                                      password, %LOCALAPPDATA%\Lumenet\simulators unless the desk was
+                                      password, %LOCALAPPDATA%\Lunet\simulators unless the desk was
                                       given another --Lan:PasswordFile
           artnet: --name "Sim node"   its short name
                   --ports 2           how many ports, 1 to 4

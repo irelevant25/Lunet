@@ -347,10 +347,10 @@ describe('the desk page: MIDI controllers', () => {
     // while OSC listens, each key and fader shows its address, and the search finds it by that
     const row = (id: string) => page.querySelector<HTMLElement>(`lm-midi-targets tr[data-row="${id}"]`);
     const search = page.querySelector<HTMLInputElement>('lm-midi-targets input.search')!;
-    search.value = '/lumenet/stack/pa';
+    search.value = '/lunet/stack/pa';
     search.dispatchEvent(new Event('input'));
     await fixture.whenStable();
-    expect(row('stack.pause')?.querySelector('.osc')?.textContent?.trim()).toBe('/lumenet/stack/pause');
+    expect(row('stack.pause')?.querySelector('.osc')?.textContent?.trim()).toBe('/lunet/stack/pause');
     expect(row('stack.play')).toBeNull();
 
     // a port another program has: said in red, and no addresses while nothing listens
@@ -370,7 +370,7 @@ describe('the desk page: MIDI controllers', () => {
       {
         at: Date.now(),
         device: 'OSC from 127.0.0.1',
-        message: '/lumenet/stack/ply',
+        message: '/lunet/stack/ply',
         target: 'stack.ply',
         result: 'down',
         value: null,
@@ -466,7 +466,7 @@ describe('the desk page: MIDI controllers', () => {
 
       // the same text as a file of its own, as Export wrote it before
       await press(button('Import'));
-      await pick(new File([posted[0]], 'Lumenet - midi.json'));
+      await pick(new File([posted[0]], 'Lunet - midi.json'));
       await until(() => page.querySelector('lm-import-dialog .parts') !== null);
       await check('lm-import-dialog', 'MIDI');
       await press(button('Import the file'));

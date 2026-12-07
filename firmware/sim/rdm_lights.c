@@ -36,7 +36,7 @@ void lights_make(int n) {
         light_t *l = &lights[i];
         int k = i % 3;
         rdm_u64_to_uid(0x7FF100000000ull + (uint64_t)(i + 1), l->uid);
-        l->maker = "Lumenet test";
+        l->maker = "Lunet test";
         l->model = KINDS[k].model;
         l->model_id = KINDS[k].id;
         l->personalities = KINDS[k].modes;

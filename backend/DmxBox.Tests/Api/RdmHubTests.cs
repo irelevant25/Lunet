@@ -55,7 +55,7 @@ public sealed class RdmHubTests
 
         JsonElement light = await ui.InvokeAsync("GetRdmLight", sim.Address, "7FF1:00000002");
         Assert.Equal("7FF1:00000002", light.GetProperty("id").GetString());
-        Assert.Equal("Lumenet test", light.GetProperty("maker").GetString());
+        Assert.Equal("Lunet test", light.GetProperty("maker").GetString());
         Assert.Equal("Moving head", light.GetProperty("model").GetString());
         Assert.Equal(5, light.GetProperty("address").GetInt32());     // after light 1's 4 channels
         Assert.Equal(16, light.GetProperty("channels").GetInt32());

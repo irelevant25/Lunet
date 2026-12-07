@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <!--
-    Lumenet.exe: the desk program with the page and the examples inside it, in the notification
+    Lunet.exe: the desk program with the page and the examples inside it, in the notification
     area of the taskbar instead of a console window. Its icon opens the page; its menu shows the
     log and ends the program.
 
@@ -21,11 +21,11 @@
     <UseWindowsForms>true</UseWindowsForms>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>Lumenet</RootNamespace>
-    <AssemblyName>Lumenet</AssemblyName>
-    <Product>Lumenet</Product>
-    <StartupObject>Lumenet.TrayProgram</StartupObject>
-    <ApplicationIcon>lumenet.ico</ApplicationIcon>
+    <RootNamespace>Lunet</RootNamespace>
+    <AssemblyName>Lunet</AssemblyName>
+    <Product>Lunet</Product>
+    <StartupObject>Lunet.TrayProgram</StartupObject>
+    <ApplicationIcon>lunet.ico</ApplicationIcon>
     <!-- Nothing beside the exe: no web.config and no module for IIS (this is no site for IIS), no
          documentation of the libraries, and none of the Web SDK's static web assets (the page
          comes from the resources). -->
@@ -37,7 +37,7 @@
          starts. -->
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <!-- The built page (npm run build in frontend). -->
-    <PageFolder>$(MSBuildThisFileDirectory)..\..\frontend\dist\lumenet\browser\</PageFolder>
+    <PageFolder>$(MSBuildThisFileDirectory)..\..\frontend\dist\lunet\browser\</PageFolder>
   </PropertyGroup>
 
   <ItemGroup>
@@ -66,13 +66,13 @@
   <ItemGroup>
     <!-- Built in, read as resources: the icon, the examples (BuiltIn.UnpackExamples) and the
          page (BuiltInFiles). WithCulture off: a name like "x.de.js" is no German resource. -->
-    <EmbeddedResource Include="lumenet.ico" LogicalName="lumenet.ico" />
+    <EmbeddedResource Include="lunet.ico" LogicalName="lunet.ico" />
     <EmbeddedResource Include="..\..\examples\*.json" LogicalName="lumenet-examples/%(Filename)%(Extension)" WithCulture="false" />
     <EmbeddedResource Include="..\..\examples\**\*.mp3;..\..\examples\**\*.wav" LogicalName="lumenet-examples/%(RecursiveDir)%(Filename)%(Extension)" WithCulture="false" />
     <EmbeddedResource Include="$(PageFolder)**\*" LogicalName="lumenet-page/%(RecursiveDir)%(Filename)%(Extension)" WithCulture="false" />
   </ItemGroup>
 
-  <!-- DryWetMIDI brings its native library for 32-bit Windows and for macOS as well. Lumenet.exe is
+  <!-- DryWetMIDI brings its native library for 32-bit Windows and for macOS as well. Lunet.exe is
        for 64-bit Windows: those two stay out, or they would stand beside the single exe. -->
   <Target Name="LeaveOutOtherMidiLibraries" BeforeTargets="AssignTargetPaths">
     <ItemGroup>

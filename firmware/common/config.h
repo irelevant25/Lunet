@@ -21,7 +21,7 @@
 // counts 4 ... switch 8 counts 128; ON counts). The box is 10.1.n.1 and the
 // computer gets 10.1.n.2, so every box is a small network of its own, and
 // several boxes can be plugged into one computer, also one behind the other.
-// Give every box its own number. Lumenet looks for 10.1.n.1 on every network
+// Give every box its own number. Lunet looks for 10.1.n.1 on every network
 // adapter of the computer that has an address 10.1.n.x.
 //
 // If a network you use is in 10.1.x.x, change the first two numbers here.
@@ -57,7 +57,7 @@
 #ifndef DMX_OUTPUTS
 #define DMX_OUTPUTS  1          // one DMX socket. The simulator also builds a box with two (for tests).
 #endif
-#define DMX_CHANNELS (512 * DMX_OUTPUTS)   // 512 for each: Lumenet counts the outputs from it
+#define DMX_CHANNELS (512 * DMX_OUTPUTS)   // 512 for each: Lunet counts the outputs from it
 // Break and mark after break: 193 and 17 us on the RP2040 (rp2040/src/dmx_tx.pio),
 // 180 and 40 us on the PIC32 (pic32/src/dmx_line.c).
 

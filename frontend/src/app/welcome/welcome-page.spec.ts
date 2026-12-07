@@ -22,7 +22,7 @@ describe('the desk page: the setups of a first start', () => {
     ({ connection, fixture, page, store } = await startDeskPage(true));
     await fixture.whenStable();
     expect(window().open).toBe(true);
-    expect(title()).toBe('Welcome to Lumenet');
+    expect(title()).toBe('Welcome to Lunet');
     expect(button('Theatre').getAttribute('aria-pressed')).toBe('true'); // chosen at first
 
     await press(button('Use this setup'));

@@ -1,9 +1,9 @@
-# Lumenet
+# Lunet
 
 A lighting desk in the browser, in the old style with faders, and **dmxbox**: a small box that takes what the
 desk sends over USB to the DMX512 cable of the lights.
 
-![Lumenet at a glance: the Main view with the stack live, the Stack view, a page of the console and the stage plan with a wall of LED bars in fire](docs/screenshots/overview.png)
+![Lunet at a glance: the Main view with the stack live, the Stack view, a page of the console and the stage plan with a wall of LED bars in fire](docs/screenshots/overview.png)
 
 ## What it does
 
@@ -39,7 +39,7 @@ desk sends over USB to the DMX512 cable of the lights.
   Google Drive, OneDrive or Dropbox syncs.
 * **A show that stops** (a crash, the PC switched off) starts again by itself, and continues where it stood:
   the stack at its cue, the faders, the effects and the sounds; the lights keep their look meanwhile.
-* **Import and export:** Lumenet's own files: Export puts the project with its sounds, the stage, the settings,
+* **Import and export:** Lunet's own files: Export puts the project with its sounds, the stage, the settings,
   the shortcuts and the MIDI into one ZIP, and Import takes them back, here or on another device, also from a
   backup or a project file. Import also takes the shows of theatre consoles in USITT ASCII (`.asc`), as ETC Eos,
   Ion and Express, the ETC (AVAB) SmartFade and Strand consoles write them: their patch, cues, sequences,
@@ -78,7 +78,7 @@ lighting software such as QLC+ can use it.
 
 **dmxbox**
 
-* **Works with:** Lumenet, and other lighting programs over Art-Net, such as QLC+
+* **Works with:** Lunet, and other lighting programs over Art-Net, such as QLC+
 * **Computers:** Windows 11, macOS and Linux, with no driver to install (Windows 10: pick its built-in driver once)
 * **DMX:** one universe (512 channels) per box; more boxes for more universes
 * **Safety:** the DMX output is electrically isolated from the computer
@@ -105,9 +105,9 @@ Every release on the [Releases](../../releases) page has the files; take those o
 
 | Computer | File |
 |---|---|
-| Windows 10 or 11, 64-bit | `Lumenet.exe`: the whole desk in one file |
-| Raspberry Pi 3, 4 or 5 with Raspberry Pi OS 64-bit | `lumenet-linux-arm64.tar.gz` |
-| A 64-bit Linux PC with systemd | `lumenet-linux-x64.tar.gz` |
+| Windows 10 or 11, 64-bit | `Lunet.exe`: the whole desk in one file |
+| Raspberry Pi 3, 4 or 5 with Raspberry Pi OS 64-bit | `lunet-linux-arm64.tar.gz` |
+| A 64-bit Linux PC with systemd | `lunet-linux-x64.tar.gz` |
 
 * **The sources:** this repository, to run the desk from its code and change it (see
   [From the sources](#from-the-sources)).
@@ -119,33 +119,33 @@ Every release on the [Releases](../../releases) page has the files; take those o
 
 ### Windows
 
-Nothing to install: `Lumenet.exe` is the desk program, the page and the examples in one file.
+Nothing to install: `Lunet.exe` is the desk program, the page and the examples in one file.
 
-1. Put `Lumenet.exe` in a folder of your own, such as Documents (not Program Files, where an update cannot
+1. Put `Lunet.exe` in a folder of your own, such as Documents (not Program Files, where an update cannot
    put the new version in its place).
 2. Start it. Windows may say that it does not know the program, as it is not signed: **More info**, then
    **Run anyway**.
-3. The first time, the firewall asks whether Lumenet may be reached from the network: allow it, so that phones
+3. The first time, the firewall asks whether Lunet may be reached from the network: allow it, so that phones
    and tablets can use the desk (LAN).
 4. The page opens in the browser (http://localhost:5080) and asks what kind of shows you run.
 5. Plug in the dmxbox, or set up another output in Settings, Outputs.
 
-Lumenet then sits in the notification area of the taskbar (Windows 11 may hide it under ^): a click on its icon
-opens the page again, and its menu has Open Lumenet, Show the log and Exit. **Updates:** Settings, About says
-when a newer version is out and puts it in place at a press. More in the [manual](MANUAL.md#lumenetexe).
+Lunet then sits in the notification area of the taskbar (Windows 11 may hide it under ^): a click on its icon
+opens the page again, and its menu has Open Lunet, Show the log and Exit. **Updates:** Settings, About says
+when a newer version is out and puts it in place at a press. More in the [manual](MANUAL.md#lunetexe).
 
 ### Raspberry Pi and Linux
 
 The desk runs as a service from the start of the computer, and phones, tablets and PCs in the network use it in
 their browser.
 
-1. Get the file for the computer onto it: `lumenet-linux-arm64.tar.gz` for a Raspberry Pi,
-   `lumenet-linux-x64.tar.gz` for a PC (in a browser on it, or copied there from another computer).
+1. Get the file for the computer onto it: `lunet-linux-arm64.tar.gz` for a Raspberry Pi,
+   `lunet-linux-x64.tar.gz` for a PC (in a browser on it, or copied there from another computer).
 2. Unpack it and go into its folder:
 
    ```sh
-   tar -xzf lumenet-linux-arm64.tar.gz    # on a PC: lumenet-linux-x64.tar.gz
-   cd lumenet
+   tar -xzf lunet-linux-arm64.tar.gz    # on a PC: lunet-linux-x64.tar.gz
+   cd lunet
    ```
 
 3. Install it; the desk starts at once, and from then on with the computer:
@@ -159,8 +159,8 @@ their browser.
    in a browser on a phone, tablet or PC in the same network, and give the password.
 
 **Updates:** unpack the newer release and run `sudo ./install.sh` in it again; the shows and the settings stay.
-`sudo ./install.sh --remove` takes Lumenet away, and `journalctl -u lumenet` shows its log. More in the
-[manual](MANUAL.md#lumenet-on-a-raspberry-pi-or-linux).
+`sudo ./install.sh --remove` takes Lunet away, and `journalctl -u lunet` shows its log. More in the
+[manual](MANUAL.md#lunet-on-a-raspberry-pi-or-linux).
 
 ### From the sources
 
@@ -246,7 +246,7 @@ in decibels, fades, pan, speed, pitch, echo and reverb. They play in the stack t
 the page, phones and tablets in the same network can use it too: they get the same page, laid out for their
 screen, and get in with a password.
 
-<img src="docs/screenshots/main-phone.png" alt="The Main view of Lumenet on a phone, used through LAN" width="260">
+<img src="docs/screenshots/main-phone.png" alt="The Main view of Lunet on a phone, used through LAN" width="260">
 
 **The boxes:** five dmxboxes bring the desk to DMX. Each is a USB network adapter for the computer, which
 Windows, macOS and Linux take without a driver, and the desk finds it by itself. One USB cable powers it and
@@ -265,7 +265,7 @@ carries the data.
 | Update firmware over USB | ✅ | ❌ | ✅ | ✅ | ✅ |
 | Assembly | THT | THT | SMD | SMD | SMD |
 | Soldered by external company | ❌ | ❌ | ✅ | ✅ | ✅ |
-| Case | 3D printed | 3D printed | 3D printed | 3D printed | Aluminium or 3D printed |
+| Case (black) | 3D printed | 3D printed | 3D printed | 3D printed | Aluminium or 3D printed |
 
 Box 0 is for development and for presenting the desk; boxes 1 to 4 are for the stage. The pictures are renders of
 the designs; none of the five has been built yet. The first box 0, a Raspberry Pi Pico on a perfboard, was built

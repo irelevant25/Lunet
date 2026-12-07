@@ -4,19 +4,19 @@ using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using DmxBox.Server;
 
-namespace Lumenet;
+namespace Lunet;
 
 /// <summary>
-/// Lumenet.exe: the desk program in the notification area of the taskbar, with the page and the
-/// examples inside it (see Lumenet.csproj and Tray). It takes the settings of the desk program, on
-/// the command line ("Lumenet.exe --Box:Host=127.0.0.1") or in an appsettings.json beside the exe,
+/// Lunet.exe: the desk program in the notification area of the taskbar, with the page and the
+/// examples inside it (see Lunet.csproj and Tray). It takes the settings of the desk program, on
+/// the command line ("Lunet.exe --Box:Host=127.0.0.1") or in an appsettings.json beside the exe,
 /// and one of its own: "--Tray:OpenPage=false" starts it without opening the page. It updates
 /// itself from the About tab of Settings (SelfReplace).
 /// </summary>
 internal static class TrayProgram
 {
-    // Started a second time, Lumenet asks the first one to open the page, and ends.
-    private const string OpenPageSignal = @"Local\Lumenet.OpenPage";
+    // Started a second time, Lunet asks the first one to open the page, and ends.
+    private const string OpenPageSignal = @"Local\Lunet.OpenPage";
 
     // How long the desk program may take to stop after Exit, as after Ctrl+C.
     private static readonly TimeSpan StopTime = TimeSpan.FromSeconds(10);
@@ -24,11 +24,11 @@ internal static class TrayProgram
     [STAThread]
     private static int Main(string[] args)
     {
-        // Started as the guard of the Lumenet that runs (DeskGuard): no tray, no page, no desk of its own.
+        // Started as the guard of the Lunet that runs (DeskGuard): no tray, no page, no desk of its own.
         if (DmxBox.Server.Guard.DeskGuard.IsGuard(args))
             return DmxBox.Server.Guard.DeskGuard.Run(args);
 
-        // Started by an update: the Lumenet before ends first, and leaves its port, icon and signal.
+        // Started by an update: the Lunet before ends first, and leaves its port, icon and signal.
         SelfReplace.WaitForTheOneBefore(args);
 
         using var openPage = new EventWaitHandle(false, EventResetMode.AutoReset, OpenPageSignal, out bool first);
@@ -63,7 +63,7 @@ internal static class TrayProgram
         if (taken is not null)
         {
             return Refuse(
-                $"Another program uses the port of {taken}: Lumenet itself, or the desk of run.cmd. "
+                $"Another program uses the port of {taken}: Lunet itself, or the desk of run.cmd. "
                 + "Only one desk can run on this PC at a time.");
         }
 
@@ -79,9 +79,9 @@ internal static class TrayProgram
         }
 
         string page = PageAddress(desk);
-        log.Add(LogLevel.Information, BuiltIn.LogName, $"Lumenet {AppInfo.Version} runs; the page is at {page}");
+        log.Add(LogLevel.Information, BuiltIn.LogName, $"Lunet {AppInfo.Version} runs; the page is at {page}");
 
-        // A guard beside it starts Lumenet again after a crash, and after it stopped answering (with the
+        // A guard beside it starts Lunet again after a crash, and after it stopped answering (with the
         // countdown on the page). Started again, it is started without the update's waiting.
         DmxBox.Server.Program.StartGuard(desk, [.. args.Where(arg => !arg.StartsWith("--Update:WaitFor=", StringComparison.OrdinalIgnoreCase))], restartsDesk: true);
         self.CleanUp();
@@ -105,7 +105,7 @@ internal static class TrayProgram
 
     private static int Refuse(string reason)
     {
-        MessageBox.Show($"Lumenet could not start.\n\n{reason}", "Lumenet", MessageBoxButtons.OK, MessageBoxIcon.Error);
+        MessageBox.Show($"Lunet could not start.\n\n{reason}", "Lunet", MessageBoxButtons.OK, MessageBoxIcon.Error);
         return 1;
     }
 

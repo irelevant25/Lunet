@@ -7,68 +7,68 @@ import { MainView } from './main/main-view/main-view';
  * page from the start; the other one is fetched when it is first opened.
  */
 export const routes: Routes = [
-  { path: '', pathMatch: 'full', component: MainView, title: 'Lumenet' },
+  { path: '', pathMatch: 'full', component: MainView, title: 'Lunet' },
   {
     path: 'console',
     loadComponent: () =>
       import('./console/console-view/console-view').then((file) => file.ConsoleView),
-    title: 'Lumenet: console',
+    title: 'Lunet: console',
   },
   {
     path: 'memories',
     loadComponent: () =>
       import('./memories/memories-view/memories-view').then((file) => file.MemoriesView),
-    title: 'Lumenet: memories',
+    title: 'Lunet: memories',
   },
   {
     path: 'sequences',
     loadComponent: () =>
       import('./sequences/sequences-view/sequences-view').then((file) => file.SequencesView),
-    title: 'Lumenet: sequences',
+    title: 'Lunet: sequences',
   },
   {
     path: 'effects',
     loadComponent: () =>
       import('./effects/effects-view/effects-view').then((file) => file.EffectsView),
-    title: 'Lumenet: effects',
+    title: 'Lunet: effects',
   },
   {
     path: 'sounds',
     loadComponent: () => import('./sounds/sounds-view/sounds-view').then((file) => file.SoundsView),
-    title: 'Lumenet: sounds',
+    title: 'Lunet: sounds',
   },
   {
     path: 'stack',
     loadComponent: () => import('./stack/stack-view/stack-view').then((file) => file.StackView),
-    title: 'Lumenet: stack',
+    title: 'Lunet: stack',
   },
   {
     // the stack on paper, opened from the Stack view
     path: 'cue-sheet',
     loadComponent: () => import('./stack/cue-sheet/cue-sheet').then((file) => file.CueSheet),
-    title: 'Lumenet: cue sheet',
+    title: 'Lunet: cue sheet',
   },
   {
     path: 'stage',
     loadComponent: () => import('./stage/stage-view/stage-view').then((file) => file.StageView),
-    title: 'Lumenet: stage',
+    title: 'Lunet: stage',
   },
   {
     path: 'fixtures',
     loadComponent: () =>
       import('./fixtures/fixtures-view/fixtures-view').then((file) => file.FixturesView),
-    title: 'Lumenet: fixtures',
+    title: 'Lunet: fixtures',
   },
   {
     path: 'notes',
     loadComponent: () => import('./notes/notes-view/notes-view').then((file) => file.NotesView),
-    title: 'Lumenet: notes',
+    title: 'Lunet: notes',
   },
   {
     path: 'settings',
     loadComponent: () =>
       import('./settings/settings-view/settings-view').then((file) => file.SettingsView),
-    title: 'Lumenet: settings',
+    title: 'Lunet: settings',
   },
   // The keyboard shortcuts had a view of their own until 2026-11-24, MIDI until 2026-11-28; they are tabs
   // of Settings now.

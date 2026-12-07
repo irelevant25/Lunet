@@ -157,8 +157,8 @@ internal sealed class OwnSound
 /// </summary>
 internal sealed class AlsaSoundCapture : ISoundCapture
 {
-    /// <summary>The output of Linux: what Lumenet plays, on whatever device.</summary>
-    public const string WhatLumenetPlays = "What Lumenet plays";
+    /// <summary>The output of Linux: what Lunet plays, on whatever device.</summary>
+    public const string WhatLunetPlays = "What Lunet plays";
 
     private const int Rate = 48000;
     private const int Latency = 100_000;
@@ -180,17 +180,17 @@ internal sealed class AlsaSoundCapture : ISoundCapture
     public string? DefaultInput() => Inputs().FirstOrDefault();
 
     /// <inheritdoc />
-    public string[] Outputs() => [WhatLumenetPlays];
+    public string[] Outputs() => [WhatLunetPlays];
 
     /// <inheritdoc />
-    public string? DefaultOutput() => WhatLumenetPlays;
+    public string? DefaultOutput() => WhatLunetPlays;
 
     /// <inheritdoc />
     public IDisposable Start(SoundSource source, Action<ReadOnlySpan<float>, int> heard, Action<string> stopped)
     {
         if (source.Output)
         {
-            if (source.Name != WhatLumenetPlays)
+            if (source.Name != WhatLunetPlays)
                 throw new InvalidOperationException($"There is no sound output \"{source.Name}\" now.");
             return new OwnSoundSession(_hear, heard);
         }
@@ -264,7 +264,7 @@ internal sealed class AlsaSoundCapture : ISoundCapture
             _hear = hear;
             _heard = heard;
             _hear(_own);
-            _thread = new Thread(Pass) { IsBackground = true, Name = "What Lumenet plays" };
+            _thread = new Thread(Pass) { IsBackground = true, Name = "What Lunet plays" };
             _thread.Start();
         }
 

@@ -77,7 +77,7 @@ export class EffectsView {
   /** One sentence about the effect that is chosen. */
   protected readonly summary = computed(() => {
     if (!this.store.effectsKnown())
-      return 'The desk program does not know effects yet: start the newest Lumenet.';
+      return 'The desk program does not know effects yet: start the newest Lunet.';
     const effect = this.effect();
     if (!effect)
       return `Effect ${this.chosen()} is empty. Choose a kind to make it, or another effect by its name.`;

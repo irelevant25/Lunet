@@ -2,20 +2,20 @@ using System.Drawing;
 using System.Reflection;
 using DmxBox.Server;
 
-namespace Lumenet;
+namespace Lunet;
 
 /// <summary>
-/// What Lumenet.exe carries inside itself (the page, the examples, the icon; see Lumenet.csproj),
+/// What Lunet.exe carries inside itself (the page, the examples, the icon; see Lunet.csproj),
 /// and how the desk program gets it.
 /// </summary>
 internal static class BuiltIn
 {
     private const string PagePrefix = "lumenet-page/";
     private const string ExamplesPrefix = "lumenet-examples/";
-    private const string IconName = "lumenet.ico";
+    private const string IconName = "lunet.ico";
 
-    // The name of Lumenet's own lines in the log.
-    public const string LogName = "Lumenet";
+    // The name of Lunet's own lines in the log.
+    public const string LogName = "Lunet";
 
     private static readonly Assembly Self = typeof(BuiltIn).Assembly;
 
@@ -31,7 +31,7 @@ internal static class BuiltIn
 
         // As in the desk program's settings file, which the exe does without: requests and the
         // like only when something goes wrong. The lines of the start (the folder, "Press Ctrl+C")
-        // say nothing here; Lumenet writes the address of the page itself. A setting given on the
+        // say nothing here; Lunet writes the address of the page itself. A setting given on the
         // command line or in an appsettings.json beside the exe wins.
         QuieterUnlessSet(builder, "Microsoft.AspNetCore");
         QuieterUnlessSet(builder, "Microsoft.Hosting.Lifetime");
@@ -47,14 +47,14 @@ internal static class BuiltIn
         }
 
         // Updates (Settings, About): this exe puts a new version in its own place. The release on GitHub
-        // wrote the repository of its releases into it (Lumenet.csproj); one made on a PC has none, unless
+        // wrote the repository of its releases into it (Lunet.csproj); one made on a PC has none, unless
         // the setting "Update:Repository" names one.
         builder.Services.AddSingleton<ISelfReplace>(self);
         if (string.IsNullOrWhiteSpace(builder.Configuration["Update:Repository"]) && StampedRepository() is { Length: > 0 } repository)
             builder.Configuration["Update:Repository"] = repository;
     }
 
-    /// <summary>Lumenet's icon, in the size closest to this one.</summary>
+    /// <summary>Lunet's icon, in the size closest to this one.</summary>
     public static Icon Icon(Size size)
     {
         using Stream stream = Self.GetManifestResourceStream(IconName)
@@ -76,12 +76,13 @@ internal static class BuiltIn
     }
 
     // The desk lists the examples in a folder, so they are written to one of their own at every
-    // start, as this version of Lumenet has them: Lumenet\examples in the local application data. An
+    // start, as this version of Lunet has them: Lunet\examples in the local application data. An
     // example with sounds has their files in a folder beside it ("8 Playing sounds sounds").
     private static string? UnpackExamples(LogBook log)
     {
-        string folder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), AppInfo.Name, "examples");
+        // the desk's local folder, an old Lumenet folder moved to it first (AppFolders): it must never be made new
+        // before that move, or the old one with the shows and settings would stay behind
+        string folder = Path.Combine(AppFolders.Local, "examples");
         try
         {
             Directory.CreateDirectory(folder);

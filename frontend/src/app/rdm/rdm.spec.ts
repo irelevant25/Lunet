@@ -12,7 +12,7 @@ function light(address: number, channels: number, more: Partial<RdmLightView> = 
   return {
     box: '10.1.3.1',
     id: `7FF1:0000000${address}`,
-    maker: 'Lumenet test',
+    maker: 'Lunet test',
     model: 'LED Par RGBW',
     label: '',
     address,
@@ -37,9 +37,9 @@ describe('RDM', () => {
     expect(lightName(light(1, 4))).toBe('LED Par RGBW');
     expect(lightName(light(1, 4, { model: '' }))).toBe('7FF1:00000001');
     expect(lightAbout(light(1, 4, { label: 'Front left' }))).toBe(
-      'Lumenet test LED Par RGBW, 7FF1:00000001',
+      'Lunet test LED Par RGBW, 7FF1:00000001',
     );
-    expect(lightAbout(light(1, 4))).toBe('Lumenet test, 7FF1:00000001'); // the model is its name already
+    expect(lightAbout(light(1, 4))).toBe('Lunet test, 7FF1:00000001'); // the model is its name already
     expect(lightAbout(light(1, 4, { maker: '', model: '' }))).toBe('7FF1:00000001');
   });
 

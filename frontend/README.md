@@ -1,4 +1,4 @@
-# Lumenet desk: the page
+# Lunet desk: the page
 
 The Angular app that shows the fader desk. It holds no state of its own: the desk program in
 `../backend/DmxBox.Server` does, and the page talks to it over SignalR (`/hub/desk`).
@@ -23,7 +23,7 @@ The dev server passes `/hub` and `/api` on to the backend at http://localhost:50
 ```bash
 npm test -- --watch=false     # the tests of the page (Vitest)
 npm run lint                  # ESLint (angular-eslint, with the accessibility rules of the templates)
-npm run build                 # the finished files, in dist/lumenet
+npm run build                 # the finished files, in dist/lunet
 ```
 
 ## Where things are

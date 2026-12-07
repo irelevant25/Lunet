@@ -72,7 +72,7 @@ def case_parts():
     sockets of the back plate as plain shapes. Returns what is lifted off with the top half."""
     import case_layout as cl
     coll = collection("Case")
-    alu = material("Anodised aluminium", (0.63, 0.64, 0.66), 1.0, 0.5)
+    alu = material("Black anodized aluminium", (0.012, 0.012, 0.014), 0.0, 0.35, specular=0.2)
     m = case_matrix()
     lid = []
     for part in ("top", "bottom", "front", "back"):
@@ -104,6 +104,7 @@ def render_case(cam):
     if floor:
         floor.location.z = (cl.BOTTOM_OUTER - cl.FLOOR - cl.SPACER) * S - 0.0001
         floor.scale = (2.0, 2.0, 1.0)
+    r.black_card()
     for name, (loc, target) in CASE_VIEWS.items():
         for o in lid:
             o.hide_render = name.endswith("_open")

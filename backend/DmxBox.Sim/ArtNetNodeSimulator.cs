@@ -49,7 +49,7 @@ internal sealed class ArtNetNodeSimulator : ISimulator
         ArtNetDiscovery.BuildPollReply(new ArtNetNode("127.0.0.2", name, "", ports[0], "1.0", "") { Ports = ports });   // refuses ports that one reply cannot say
         Title = $"Art-Net node \"{name}\", ports at {string.Join(", ", ports.Select(ArtNetSender.PortAddressText))}";
         (Address, _claim) = Shown.ClaimLoopbackAddress(folder, SimulatedDevice.ArtNet, $"{Title} (simulator)", address);
-        Node = new ArtNetNode(Address.ToString(), name, $"{name}, a simulated Art-Net node of Lumenet", ports[0], "1.0", "02:4c:75:6d:00:01")
+        Node = new ArtNetNode(Address.ToString(), name, $"{name}, a simulated Art-Net node of Lunet", ports[0], "1.0", "02:4c:75:6d:00:01")
         {
             Ports = ports,
         };

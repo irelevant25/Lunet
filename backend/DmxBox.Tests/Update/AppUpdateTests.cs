@@ -7,21 +7,21 @@ using Microsoft.Extensions.DependencyInjection;
 namespace DmxBox.Tests.Update;
 
 /// <summary>
-/// Updates of Lumenet: the newest release on GitHub (a pretend GitHub here), offered when it is newer;
-/// its Lumenet.exe downloaded, checked against the size and SHA-256 of the release, and handed to the
+/// Updates of Lunet: the newest release on GitHub (a pretend GitHub here), offered when it is newer;
+/// its Lunet.exe downloaded, checked against the size and SHA-256 of the release, and handed to the
 /// program to put in its own place; a file that is not right is not taken; the desk of run.cmd only tells.
 /// </summary>
 public sealed class AppUpdateTests : IDisposable
 {
-    private const string Repository = "someone/Lumenet";
-    private static readonly byte[] NewExe = Encoding.ASCII.GetBytes("the new Lumenet");
+    private const string Repository = "someone/Lunet";
+    private static readonly byte[] NewExe = Encoding.ASCII.GetBytes("the new Lunet");
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("lumenet-update-");
     private readonly PretendGitHub _github = new();
     private readonly PretendSelf _self;
 
     public AppUpdateTests()
     {
-        _self = new PretendSelf(Path.Combine(_folder.FullName, "Lumenet.exe"));
+        _self = new PretendSelf(Path.Combine(_folder.FullName, "Lunet.exe"));
         _github.Answer = request => request.RequestUri!.Host == "api.github.com"
             ? Text(ReleaseJson("v0.1.45"))
             : new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(NewExe) };
@@ -42,8 +42,8 @@ public sealed class AppUpdateTests : IDisposable
         UpdateInfo info = await update.CheckAsync(CancellationToken.None);
 
         Assert.Equal(new UpdateInfo("0.1.42", "0.1.45", true, "Notes of 0.1.45", Published, NewExe.Length, true, null, null), info);
-        Assert.Equal("https://api.github.com/repos/someone/Lumenet/releases/latest", _github.Asked.Single().ToString());
-        Assert.Equal("Lumenet/0.1.42", _github.UserAgents.Single());   // the program and its version, nothing more
+        Assert.Equal("https://api.github.com/repos/someone/Lunet/releases/latest", _github.Asked.Single().ToString());
+        Assert.Equal("Lunet/0.1.42", _github.UserAgents.Single());   // the program and its version, nothing more
 
         await update.CheckAsync(CancellationToken.None);
         Assert.Single(_github.Asked);
@@ -57,7 +57,7 @@ public sealed class AppUpdateTests : IDisposable
         Assert.Equal(("0.1.45", false, false), (same.Latest, same.Newer, same.CanUpdate));
 
         DeskException newest = await Assert.ThrowsAsync<DeskException>(() => update.InstallAsync(_ => { }, CancellationToken.None));
-        Assert.Equal("Lumenet 0.1.45 is the newest.", newest.Message);
+        Assert.Equal("Lunet 0.1.45 is the newest.", newest.Message);
         Assert.Empty(_self.Replaced);
 
         Assert.True(AppUpdate.IsNewer("0.1.100", "0.1.99"));
@@ -75,16 +75,16 @@ public sealed class AppUpdateTests : IDisposable
         string version = await update.InstallAsync(told.Add, CancellationToken.None);
 
         Assert.Equal("0.1.45", version);
-        Assert.Equal(["the new Lumenet"], _self.Replaced);
+        Assert.Equal(["the new Lunet"], _self.Replaced);
         Assert.Equal(100, told[^1]);
         Assert.Equal(
-            ["https://api.github.com/repos/someone/Lumenet/releases/latest", "https://github.com/someone/Lumenet/releases/download/v0.1.45/Lumenet.exe"],
+            ["https://api.github.com/repos/someone/Lunet/releases/latest", "https://github.com/someone/Lunet/releases/download/v0.1.45/Lunet.exe"],
             _github.Asked.Select(address => address.ToString()));
     }
 
     [Theory]
     [InlineData("digest", "The file is not the one of the release (its SHA-256 differs): it was not taken.")]
-    [InlineData("longer", "The file came with 15 bytes, not 20: it was not taken.")]
+    [InlineData("longer", "The file came with 13 bytes, not 20: it was not taken.")]
     [InlineData("shorter", "The file is bigger than the 10 bytes of the release: it was not taken.")]
     public async Task AFileThatIsNotTheOneOfTheReleaseIsNotTaken(string wrong, string message)
     {
@@ -120,15 +120,15 @@ public sealed class AppUpdateTests : IDisposable
         Assert.Equal(("0.1.45", true, false, AppUpdate.FromSource), (newer.Latest, newer.Newer, newer.CanUpdate, newer.Why));
         Assert.Equal(AppUpdate.FromSource, (await Assert.ThrowsAsync<DeskException>(() => told.InstallAsync(_ => { }, CancellationToken.None))).Message);
 
-        // a Lumenet.exe made on a PC knows no repository
+        // a Lunet.exe made on a PC knows no repository
         UpdateInfo madeHere = await new AppUpdate(new HttpClient(_github), "not a repository", _self, "0.1.42").CheckAsync(CancellationToken.None);
         Assert.Equal((null, false), (madeHere.Latest, madeHere.CanUpdate));
-        Assert.StartsWith("This Lumenet.exe was made on a PC", madeHere.Problem, StringComparison.Ordinal);
+        Assert.StartsWith("This Lunet.exe was made on a PC", madeHere.Problem, StringComparison.Ordinal);
 
         // a folder it may not write
-        _self.CannotReplace = "Lumenet may not write in its folder.";
+        _self.CannotReplace = "Lunet may not write in its folder.";
         UpdateInfo locked = await new AppUpdate(new HttpClient(_github), Repository, _self, "0.1.42").CheckAsync(CancellationToken.None);
-        Assert.Equal((true, false, "Lumenet may not write in its folder."), (locked.Newer, locked.CanUpdate, locked.Why));
+        Assert.Equal((true, false, "Lunet may not write in its folder."), (locked.Newer, locked.CanUpdate, locked.Why));
     }
 
     [Fact]
@@ -149,7 +149,7 @@ public sealed class AppUpdateTests : IDisposable
     }
 
     [Fact]
-    public async Task ThePageHearsHowFarTheDownloadIsAndTheVersionLumenetStartsAgainAs()
+    public async Task ThePageHearsHowFarTheDownloadIsAndTheVersionLunetStartsAgainAs()
     {
         var update = new AppUpdate(new HttpClient(_github), Repository, _self, "0.1.42");
         await using TestServer server = await TestServer.StartWithAsync(builder => builder.Services.AddSingleton(update));
@@ -158,7 +158,7 @@ public sealed class AppUpdateTests : IDisposable
         JsonElement[] steps = await ui.StreamResultAsync(await ui.StartStreamAsync("InstallUpdate"));
 
         Assert.Equal(["""{"percent":100,"version":null}""", """{"percent":100,"version":"0.1.45"}"""], steps.Select(step => step.GetRawText()));
-        Assert.Equal(["the new Lumenet"], _self.Replaced);
+        Assert.Equal(["the new Lunet"], _self.Replaced);
     }
 
     [Fact]
@@ -182,13 +182,13 @@ public sealed class AppUpdateTests : IDisposable
         return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") };
     }
 
-    // A release as the API of GitHub gives it, with another file before its Lumenet.exe.
+    // A release as the API of GitHub gives it, with another file before its Lunet.exe.
     private static string ReleaseJson(string tag, string? digest = null, long? size = null)
     {
         return JsonSerializer.Serialize(new
         {
             tag_name = tag,
-            name = $"Lumenet {tag[1..]}",
+            name = $"Lunet {tag[1..]}",
             body = $"Notes of {tag[1..]}",
             published_at = "2026-11-26T14:05:33Z",
             assets = new object[]
@@ -197,7 +197,7 @@ public sealed class AppUpdateTests : IDisposable
                 new
                 {
                     name = AppUpdate.AssetName,
-                    browser_download_url = $"https://github.com/{Repository}/releases/download/{tag}/Lumenet.exe",
+                    browser_download_url = $"https://github.com/{Repository}/releases/download/{tag}/Lunet.exe",
                     size = size ?? NewExe.Length,
                     digest = digest ?? "sha256:" + Convert.ToHexStringLower(SHA256.HashData(NewExe)),
                 },

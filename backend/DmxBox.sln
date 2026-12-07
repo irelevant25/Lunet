@@ -11,7 +11,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DmxBox.Tests", "DmxBox.Test
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DmxBox.Server", "DmxBox.Server\DmxBox.Server.csproj", "{6B53F7B8-0AC7-4C3A-8DDA-14DAD2AC611C}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lumenet", "Lumenet\Lumenet.csproj", "{007A2934-5498-4DE9-A533-CCDC826A6BC8}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Lunet", "Lunet\Lunet.csproj", "{007A2934-5498-4DE9-A533-CCDC826A6BC8}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DmxBox.Sim", "DmxBox.Sim\DmxBox.Sim.csproj", "{7A754724-B39A-49AC-B612-C497947D5D35}"
 EndProject

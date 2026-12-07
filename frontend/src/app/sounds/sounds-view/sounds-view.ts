@@ -57,7 +57,7 @@ export class SoundsView {
   /** One sentence about the sound that is chosen. */
   protected readonly summary = computed(() => {
     if (!this.store.soundsKnown())
-      return 'The desk program does not know sounds yet: start the newest Lumenet.';
+      return 'The desk program does not know sounds yet: start the newest Lunet.';
     const sound = this.sound();
     if (!sound)
       return `Sound ${this.chosen()} is empty. Add a file to it, or choose another sound by its name.`;

@@ -54,7 +54,7 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     /// <param name="soundFiles">The sound files.</param>
     /// <param name="sound">The sound of the PC: its device.</param>
     /// <param name="backups">The backups of the PC: their folder and setup.</param>
-    /// <param name="update">The updates of Lumenet.</param>
+    /// <param name="update">The updates of Lunet.</param>
     /// <param name="rdm">The lights with RDM on the lines of the boxes.</param>
     /// <param name="light">Sound to light: on or off, and what the sound inputs hear.</param>
     /// <param name="startOptions">What the desk program does as it starts, and after a crash.</param>

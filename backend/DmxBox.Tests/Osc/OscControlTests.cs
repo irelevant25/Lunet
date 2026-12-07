@@ -76,11 +76,11 @@ public sealed class OscControlTests : IDisposable
         Assert.Equal(port, osc.ListeningPort);
         Assert.Equal(state.Osc, _pages.Last.Osc);   // every page on the PC hears of it
 
-        await SendAsync(port, OscPacket.Write("/lumenet/stack/play"));
+        await SendAsync(port, OscPacket.Write("/lunet/stack/play"));
         await Wait.UntilAsync(() => _pages.Keys.Count == 2, "GO was not pressed.");
         Assert.Equal([("pc", "stack.play", true), ("pc", "stack.play", false)], _pages.Keys);
 
-        await SendAsync(port, OscPacket.Bundle(OscPacket.Write("/lumenet/fader/master", 0.5f), OscPacket.Write("/lumenet/fader/channel/3", 255)));
+        await SendAsync(port, OscPacket.Bundle(OscPacket.Write("/lunet/fader/master", 0.5f), OscPacket.Write("/lunet/fader/channel/3", 255)));
         await Wait.UntilAsync(() => _desk.Moves.Count == 2, "The faders did not move.");
         Assert.Equal([(new DeskFader(FaderKind.Master), 128), (new DeskFader(FaderKind.Channel, 3), 255)], _desk.Moves);
     }
@@ -92,10 +92,10 @@ public sealed class OscControlTests : IDisposable
         int port = FreePort();
         osc.Set(true, port);
 
-        await SendAsync(port, OscPacket.Write("/lumenet/fader/master", 0.5f));
+        await SendAsync(port, OscPacket.Write("/lunet/fader/master", 0.5f));
         await Wait.UntilAsync(() => Lines().Length == 1, "The message was not listed.");
         MidiMonitorLine line = Lines()[0];
-        Assert.Equal(("OSC from 127.0.0.1", "/lumenet/fader/master 0.5", "fader.master", "moved", (int?)128), (line.Device, line.Message, line.Target, line.Result, line.Value));
+        Assert.Equal(("OSC from 127.0.0.1", "/lunet/fader/master 0.5", "fader.master", "moved", (int?)128), (line.Device, line.Message, line.Target, line.Result, line.Value));
     }
 
     [Fact]
@@ -103,7 +103,7 @@ public sealed class OscControlTests : IDisposable
     {
         var osc = new OscControl(new OscSetupFile(SetupFile, NullLogger.Instance), _midi, IPAddress.IsLoopback, () => _lan, IPAddress.Loopback, NullLogger.Instance);
         _made.Add(osc);
-        byte[] go = OscPacket.Write("/lumenet/stack/play");
+        byte[] go = OscPacket.Write("/lunet/stack/play");
 
         osc.Take(go, Phone);
         MidiMonitorLine refused = Assert.Single(Lines());
@@ -147,7 +147,7 @@ public sealed class OscControlTests : IDisposable
         OscControl osc = await StartAsync();
         int port = FreePort();
         osc.Set(true, port);
-        await SendAsync(port, OscPacket.Write("/lumenet/master/solo", 1f));
+        await SendAsync(port, OscPacket.Write("/lunet/master/solo", 1f));
         await Wait.UntilAsync(() => _pages.Keys.Count == 1, "Solo was not held.");
 
         Assert.Equal(new OscView(false, port, OscView.Off, null), osc.Set(false, port).Osc);

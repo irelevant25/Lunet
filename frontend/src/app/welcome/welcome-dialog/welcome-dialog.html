@@ -1,7 +1,7 @@
 <dialog #dialog lmDialog aria-labelledby="welcome-title" (dismiss)="later()">
   @if (stage() === 'choose') {
     <form (submit)="use($event)">
-      <h2 id="welcome-title">{{ first() ? 'Welcome to Lumenet' : 'Setup of this device' }}</h2>
+      <h2 id="welcome-title">{{ first() ? 'Welcome to Lunet' : 'Setup of this device' }}</h2>
       <p class="hint">
         What kind of shows do you run? The setup chooses the views in the top bar and the rows of
         faders on Main, on this device. Settings changes each of them later.

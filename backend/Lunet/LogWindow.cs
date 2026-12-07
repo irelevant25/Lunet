@@ -2,11 +2,11 @@ using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-namespace Lumenet;
+namespace Lunet;
 
 /// <summary>
 /// The log of the desk program, as its console would show it, in a window of its own: closing
-/// it (✕ or Esc) only hides it, Lumenet goes on. New lines come at the bottom; while an older
+/// it (✕ or Esc) only hides it, Lunet goes on. New lines come at the bottom; while an older
 /// part is being read, the text stays where it is.
 /// </summary>
 internal sealed class LogWindow : Form
@@ -92,7 +92,7 @@ internal sealed class LogWindow : Form
             ShowNew();
     }
 
-    // ✕ hides the window; Lumenet goes on, and so does its log.
+    // ✕ hides the window; Lunet goes on, and so does its log.
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         if (e.CloseReason == CloseReason.UserClosing)

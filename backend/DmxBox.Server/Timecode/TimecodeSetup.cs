@@ -94,7 +94,7 @@ internal sealed class TimecodeSetupFile
         {
             FileShape? shape = JsonSerializer.Deserialize<FileShape>(File.ReadAllText(_path), Options);
             if (shape is null || shape.Format != Format)
-                throw new DeskException("It is no timecode setup of Lumenet.");
+                throw new DeskException("It is no timecode setup of Lunet.");
 
             return new TimecodeSetup(shape.Source ?? TimecodeSetup.Off).Checked();
         }

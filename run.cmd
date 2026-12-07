@@ -1,5 +1,5 @@
 @echo off
-rem Lumenet - starts the backend (.NET) and the frontend (Angular) in THIS console.
+rem Lunet - starts the backend (.NET) and the frontend (Angular) in THIS console.
 rem
 rem   run.cmd                          the dmxbox on its USB cable (192.168.7.1)
 rem   run.cmd --Box:Host=127.0.0.1     another address, for example the simulator in firmware\sim\

@@ -2,7 +2,7 @@
 bin/
 obj/
 build/
-# Lumenet.exe, made by publish.cmd
+# Lunet.exe, made by publish.cmd
 publish/
 *.exe
 *.pdb

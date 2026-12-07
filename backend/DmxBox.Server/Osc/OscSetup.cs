@@ -83,7 +83,7 @@ internal sealed class OscSetupFile
         {
             FileShape? shape = JsonSerializer.Deserialize<FileShape>(File.ReadAllText(_path), Options);
             if (shape is null || shape.Format != Format)
-                throw new DeskException("It is no OSC setup of Lumenet.");
+                throw new DeskException("It is no OSC setup of Lunet.");
 
             return new OscSetup(shape.On, shape.Port ?? OscSetup.DefaultPort).Checked();
         }

@@ -1,6 +1,6 @@
 namespace DmxBox.Tests.Import;
 
-/// <summary>Making a Lumenet project out of a show file of a theatre console.</summary>
+/// <summary>Making a Lunet project out of a show file of a theatre console.</summary>
 public class ShowImportTests
 {
     private const char SecondLine = (char)0x2028;
@@ -226,7 +226,7 @@ public class ShowImportTests
         Assert.All(show.Content.Looks, look => Assert.NotNull(look));
         Assert.Equal(512, show.Content.Stack.Length);
         Assert.Equal("Cue 512", show.Content.MemoryNotes[511]);
-        Assert.Contains("Left out, because Lumenet has 512 memories: 2 cues, 1 submaster and 1 group.", show.Report);
+        Assert.Contains("Left out, because Lunet has 512 memories: 2 cues, 1 submaster and 1 group.", show.Report);
     }
 
     [Fact]
@@ -321,7 +321,7 @@ public class ShowImportTests
         var error = Assert.Throws<DeskException>(() => ShowImport.Read("notes.txt", "Dear diary,\nPatch 1 1<1@100"));
 
         Assert.Equal(
-            "\"notes.txt\" has no cues, submasters or groups. Lumenet imports show files in the USITT ASCII format, the text that theatre consoles write.",
+            "\"notes.txt\" has no cues, submasters or groups. Lunet imports show files in the USITT ASCII format, the text that theatre consoles write.",
             error.Message);
     }
 
@@ -484,7 +484,7 @@ public class ShowImportTests
     }
 
     [Fact]
-    public void SmartFadeStackAndSequencesKeepToTheLimitsOfLumenet()
+    public void SmartFadeStackAndSequencesKeepToTheLimitsOfLunet()
     {
         // Steps share memories, so a file can name more steps than there are memories.
         var text = new System.Text.StringBuilder("CONSOLE SMARTFADE\nGROUP 1\nCHAN 1/100\n$SEQUENCE 48 2 0 256 256\n");

@@ -33,7 +33,7 @@ import { ViewsPanel } from '../views-panel/views-panel';
  *   (rdm-panel).
  * - Backup: a copy of everything in a folder, one that Google Drive or another cloud syncs
  *   (backup-panel).
- * - About: the version of Lumenet, a newer one to update to, and the parts it is made with
+ * - About: the version of Lunet, a newer one to update to, and the parts it is made with
  *   (about-panel).
  *
  * The tab shown is the fragment of the address (/settings#keyboard), see settings-tabs.ts.

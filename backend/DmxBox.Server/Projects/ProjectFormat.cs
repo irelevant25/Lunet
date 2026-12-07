@@ -340,14 +340,14 @@ internal static partial class ProjectFormat
     private static int RequireFormat(ProjectFile file)
     {
         if (file.Format != FormatName)
-            throw Bad("The file is not a Lumenet project.");
+            throw Bad("The file is not a Lunet project.");
         if (file.Version is not int version || version < 1)
             throw Bad("The file does not say which version of the project format it has.");
         if (version > CurrentVersion)
         {
             throw Bad(
                 $"The file has version {version} of the project format, and this program reads up to " +
-                $"version {CurrentVersion}. A newer Lumenet wrote the file.");
+                $"version {CurrentVersion}. A newer Lunet wrote the file.");
         }
 
         return version;

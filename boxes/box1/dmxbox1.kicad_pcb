@@ -15027,7 +15027,7 @@
 			)
 		)
 	)
-	(gr_text "Lumenet"
+	(gr_text "Lunet"
 		(at 87 60.5 0)
 		(layer "F.SilkS")
 		(uuid "a42166da-7a67-4ad1-b845-11e2c7a3efb4")

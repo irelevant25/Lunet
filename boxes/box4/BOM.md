@@ -52,7 +52,7 @@ parts and $47 of fees, plus the boards and shipping (`scripts/check_parts.py` as
 | 2 | J4, J8 | 3 wires with a 1 × 3 female housing, 2.54 mm (Dupont) | From the pin headers on the board to the XLRs. |
 | 2 | J5, J6 | 5 wires with a 1 × 5 female housing, 2.54 mm (Dupont) | From the pin headers on the board to the DINs. |
 | 1 | J7 | jumper wire, male to male | For BOOT and RUN, see [below](#6-the-service-pins-j7). |
-| | | the printed case | See [section 4](#4-the-case): about 100 g of PETG. |
+| | | the printed case | See [section 4](#4-the-case): about 100 g of black PETG, a little white for the labels. |
 | 4 | | M3 heat-set inserts, 5.7 mm long, 4.6 mm wide (for example Ruthex M3 × 5.7) | In the case's four posts. |
 | 4 | H1 to H4 | M3 hex standoffs, male-female, 25 mm | Through the board into the inserts; the lid sits on them. |
 | 4 | | M3 countersunk screws, 6 mm (ISO 10642) | The lid, into the standoffs. |
@@ -76,7 +76,7 @@ J4 and J8 are on the isolated side: pin 1 is the DMX common, not the box's groun
 
 ## 4. The case
 
-A base and a lid printed in PETG, 123 × 127 × 36 mm closed, wider than the board for the four sockets in a row
+A base and a lid printed in black PETG, the labels in white, 123 × 127 × 36 mm closed, wider than the board for the four sockets in a row
 (seen from behind: MIDI IN, MIDI OUT, DMX IN, DMX OUT):
 [case_print/dmxbox4_base.stl](case_print/dmxbox4_base.stl) and [case_print/dmxbox4_lid.stl](case_print/dmxbox4_lid.stl),
 each already turned as it prints (the base standing on its floor, the lid on its top). Pictures:
@@ -86,12 +86,12 @@ each already turned as it prints (the base standing on its floor, the lid on its
 
 Printing (Bambu Lab P1S, 0.4 mm nozzle, Bambu Studio):
 
-* Filament: your PETG profile. Plate: textured PEI; on a smooth one, glue stick first (PETG holds too hard).
+* Filament: black PETG, with your PETG profile. Plate: textured PEI; on a smooth one, glue stick first (PETG holds too hard).
 * Layer height 0.2 mm, 5 walls, 5 top and 5 bottom layers, 20 % gyroid infill. No supports and no brim: the
   round holes in the back wall have a flat top that bridges, under the sockets' flanges.
-* The labels are 0.6 mm deep. For them in a second color (AMS): load `dmxbox4_base.stl` together with
-  `dmxbox4_base_text.stl`, answer "Yes" to loading them as one object of several parts, and give the text part
-  the other filament. The same for the lid.
+* The labels are 0.6 mm deep. For them in white, as in the pictures (AMS): load `dmxbox4_base.stl` together
+  with `dmxbox4_base_text.stl`, answer "Yes" to loading them as one object of several parts, and give the text
+  part white PETG. The same for the lid. Without an AMS they stay black, cut into the surface.
 
 The holes come out a little small when printed; they are drawn 0.1 to 0.3 mm larger. If a socket or a light
 pipe is still tight, a drill or a small file by hand is enough.
@@ -135,7 +135,8 @@ the pins:
 ## 7. The aluminium case instead
 
 JLCMC (JLCPCB's mechanical shop) sells the aluminium case K119-12063-H7-L130 (120 × 63 × 130 mm, split into a
-top and a bottom half, end plates of 1.5 mm) and machines holes into it: order it with
+top and a bottom half, end plates of 1.5 mm) and machines holes into it. Choose it black anodized (the drawing
+asks for it too; check in the order that JLCMC has black for this case): order it with
 [case/dmxbox4_case.step](case/dmxbox4_case.step) and its drawing [case/dmxbox4_case.pdf](case/dmxbox4_case.pdf)
 (same name, as JLCMC asks). Pictures: [from the front](3d/dmxbox4_case_front.png),
 [from the back](3d/dmxbox4_case_back.png), [opened](3d/dmxbox4_case_open.png); `scripts/make_case.py` makes them.

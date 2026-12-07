@@ -1,10 +1,10 @@
-# Every push to main makes Lumenet.exe and puts it on the Releases page of the repository, in a new
+# Every push to main makes Lunet.exe and puts it on the Releases page of the repository, in a new
 # release with the messages of the commits since the release before as its notes. The tests of the
 # page and of the desk program come first: when one fails, there is no release. The version is
 # 0.1.<number of commits> (backend/Version.props has the first two numbers); publish.mjs makes the
-# exe, as publish.cmd does on a PC. Then Lumenet for Linux joins the release: the tests of the desk
-# program run on Linux too, and lumenet-linux-arm64.tar.gz (a Raspberry Pi) and
-# lumenet-linux-x64.tar.gz (a PC) are added; when they fail, the release keeps Lumenet.exe alone.
+# exe, as publish.cmd does on a PC. Then Lunet for Linux joins the release: the tests of the desk
+# program run on Linux too, and lunet-linux-arm64.tar.gz (a Raspberry Pi) and
+# lunet-linux-x64.tar.gz (a PC) are added; when they fail, the release keeps Lunet.exe alone.
 
 name: Release
 
@@ -78,7 +78,7 @@ jobs:
         id: version
         run: echo "version=$(node publish.mjs --print-version)" >> "$GITHUB_OUTPUT"
 
-      - name: Make Lumenet.exe
+      - name: Make Lunet.exe
         run: node publish.mjs --version ${{ steps.version.outputs.version }}
 
       - name: Release
@@ -88,14 +88,18 @@ jobs:
         run: |
           tag="v$VERSION"
           node .github/release-notes.mjs "$tag" > notes.md
+          # The same exe once more under the old name: a desk from before the rename looks for Lumenet.exe among a
+          # release's files, and takes this one in place of itself (the file keeps its name there, and so does the
+          # firewall's rule for it). It can go once no desk of before the rename is left.
+          cp publish/Lunet.exe publish/Lumenet.exe
           if gh release view "$tag" > /dev/null 2>&1; then
             # the same commit again (the workflow run again): the exe of this run replaces the other
-            gh release upload "$tag" publish/Lumenet.exe --clobber
+            gh release upload "$tag" publish/Lunet.exe publish/Lumenet.exe --clobber
           else
-            gh release create "$tag" publish/Lumenet.exe --title "Lumenet $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
+            gh release create "$tag" publish/Lunet.exe publish/Lumenet.exe --title "Lunet $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
           fi
 
-  # Lumenet for Linux, made on Linux: the tests of the desk program there first (the box simulator built
+  # Lunet for Linux, made on Linux: the tests of the desk program there first (the box simulator built
   # with make), then the two archives, put into the release the job above made.
   linux:
     needs: release
@@ -129,7 +133,7 @@ jobs:
       - name: ALSA
         run: sudo apt-get update -qq && (sudo apt-get install -y --no-install-recommends libasound2t64 || sudo apt-get install -y --no-install-recommends libasound2)
 
-      # The project of the tests, not the whole solution: Lumenet.exe (backend/Lumenet) is for Windows alone.
+      # The project of the tests, not the whole solution: Lunet.exe (backend/Lunet) is for Windows alone.
       - name: Test the desk program on Linux
         run: dotnet test backend/DmxBox.Tests
 
@@ -137,7 +141,7 @@ jobs:
         id: version
         run: echo "version=$(node publish.mjs --print-version)" >> "$GITHUB_OUTPUT"
 
-      - name: Make Lumenet for Linux
+      - name: Make Lunet for Linux
         run: node publish.mjs --linux arm64,x64 --version ${{ steps.version.outputs.version }}
 
       - name: Add it to the release
@@ -145,4 +149,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: >-
           gh release upload "v${{ steps.version.outputs.version }}"
-          publish/lumenet-linux-arm64.tar.gz publish/lumenet-linux-x64.tar.gz --clobber
+          publish/lunet-linux-arm64.tar.gz publish/lunet-linux-x64.tar.gz --clobber

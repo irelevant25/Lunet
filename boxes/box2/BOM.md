@@ -46,7 +46,7 @@ shipping (`scripts/check_parts.py` asks JLCPCB for today's numbers).
 | 1 | DMX OUT | XLR 3-pin **female** panel socket XLR-3G-C | In the back wall. |
 | 1 | J4 | 3 wires with a 1 × 3 female housing, 2.54 mm (Dupont) | From the pin header on the board to the socket. |
 | 1 | J7 | jumper wire, male to male | For BOOT and RUN, see [below](#6-the-service-pins-j7). |
-| | | the printed case | See [section 4](#4-the-case): about 65 g of PETG. |
+| | | the printed case | See [section 4](#4-the-case): about 65 g of black PETG, a little white for the labels. |
 | 4 | | M3 heat-set inserts, 5.7 mm long, 4.6 mm wide (for example Ruthex M3 × 5.7) | In the case's four posts. |
 | 4 | H1 to H4 | M3 hex standoffs, male-female, 25 mm | Through the board into the inserts; the lid sits on them. |
 | 4 | | M3 countersunk screws, 6 mm (ISO 10642) | The lid, into the standoffs. |
@@ -66,7 +66,7 @@ J4 is on the isolated side: pin 1 is the DMX common, not the box's ground.
 
 ## 4. The case
 
-A base and a lid printed in PETG, 74 × 127 × 36 mm closed: box 4's case, narrower, with one USB-C opening and the
+A base and a lid printed in black PETG, the labels in white, 74 × 127 × 36 mm closed: box 4's case, narrower, with one USB-C opening and the
 XLR in the middle of the back wall. [case_print/dmxbox2_base.stl](case_print/dmxbox2_base.stl) and
 [case_print/dmxbox2_lid.stl](case_print/dmxbox2_lid.stl), each already turned as it prints (the base standing on
 its floor, the lid on its top). Pictures: [from the front](3d/dmxbox2_print_front.png),
@@ -74,8 +74,8 @@ its floor, the lid on its top). Pictures: [from the front](3d/dmxbox2_print_fron
 makes them from the board's layout; `case_print/dmxbox2_case_print.step` has both parts for changes in a CAD
 program.
 
-Print it as box 4's case ([box 4's BOM.md](../box4/BOM.md#4-the-case)): PETG, 0.2 mm layers, 5 walls, 5 top and
-5 bottom layers, 20 % gyroid, no supports and no brim; the labels in a second color by loading
+Print it as box 4's case ([box 4's BOM.md](../box4/BOM.md#4-the-case)): black PETG, 0.2 mm layers, 5 walls, 5 top and
+5 bottom layers, 20 % gyroid, no supports and no brim; the labels in white by loading
 `dmxbox2_base.stl` with `dmxbox2_base_text.stl` as one object of several parts (the same for the lid).
 
 ## 5. Putting it together

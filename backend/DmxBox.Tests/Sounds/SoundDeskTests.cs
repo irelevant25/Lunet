@@ -399,7 +399,7 @@ public sealed class SoundDeskTests : IDisposable
     }
 
     [Fact]
-    public async Task APackOfANewerLumenetIsRefused()
+    public async Task APackOfANewerLunetIsRefused()
     {
         using var pack = new MemoryStream();
         using (var zip = new ZipArchive(pack, ZipArchiveMode.Create, leaveOpen: true))
@@ -411,7 +411,7 @@ public sealed class SoundDeskTests : IDisposable
         pack.Position = 0;
         var store = new SoundStore(Path.Combine(_folder.FullName, "store"));
         DeskException newer = await Assert.ThrowsAsync<DeskException>(() => SoundPack.ReadAsync(pack, store, CancellationToken.None));
-        Assert.Equal("A newer Lumenet made the ZIP: this one cannot read it.", newer.Message);
+        Assert.Equal("A newer Lunet made the ZIP: this one cannot read it.", newer.Message);
     }
 
     [Fact]

@@ -636,7 +636,7 @@ public sealed class HubTests
         await using HubClient ui = await server.ConnectAsync();
 
         await AssertRefusedAsync(
-            "\"notes.txt\" has no cues, submasters or groups. Lumenet imports show files in the USITT ASCII format, " +
+            "\"notes.txt\" has no cues, submasters or groups. Lunet imports show files in the USITT ASCII format, " +
             "the text that theatre consoles write.",
             ui,
             "ImportProject",
@@ -859,7 +859,7 @@ public sealed class HubTests
         Assert.Equal("""{"undo":null,"redo":null}""", (await ui.InvokeAsync("GetHistory")).GetRawText());
 
         // A file that is no project leaves the open one as it is.
-        await AssertRefusedAsync("The project cannot be imported. The file is not a Lumenet project.", ui, "ImportProjectFile", "Other", """{"format":"something"}""");
+        await AssertRefusedAsync("The project cannot be imported. The file is not a Lunet project.", ui, "ImportProjectFile", "Other", """{"format":"something"}""");
         Assert.Equal("Cue 1 at the bell", (await ui.InvokeAsync("GetNotes")).GetString());
     }
 

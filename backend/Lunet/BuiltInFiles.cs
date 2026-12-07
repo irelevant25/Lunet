@@ -2,12 +2,12 @@ using System.Reflection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Primitives;
 
-namespace Lumenet;
+namespace Lunet;
 
 /// <summary>
 /// Files that this program carries as resources, under names that start with a prefix
 /// ("lumenet-page/"), handed out as if they were in a folder: the server serves the page this
-/// way (see Lumenet.csproj).
+/// way (see Lunet.csproj).
 /// </summary>
 internal sealed class BuiltInFiles : IFileProvider
 {

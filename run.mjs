@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 const root = dirname(fileURLToPath(import.meta.url));
 const frontendDir = join(root, 'frontend');
 const angularCli = join(frontendDir, 'node_modules', '@angular', 'cli', 'bin', 'ng.js');
-const builtPage = join(frontendDir, 'dist', 'lumenet', 'browser');
+const builtPage = join(frontendDir, 'dist', 'lunet', 'browser');
 const backendProject = join(root, 'backend', 'DmxBox.Server');
 // The built page's folder comes first, so that a "--Ui:Folder=..." of the caller wins.
 const backendSettings = [`--Ui:Folder=${builtPage}`, ...process.argv.slice(2)];

@@ -13,7 +13,7 @@ ROOT_UUID = "3b9e7a52-1c4d-4f0e-8a61-2d7f5c903b03"
 DATE = "2026-11-28"
 ROOT_TITLE = "dmxbox 2: USB to DMX with RDM"
 ROOT_LINES = [
-    "dmxbox 2: a USB network adapter for the Lumenet desk (and any Art-Net program) with one DMX output with RDM",
+    "dmxbox 2: a USB network adapter for the Lunet desk (and any Art-Net program) with one DMX output with RDM",
     "and the switch for its number: box 4 without the hub, the OUT and POWER sockets and MIDI.",
     "",
     "JLCPCB solders every part (LCSC numbers in the LCSC field). You make the cable from the pin header J4 to the",

@@ -551,7 +551,7 @@ internal static partial class UsittAscii
                     StartLabel(Show.IndependentLabels, fields, number);
                     return true;
                 case "$PAGE":
-                    StartLabel(labels: null, fields, number);   // the name of a fader page: Lumenet has none
+                    StartLabel(labels: null, fields, number);   // the name of a fader page: Lunet has none
                     return true;
                 case "$$MEMORY":
                     MemoryOfStep(fields, number);
@@ -580,7 +580,7 @@ internal static partial class UsittAscii
 
             if (index == SmartFadeStack)
             {
-                _block = new AsciiLook(index, null);   // the stack's label: Lumenet's stack has none
+                _block = new AsciiLook(index, null);   // the stack's label: Lunet's stack has none
                 return;
             }
 

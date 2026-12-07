@@ -93,7 +93,7 @@ export function exportText(chosen: ReadonlySet<TransferPart>, parts: ExportParts
 export function exportFileName(chosen: ReadonlySet<TransferPart>, projectName: string): string {
   const parts = TRANSFER_PARTS.filter((part) => chosen.has(part.part)).map((part) => part.part);
   const ofProject = chosen.has('project') || chosen.has('stage');
-  const base = (ofProject ? projectName : 'Lumenet').replace(/[\\/:*?"<>|]+/g, '-').trim() || 'Lumenet';
+  const base = (ofProject ? projectName : 'Lunet').replace(/[\\/:*?"<>|]+/g, '-').trim() || 'Lunet';
   return `${base} - ${parts.join(', ')}.zip`;
 }
 
@@ -131,7 +131,7 @@ export function readImportFile(fileName: string, text: string): ImportSource {
   try {
     file = JSON.parse(text);
   } catch {
-    throw new Error(`"${fileName}" is no file of Lumenet: choose one that Export made, or a project file.`);
+    throw new Error(`"${fileName}" is no file of Lunet: choose one that Export made, or a project file.`);
   }
   const named = fileName.replace(/\.(json|zip)$/i, '');
   if (typeof file !== 'object' || file === null || Array.isArray(file)) throw notOurs(fileName);
@@ -152,7 +152,7 @@ export function readImportFile(fileName: string, text: string): ImportSource {
 
   if (content['format'] !== FORMAT) throw notOurs(fileName);
   if (typeof content['version'] !== 'number' || content['version'] > VERSION) {
-    throw new Error(`"${fileName}" was made by a newer Lumenet: this one cannot read it.`);
+    throw new Error(`"${fileName}" was made by a newer Lunet: this one cannot read it.`);
   }
   const project = objectOrNull(content['project']);
   const stage = content['stage'] ?? project?.['stage'];
@@ -189,5 +189,5 @@ function midiOrNull(value: unknown): Record<string, unknown> | null {
 }
 
 function notOurs(fileName: string): Error {
-  return new Error(`"${fileName}" is no file of Lumenet: choose one that Export made, or a project file.`);
+  return new Error(`"${fileName}" is no file of Lunet: choose one that Export made, or a project file.`);
 }

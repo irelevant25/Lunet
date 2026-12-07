@@ -5,7 +5,7 @@ namespace DmxBox;
 
 /// <summary>
 /// A DMX device that a simulator plays on this PC (see sim.cmd at the root of the repository), as
-/// the simulator tells the Lumenet desk about it: a device that is plugged in is there for the
+/// the simulator tells the Lunet desk about it: a device that is plugged in is there for the
 /// desk, one that is pulled out is not, and one whose simulator ends is gone.
 /// </summary>
 /// <param name="Kind"><see cref="Dmxbox"/>, <see cref="ArtNet"/>, <see cref="Sacn"/>, <see cref="Usb"/>, <see cref="OpenDmx"/>, <see cref="Midi"/> or <see cref="Music"/>.</param>
@@ -69,7 +69,7 @@ public sealed record SimulatedDevice(string Kind, string Address, string Name, i
 
 /// <summary>
 /// Where the simulators of DMX devices say that they run: a folder with a small file for each
-/// device, named after its address. The Lumenet desk reads it to find the simulated devices that
+/// device, named after its address. The Lunet desk reads it to find the simulated devices that
 /// are plugged in, as if they were. A simulator claims its address when it starts (<see cref="Claim"/>),
 /// so that no other one takes it, says when its device is plugged in or pulled out, and gives the
 /// address back when it ends; the file of a simulator that was killed is passed over, and removed,
@@ -81,11 +81,11 @@ public static class SimulatorRegistry
 
     /// <summary>
     /// The folder of the desk on this PC: "simulators" beside the desk's LAN password, in
-    /// %LOCALAPPDATA%\Lumenet (~/.local/share/Lumenet on Linux).
+    /// %LOCALAPPDATA%\Lunet (~/.local/share/Lunet on Linux).
     /// </summary>
     public static string DefaultFolder => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData, Environment.SpecialFolderOption.DoNotVerify),
-        "Lumenet",
+        "Lunet",
         "simulators");
 
     /// <summary>

@@ -67,7 +67,7 @@ SILK = [  # (text, x, y, size): labels on the board
     ("USB", 4.0, 25.9, 1.0),
     ("DMX OUT", 79.0, 26.1, 1.0), ("1 COM", 84.0, 30.5, 0.8), ("2 D-", 83.8, 33.04, 0.8),
     ("3 D+", 83.8, 35.58, 0.8),
-    ("ISOLATED", 73.0, 57.0, 1.2), ("dmxbox 2", 73.0, 60.8, 1.6), ("Lumenet", 73.0, 63.8, 1.0),
+    ("ISOLATED", 73.0, 57.0, 1.2), ("dmxbox 2", 73.0, 60.8, 1.6), ("Lunet", 73.0, 63.8, 1.0),
 ] + [  # the box number: under each key of SW1 what it adds
     (str(2 ** k), 23.12 + 2.54 * k, 12.3, 0.8) for k in range(8)
 ] + [  # the service pins J7: each name above its pin, reading upwards

@@ -1,8 +1,8 @@
-# Draws the icon of Lumenet: three faders of the desk on a dark tile, their knobs in the colors
-# of the desk's keys (channels green, the functions amber, memories red). It writes lumenet.ico
+# Draws the icon of Lunet: three faders of the desk on a dark tile, their knobs in the colors
+# of the desk's keys (channels green, the functions amber, memories red). It writes lunet.ico
 # beside this script (the exe, the tray and the log window use it) and the page's favicon.ico.
 #
-#   powershell -ExecutionPolicy Bypass -File backend\Lumenet\make-icon.ps1
+#   powershell -ExecutionPolicy Bypass -File backend\Lunet\make-icon.ps1
 #
 # The small sizes are drawn on whole pixels, so that they stay sharp in the taskbar.
 
@@ -15,7 +15,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
-$icoFile = Join-Path $here 'lumenet.ico'
+$icoFile = Join-Path $here 'lunet.ico'
 $favicon = Join-Path $here '..\..\frontend\public\favicon.ico'
 $sizes = 16, 20, 24, 32, 40, 48, 64, 256
 

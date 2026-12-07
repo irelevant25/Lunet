@@ -8,11 +8,11 @@ public sealed class OscMessageTests
     [Fact]
     public void AMessageIsReadWithItsArgumentsOfEveryKind()
     {
-        byte[] packet = OscPacket.Write("/lumenet/fader/master", 0.5f, 7, "go", true, false, null, OscMessage.Impulse, new byte[] { 1, 2, 3 }, 3L, 2.25);
+        byte[] packet = OscPacket.Write("/lunet/fader/master", 0.5f, 7, "go", true, false, null, OscMessage.Impulse, new byte[] { 1, 2, 3 }, 3L, 2.25);
 
         OscMessage message = Assert.Single(OscPacket.Read(packet));
 
-        Assert.Equal("/lumenet/fader/master", message.Address);
+        Assert.Equal("/lunet/fader/master", message.Address);
         Assert.Equal(10, message.Arguments.Count);
         Assert.Equal(0.5, message.Arguments[0]);   // a float is read as a double
         Assert.Equal(7L, message.Arguments[1]);    // a whole number as a long
@@ -42,12 +42,12 @@ public sealed class OscMessageTests
     public void ABundleGivesItsMessagesInOrderAlsoFromABundleInIt()
     {
         byte[] packet = OscPacket.Bundle(
-            OscPacket.Write("/lumenet/stack/play"),
-            OscPacket.Bundle(OscPacket.Write("/lumenet/fader/master", 1f), OscPacket.Write("/lumenet/memory/5", 1)),
-            OscPacket.Write("/lumenet/stack/pause"));
+            OscPacket.Write("/lunet/stack/play"),
+            OscPacket.Bundle(OscPacket.Write("/lunet/fader/master", 1f), OscPacket.Write("/lunet/memory/5", 1)),
+            OscPacket.Write("/lunet/stack/pause"));
 
         Assert.Equal(
-            ["/lumenet/stack/play", "/lumenet/fader/master", "/lumenet/memory/5", "/lumenet/stack/pause"],
+            ["/lunet/stack/play", "/lunet/fader/master", "/lunet/memory/5", "/lunet/stack/pause"],
             OscPacket.Read(packet).Select(message => message.Address));
     }
 
@@ -57,7 +57,7 @@ public sealed class OscMessageTests
         Assert.Empty(OscPacket.Read([]));
         Assert.Empty(OscPacket.Read("hello, desk"u8));
         Assert.Empty(OscPacket.Read("stack/play\0\0,\0\0\0"u8));   // an address begins with a slash
-        Assert.Empty(OscPacket.Read("/lumenet/stack/play"u8));     // no zero at the end of the address
+        Assert.Empty(OscPacket.Read("/lunet/stack/play"u8));     // no zero at the end of the address
 
         byte[] cut = OscPacket.Write("/a", 1);
         Assert.Empty(OscPacket.Read(cut.AsSpan(0, cut.Length - 2)));   // the number is not whole
@@ -71,8 +71,8 @@ public sealed class OscMessageTests
     [Fact]
     public void AnOldSenderWithoutTypeTagsAndOneThatLeavesOutTheLastZerosAreUnderstood()
     {
-        OscMessage old = Assert.Single(OscPacket.Read("/lumenet/stack/play\0"u8));
-        Assert.Equal("/lumenet/stack/play", old.Address);
+        OscMessage old = Assert.Single(OscPacket.Read("/lunet/stack/play\0"u8));
+        Assert.Equal("/lunet/stack/play", old.Address);
         Assert.Empty(old.Arguments);
 
         // ",s" and a text "go" without the zeros that would round it up to four bytes
@@ -83,10 +83,10 @@ public sealed class OscMessageTests
     [Fact]
     public void AMessageShowsItselfAsTheListOfIncomingMessagesHasIt()
     {
-        Assert.Equal("/lumenet/stack/play", OscPacket.Read(OscPacket.Write("/lumenet/stack/play")).Single().ToString());
+        Assert.Equal("/lunet/stack/play", OscPacket.Read(OscPacket.Write("/lunet/stack/play")).Single().ToString());
         Assert.Equal(
-            "/lumenet/fader/master 0.5 255 true nil impulse \"go\"",
-            OscPacket.Read(OscPacket.Write("/lumenet/fader/master", 0.5f, 255, true, null, OscMessage.Impulse, "go")).Single().ToString());
+            "/lunet/fader/master 0.5 255 true nil impulse \"go\"",
+            OscPacket.Read(OscPacket.Write("/lunet/fader/master", 0.5f, 255, true, null, OscMessage.Impulse, "go")).Single().ToString());
         Assert.Equal("/a (3 bytes)", OscPacket.Read(OscPacket.Write("/a", new byte[] { 1, 2, 3 })).Single().ToString());
     }
 

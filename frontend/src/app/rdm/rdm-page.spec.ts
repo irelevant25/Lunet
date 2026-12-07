@@ -9,7 +9,7 @@ const BOX = '10.1.3.1';
 const PAR: RdmLightView = {
   box: BOX,
   id: '7FF1:00000001',
-  maker: 'Lumenet test',
+  maker: 'Lunet test',
   model: 'LED Par RGBW',
   label: 'Front left',
   address: 1,
@@ -26,7 +26,7 @@ const PAR: RdmLightView = {
 const HEAD: RdmLightView = {
   box: BOX,
   id: '7FF1:00000002',
-  maker: 'Lumenet test',
+  maker: 'Lunet test',
   model: 'Moving head',
   label: '',
   address: 3,
@@ -105,7 +105,7 @@ describe('the desk page: the RDM tab of Settings', () => {
       'Moving head',
     ]);
     expect(rows()[0].querySelector('th small')?.textContent?.trim()).toBe(
-      'Lumenet test LED Par RGBW, 7FF1:00000001',
+      'Lunet test LED Par RGBW, 7FF1:00000001',
     );
     expect(field<HTMLInputElement>('DMX address of Front left').value).toBe('1');
     expect(rows()[1].textContent).toContain('3 to 18');
@@ -141,7 +141,7 @@ describe('the desk page: the RDM tab of Settings', () => {
       'Channels 5 to 8: both Front left and Moving head take them.',
     );
 
-    await change(field<HTMLInputElement>('Name of Lumenet test, 7FF1:00000002'), ' Spot right ');
+    await change(field<HTMLInputElement>('Name of Lunet test, 7FF1:00000002'), ' Spot right ');
     expect(connection.last('SetRdmLight')).toEqual([BOX, HEAD.id, { label: 'Spot right' }]);
     await until(() => rows()[1].querySelector('.name')?.textContent?.trim() === 'Spot right');
   });

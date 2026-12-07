@@ -1,5 +1,5 @@
 @echo off
-rem Lumenet - makes publish\Lumenet.exe: the desk program with the page and the examples inside it,
+rem Lunet - makes publish\Lunet.exe: the desk program with the page and the examples inside it,
 rem one file for Windows 10 and 11 (64-bit) that needs nothing installed. It sits in the notification
 rem area of the taskbar: its icon opens the page, its menu shows the log and exits.
 rem

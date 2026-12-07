@@ -1,6 +1,6 @@
 # The dmxboxes
 
-Five boxes that bring the Lumenet desk to DMX. Each is a USB network adapter for the computer with one DMX
+Five boxes that bring the Lunet desk to DMX. Each is a USB network adapter for the computer with one DMX
 output on a 3-pin XLR socket, and the desk finds it by itself; box 4 also takes a console on a DMX input. Box 0 is
 for development and for presenting the desk; boxes 1 to 4 are for the stage.
 

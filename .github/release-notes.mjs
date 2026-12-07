@@ -43,8 +43,8 @@ for (const commit of commits) {
 lines.push(
   '---',
   '',
-  '**Lumenet.exe** below is the whole desk in one file, for Windows 10 and 11 (64-bit), with nothing to install. ' +
-    'Start it: the page opens in the browser, and Lumenet sits in the notification area of the taskbar, where its menu ' +
+  '**Lunet.exe** below is the whole desk in one file, for Windows 10 and 11 (64-bit), with nothing to install. ' +
+    'Start it: the page opens in the browser, and Lunet sits in the notification area of the taskbar, where its menu ' +
     'opens the page again, shows the log, and exits. Windows may say that it does not know the program (it is not ' +
     'signed): More info, then Run anyway.',
 );

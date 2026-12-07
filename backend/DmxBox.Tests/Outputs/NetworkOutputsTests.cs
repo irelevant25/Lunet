@@ -246,7 +246,7 @@ public sealed class NetworkOutputsTests : IDisposable
         _outputs.Step(At(100));
 
         SacnPacket packet = (await PacketsAsync(1))[0];
-        Assert.Equal("Lumenet", packet.Source);
+        Assert.Equal("Lunet", packet.Source);
         Assert.Equal(150, packet.Priority);
         Assert.Equal(7, packet.Universe);
         Assert.False(packet.Terminated);

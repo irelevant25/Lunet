@@ -164,7 +164,7 @@ export class FakeConnection {
   });
   /** The projects and the examples, as the backend answers "GetProjects". */
   projectList: ProjectList = {
-    folder: 'C:\\Lumenet',
+    folder: 'C:\\Lunet',
     projects: [],
     examples: ['1 Looks and cues', '6 A whole concert'],
   };
@@ -224,7 +224,7 @@ export class FakeConnection {
     lastAt: null,
     count: 0,
     problem: null,
-    googleDrive: 'G:\\My Drive\\Lumenet backups',
+    googleDrive: 'G:\\My Drive\\Lunet backups',
   };
   /** The versions, as the backend answers "CheckUpdate": this one is the newest. */
   update: UpdateInfo = {

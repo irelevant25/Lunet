@@ -597,8 +597,8 @@ export class OutputsPanel {
       }
       case 'sacn':
         return plan.target === 'multicast'
-          ? { name: 'Multicast', about: 'source Lumenet' }
-          : { name: plan.target, about: 'sACN, source Lumenet' };
+          ? { name: 'Multicast', about: 'source Lunet' }
+          : { name: plan.target, about: 'sACN, source Lunet' };
       case 'opendmx':
         return { name: plan.target, about: 'Open DMX USB' };
       default:

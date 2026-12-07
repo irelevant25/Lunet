@@ -31,14 +31,26 @@ def principled(m):
     return next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
 
 
-def material(name, color, metallic=0.0, rough=0.5):
+def material(name, color, metallic=0.0, rough=0.5, specular=None):
+    """A material; specular (Blender's Specular IOR Level, 0.5 at first) lower for a surface that gives back
+    little light, like the black cases."""
     m = bpy.data.materials.get(name) or bpy.data.materials.new(name)
     m.use_nodes = True
     p = principled(m)
     p.inputs["Base Color"].default_value = (*color, 1)
     p.inputs["Metallic"].default_value = metallic
     p.inputs["Roughness"].default_value = rough
+    if specular is not None:
+        p.inputs["Specular IOR Level"].default_value = specular
     return m
+
+
+def black_card():
+    """The case pictures: the white floor is kept out of the reflections, as a photographer keeps a black card
+    beside a black thing, or the sides of a black case would show it as grey."""
+    floor = bpy.data.objects.get("Floor")
+    if floor:
+        floor.visible_glossy = False
 
 
 def collection(name):
@@ -356,14 +368,17 @@ def print_matrix(P):
 
 
 def print_case_parts(P, place, sockets, leds=None, pipe_start=1.6):
-    """The printed case (printcase.py's parts in work/case_print) around the board, in black PETG, with the brass
-    standoffs, the light pipes (from pipe_start mm above the board; leds as for light_pipes) and the sockets of the
-    back wall ([(kind, x)]). Returns the lid."""
+    """The printed case (printcase.py's parts in work/case_print) around the board, in black PETG with its labels
+    in white (the second color), with the brass standoffs, the light pipes (from pipe_start mm above the board;
+    leds as for light_pipes) and the sockets of the back wall ([(kind, x)]). Returns the lid and its labels."""
     coll = collection("Printed case")
-    petg = material("Black PETG", (0.006, 0.006, 0.007), 0.0, 0.72)
+    petg = material("Black PETG", (0.005, 0.005, 0.006), 0.0, 0.55, specular=0.2)
+    white = material("White PETG", (0.85, 0.85, 0.83), 0.0, 0.6)
     m = print_matrix(P)
     import_stl(coll, os.path.join(PRINT_WORK, "base.stl"), "Printed base", m, petg)
-    lid = import_stl(coll, os.path.join(PRINT_WORK, "lid.stl"), "Printed lid", m, petg)
+    lid = [import_stl(coll, os.path.join(PRINT_WORK, "lid.stl"), "Printed lid", m, petg)]
+    import_stl(coll, os.path.join(PRINT_WORK, "base_text.stl"), "Printed base labels", m, white)
+    lid.append(import_stl(coll, os.path.join(PRINT_WORK, "lid_text.stl"), "Printed lid labels", m, white))
 
     def at(x, y, z):
         return tuple(m @ Vector((x, y, z)))
@@ -394,8 +409,10 @@ def render_print_case(cam, P, place, sockets, views, leds=None, pipe_start=1.6):
     if floor:
         floor.location.z = (-P.FLOOR_T - P.BOARD_BOTTOM) * S - 0.0001
         floor.scale = (2.0, 2.0, 1.0)
+    black_card()
     for name, (loc, target) in views.items():
-        lid.hide_render = name.endswith("_open")
+        for o in lid:
+            o.hide_render = name.endswith("_open")
         shoot(cam, name, loc, target)
 
 

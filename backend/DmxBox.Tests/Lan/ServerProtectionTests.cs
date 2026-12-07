@@ -25,7 +25,7 @@ public sealed class ServerProtectionTests
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.Equal(
-            $$"""{"name":"Lumenet","version":"{{TestServer.Version}}"}""",
+            $$"""{"name":"Lunet","version":"{{TestServer.Version}}"}""",
             await response.Content.ReadAsStringAsync());
         Assert.Matches(@"^\d+\.\d+\.\d+$", TestServer.Version);   // three numbers, like 0.1.0
     }

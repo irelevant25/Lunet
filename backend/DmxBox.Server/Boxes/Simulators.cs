@@ -20,7 +20,7 @@ internal sealed class Simulators
     private TimeSpan? _readAt;
 
     /// <summary>Reads the simulators of a folder.</summary>
-    /// <param name="folder">"simulators" beside the LAN password: %LOCALAPPDATA%\Lumenet\simulators for the desk of this PC.</param>
+    /// <param name="folder">"simulators" beside the LAN password: %LOCALAPPDATA%\Lunet\simulators for the desk of this PC.</param>
     public Simulators(string folder)
     {
         _folder = folder;

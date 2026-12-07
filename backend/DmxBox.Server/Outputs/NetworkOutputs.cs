@@ -80,7 +80,7 @@ internal sealed class NetworkOutputs : IDisposable
         _logger = logger;
     }
 
-    // The desk as an sACN source, called "Lumenet", with the CID of this PC: read, or made, when
+    // The desk as an sACN source, called "Lunet", with the CID of this PC: read, or made, when
     // the first sACN packet goes out.
     private SacnSender Sacn => _sacnSender ??= new SacnSender(SacnSource.Cid(_settings.CidFile, _logger), AppInfo.Name);
 

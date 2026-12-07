@@ -13,7 +13,7 @@ ROOT_UUID = "2e7d1b44-8c3f-4a6a-b025-6c9d3e8f2d02"
 DATE = "2026-11-28"
 ROOT_TITLE = "dmxbox 1: a PIC32, USB to DMX with RDM"
 ROOT_LINES = [
-    "dmxbox 1: a USB network adapter for the Lumenet desk (and any Art-Net program): a PIC32MX270F256B with one",
+    "dmxbox 1: a USB network adapter for the Lunet desk (and any Art-Net program): a PIC32MX270F256B with one",
     "DMX output with RDM and the switch for its number. Every part is through-hole, and you solder them yourself.",
     "",
     "The PIC takes its first firmware through J2 from a programmer. You make the cable from the pin header J4 to",

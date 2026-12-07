@@ -490,10 +490,10 @@ public sealed class ProjectStoreTests : IDisposable
     [Fact]
     public void FileOfAnotherFormatIsRefused()
     {
-        AssertRefused("not a Lumenet project", """{ "format": "other-program", "version": 1, "memories": [] }""");
-        AssertRefused("not a Lumenet project", """{ "version": 1, "memories": [] }""");
-        AssertRefused("not a Lumenet project", """{ "name": "some other JSON file" }""");
-        AssertRefused("not a Lumenet project", "{}");
+        AssertRefused("not a Lunet project", """{ "format": "other-program", "version": 1, "memories": [] }""");
+        AssertRefused("not a Lunet project", """{ "version": 1, "memories": [] }""");
+        AssertRefused("not a Lunet project", """{ "name": "some other JSON file" }""");
+        AssertRefused("not a Lunet project", "{}");
     }
 
     [Fact]

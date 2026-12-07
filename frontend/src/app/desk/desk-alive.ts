@@ -47,7 +47,7 @@ export class DeskAlive {
   /** True from the moment the guard said it restarts the desk program until the page is connected again. */
   readonly restarting = signal(false);
 
-  /** True once the desk program said it has a guard (Lumenet.exe, a Raspberry Pi): one that stops is started again. */
+  /** True once the desk program said it has a guard (Lunet.exe, a Raspberry Pi): one that stops is started again. */
   readonly guarded = signal(false);
 
   private address: GuardAddress | null = null;

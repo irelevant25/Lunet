@@ -160,7 +160,7 @@ def write(path, h, sizes):
             ty -= 3.6
     ty -= 3
     notes = [
-        "Case: JLCMC K119-12063-H7-L130 (120 x 63 x 130 mm, two halves, end plates 1.5 mm).",
+        "Case: JLCMC K119-12063-H7-L130 (120 x 63 x 130 mm, two halves, end plates 1.5 mm), black anodized.",
         "All holes go through unless stated. Tolerance +-0.1 mm unless stated. Dashed: the plates' own screw holes,",
         "as supplied, and the pockets inside the bottom half.",
         f"The board stands on four M3 nylon spacers of {sizes['spacer']:g} mm: M3 countersunk screws from below "

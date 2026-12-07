@@ -438,7 +438,7 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
     }
 
     /// <summary>
-    /// Where a copy of what goes out goes as well, in one channel: sound to light on Linux ("What Lumenet plays"),
+    /// Where a copy of what goes out goes as well, in one channel: sound to light on Linux ("What Lunet plays"),
     /// which has no way of its own to hear an output; null for none. From any thread.
     /// </summary>
     public void HearOwnSound(OwnSound? own)
@@ -828,7 +828,7 @@ internal sealed class TimedSoundOutput : ISoundOutput
 
     public TimedSoundOutput(ISampleProvider mixer)
     {
-        _thread = new Thread(() => Run(mixer, _stop.Token)) { IsBackground = true, Name = "Lumenet sound (no device)" };
+        _thread = new Thread(() => Run(mixer, _stop.Token)) { IsBackground = true, Name = "Lunet sound (no device)" };
         _thread.Start();
     }
 

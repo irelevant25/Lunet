@@ -51,7 +51,7 @@ interface Kind {
  * a controller moves it (a fader, or an endless encoder of one of three kinds), whether it takes
  * over only at the desk's value, and whether the desk sends its value back (a motor, a ring of
  * lights); under a key's control, whether the desk lights it. While the desk receives OSC, each
- * target shows its address under its name ("/lumenet/stack/play"), and the search finds it by that.
+ * target shows its address under its name ("/lunet/stack/play"), and the search finds it by that.
  */
 @Component({
   selector: 'lm-midi-targets',

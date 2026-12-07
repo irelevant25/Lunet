@@ -6,14 +6,14 @@ using System.Text.RegularExpressions;
 
 namespace DmxBox.Server.Update;
 
-/// <summary>The version of Lumenet and the newest release, as the About tab of Settings shows them.</summary>
+/// <summary>The version of Lunet and the newest release, as the About tab of Settings shows them.</summary>
 /// <param name="Current">The version that runs, "0.1.42".</param>
 /// <param name="Latest">The newest release, "0.1.45"; null while it is not known.</param>
 /// <param name="Newer">True when the newest release is newer than the one that runs.</param>
 /// <param name="Notes">What the newest release brings, as GitHub has it (the messages of its commits); null while not known.</param>
 /// <param name="Published">When it came out, in milliseconds since 1970 (UTC); null while not known.</param>
-/// <param name="Size">The size of its Lumenet.exe in bytes; null while not known.</param>
-/// <param name="CanUpdate">True when this Lumenet can put the newest release in its own place now.</param>
+/// <param name="Size">The size of its Lunet.exe in bytes; null while not known.</param>
+/// <param name="CanUpdate">True when this Lunet can put the newest release in its own place now.</param>
 /// <param name="Why">Why it cannot update itself (the desk of run.cmd, a folder it cannot write); null when it can.</param>
 /// <param name="Problem">Why the newest release is not known (no network, GitHub refused); null when it is.</param>
 /// <remarks>Public only because the hub's answers are.</remarks>
@@ -30,13 +30,13 @@ public sealed record UpdateInfo(
 
 /// <summary>A step of an update, as the page hears of it.</summary>
 /// <param name="Percent">How far the download is, 0 to 100.</param>
-/// <param name="Version">On the last step only: the version Lumenet starts again as; null before.</param>
+/// <param name="Version">On the last step only: the version Lunet starts again as; null before.</param>
 /// <remarks>Public only because the hub's answers are.</remarks>
 public sealed record UpdateStep(int Percent, string? Version);
 
 /// <summary>
 /// How the program the desk runs in puts a new file of itself in its own place and starts it:
-/// Lumenet.exe has such a way; the desk of run.cmd has none (it is updated with git).
+/// Lunet.exe has such a way; the desk of run.cmd has none (it is updated with git).
 /// </summary>
 public interface ISelfReplace
 {
@@ -59,24 +59,24 @@ public interface ISelfReplace
 }
 
 /// <summary>
-/// Updates of Lumenet: the newest release of its repository on GitHub (Update:Repository, "owner/name",
-/// which a Lumenet.exe of a release carries), asked only when the About tab opens, and, on a press, its
-/// Lumenet.exe downloaded, checked against the size and the SHA-256 that GitHub gives, and put in place
+/// Updates of Lunet: the newest release of its repository on GitHub (Update:Repository, "owner/name",
+/// which a Lunet.exe of a release carries), asked only when the About tab opens, and, on a press, its
+/// Lunet.exe downloaded, checked against the size and the SHA-256 that GitHub gives, and put in place
 /// of the running one (<see cref="ISelfReplace"/>). The requests carry no more than the name and the
 /// version of the program.
 /// </summary>
 /// <remarks>Thread-safe.</remarks>
 internal sealed partial class AppUpdate
 {
-    /// <summary>The file of a release that is Lumenet.</summary>
-    public const string AssetName = "Lumenet.exe";
+    /// <summary>The file of a release that is Lunet.</summary>
+    public const string AssetName = "Lunet.exe";
 
     /// <summary>Why the desk of run.cmd does not update itself.</summary>
     public const string FromSource = "This desk runs from the source code: git pull and run.cmd bring the new version.";
 
-    /// <summary>Why Lumenet on Linux does not update itself: its install command brings the new version.</summary>
+    /// <summary>Why Lunet on Linux does not update itself: its install command brings the new version.</summary>
     public const string OnLinux =
-        "On Linux the install command brings the new version: unpack the lumenet-linux file of the release and run sudo ./install.sh in it.";
+        "On Linux the install command brings the new version: unpack the lunet-linux file of the release and run sudo ./install.sh in it.";
 
     // How long an answer of GitHub counts before it is asked again.
     private static readonly TimeSpan Fresh = TimeSpan.FromMinutes(2);
@@ -117,10 +117,10 @@ internal sealed partial class AppUpdate
         string? why = WhyNot();
         if (_repository is null)
         {
-            // The desk of run.cmd has git; a Lumenet.exe made on a PC (publish.cmd) knows no releases.
+            // The desk of run.cmd has git; a Lunet.exe made on a PC (publish.cmd) knows no releases.
             string? problem = _self is null
                 ? null
-                : "This Lumenet.exe was made on a PC, not by a release on GitHub: it does not know where to look for a newer one.";
+                : "This Lunet.exe was made on a PC, not by a release on GitHub: it does not know where to look for a newer one.";
             return new UpdateInfo(_current, null, false, null, null, null, false, why, problem);
         }
 
@@ -141,7 +141,7 @@ internal sealed partial class AppUpdate
     }
 
     /// <summary>
-    /// Downloads the newest Lumenet.exe, checks it, and puts it in place of the running one, which ends a
+    /// Downloads the newest Lunet.exe, checks it, and puts it in place of the running one, which ends a
     /// moment after this answer: the new one starts and the pages connect to it by themselves.
     /// </summary>
     /// <param name="progress">How far the download is, in per cent.</param>
@@ -153,12 +153,12 @@ internal sealed partial class AppUpdate
         if (WhyNot() is { } why)
             throw new DeskException(why);
         if (_repository is null)
-            throw new DeskException("This Lumenet.exe does not know where to look for a newer one.");
+            throw new DeskException("This Lunet.exe does not know where to look for a newer one.");
 
         lock (_lock)
         {
             if (_installing)
-                throw new DeskException("Lumenet is being updated already.");
+                throw new DeskException("Lunet is being updated already.");
             _installing = true;
             _asked = null;   // the newest of now, not of a while ago
         }
@@ -167,7 +167,7 @@ internal sealed partial class AppUpdate
         {
             Release release = await LatestAsync(cancel);
             if (!IsNewer(release.Version, _current))
-                throw new DeskException($"Lumenet {_current} is the newest.");
+                throw new DeskException($"Lunet {_current} is the newest.");
             Asset asset = release.Asset ?? throw new DeskException($"The release has no {AssetName}.");
 
             string target = _self!.ExePath + ".new";
@@ -179,7 +179,7 @@ internal sealed partial class AppUpdate
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
                 TryDelete(target);
-                throw new DeskException($"The new Lumenet could not take the place of this one: {e.Message}");
+                throw new DeskException($"The new Lunet could not take the place of this one: {e.Message}");
             }
             catch (DeskException)
             {
@@ -338,7 +338,7 @@ internal sealed partial class AppUpdate
                 throw;
             if (e is OperationCanceledException && cancel.IsCancellationRequested)
                 throw new DeskException("The update stopped: the page that asked for it went away.");
-            throw new DeskException($"The new Lumenet could not be downloaded: {e.Message}");
+            throw new DeskException($"The new Lunet could not be downloaded: {e.Message}");
         }
     }
 
@@ -357,7 +357,7 @@ internal sealed partial class AppUpdate
     [GeneratedRegex(@"^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$", RegexOptions.CultureInvariant)]
     private static partial Regex RepositoryName();
 
-    /// <summary>A release: its version, its notes, when it came out, and its Lumenet.exe.</summary>
+    /// <summary>A release: its version, its notes, when it came out, and its Lunet.exe.</summary>
     public sealed record Release(string Version, string? Notes, long? Published, Asset? Asset);
 
     /// <summary>A file of a release: where it is, its size (-1 when not known), and its SHA-256 as "sha256:...", where GitHub gives one.</summary>

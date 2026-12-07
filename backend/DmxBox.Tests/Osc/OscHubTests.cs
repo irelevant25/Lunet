@@ -23,7 +23,7 @@ public sealed class OscHubTests
         Assert.Equal(state.GetProperty("osc").GetRawText(), (await ui.InvokeAsync("GetMidi")).GetProperty("osc").GetRawText());
 
         using var sender = new UdpClient(AddressFamily.InterNetwork);
-        await sender.SendAsync(OscPacket.Write("/lumenet/fader/channel/5", 200), new IPEndPoint(IPAddress.Loopback, port));
+        await sender.SendAsync(OscPacket.Write("/lunet/fader/channel/5", 200), new IPEndPoint(IPAddress.Loopback, port));
 
         HubMessage message;
         do

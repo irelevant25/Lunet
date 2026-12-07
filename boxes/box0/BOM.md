@@ -40,7 +40,7 @@ FR-4, 1.6 mm, any color, HASL lead-free, 5 boards. No assembly: you solder the p
 | 1 | J7 | pin header, male, 1 × 3, 2.54 mm | The service pins: GND, RUN, LOG. |
 | 1 | DMX OUT | XLR 3-pin **female** panel socket XLR-3G-C | In the back wall. |
 | 1 | J4 | 3 wires with a 1 × 3 female housing, 2.54 mm (Dupont) | From J4 to the XLR socket. |
-| | | the printed case | See [section 4](#4-the-case): about 70 g of PETG. |
+| | | the printed case | See [section 4](#4-the-case): about 70 g of black PETG, a little white for the labels. |
 | 4 | | M3 heat-set inserts, 5.7 mm long, 4.6 mm wide (for example Ruthex M3 × 5.7) | In the case's four posts. |
 | 4 | H1 to H4 | M3 hex standoffs, male-female, 25 mm | Through the board into the inserts; the lid sits on them. |
 | 4 | | M3 countersunk screws, 6 mm (ISO 10642) | The lid, into the standoffs. |
@@ -65,7 +65,7 @@ Wiring the XLR socket: pin n of J4 is the socket's pin n (pin 1 is "1 COM" on th
 
 ## 4. The case
 
-A base and a lid printed in PETG, 70 × 141 × 36 mm closed: box 4's case made for this board, with the Pico's
+A base and a lid printed in black PETG, the labels in white, 70 × 141 × 36 mm closed: box 4's case made for this board, with the Pico's
 micro-USB in the front wall and the XLR in the middle of the back wall.
 [case_print/dmxbox0_base.stl](case_print/dmxbox0_base.stl) and [case_print/dmxbox0_lid.stl](case_print/dmxbox0_lid.stl),
 each already turned as it prints. Pictures: [from the front](3d/dmxbox0_print_front.png),

@@ -14,7 +14,7 @@
 // box number n, 0 to 63 (switch 1 counts 1, switch 2 counts 2, switch 3
 // counts 4 ... switch 6 counts 32; ON counts). The box is 10.1.n.1 and the
 // computer gets 10.1.n.2, so every box is a small network of its own, and
-// several boxes can be plugged into one computer. Lumenet looks for 10.1.n.1
+// several boxes can be plugged into one computer. Lunet looks for 10.1.n.1
 // on every network adapter of the computer that has an address 10.1.n.x.
 //
 // If a network you use is in 10.1.x.x, change the first two numbers here.
@@ -59,7 +59,7 @@
 #ifndef DMX_OUTPUTS
 #define DMX_OUTPUTS  2          // two DMX sockets; "build.cmd 1" builds the box with one
 #endif
-#define DMX_CHANNELS (512 * DMX_OUTPUTS)   // 512 for each: Lumenet counts the outputs from it
+#define DMX_CHANNELS (512 * DMX_OUTPUTS)   // 512 for each: Lunet counts the outputs from it
 // Break 180 us, mark after break 40 us: see dmx_out.c.
 
 // ---------------------------------------------------------------- presets

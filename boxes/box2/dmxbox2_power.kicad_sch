@@ -8,7 +8,7 @@
 		(title "dmxbox 2: USB and power")
 		(date "2026-11-28")
 		(rev "1")
-		(company "Lumenet")
+		(company "Lunet")
 		(comment 1 "Made by boxes/box2/scripts/make_schematic.py from circuit.py: change those, not this file.")
 	)
 	(lib_symbols

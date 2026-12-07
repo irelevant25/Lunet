@@ -19,7 +19,7 @@ interface FileKind {
 }
 
 const ZIP_FILE: FileKind = {
-  description: 'Lumenet file',
+  description: 'Lunet file',
   type: 'application/zip',
   ending: '.zip',
 };

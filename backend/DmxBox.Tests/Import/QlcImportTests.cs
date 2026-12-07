@@ -297,20 +297,20 @@ public class QlcImportTests
             "Club night.qxw, from QLC+ 4.12.7: 6 fixtures, 3 scenes, 2 chasers, 1 sequence, 2 collections, 2 EFX, " +
             "3 RGB matrices, 1 show, 1 audio function and a virtual console of 17 widgets.",
             show.Report[0]);
-        Assert.Contains("Left out, as Lumenet has universes 1 to 16: 1 fixture.", show.Report);
-        Assert.Contains("Left out: 1 group of channels; Lumenet has groups of lights.", show.Report);
+        Assert.Contains("Left out, as Lunet has universes 1 to 16: 1 fixture.", show.Report);
+        Assert.Contains("Left out: 1 group of channels; Lunet has groups of lights.", show.Report);
         Assert.Contains(
             "Memories 1 to 8 hold 3 scenes, 1 chaser, 1 sequence, 1 look of steps of sequences and 2 collections, first what the virtual " +
             "console plays. The note under a memory has the name; a chaser, a sequence and a collection of more than scenes are sequences.",
             show.Report);
         Assert.Contains("Effects 1 to 4 are 2 EFX and 2 RGB matrices as the nearest color or pixel effect.", show.Report);
-        Assert.Contains("Left out, as Lumenet has no effect like them: RGB matrices of Text (1).", show.Report);
-        Assert.Contains("Left out, as Lumenet has nothing like them: 1 audio function and 1 show.", show.Report);
+        Assert.Contains("Left out, as Lunet has no effect like them: RGB matrices of Text (1).", show.Report);
+        Assert.Contains("Left out, as Lunet has nothing like them: 1 audio function and 1 show.", show.Report);
         Assert.Contains(
             "Left out of the console: audio triggers (1), buttons without a function (1) and sliders in Submaster mode (1).",
             show.Report);
         Assert.Contains(
-            "Widgets played by a key of the keyboard or a MIDI control: 2. Those keys and controls are not taken: Lumenet keeps them " +
+            "Widgets played by a key of the keyboard or a MIDI control: 2. Those keys and controls are not taken: Lunet keeps them " +
             "for each device, in Settings.",
             show.Report);
         Assert.Equal("Nothing is saved yet: Save keeps the project.", show.Report[^1]);
@@ -378,7 +378,7 @@ public class QlcImportTests
         Assert.Contains(
             "Scenes with the same levels as a scene before them: 500. As the memories do not do for all scenes, they play that scene's memory.",
             show.Report);
-        Assert.DoesNotContain(show.Report, line => line.StartsWith("Left out, as Lumenet has 512 memories", StringComparison.Ordinal));
+        Assert.DoesNotContain(show.Report, line => line.StartsWith("Left out, as Lunet has 512 memories", StringComparison.Ordinal));
 
         // With memories enough, every scene has its own, the same levels or not.
         Assert.Equal(120, QlcImport.Read("few.qxw", Scenes(120), []).Content.Looks.Count(look => look is not null));
@@ -461,7 +461,7 @@ public class QlcImportTests
 
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(5), $"Importing took {clock.Elapsed}.");
         Assert.Equal(["Par"], show.Content.Stage!.Lights.Select(light => light.Name));
-        Assert.Contains("Left out, as Lumenet has universes 1 to 16: 2 fixtures.", show.Report);
+        Assert.Contains("Left out, as Lunet has universes 1 to 16: 2 fixtures.", show.Report);
 
         // Pages are counted up to as many as the console can have; a place far beyond is a place at the edge.
         Assert.Equal(["Many pages p1", "Many pages p6"], show.Content.Console!.Pages.Select(page => page.Name));

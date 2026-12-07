@@ -295,7 +295,7 @@ There is no USB serial port any more. The log goes to the serial pins GP16 / GP1
   without a computer: GP18 toggles blackout, and GP19 fades to preset slot 0 in 2 s.
 
 > **The box's own master and blackout act on every channel.** That is right for dimmers and RGB PARs; with
-> moving heads a blackout of the box also sends pan and tilt to 0. Lumenet therefore does its master and
+> moving heads a blackout of the box also sends pan and tilt to 0. Lunet therefore does its master and
 > blackout in the levels it sends, on the light only (see the Fixtures view), and keeps the box's own
 > master at full; the box's blackout is only that of its button.
 

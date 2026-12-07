@@ -101,7 +101,7 @@ internal static class SoundPack
     /// <param name="store">The sound files of the desk program.</param>
     /// <param name="cancel">Stops it.</param>
     /// <returns>The text of Export, and the names of the files that could not be taken (no sound, too big).</returns>
-    /// <exception cref="DeskException">It is no ZIP, holds no file of Export, or a newer Lumenet made it.</exception>
+    /// <exception cref="DeskException">It is no ZIP, holds no file of Export, or a newer Lunet made it.</exception>
     public static async Task<(string Json, string[] LeftOut)> ReadAsync(Stream pack, SoundStore store, CancellationToken cancel)
     {
         ZipArchive zip;
@@ -150,7 +150,7 @@ internal static class SoundPack
     {
         string kept = new([.. (name ?? "").Where(letter => !char.IsControl(letter) && !BarredInNames.Contains(letter))]);
         kept = kept.Trim().TrimEnd('.');
-        return kept.Length == 0 ? "Lumenet" : kept;
+        return kept.Length == 0 ? "Lunet" : kept;
     }
 
     // What Windows bars from file names, besides the control characters.
@@ -162,9 +162,9 @@ internal static class SoundPack
         JsonObject said = await JsonOfAsync(manifest, cancel) as JsonObject
             ?? throw new DeskException($"The {ManifestName} of the ZIP says nothing.");
         if ((string?)said["format"] != ExportFormat)
-            throw new DeskException($"The {ManifestName} of the ZIP is no file of Lumenet.");
+            throw new DeskException($"The {ManifestName} of the ZIP is no file of Lunet.");
         if (said["version"]?.GetValueKind() != JsonValueKind.Number || (int)said["version"]! > PackVersion)
-            throw new DeskException("A newer Lumenet made the ZIP: this one cannot read it.");
+            throw new DeskException("A newer Lunet made the ZIP: this one cannot read it.");
 
         var export = new JsonObject
         {

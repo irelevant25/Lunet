@@ -39,7 +39,7 @@ describe('Export and Import', () => {
   it('name the file, a ZIP, after the project and what it holds', () => {
     expect(exportFileName(chosen('project'), 'Concert')).toBe('Concert - project.zip');
     expect(exportFileName(chosen('keyboard', 'stage'), 'A/B: show')).toBe('A-B- show - stage, keyboard.zip');
-    expect(exportFileName(chosen('settings', 'keyboard'), 'Concert')).toBe('Lumenet - settings, keyboard.zip');
+    expect(exportFileName(chosen('settings', 'keyboard'), 'Concert')).toBe('Lunet - settings, keyboard.zip');
   });
 
   it('tell a ZIP, the show of a console and JSON by the name of the file', () => {
@@ -82,10 +82,10 @@ describe('Export and Import', () => {
   });
 
   it('say what is wrong with a file they cannot use', () => {
-    expect(() => readImportFile('photo.json', '{ not json')).toThrow('"photo.json" is no file of Lumenet');
-    expect(() => readImportFile('list.json', '[1, 2]')).toThrow('is no file of Lumenet');
-    expect(() => readImportFile('other.json', '{"format":"something"}')).toThrow('is no file of Lumenet');
-    expect(() => readImportFile('new.json', '{"format":"lumenet-export","version":2}')).toThrow('made by a newer Lumenet');
+    expect(() => readImportFile('photo.json', '{ not json')).toThrow('"photo.json" is no file of Lunet');
+    expect(() => readImportFile('list.json', '[1, 2]')).toThrow('is no file of Lunet');
+    expect(() => readImportFile('other.json', '{"format":"something"}')).toThrow('is no file of Lunet');
+    expect(() => readImportFile('new.json', '{"format":"lumenet-export","version":2}')).toThrow('made by a newer Lunet');
 
     const empty = readImportFile('empty.json', '{"format":"lumenet-export","version":1}');
     expect(empty.name).toBe('empty');
@@ -99,9 +99,9 @@ describe('Export and Import', () => {
     };
     const text = exportText(chosen('midi'), { name: 'Concert', midi });
     expect(JSON.parse(text).midi).toEqual(midi);
-    expect(exportFileName(chosen('midi'), 'Concert')).toBe('Lumenet - midi.zip');
+    expect(exportFileName(chosen('midi'), 'Concert')).toBe('Lunet - midi.zip');
 
-    const source = readImportFile('Lumenet - midi.json', text);
+    const source = readImportFile('Lunet - midi.json', text);
     expect(source.midi).toEqual(midi);
     expect([...partsIn(source)]).toEqual(['midi']);
     expect(partsIn(readImportFile('Evening.json', PROJECT_FILE)).has('midi')).toBe(false);

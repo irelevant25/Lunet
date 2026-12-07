@@ -4,7 +4,7 @@ namespace DmxBox.Server;
 internal static class AppInfo
 {
     /// <summary>The name of the whole application.</summary>
-    public const string Name = "Lumenet";
+    public const string Name = "Lunet";
 
     /// <summary>
     /// The version, for example "0.1.0". It comes from the assembly, which gets it from

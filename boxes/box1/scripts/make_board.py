@@ -58,7 +58,7 @@ SILK = [  # (text, x, y, size): labels on the board
     ("DMX OUT", 93.6, 23.4, 1.0), ("1 COM", 93.4, 26.0, 0.8), ("2 D-", 93.6, 28.54, 0.8), ("3 D+", 93.6, 31.08, 0.8),
     ("MCLR", 33.6, 21.5, 0.8), ("VDD", 33.9, 24.04, 0.8), ("GND", 33.9, 26.58, 0.8), ("PGD", 33.9, 29.12, 0.8),
     ("PGC", 33.9, 31.66, 0.8),
-    ("ISOLATED", 76.0, 57.0, 1.2), ("dmxbox 1", 76.0, 60.5, 1.6), ("Lumenet", 87.0, 60.5, 1.0),
+    ("ISOLATED", 76.0, 57.0, 1.2), ("dmxbox 1", 76.0, 60.5, 1.6), ("Lunet", 87.0, 60.5, 1.0),
 ] + [  # the box number: under each key of SW1 what it adds, from the left
     (str(2 ** k), 10.22 + 2.54 * k, 14.6, 0.8) for k in range(8)
 ]

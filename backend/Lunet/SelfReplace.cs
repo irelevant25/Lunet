@@ -1,10 +1,10 @@
 using System.ComponentModel;
 using System.Diagnostics;
 
-namespace Lumenet;
+namespace Lunet;
 
 /// <summary>
-/// How Lumenet.exe updates itself (see AppUpdate): the running exe is renamed to "Lumenet.exe.old"
+/// How Lunet.exe updates itself (see AppUpdate): the running exe is renamed to "Lunet.exe.old"
 /// (Windows lets the file of a running program be renamed, not deleted), the new one takes its name and
 /// is started with the same command line and "--Update:WaitFor=" this process; this one ends a moment
 /// later. The new one waits for it to end before it takes the port and the icon
@@ -16,7 +16,7 @@ internal sealed class SelfReplace : ISelfReplace
     private const string WaitForArgument = "--Update:WaitFor=";
     private const string OpenPageArgument = "--Tray:OpenPage=";
 
-    // How long a new Lumenet waits for the one before it to end.
+    // How long a new Lunet waits for the one before it to end.
     private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(30);
 
     // How long the one before still runs once the new one is started: its answer goes out meanwhile.
@@ -26,13 +26,13 @@ internal sealed class SelfReplace : ISelfReplace
     private readonly string _exe;
     private Action? _exit;
 
-    /// <param name="args">The command line Lumenet was started with: the new one gets it too.</param>
+    /// <param name="args">The command line Lunet was started with: the new one gets it too.</param>
     public SelfReplace(string[] args)
     {
         _args = args;
 
         // Taken now: once renamed, the running file has another name.
-        _exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Lumenet.exe");
+        _exe = Environment.ProcessPath ?? Path.Combine(AppContext.BaseDirectory, "Lunet.exe");
     }
 
     /// <inheritdoc/>
@@ -44,7 +44,7 @@ internal sealed class SelfReplace : ISelfReplace
         get
         {
             if (_exit is null)
-                return "Lumenet is still starting.";
+                return "Lunet is still starting.";
 
             string folder = Path.GetDirectoryName(_exe) ?? "";
             try
@@ -58,14 +58,14 @@ internal sealed class SelfReplace : ISelfReplace
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                return $"Lumenet may not write in its folder ({folder}): download the new Lumenet.exe from the releases on GitHub and put it there in place of this one.";
+                return $"Lunet may not write in its folder ({folder}): download the new Lunet.exe from the releases on GitHub and put it there in place of this one.";
             }
         }
     }
 
     /// <summary>
-    /// Started by an update: waits until the Lumenet before has ended, so that the port, the icon and the
-    /// signal of the first Lumenet are free. Does nothing for a start of the usual kind.
+    /// Started by an update: waits until the Lunet before has ended, so that the port, the icon and the
+    /// signal of the first Lunet are free. Does nothing for a start of the usual kind.
     /// </summary>
     /// <param name="args">The command line.</param>
     public static void WaitForTheOneBefore(string[] args)
@@ -85,15 +85,15 @@ internal sealed class SelfReplace : ISelfReplace
         }
     }
 
-    /// <summary>How Lumenet ends: the tray's Exit, once it is there.</summary>
-    /// <param name="exit">Ends Lumenet from any thread.</param>
+    /// <summary>How Lunet ends: the tray's Exit, once it is there.</summary>
+    /// <param name="exit">Ends Lunet from any thread.</param>
     public void UseExit(Action exit)
     {
         _exit = exit;
     }
 
     /// <summary>
-    /// Lumenet runs: the file of the Lumenet before an update, and a download that did not end, go. A file
+    /// Lunet runs: the file of the Lunet before an update, and a download that did not end, go. A file
     /// that is still held is tried again a few times, then left for the next start.
     /// </summary>
     public void CleanUp()
@@ -120,7 +120,7 @@ internal sealed class SelfReplace : ISelfReplace
     /// <inheritdoc/>
     public void ReplaceAndRestart(string newExe)
     {
-        Action exit = _exit ?? throw new DeskException("Lumenet is still starting.");
+        Action exit = _exit ?? throw new DeskException("Lunet is still starting.");
         string old = _exe + ".old";
         if (File.Exists(old))
             File.Delete(old);
@@ -159,10 +159,10 @@ internal sealed class SelfReplace : ISelfReplace
         }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException or IOException)
         {
-            // this one back in its place: Lumenet stays as it was
+            // this one back in its place: Lunet stays as it was
             File.Delete(_exe);
             File.Move(old, _exe);
-            throw new DeskException($"The new Lumenet could not be started: {e.Message}");
+            throw new DeskException($"The new Lunet could not be started: {e.Message}");
         }
 
         _ = Task.Delay(ExitDelay).ContinueWith(_ => exit(), TaskScheduler.Default);

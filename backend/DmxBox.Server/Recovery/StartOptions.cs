@@ -140,7 +140,7 @@ internal sealed class StartOptionsStore
         {
             FileShape? shape = JsonSerializer.Deserialize<FileShape>(File.ReadAllText(_path), Options);
             if (shape is null || shape.Format != Format)
-                throw new DeskException("It is no file of the start options of Lumenet.");
+                throw new DeskException("It is no file of the start options of Lunet.");
 
             return new StartOptions(
                 shape.OpenLastProject ?? StartOptions.Default.OpenLastProject,

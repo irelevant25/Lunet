@@ -4,7 +4,7 @@ using static DmxBox.Server.Import.ImportText;
 namespace DmxBox.Server.Import;
 
 /// <summary>
-/// Makes a Lumenet project out of the show of a theatre console, from a file in the USITT
+/// Makes a Lunet project out of the show of a theatre console, from a file in the USITT
 /// ASCII format (see <see cref="UsittAscii"/>), and says in a few sentences what became of it.
 /// </summary>
 /// <remarks>
@@ -17,7 +17,7 @@ namespace DmxBox.Server.Import;
 /// time less the up time. After the last step the stack goes round to the first.</item>
 /// <item>Then the submasters, and then the groups, become memories, as long as memories are left.</item>
 /// <item>The levels go through the file's patch onto the DMX addresses 1 to 512, which are the
-/// channels of Lumenet. A file without a patch has channel 1 on address 1, and so on.</item>
+/// channels of Lunet. A file without a patch has channel 1 on address 1, and so on.</item>
 /// <item>The note under a memory names the cue, submaster or group and has the start of its
 /// label. The note under a channel names the console channel on that address, where that has
 /// another number, or the dimmer's name if the file gives one.</item>
@@ -25,7 +25,7 @@ namespace DmxBox.Server.Import;
 /// become memories, in the order of their numbers, and its stack the stack, each step bringing
 /// up the memory it plays on the console; only a step with levels of its own gets a memory of
 /// its own. Each of its sequences becomes a memory that holds a sequence. Its waits count from
-/// the moment a step is up, as Lumenet's do, and 0 is none. Its two independents get the
+/// the moment a step is up, as Lunet's do, and 0 is none. Its two independents get the
 /// independent keys 1 and 2, and a percentage becomes a DMX value as on the console, rounded
 /// up.</item>
 /// </list>
@@ -56,7 +56,7 @@ internal static class ShowImport
         {
             throw new DeskException(show.IsSmartFade
                 ? $"\"{fileName}\" is the show of a SmartFade, but it has no stack, memories or sequences: there is nothing to import."
-                : $"\"{fileName}\" has no cues, submasters or groups. Lumenet imports show files in the USITT ASCII " +
+                : $"\"{fileName}\" has no cues, submasters or groups. Lunet imports show files in the USITT ASCII " +
                   "format, the text that theatre consoles write.");
         }
 
@@ -123,7 +123,7 @@ internal static class ShowImport
         // A SmartFade turns a percentage into a DMX value by rounding up.
         private bool _ceiling;
 
-        // On a SmartFade: its memories as the file has them, the Lumenet memory that each of them
+        // On a SmartFade: its memories as the file has them, the Lunet memory that each of them
         // got, and the memory of each step that has levels of its own.
         private readonly Dictionary<int, AsciiLook> _consoleMemories = [];
         private readonly Dictionary<int, int> _memoryOf = [];
@@ -293,7 +293,7 @@ internal static class ShowImport
         }
 
         // The steps of a SmartFade's stack or sequence. Its wait counts from the moment the step
-        // is up, as in Lumenet; 0 is none, which in the stack waits for Play and in a sequence goes
+        // is up, as in Lunet; 0 is none, which in the stack waits for Play and in a sequence goes
         // on at once. The down time is that of the step after, as in the stack of any console.
         private Step[] Timed(List<(AsciiCue Cue, int Memory)> targets)
         {
@@ -409,7 +409,7 @@ internal static class ShowImport
         }
 
         // A SmartFade's independents IND 1 and IND 2 switch the DMX addresses that the patch gives
-        // to channel 49 and 50. Lumenet's independent keys 1 and 2 get the first address of each:
+        // to channel 49 and 50. Lunet's independent keys 1 and 2 get the first address of each:
         // a key switches one channel.
         private void BindIndependents()
         {
@@ -671,7 +671,7 @@ internal static class ShowImport
             if (_lostSteps > 0)
                 left.Add(Counted(_lostSteps, "step"));
             if (left.Count > 0)
-                report.Add(string.Create(CultureInfo.InvariantCulture, $"Left out, because Lumenet has {Desk.MemoryCount} memories: {Join(left)}."));
+                report.Add(string.Create(CultureInfo.InvariantCulture, $"Left out, because Lunet has {Desk.MemoryCount} memories: {Join(left)}."));
             if (_cutStackSteps > 0)
             {
                 report.Add(string.Create(
@@ -737,7 +737,7 @@ internal static class ShowImport
             if (left.Groups > 0)
                 full.Add(Counted(left.Groups, "group"));
             if (full.Count > 0)
-                report.Add(string.Create(CultureInfo.InvariantCulture, $"Left out, because Lumenet has {Desk.MemoryCount} memories: {Join(full)}."));
+                report.Add(string.Create(CultureInfo.InvariantCulture, $"Left out, because Lunet has {Desk.MemoryCount} memories: {Join(full)}."));
 
             if (show.Repeated > 0)
                 report.Add(string.Create(CultureInfo.InvariantCulture, $"Numbers that come twice in the file: {show.Repeated}. The first of each is used."));

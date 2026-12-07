@@ -204,7 +204,7 @@ echo.
 echo.
 echo The box took the firmware and restarted, but it does not answer.
 echo The first time on a computer Windows may still be setting up its network adapter:
-echo wait a minute and look at the box in Lumenet. See "Check that it works" in DEV.md.
+echo wait a minute and look at the box in Lunet. See "Check that it works" in DEV.md.
 goto failed
 
 :failed

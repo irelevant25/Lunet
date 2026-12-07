@@ -20,7 +20,7 @@ from pathlib import Path
 from xml.sax.saxutils import escape, quoteattr
 
 GRID = 2.54
-LIBRARY = "lumenet"
+LIBRARY = "lunet"
 LAYERS = [  # number, name, color, fill
     (1, "Top", 4, 1), (16, "Bottom", 1, 1), (17, "Pads", 2, 1), (18, "Vias", 2, 1), (19, "Unrouted", 6, 1),
     (20, "Dimension", 15, 1), (21, "tPlace", 7, 1), (22, "bPlace", 7, 1), (25, "tNames", 7, 1),
@@ -212,7 +212,7 @@ def _library(kinds: dict[str, _Kind], placed, parts: list[Part], with_symbols: b
     for part in parts:
         prefixes.setdefault(placed[part.ref][0], "".join(ch for ch in part.ref if ch.isalpha()))
     packages = "\n".join(_package(kind) for kind in kinds.values())
-    out = [f'<library name="{LIBRARY}">', "<description>Parts of the Lumenet dmxbox, written by hardware/eagle.py.</description>",
+    out = [f'<library name="{LIBRARY}">', "<description>Parts of the Lunet dmxbox, written by hardware/eagle.py.</description>",
            f"<packages>\n{packages}\n</packages>"]
     if with_symbols:
         out.append("<symbols>\n" + "\n".join(_symbol(kind) for kind in kinds.values()) + "\n</symbols>")

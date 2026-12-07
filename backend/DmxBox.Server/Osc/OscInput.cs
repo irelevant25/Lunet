@@ -2,9 +2,9 @@ namespace DmxBox.Server.Osc;
 
 /// <summary>
 /// Turns OSC messages into the desk's keys and faders by their addresses: every key and fader a MIDI
-/// control can work (<see cref="ControlTarget"/>), its dots written as slashes, after "/lumenet" or
-/// without it. "/lumenet/stack/play" is GO ("stack.play"), "/lumenet/fader/master" the master,
-/// "/lumenet/fader/channel/12" the fader of channel 12, "/lumenet/memory/5" the key of memory 5.
+/// control can work (<see cref="ControlTarget"/>), its dots written as slashes, after "/lunet" or
+/// without it. "/lunet/stack/play" is GO ("stack.play"), "/lunet/fader/master" the master,
+/// "/lunet/fader/channel/12" the fader of channel 12, "/lunet/memory/5" the key of memory 5.
 /// <list type="bullet">
 /// <item>A key: a message without an argument (or with an impulse, nil or a text) presses it and lets
 /// it go; a number above zero or true presses it, zero or false lets it go (the keys of TouchOSC send
@@ -20,13 +20,13 @@ namespace DmxBox.Server.Osc;
 internal sealed class OscInput(IMidiDesk desk, Func<string, bool, bool> pressKey, Func<ControlTarget, DeskFader?> resolve)
 {
     /// <summary>The part an address may begin with: it names the desk.</summary>
-    public const string Prefix = "/lumenet";
+    public const string Prefix = "/lunet";
 
     // The keys OSC holds down: pressed with 1 and not yet let go with 0.
     private readonly HashSet<string> _held = new(StringComparer.Ordinal);
 
     /// <summary>The key or fader an address names, "stack.play"; null for an address that names none.</summary>
-    /// <param name="address">"/lumenet/stack/play" or "/stack/play".</param>
+    /// <param name="address">"/lunet/stack/play" or "/stack/play".</param>
     public static string? TargetOf(string address)
     {
         if (string.IsNullOrEmpty(address) || address[0] != '/')
@@ -42,7 +42,7 @@ internal sealed class OscInput(IMidiDesk desk, Func<string, bool, bool> pressKey
         return ControlTarget.Parse(name) is null ? null : name;
     }
 
-    /// <summary>The address of a key or fader: "/lumenet/stack/play" for "stack.play".</summary>
+    /// <summary>The address of a key or fader: "/lunet/stack/play" for "stack.play".</summary>
     /// <param name="target">Its name.</param>
     public static string AddressOf(string target)
     {

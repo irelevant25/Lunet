@@ -4,14 +4,14 @@ import { DeskConnection } from '../../desk/desk-connection';
 import { DeskStore } from '../../desk/desk-store';
 import { DeskUpdate } from '../desk-update';
 
-/** A part Lumenet is made with, its license, and where it lives. */
+/** A part Lunet is made with, its license, and where it lives. */
 interface MadeWith {
   readonly name: string;
   readonly license: string;
   readonly url: string;
 }
 
-/** What Lumenet is made with: the desk program, the page, and the libraries of fixtures it searches. */
+/** What Lunet is made with: the desk program, the page, and the libraries of fixtures it searches. */
 const MADE_WITH: readonly MadeWith[] = [
   { name: '.NET, ASP.NET Core and SignalR', license: 'MIT', url: 'https://dotnet.microsoft.com' },
   { name: 'Angular', license: 'MIT', url: 'https://angular.dev' },
@@ -23,8 +23,8 @@ const MADE_WITH: readonly MadeWith[] = [
 ];
 
 /**
- * The About tab of Settings: the version of Lumenet, the newest release on GitHub (asked for when the
- * tab opens), an update to it on a press, and what Lumenet is made with. Only the PC updates Lumenet;
+ * The About tab of Settings: the version of Lunet, the newest release on GitHub (asked for when the
+ * tab opens), an update to it on a press, and what Lunet is made with. Only the PC updates Lunet;
  * the desk of run.cmd says that git brings the new version.
  */
 @Component({
@@ -47,7 +47,7 @@ export class AboutPanel {
   /** True while the question before the update is shown. */
   protected readonly asking = signal(false);
 
-  /** True on a phone or a tablet: Lumenet is updated on the PC. */
+  /** True on a phone or a tablet: Lunet is updated on the PC. */
   protected readonly elsewhere = computed(() => this.store.lan()?.local === false);
 
   /**
@@ -68,7 +68,7 @@ export class AboutPanel {
       }),
   );
 
-  /** The size of the new Lumenet.exe: "65.4 MB"; empty while not known. */
+  /** The size of the new Lunet.exe: "65.4 MB"; empty while not known. */
   protected readonly size = computed(() => {
     const bytes = this.info()?.size;
     return bytes ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : '';

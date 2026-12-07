@@ -8,7 +8,7 @@
 		(title "dmxbox 0: a Raspberry Pi Pico, USB to DMX with RDM")
 		(date "2026-11-28")
 		(rev "1")
-		(company "Lumenet")
+		(company "Lunet")
 		(comment 1 "Made by boxes/box0/scripts/make_schematic.py from circuit.py: change those, not this file.")
 	)
 	(lib_symbols)
@@ -98,7 +98,7 @@
 			)
 		)
 	)
-	(text "dmxbox 0: a USB network adapter for the Lumenet desk (and any Art-Net program): a Raspberry Pi Pico with one"
+	(text "dmxbox 0: a USB network adapter for the Lunet desk (and any Art-Net program): a Raspberry Pi Pico with one"
 		(exclude_from_sim no)
 		(at 30.48 116.84 0)
 		(effects

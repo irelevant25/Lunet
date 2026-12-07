@@ -15,7 +15,7 @@ namespace DmxBox.Server.Import;
 internal sealed record QlcKind(string Manufacturer, string Model, string Mode, FixtureType Type);
 
 /// <summary>
-/// Makes a Lumenet project out of a workspace of QLC+ (".qxw", see <see cref="QlcWorkspace"/>), and
+/// Makes a Lunet project out of a workspace of QLC+ (".qxw", see <see cref="QlcWorkspace"/>), and
 /// says in a few sentences what became of it.
 /// </summary>
 /// <remarks>
@@ -892,7 +892,7 @@ internal static partial class QlcImport
             return (Step.EffectTarget, effect.Number);
         }
 
-        // The shape of Lumenet nearest to an EFX's, the angle of a line and the rotation of the others.
+        // The shape of Lunet nearest to an EFX's, the angle of a line and the rotation of the others.
         private (string Shape, int Angle, int Rotation) ShapeOf(QlcEfx efx)
         {
             int turned = ((efx.Rotation % 360) + 360) % 360;
@@ -1300,7 +1300,7 @@ internal static partial class QlcImport
             if (_universes > 1)
                 report.Add(string.Create(CultureInfo.InvariantCulture, $"The fixtures are in universes up to {_universes}, so the project has {_universes} universes."));
             if (_beyondUniverses > 0)
-                report.Add($"Left out, as Lumenet has universes 1 to {Desk.MaxUniverses}: {Counted(_beyondUniverses, "fixture")}.");
+                report.Add($"Left out, as Lunet has universes 1 to {Desk.MaxUniverses}: {Counted(_beyondUniverses, "fixture")}.");
             if (_beyondLights > 0)
                 report.Add($"Left out, as a stage has {StagePlan.MaxLights} lights at most: {Counted(_beyondLights, "fixture")}.");
             if (_beyondTypes > 0)
@@ -1308,7 +1308,7 @@ internal static partial class QlcImport
             if (_beyondGroups > 0)
                 report.Add($"Left out, as a stage has {StagePlan.MaxGroups} groups: {Counted(_beyondGroups, "group")}.");
             if (workspace.ChannelGroups > 0)
-                report.Add($"Left out: {Counted(workspace.ChannelGroups, "group")} of channels; Lumenet has groups of lights.");
+                report.Add($"Left out: {Counted(workspace.ChannelGroups, "group")} of channels; Lunet has groups of lights.");
         }
 
         private void TellFunctions(List<string> report)
@@ -1338,25 +1338,25 @@ internal static partial class QlcImport
             if (_effect > 0)
                 report.Add($"{(_effect == 1 ? "Effect 1 is" : $"Effects {Run(1, _effect)} are")} {Join(effects)}.");
             if (_roundShapes > 0)
-                report.Add($"EFX of a shape Lumenet does not have (a leaf): {_roundShapes}. They are circles.");
+                report.Add($"EFX of a shape Lunet does not have (a leaf): {_roundShapes}. They are circles.");
             if (_sharedScenes > 0)
                 report.Add($"Scenes with the same levels as a scene before them: {_sharedScenes}. As the memories do not do for all scenes, they play that scene's memory.");
             if (_unknownPatterns.Count > 0)
             {
                 string named = Join([.. _unknownPatterns.Select(entry => $"{entry.Key} ({entry.Value})")]);
-                report.Add($"Left out, as Lumenet has no effect like them: RGB matrices of {named}.");
+                report.Add($"Left out, as Lunet has no effect like them: RGB matrices of {named}.");
             }
 
             if (_noRoom.Count > 0)
             {
                 string named = Join([.. _noRoom.Select(entry => Plural(entry.Key, entry.Value))]);
-                report.Add($"Left out, as Lumenet has {Desk.MemoryCount} memories and {Effect.MaxEffects} effects: {named}.");
+                report.Add($"Left out, as Lunet has {Desk.MemoryCount} memories and {Effect.MaxEffects} effects: {named}.");
             }
 
             if (_otherFunctions.Count > 0)
             {
                 string named = Join([.. _otherFunctions.Select(entry => Plural(entry.Key, entry.Value))]);
-                report.Add($"Left out, as Lumenet has nothing like them: {named}.");
+                report.Add($"Left out, as Lunet has nothing like them: {named}.");
             }
 
             if (_nestedSteps > 0)

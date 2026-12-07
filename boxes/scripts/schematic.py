@@ -502,7 +502,7 @@ def sheet_file(sh, title):
     return ["kicad_sch", ["version", 20250610], ["generator", Q("eeschema")], ["generator_version", Q("9.99")],
             ["uuid", Q(uid("file", sh.key))], ["paper", Q("A3")],
             ["title_block", ["title", Q(f"{box.TITLE}: {title}")], ["date", Q(D.DATE)], ["rev", Q("1")],
-             ["company", Q("Lumenet")],
+             ["company", Q("Lunet")],
              ["comment", 1, Q(f"Made by {MADE_BY} from circuit.py: change those, not this file.")]],
             libs] + sh.items + [["embedded_fonts", "no"]]
 
@@ -528,7 +528,7 @@ def root_file():
     return ["kicad_sch", ["version", 20250610], ["generator", Q("eeschema")], ["generator_version", Q("9.99")],
             ["uuid", Q(D.ROOT_UUID)], ["paper", Q("A3")],
             ["title_block", ["title", Q(D.ROOT_TITLE)],
-             ["date", Q(D.DATE)], ["rev", Q("1")], ["company", Q("Lumenet")],
+             ["date", Q(D.DATE)], ["rev", Q("1")], ["company", Q("Lunet")],
              ["comment", 1, Q(f"Made by {MADE_BY} from circuit.py: change those, not this file.")]],
             ["lib_symbols"]] + items + [["sheet_instances", ["path", Q("/"), ["page", Q("1")]]],
                                         ["embedded_fonts", "no"]]

@@ -3,11 +3,11 @@ using static DmxBox.Server.Import.ImportText;
 
 namespace DmxBox.Server.Import;
 
-/// <summary>The virtual console of QLC+ as the console of Lumenet.</summary>
+/// <summary>The virtual console of QLC+ as the console of Lunet.</summary>
 /// <remarks>
 /// <para>
 /// QLC+ puts its widgets anywhere on a canvas, in pixels, in frames that may have pages of their own;
-/// a page of Lumenet's console is a grid of 16 by 10 squares. The widgets outside frames, each frame
+/// a page of Lunet's console is a grid of 16 by 10 squares. The widgets outside frames, each frame
 /// at the top of the canvas, and each page of a frame with pages, become a page of the console, named
 /// after it; a frame inside them is part of them, unless it has pages of its own, which become pages
 /// too. 50 pixels are a square, the size of a button of QLC+, so that a block of buttons keeps its
@@ -580,7 +580,7 @@ internal static partial class QlcImport
             if (_bound > 0)
             {
                 report.Add(string.Create(CultureInfo.InvariantCulture, $"Widgets played by a key of the keyboard or a MIDI control: {_bound}. ") +
-                           "Those keys and controls are not taken: Lumenet keeps them for each device, in Settings.");
+                           "Those keys and controls are not taken: Lunet keeps them for each device, in Settings.");
             }
         }
     }

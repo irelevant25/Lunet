@@ -1,29 +1,29 @@
 #!/bin/sh
-# Installs Lumenet from the folder this script is in (the unpacked lumenet-linux-arm64.tar.gz or
-# lumenet-linux-x64.tar.gz) on Raspberry Pi OS (64-bit) or another Linux with systemd, or puts a newer
+# Installs Lunet from the folder this script is in (the unpacked lunet-linux-arm64.tar.gz or
+# lunet-linux-x64.tar.gz) on Raspberry Pi OS (64-bit) or another Linux with systemd, or puts a newer
 # version in place of the one there is:
 #
 #   sudo ./install.sh            the desk as a service that starts with the computer, LAN on
 #   sudo ./install.sh --screen   and the desk full screen on the computer's own screen (Chromium)
-#   sudo ./install.sh --remove   takes Lumenet away again; the shows, settings and sounds stay
+#   sudo ./install.sh --remove   takes Lunet away again; the shows, settings and sounds stay
 #
-# The program goes to /opt/lumenet, the shows, settings and sounds to /var/lib/lumenet, the home of the
-# user "lumenet" the service runs as. Phones, tablets and PCs in the network open the desk at port 5080
+# The program goes to /opt/lunet, the shows, settings and sounds to /var/lib/lunet, the home of the
+# user "lunet" the service runs as. Phones, tablets and PCs in the network open the desk at port 5080
 # with the LAN password, which this script says at its end.
 
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
-target=/opt/lumenet
-data=/var/lib/lumenet
+target=/opt/lunet
+data=/var/lib/lunet
 units=/etc/systemd/system
-screen_bin=/usr/lib/lumenet-screen
-autostart=/etc/xdg/autostart/lumenet-screen.desktop
-password_file=$data/.local/share/Lumenet/lan-password.txt
+screen_bin=/usr/lib/lunet-screen
+autostart=/etc/xdg/autostart/lunet-screen.desktop
+password_file=$data/.local/share/Lunet/lan-password.txt
 page=http://localhost:5080
 
-say() { printf '[lumenet] %s\n' "$*"; }
-fail() { printf '[lumenet] %s\n' "$*" >&2; exit 1; }
+say() { printf '[lunet] %s\n' "$*"; }
+fail() { printf '[lunet] %s\n' "$*" >&2; exit 1; }
 
 screen=no
 mode=install
@@ -37,25 +37,25 @@ for arg in "$@"; do
 done
 
 [ "$(id -u)" -eq 0 ] || fail "It needs root: sudo ./install.sh"
-command -v systemctl >/dev/null 2>&1 || fail "This Linux has no systemd, which keeps Lumenet running."
+command -v systemctl >/dev/null 2>&1 || fail "This Linux has no systemd, which keeps Lunet running."
 
 # ---- taking it away ----
 
 if [ "$mode" = remove ]; then
-    for unit in lumenet-screen.service lumenet.service; do
+    for unit in lunet-screen.service lunet.service; do
         systemctl disable --now "$unit" >/dev/null 2>&1 || true
         rm -f "$units/$unit"
     done
     systemctl daemon-reload
     rm -rf "$target" "$screen_bin"
     rm -f "$autostart"
-    say "Lumenet is gone. The shows, settings and sounds stay in $data; delete it to have them gone too."
+    say "Lunet is gone. The shows, settings and sounds stay in $data; delete it to have them gone too."
     exit 0
 fi
 
 # ---- the program ----
 
-[ -x "$here/lumenet" ] || [ -f "$here/lumenet" ] || fail "There is no program \"lumenet\" beside this script: run it in the unpacked folder."
+[ -x "$here/lunet" ] || [ -f "$here/lunet" ] || fail "There is no program \"lunet\" beside this script: run it in the unpacked folder."
 built_for=$(cat "$here/arch" 2>/dev/null || echo unknown)
 case "$(uname -m)" in
     aarch64|arm64) machine=arm64 ;;
@@ -64,8 +64,8 @@ case "$(uname -m)" in
 esac
 if [ "$built_for" != "$machine" ]; then
     case "$machine" in
-        armv6l|armv7l) fail "Lumenet needs a 64-bit Linux: Raspberry Pi OS (64-bit) on a Raspberry Pi 3, 4 or 5." ;;
-        *) fail "This is Lumenet for $built_for, and this computer is $machine: take lumenet-linux-$machine.tar.gz." ;;
+        armv6l|armv7l) fail "Lunet needs a 64-bit Linux: Raspberry Pi OS (64-bit) on a Raspberry Pi 3, 4 or 5." ;;
+        *) fail "This is Lunet for $built_for, and this computer is $machine: take lunet-linux-$machine.tar.gz." ;;
     esac
 fi
 
@@ -83,7 +83,7 @@ if ! ldconfig -p 2>/dev/null | grep -q 'libasound\.so\.2'; then
     needed="$needed alsa"
 fi
 if [ -n "$needed" ]; then
-    command -v apt-get >/dev/null 2>&1 || fail "Lumenet needs OpenSSL 3, ca-certificates and ALSA (libasound2); install them first."
+    command -v apt-get >/dev/null 2>&1 || fail "Lunet needs OpenSSL 3, ca-certificates and ALSA (libasound2); install them first."
     say "Installing what the desk needs:$needed..."
     apt-get update -qq
     case "$needed" in
@@ -101,19 +101,19 @@ fi
 
 # The user the desk runs as, at home in the folder of the shows: sound cards and MIDI ports (audio),
 # USB DMX interfaces (dialout).
-if ! id -u lumenet >/dev/null 2>&1; then
-    useradd --system --home-dir "$data" --create-home --shell /usr/sbin/nologin --comment "Lumenet lighting desk" lumenet
-    say "Made the user lumenet, at home in $data."
+if ! id -u lunet >/dev/null 2>&1; then
+    useradd --system --home-dir "$data" --create-home --shell /usr/sbin/nologin --comment "Lunet lighting desk" lunet
+    say "Made the user lunet, at home in $data."
 fi
 for group in audio dialout; do
     if getent group "$group" >/dev/null 2>&1; then
-        usermod -aG "$group" lumenet
+        usermod -aG "$group" lunet
     fi
 done
 mkdir -p "$data"
-chown lumenet:lumenet "$data"
+chown lunet:lunet "$data"
 
-systemctl stop lumenet.service >/dev/null 2>&1 || true
+systemctl stop lunet.service >/dev/null 2>&1 || true
 if [ "$here" != "$target" ]; then
     rm -rf "$target.new"
     mkdir -p "$target.new"
@@ -121,12 +121,12 @@ if [ "$here" != "$target" ]; then
     rm -rf "$target"
     mv "$target.new" "$target"
 fi
-chmod 0755 "$target/lumenet" "$target/install.sh"
-install -m 0644 "$target/lumenet.service" "$units/lumenet.service"
+chmod 0755 "$target/lunet" "$target/install.sh"
+install -m 0644 "$target/lunet.service" "$units/lunet.service"
 systemctl daemon-reload
-systemctl enable --quiet lumenet.service
-systemctl start lumenet.service
-say "Lumenet $(cat "$target/version" 2>/dev/null || echo) is in $target and runs as a service."
+systemctl enable --quiet lunet.service
+systemctl start lunet.service
+say "Lunet $(cat "$target/version" 2>/dev/null || echo) is in $target and runs as a service."
 
 # ---- the screen ----
 
@@ -154,29 +154,29 @@ if [ "$screen" = yes ]; then
         cat > "$autostart" <<EOF
 [Desktop Entry]
 Type=Application
-Name=Lumenet
-Comment=The Lumenet desk, full screen
+Name=Lunet
+Comment=The Lunet desk, full screen
 Exec=$browser --kiosk --noerrdialogs --disable-infobars --no-first-run --disable-session-crashed-bubble --password-store=basic --app=$page
 X-GNOME-Autostart-enabled=true
 EOF
         say "The desk opens full screen when the desktop starts (after the next start of the computer)."
     else
         # No desktop: cage on tty1 shows the browser alone, as a user of its own.
-        if ! id -u lumenet-screen >/dev/null 2>&1; then
-            useradd --system --create-home --home-dir /var/lib/lumenet-screen --shell /usr/sbin/nologin --comment "Lumenet on the screen" lumenet-screen
+        if ! id -u lunet-screen >/dev/null 2>&1; then
+            useradd --system --create-home --home-dir /var/lib/lunet-screen --shell /usr/sbin/nologin --comment "Lunet on the screen" lunet-screen
         fi
         for group in video render input audio; do
             if getent group "$group" >/dev/null 2>&1; then
-                usermod -aG "$group" lumenet-screen
+                usermod -aG "$group" lunet-screen
             fi
         done
         mkdir -p "$screen_bin"
         printf '#!/bin/sh\nexec %s "$@"\n' "$browser" > "$screen_bin/browser"
         chmod 0755 "$screen_bin/browser"
-        install -m 0644 "$target/lumenet-screen.service" "$units/lumenet-screen.service"
+        install -m 0644 "$target/lunet-screen.service" "$units/lunet-screen.service"
         systemctl daemon-reload
-        systemctl enable --quiet lumenet-screen.service
-        if systemctl start lumenet-screen.service >/dev/null 2>&1 && systemctl is-active --quiet lumenet-screen.service; then
+        systemctl enable --quiet lunet-screen.service
+        if systemctl start lunet-screen.service >/dev/null 2>&1 && systemctl is-active --quiet lunet-screen.service; then
             say "The desk is on the screen."
         else
             say "No screen is connected now: the desk shows on one connected when the computer starts."
@@ -194,14 +194,14 @@ answers() {
         wget -q -O /dev/null "$page/api/health" 2>/dev/null
     else
         # neither: the service runs, and its password file is there
-        systemctl is-active --quiet lumenet.service && [ -s "$password_file" ]
+        systemctl is-active --quiet lunet.service && [ -s "$password_file" ]
     fi
 }
 tries=0
 until answers; do
     tries=$((tries + 1))
     if [ "$tries" -ge 60 ]; then
-        fail "The desk did not answer within a minute: journalctl -u lumenet says why."
+        fail "The desk did not answer within a minute: journalctl -u lunet says why."
     fi
     sleep 1
 done

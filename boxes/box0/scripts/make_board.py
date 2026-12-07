@@ -56,7 +56,7 @@ SILK = [  # (text, x, y, size): labels on the board
     ("USB", 5.27, 35.4, 0.8), ("DMX", 10.77, 35.4, 0.8), ("RDM", 16.27, 35.4, 0.8),
     ("DMX OUT", 93.6, 23.4, 1.0), ("1 COM", 93.4, 26.0, 0.8), ("2 D-", 93.6, 28.54, 0.8), ("3 D+", 93.6, 31.08, 0.8),
     ("GND", 39.6, 22.0, 0.8), ("RUN", 39.6, 24.54, 0.8), ("LOG", 39.6, 27.08, 0.8),
-    ("ISOLATED", 76.0, 57.0, 1.2), ("dmxbox 0", 76.0, 60.5, 1.6), ("Lumenet", 87.0, 60.5, 1.0),
+    ("ISOLATED", 76.0, 57.0, 1.2), ("dmxbox 0", 76.0, 60.5, 1.6), ("Lunet", 87.0, 60.5, 1.0),
 ] + [  # the box number: under each key of SW1 what it adds, from the left
     (str(2 ** k), 10.22 + 2.54 * k, 14.6, 0.8) for k in range(8)
 ]

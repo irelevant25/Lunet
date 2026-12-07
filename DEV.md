@@ -1,8 +1,8 @@
-# Building and changing Lumenet
+# Building and changing Lunet
 
 For people who build the dmxbox or change the code: the box's hardware and firmware, the PC side, how the
 desk is built and tested, the DX protocol, Art-Net, sACN and the DMX USB Pro, and what has been tried so far. The [README](README.md) says what
-Lumenet is and how to get it; the [manual](MANUAL.md) describes the desk.
+Lunet is and how to get it; the [manual](MANUAL.md) describes the desk.
 
 ## The dmxbox in short
 
@@ -46,14 +46,14 @@ by the desk at 192.168.7.1; see [boxes/](boxes/README.md). Until 2026-11-29 boxe
 | `firmware/sim/` | The **same** C code as the firmware, running on a PC over normal sockets, with lights that answer RDM in its memory: dmxbox 4, and a box with two outputs for the tests. Use it to develop software before the hardware exists. |
 | `firmware/test/` | The firmware's tests on a PC: the network code and the whole main program on pretend hardware, RDM and MIDI, and box 1's DMX line. |
 | `firmware/archive/` | The first firmware of the box with the Pico (`pico/`, box 0 on its perfboard) and of the PIC32 box, box 1 (`pic32/`, its perfboard design, then called dmxbox 2). |
-| `backend/` | .NET: the `DmxBox` library, the `dmxbox` command-line tool, the server of the Lumenet desk, `Lumenet.exe` (`backend/Lumenet`), the simulated devices of `sim.cmd` (`backend/DmxBox.Sim`), and the tests. |
+| `backend/` | .NET: the `DmxBox` library, the `dmxbox` command-line tool, the server of the Lunet desk, `Lunet.exe` (`backend/Lunet`), the simulated devices of `sim.cmd` (`backend/DmxBox.Sim`), and the tests. |
 | `backend/DmxBox.Server/` | The desk program, a folder for each part, each folder a namespace of its own: `Core/` (the desk itself: `Desk.cs` and its parts `Desk.Stack.cs`, `Desk.Sounds.cs` ..., its clock and its undo), `Api/` (the hub the page talks to, and its answers), `Stack/`, `Sequences/`, `Effects/`, `Stage/` (the stage plan and the fixtures on it), `VirtualConsole/` (the console of the Console view: its pages and controls), `Sounds/` (with the Soundcraft Ui mixer), `Midi/`, `Boxes/` (the dmxboxes), `Rdm/` (the lights with RDM through the boxes), `Outputs/` (Art-Net, sACN and the DMX USB interfaces), `Lan/` (who may use the desk), `Projects/` (the project files and the autosave) and `Import/` (show files of theatre consoles and workspaces of QLC+). `Program.cs` starts it, and `GlobalUsings.cs` makes the namespace of every folder known in every file. |
 | `backend/DmxBox.Tests/` | The tests, in the folders of what they test; `Support/` holds what many tests share (the test server, the client of the hub, a clock set by hand), and `Client/` the tests of the `DmxBox` library against the simulated box. |
-| `frontend/` | Angular: the page of the Lumenet fader desk. `src/app` has a folder for each view and each part of the desk, see [its README](frontend/README.md#where-things-are). |
-| `run.cmd` | Starts the Lumenet desk: backend and frontend together. |
+| `frontend/` | Angular: the page of the Lunet fader desk. `src/app` has a folder for each view and each part of the desk, see [its README](frontend/README.md#where-things-are). |
+| `run.cmd` | Starts the Lunet desk: backend and frontend together. |
 | `sim.cmd` | Starts a simulated device, as if it were plugged in: a dmxbox, an Art-Net node, an sACN receiver, an Enttec DMX USB Pro, or a MIDI controller with its page in the browser. |
-| `publish.cmd` | Makes `Lumenet.exe`, the whole desk in one file. |
-| `.github/` | The workflow that makes `Lumenet.exe` after every push to `main` and puts it on the Releases page. |
+| `publish.cmd` | Makes `Lunet.exe`, the whole desk in one file. |
+| `.github/` | The workflow that makes `Lunet.exe` after every push to `main` and puts it on the Releases page. |
 | `examples/` | The example projects of the desk, which its Load window lists, and an example show file of a theatre console, to import; in `shortcuts/` shortcuts for the console of an example, a file of Export with the Keyboard part only (made from the example, so its keys name buttons of the example's console). |
 | `docs/` | The screenshots of the README and the manual. |
 | `boxes/` | The five boxes, a folder each ([its README](boxes/README.md)), with `datasheets/` of their parts, `scripts/` (the code the boxes' scripts share: schematic, board, routing, checks, JLCPCB files, drawings, cases, pictures) and `archive/` (the designs with an Ethernet port). |
@@ -78,13 +78,13 @@ Pictures: [from above](boxes/box4/3d/dmxbox4_top.png), [at an angle](boxes/box4/
 Every part is on the top side, and JLCPCB solders all of them. The DMX and MIDI sockets sit in the wall of the box,
 on cables to the pin headers J4, J8, J5 and J6 (pin n is pin n of the socket).
 
-The box is printed in PETG: a base and a lid, 123 × 127 × 36 mm (wider than the board, for four sockets in a row) ([case_print/](boxes/box4/case_print), how to print
+The box is printed in black PETG with white labels: a base and a lid, 123 × 127 × 36 mm (wider than the board, for four sockets in a row) ([case_print/](boxes/box4/case_print), how to print
 it in BOM.md). The board stands on four posts of the base with M3 heat-set inserts, held by 25 mm standoffs through
 its holes, on which the lid is screwed. The USB-C sockets are at the front wall, SW1's keys behind a slot in the
 side, DMX and MIDI in the back wall behind the board, and three light pipes bring the LEDs to the lid. Pictures:
 [front](boxes/box4/3d/dmxbox4_print_front.png), [back](boxes/box4/3d/dmxbox4_print_back.png),
 [opened](boxes/box4/3d/dmxbox4_print_open.png). Instead, JLCMC's aluminium case K119-12063-H7-L130 (120 × 63 ×
-130 mm, split into a top and a bottom half) takes the same board, with holes JLCMC machines from
+130 mm, split into a top and a bottom half), black anodized, takes the same board, with holes JLCMC machines from
 [case/dmxbox4_case.step](boxes/box4/case/dmxbox4_case.step) and its [drawing](boxes/box4/case/dmxbox4_case.pdf):
 there the board stands in the bottom half on 15 mm nylon spacers, two of them where JLCMC mills away the floor's
 ribs, and the four sockets sit in one row behind the board, the XLRs upright. The 4.5 mm the board has above SW1
@@ -170,7 +170,9 @@ every box uses (`schematic.py`, `board.py`, `routing.py`, `checks.py`, `footprin
 | `check_parts.py` | asks JLCPCB's library whether every part is still there and in stock, and what an order of 5 costs |
 
 KiCad 10 is installed for the user (no administrator needed); the scripts that need `pcbnew` run with KiCad's own
-Python. As it stands: ERC and DRC have nothing to report, and the board's nets are those of the schematic.
+Python. As it stands: DRC has nothing to report, and the board's nets are those of the schematic. ERC reports one
+warning per MAX485E since KiCad 10.0.8: its library made the symbol a derived one, so the copy in the schematic no
+longer matches it. The schematic, its nets and the board did not change.
 
 **dmxbox 0** ([boxes/box0](boxes/box0/BOM.md)), for development and for presenting the desk, is a Raspberry Pi Pico in two socket strips on a board of
 through-hole parts that you solder, 100 × 62 mm: box 4's DMX side with RDM (6N137 and MAX485 in DIP sockets, a
@@ -339,7 +341,7 @@ MIDI port, with `BOX_CHAIN 0` it leaves OUT's switch alone, with `BOX_DMX_IN 0` 
 * **Losing the computer:** as long as the box has power, it keeps sending the last state.
 
 > **The box's own master and blackout act on every channel.** That is right for dimmers and RGB PARs; with
-> moving heads a blackout of the box also sends pan and tilt to 0. Lumenet therefore does its master and
+> moving heads a blackout of the box also sends pan and tilt to 0. Lunet therefore does its master and
 > blackout in the levels it sends, on the light only (see the Fixtures view), and keeps the box's own
 > master at full.
 
@@ -502,7 +504,7 @@ built with the Visual Studio C compiler; on Linux or macOS use `make -C firmware
 ### Simulated devices: sim.cmd
 
 `sim.cmd` at the root starts a simulated DMX device or MIDI controller as if it were plugged into this PC:
-the desk (`run.cmd` or Lumenet.exe) finds it by itself. It needs the .NET 10 SDK; the box simulators are
+the desk (`run.cmd` or Lunet.exe) finds it by itself. It needs the .NET 10 SDK; the box simulators are
 built the first time (and again when the firmware changed), with Visual Studio's C compiler.
 
 ```powershell
@@ -523,7 +525,7 @@ sim.cmd apc-mini-mk2           # an Akai APC mini mk2; also nanokontrol2, x-touc
   what happens: a box its DMX lines, the node the frames of each port and its first poll, the receiver each
   source of a universe with its name, priority and sequence, and when it ends its stream or falls silent
   for 2.5 seconds, the interface its frames and the questions that stop its DMX.
-* **How the desk finds them:** a simulator claims its address in `%LOCALAPPDATA%\Lumenet\simulators` (one
+* **How the desk finds them:** a simulator claims its address in `%LOCALAPPDATA%\Lunet\simulators` (one
   small file each, `DmxBox.SimulatorRegistry`), and says there when its device is plugged in or pulled out.
   The desk reads that folder (`Simulators`, beside its LAN password, so a test desk with its own
   `--Lan:PasswordFile` has its own; `sim.cmd ... --folder` points a simulator there). A simulated box is
@@ -561,7 +563,7 @@ page: without an agent the proxy closes both after each answer, and the page's a
 second made two new connections a second. On the PC the desk was made on, now and then such new connections
 failed (ERR_NO_BUFFER_SPACE and ERR_CONNECTION_REFUSED in the console of the page), while the connections
 already open went on. That PC also runs out of ephemeral ports now and then (System log, Tcpip 4231 for TCP
-and 4266 for UDP, since long before Lumenet). Lumenet.exe serves the page itself and keeps alive anyway.
+and 4266 for UDP, since long before Lunet). Lunet.exe serves the page itself and keeps alive anyway.
 
 "localhost" is two addresses, ::1 and 127.0.0.1, and the development server listens on one of them (Node on
 Windows puts it on ::1). A browser asks for localhost on one or both, as it sees the network at the moment (a
@@ -594,7 +596,7 @@ state as soon as a box answers.
   name and type from it, so a change on one side that the other does not follow is an error of the page's
   build, and `ThePageHasTheContractOfTheHub` fails while the file is not what the hub is now (CI too).
   After a change of the hub: `dotnet test backend/DmxBox.sln --filter TypeScriptContract -e
-  LUMENET_WRITE_CONTRACT=1`, then the page's build says where the page has to follow. The page keeps
+  LUNET_WRITE_CONTRACT=1`, then the page's build says where the page has to follow. The page keeps
   its own types beside it (with their notes, and fields an older desk program may leave out); where
   they meet the contract, the build checks that they fit.
 * **No page holds up the others** (`Api/DeskHubLifetimeManager.cs`): SignalR finishes a send to all pages only
@@ -709,7 +711,7 @@ state as soon as a box answers.
   sounds/") and a text of Export as a file of its own are still read. Import asks for the file first and lists
   the parts it holds (`partsIn`); a ZIP goes to the desk program as soon as it is chosen. A backup is the same
   ZIP with every part: `Backups.cs` writes it into the folder that `backup.json` names (beside the LAN password;
-  `GetBackup`, `SetBackup`) as "Lumenet backup - <Project> - yyyy-MM-dd HH.mm.ss.zip", first under ".partial"
+  `GetBackup`, `SetBackup`) as "Lunet backup - <Project> - yyyy-MM-dd HH.mm.ss.zip", first under ".partial"
   so that a sync never takes half a file, and deletes the oldest files of that name beyond the number to keep,
   never another file. The page on the PC asks for it (`POST /api/backup?name=`, from the PC only), with Back up
   now and after a Save (`DeskBackups.afterSave`). Google Drive for desktop is found as `<drive>:\My Drive`, or
@@ -734,15 +736,15 @@ state as soon as a box answers.
   channels checked without an overflow, no more lights than a plan has, and only the steps, cues, parts and
   effects that can be kept are worked out, so a hostile file is refused or imported in a moment.
 * **Updates** (`Update/AppUpdate.cs`): `CheckUpdate` asks `api.github.com/repos/<Update:Repository>/releases/latest`
-  (User-Agent "Lumenet/<version>" and nothing else; an answer counts for 2 minutes), and `InstallUpdate`
-  downloads its `Lumenet.exe`, checks the size and the `sha256:` digest that GitHub gives, and hands it to
+  (User-Agent "Lunet/<version>" and nothing else; an answer counts for 2 minutes), and `InstallUpdate`
+  downloads its `Lunet.exe`, checks the size and the `sha256:` digest that GitHub gives, and hands it to
   `ISelfReplace`. Both answer as streams, so that a slow GitHub holds up none of the page's other calls, and
-  `InstallUpdate` says how far the download is (`UpdateStep`). Only Lumenet.exe has an `ISelfReplace`
-  (`backend/Lumenet/SelfReplace.cs`): it renames the running exe to `.old` (Windows lets a running program's
+  `InstallUpdate` says how far the download is (`UpdateStep`). Only Lunet.exe has an `ISelfReplace`
+  (`backend/Lunet/SelfReplace.cs`): it renames the running exe to `.old` (Windows lets a running program's
   file be renamed), moves the new one in, starts it with the same command line and `--Update:WaitFor=<pid>
   --Tray:OpenPage=false`, and ends a second later; the new one waits for that process before it takes the
-  signal of the first Lumenet and the port, and deletes `.old` once it runs. The repository comes from the
-  release build: `Lumenet.csproj` writes `$(GITHUB_REPOSITORY)` into the exe as AssemblyMetadata "Repository"
+  signal of the first Lunet and the port, and deletes `.old` once it runs. The repository comes from the
+  release build: `Lunet.csproj` writes `$(GITHUB_REPOSITORY)` into the exe as AssemblyMetadata "Repository"
   (`BuiltIn.Adjust` makes it the setting), so the sources name no owner; `--Update:Repository=owner/name`
   gives one by hand. A page that finds a desk program of another version after a reconnect loads itself again
   (`DeskStore.refresh`), as its files are those of the other version.
@@ -1135,7 +1137,7 @@ its own without a device, so that playing, ending and the positions work the sam
   a new sound goes last, so the others stay as they are); the loops are WAV, so that they go round
   without a gap, the rest MP3. "Puppet dance" of example 10 (120 BPM, a bar every 2 seconds) has its
   sections at 0:08, 0:16, 0:24 and 0:28, claps at 0:26 and 0:27 and a last chord at 0:36: its cues come there.
-  The Load window lists the examples by the numbers they start with (`ProjectStore.Examples`: 10 after 9). DmxBox.Server copies them with the examples, Lumenet.exe carries
+  The Load window lists the examples by the numbers they start with (`ProjectStore.Examples`: 10 after 9). DmxBox.Server copies them with the examples, Lunet.exe carries
   them as resources and unpacks them into the examples' folder, and opening the example takes them in.
 * **The hub:** GetSounds, SetSound (the file must be in the store, a track needs none; a file name another
   sound uses for another file gets "(2)"), DeleteSound, CopySound, SetSoundControl ("go", "toggle", "level"
@@ -1222,9 +1224,9 @@ and only on localhost or HTTPS, and a controller belongs to the PC it is plugged
   without a driver, and lists the devices by their names. Linux has no devices for it; the simulators work
   everywhere. It stays behind the desk's own `IMidiPorts` (`MidiPorts.cs`): `DryWetMidiPorts` lists and
   opens the devices of the PC (looked for every 2 seconds), `SimulatedMidiPorts` those of sim.cmd, and
-  `CombinedMidiPorts` both, so another library could take its place there. Lumenet.exe carries the native
+  `CombinedMidiPorts` both, so another library could take its place there. Lunet.exe carries the native
   library for 64-bit Windows inside and unpacks it when it starts (`IncludeNativeLibrariesForSelfExtract`);
-  those for 32-bit Windows and macOS are left out (`LeaveOutOtherMidiLibraries` in `Lumenet.csproj`).
+  those for 32-bit Windows and macOS are left out (`LeaveOutOtherMidiLibraries` in `Lunet.csproj`).
 * **Where:** `MidiControl` (a hosted service) opens the devices that are used, opens again by its name one
   that was pulled out and is back, learns, keeps the last 40 incoming messages for the pages that show them,
   and every 50 ms sends what goes back. `MidiMapper` turns a message into a key press or a fader move,
@@ -1308,7 +1310,7 @@ OSC from other programs (`backend/DmxBox.Server/Osc`) works the same targets as 
   N, I and arrays; a whole number comes out as a long, a float as a double. Read leniently: what is no OSC
   gives nothing, a message with a kind of argument it does not know is passed over, a sender without type
   tags or without the last zeros is understood. `OscPacket.Write` and `Bundle` make packets, for the tests.
-* **`OscInput.cs`** turns a message into a key or fader: the address after `/lumenet` (which may be left
+* **`OscInput.cs`** turns a message into a key or fader: the address after `/lunet` (which may be left
   out), slashes for dots, is a `ControlTarget` name. A key: no argument (an impulse, nil, a text) presses it
   and lets it go, above 0 or true presses it, 0 or false lets it go (held keys are kept, `LetGo` lets them
   go when OSC goes off). A fader: a double 0 to 1 or a long 0 to 255, at once, without pickup. The keys go
@@ -1413,7 +1415,7 @@ of the project list where a test desk shares one folder).
   sounds that play on even when their sound does not play; `PlaceSoundsAt` gives those a `StartAt`: the place
   `NoteCuePlaces` noted when the stack last came to that cue, else the cue's own `At` of that sound. The
   places are kept per project name in `cue-places.json` (`CuePlaces`, following `ProjectStore.Opened`).
-* **The guard** (`DeskGuard`, `GuardWatch`): the same program file started with `--guard` (Lumenet.exe starts
+* **The guard** (`DeskGuard`, `GuardWatch`): the same program file started with `--guard` (Lunet.exe starts
   it after the desk; the Pi's service with `--Guard:On=true`, a test desk also with `--Guard:RestartsDesk=true`).
   It holds the desk's process handle from the start (or its exit code cannot be read later), asks
   `/api/alive` every second (200 while the desk's lock can be had and `DeskClock.Ticking`; nothing while it
@@ -1428,16 +1430,16 @@ of the project list where a test desk shares one folder).
   window says when the guard starts the desk again; `RecoveryDialog` asks on every page (Esc does not close
   it); Settings, General, Start; the Go column of the Stack view and the double click on the wheel.
 
-### Lumenet.exe and its releases
+### Lunet.exe and its releases
 
-`publish.cmd` (with `publish.mjs`) builds the page and then publishes `backend/Lumenet` as one self-contained
-file, `publish\Lumenet.exe` (about 60 MB, .NET included):
+`publish.cmd` (with `publish.mjs`) builds the page and then publishes `backend/Lunet` as one self-contained
+file, `publish\Lunet.exe` (about 60 MB, .NET included):
 
 ```powershell
-publish.cmd        # builds the page, then publish\Lumenet.exe
+publish.cmd        # builds the page, then publish\Lunet.exe
 ```
 
-* `backend/Lumenet` holds the tray, the log window, and the sources of `DmxBox.Server` compiled in as well (a
+* `backend/Lunet` holds the tray, the log window, and the sources of `DmxBox.Server` compiled in as well (a
   program cannot be put into another one's single file), with its packages (System.IO.Ports, DryWetMIDI,
   whose native library goes into the exe too). The page and the examples are resources of the exe;
   `make-icon.ps1` there draws its icon (three faders with knobs in the colors of the keys), which is the
@@ -1446,38 +1448,47 @@ publish.cmd        # builds the page, then publish\Lumenet.exe
   the top bar.
 * `.github/workflows/release.yml` runs after every push to `main`: the tests of the page, the box simulator
   built with `firmware\sim\build.cmd` (GitHub's Windows machines have Visual Studio's C compiler) and the tests of the
-  desk program, then `publish.mjs`, then a release on the [Releases](../../releases) page with `Lumenet.exe` as its
-  only file, named `v0.1.<number of commits>`, whose notes are the messages of the commits since the release
+  desk program, then `publish.mjs`, then a release on the [Releases](../../releases) page with `Lunet.exe`, and the
+  same file as `Lumenet.exe` for the desks from before the rename (they look for that name; it can go once none is
+  left), named `v0.1.<number of commits>`, whose notes are the messages of the commits since the release
   before (`.github/release-notes.mjs`; the first release, those since the workflow came). A commit whose text
   has the line `Release-Notes: none` is left out of them (the commits of `ESHOP-PLAN.md`, the plan of the
   website and its shop). When a test fails, there is no release. The build there writes the repository into the exe, for its updates (see Updates).
 
-### Lumenet for Linux
+**The rename from Lumenet (December 2026):** what people see or type says Lunet: the program and its files, the
+folders, the OSC addresses (`/lunet/...`), the Linux paths and services, the release files. The markers nobody
+sees keep `lumenet-`, so older files and settings stay readable: the file formats (`lumenet-project`,
+`lumenet-export`, `lumenet-autosave` and the others), the keys of the browser's storage, the LAN cookie, the
+simulators' pipes and temporary folders. `AppFolders` moves an old `Lumenet` folder (documents, local
+application data) to the new name the first time the desk asks for it, and only a default folder is asked for:
+settings that name folders of their own (a test desk's) never touch the others. The boxes keep their name, dmxbox.
+
+### Lunet for Linux
 
 `node publish.mjs --linux arm64,x64` (`--page <folder>` takes a page built before instead of building one) makes
-`publish/lumenet-linux-arm64.tar.gz` and `lumenet-linux-x64.tar.gz`: `backend/DmxBox.Server` published
-self-contained as one file, renamed `lumenet` (`InvariantGlobalization`, so no ICU is needed; native libraries
+`publish/lunet-linux-arm64.tar.gz` and `lunet-linux-x64.tar.gz`: `backend/DmxBox.Server` published
+self-contained as one file, renamed `lunet` (`InvariantGlobalization`, so no ICU is needed; native libraries
 extracted to `~/.net` at the first start), the page as `wwwroot`, the examples, and from `linux/` `install.sh`,
-the systemd units `lumenet.service` and `lumenet-screen.service` and a README, with Unix line endings
-(`.gitattributes`) and `arch` and `version` files. `publish.mjs` writes the tar itself (`tarOf`), so `lumenet` and
+the systemd units `lunet.service` and `lunet-screen.service` and a README, with Unix line endings
+(`.gitattributes`) and `arch` and `version` files. `publish.mjs` writes the tar itself (`tarOf`), so `lunet` and
 `install.sh` are executable also when it runs on Windows. The release workflow's job `linux` (ubuntu-latest,
 after the release) builds the box simulator with `make`, installs ALSA, runs `dotnet test backend/DmxBox.Tests`
-(the solution has the Windows-only `backend/Lumenet`), and adds both archives to the release; GITHUB_REPOSITORY
-goes in as `LumenetRepository`, an `AssemblyMetadata` that `Program.StampedRepository` reads for the updates (only
+(the solution has the Windows-only `backend/Lunet`), and adds both archives to the release; GITHUB_REPOSITORY
+goes in as `LunetRepository`, an `AssemblyMetadata` that `Program.StampedRepository` reads for the updates (only
 when publishing, so the tests on GitHub see no repository). Without a way to replace itself the About tab says
 `AppUpdate.OnLinux`: the install command brings the new version.
 
 * **The service:** `install.sh` (POSIX sh, root) checks the processor (`arch`), installs what is missing with
   apt (OpenSSL 3, ca-certificates, ALSA; `libssl3t64`/`libasound2t64` on Debian 13 and Ubuntu 24.04), makes the
-  system user `lumenet` (home /var/lib/lumenet, groups audio and dialout), copies the folder to /opt/lumenet,
-  and enables `lumenet.service` (`--Lan:OnAtStart=true`, NoNewPrivileges, PrivateTmp, ProtectSystem=full). It
+  system user `lunet` (home /var/lib/lunet, groups audio and dialout), copies the folder to /opt/lunet,
+  and enables `lunet.service` (`--Lan:OnAtStart=true`, NoNewPrivileges, PrivateTmp, ProtectSystem=full). It
   waits for /api/health (curl or wget) and prints the addresses (`hostname -I`, without the cables of the boxes)
-  and the first line of `~lumenet/.local/share/Lumenet/lan-password.txt`. `--remove` disables the units and
-  removes /opt/lumenet, leaving the data. The folders of the user are asked with `SpecialFolderOption.DoNotVerify`:
+  and the first line of `~lunet/.local/share/Lunet/lan-password.txt`. `--remove` disables the units and
+  removes /opt/lunet, leaving the data. The folders of the user are asked with `SpecialFolderOption.DoNotVerify`:
   a new user has no `~/.local/share`, and .NET gave an empty path for it (the files went beside the program).
 * **The screen:** `--screen` installs Chromium (`chromium-browser` on Raspberry Pi OS, `chromium` on Debian) and,
-  without a desktop, cage and the user `lumenet-screen` (video, render, input, audio) with `lumenet-screen.service`:
-  cage -s on tty1 (PAMName=login, Conflicts=getty@tty1), the browser through `/usr/lib/lumenet-screen/browser`, in
+  without a desktop, cage and the user `lunet-screen` (video, render, input, audio) with `lunet-screen.service`:
+  cage -s on tty1 (PAMName=login, Conflicts=getty@tty1), the browser through `/usr/lib/lunet-screen/browser`, in
   kiosk mode at http://localhost:5080, so its page is on the computer itself; `ExecCondition` skips it without a
   connected screen (/sys/class/drm). With a desktop (display-manager enabled) an XDG autostart entry opens it.
 * **Sound:** `ISoundDevices` is what the engine asks of the system: `WindowsSoundDevices` (WASAPI) or
@@ -1488,7 +1499,7 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
   `default`. `AlsaSoundOutput` plays 10 ms at a time at 48 kHz in stereo. MP3 on Linux: `Mp3Reader`, NLayer 3.0.1
   (C# alone, MIT); NLayer goes only to the start of an MP3 frame, so a place inside one is read up to.
 * **Sound to light:** `AlsaSoundCapture` hears ALSA's inputs in one channel at 48 kHz, and its one output "What
-  Lumenet plays" is the mixer's mono copy of what goes out (`SoundMixer.Hear`, `OwnSound`, taken every 10 ms on a
+  Lunet plays" is the mixer's mono copy of what goes out (`SoundMixer.Hear`, `OwnSound`, taken every 10 ms on a
   thread of its own, never on the audio thread). Nothing on Linux hears what other programs play.
 * **MIDI:** `AlsaMidiPorts` lists the raw MIDI devices of /proc/asound (`cardN/midiD`: the name on its first line,
   "Input"/"Output" for what it does) and `RawMidiConnection` opens /dev/snd/midiCnDd through the C library, not
@@ -1648,7 +1659,7 @@ twice; a moving head whose position, color wheel and the rest come each from the
 as the desk program does it). `npm run lint` checks the page with ESLint:
 the rules of angular-eslint, the accessibility of the templates among them (`frontend/eslint.config.js`).
 The release workflow lints the page and runs the tests of the page, the desk program and the firmware
-(`firmware\test\build.cmd`) before it makes Lumenet.exe.
+(`firmware\test\build.cmd`) before it makes Lunet.exe.
 
 On Windows the first packets of a new UDP flow (a socket and a receiver) can be held back for a moment while
 the firewall looks at the flow, and what follows meanwhile is dropped. The tests of the network outputs
@@ -1773,7 +1784,7 @@ One data packet for each universe, 638 bytes, every number high byte first:
 | 22 | 16 | CID: the desk's UUID, from `sacn-cid.txt` |
 | 38 | 2 | 0x7000 + 600 |
 | 40 | 4 | vector 0x00000002: data packet |
-| 44 | 64 | source name "Lumenet", filled up with zeros |
+| 44 | 64 | source name "Lunet", filled up with zeros |
 | 108 | 1 | priority 0 to 200 |
 | 109 | 2 | synchronization address: 0, none |
 | 111 | 1 | sequence number: one count for each universe, 0 to 255 and round again |
@@ -1844,10 +1855,10 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## 7. Ideas for later
 
-* **A ready Raspberry Pi image** (the owner's plan): Lumenet for Linux and its install.sh are there (see
-  [Lumenet for Linux](#lumenet-for-linux)), LAN on from the start and switched off only on the device itself.
+* **A ready Raspberry Pi image** (the owner's plan): Lunet for Linux and its install.sh are there (see
+  [Lunet for Linux](#lunet-for-linux)), LAN on from the start and switched off only on the device itself.
   What remains is an image to write with Raspberry Pi Imager, made by Raspberry Pi's pi-gen (on GitHub, in
-  Docker), with Lumenet installed and its screen on. The boxes need no driver there: Linux takes their network
+  Docker), with Lunet installed and its screen on. The boxes need no driver there: Linux takes their network
   adapter (cdc_ncm) and their MIDI port (snd-usb-audio) as they come.
 * **Open DMX USB and FTDI cables without a processor:** the PC has to make the DMX frame itself (a break, a
   mark after it, 250 kbaud 8N2). On Windows System.IO.Ports can do it through the FTDI driver's COM port
@@ -1921,7 +1932,7 @@ receivers listen at 5568 and the desk sends from a port of its own.
   positioned grid item needs all four lines (`grid-area: 1 / 1 / 2 / 2`), an end left out is the grid's edge.
 * **The way back into a show (2026-11-30):** the owner's five: continue the show, no dark moment, the last
   project, Go to cue, a restart by itself with the countdown of a desk that does not respond. The backend's
-  1108 tests and the page's 385 pass, with lint and the build of Lumenet.exe. On a test copy (port 5081, with
+  1108 tests and the page's 385 pass, with lint and the build of Lunet.exe. On a test copy (port 5081, with
   `--Guard:On=true --Guard:RestartsDesk=true`) in Edge: example 1 live at cue 3.0 with channel 9 up by hand;
   the desk killed as a crash ends it (exit code 1): the guard started it again within a second, the offline
   window said so, the page found it again and asked ("kept it as it stood at 21:31:29, at cue 3.0"); Continue
@@ -1931,7 +1942,7 @@ receivers listen at 5568 and the desk sends from a port of its own.
   could not read the exit code of a process it had not started (it holds the handle from the start now); a
   fourth restart within 2 minutes was refused also when asked for by hand (Restart now always restarts now);
   a test desk keeping its projects beside its own files listed `last-project.json` as a project (OwnFiles);
-  the Go column squeezed the cue numbers (the table is 40 pixels wider). Not tried: Lumenet.exe itself as the
+  the Go column squeezed the cue numbers (the table is 40 pixels wider). Not tried: Lunet.exe itself as the
   guard's program (the same code, started by the tray), a real box holding its look through a restart, and
   the Pi's systemd.
 * **None, 1, 2 or 4 rows of each kind of faders, and ↺ of the Main view (2026-11-30):** at the owner's word.
@@ -1949,7 +1960,7 @@ receivers listen at 5568 and the desk sends from a port of its own.
   word: 16 universes; memories, effects and sounds 512 in the desk program, with how many each device shows
   chosen in Settings (8 to 512, at first 128, 64 and 64; shown or hidden only); None for the rows of memory
   faders; MIDI timecode and Art-Net timecode now, LTC later. The backend's 1071 tests and the page's 376 pass,
-  with lint and the build of Lumenet.exe. On a test copy (port 5081) in Edge at 1920 by 1080: example 1 with
+  with lint and the build of Lunet.exe. On a test copy (port 5081) in Edge at 1920 by 1080: example 1 with
   16 universes had U1 to U16 above the channel faders and "16 (8192 channels)" in Settings; memory rows of
   None left Main without memory faders and without a sideways scrollbar, the effect row under the channels;
   with 512 memories shown the last page key of the Memories view was 481-512; the Timecode part of the MIDI
@@ -1997,18 +2008,18 @@ receivers listen at 5568 and the desk sends from a port of its own.
   the desk work without end (frames nested deep, a count of pages or a place beyond measure, a count of
   channels that overflowed a check); the reader and the builder now have limits for all of it, tried with such
   files (1062 tests). Not tried: a show played on real lights after its import.
-* **Lumenet for Linux and a Raspberry Pi (2026-11-29):** the owner's part 3, at their word: the Linux build and
+* **Lunet for Linux and a Raspberry Pi (2026-11-29):** the owner's part 3, at their word: the Linux build and
   its install first (the ready image later), sounds, sound to light and MIDI through ALSA, and the desk on the
   Pi's own screen. The backend's 1036 tests pass on Windows and on Linux (Microsoft's .NET SDK container with gcc
   for the box simulator and ALSA's library), with the page's 364. The x64 build ran in WSL's Ubuntu (a test
-  copy at port 5091): example 12 loaded and saved as a show in ~/Documents/Lumenet, LAN on from the start with
+  copy at port 5091): example 12 loaded and saved as a show in ~/Documents/Lunet, LAN on from the start with
   its password, the page opened from Windows as a page of the computer itself; before the fix of the folders
   its LAN password had landed beside the program. The arm64 build answered in an emulated arm64 Debian 12
   container (QEMU) after 10 s, once OpenSSL was there (Raspberry Pi OS has it; install.sh brings it). install.sh
   in a Debian 12 container with systemd: it installed ca-certificates and ALSA, made the user, started the
   service as that user and said the address and the password; installed again from a new folder it kept the
-  password; `--screen` installed cage and Chromium, made `lumenet-screen` and its unit, which systemd skipped
-  without a screen; `--remove` left /var/lib/lumenet. Not tried: a real Raspberry Pi and its screen, and a
+  password; `--screen` installed cage and Chromium, made `lunet-screen` and its unit, which systemd skipped
+  without a screen; `--remove` left /var/lib/lunet. Not tried: a real Raspberry Pi and its screen, and a
   sound card, a MIDI controller or an Open DMX cable on Linux.
 * **Open DMX USB and sound to light (2026-11-29):** the owner's first two picks from the comparison with QLC+;
   the same day, at the owner's word, sound to light moved from the MIDI devices into the console (each Sound to
@@ -2156,10 +2167,10 @@ receivers listen at 5568 and the desk sends from a port of its own.
   for a DMX signal with the right polarity: 4.28 V on the resting line, about −2.5 V with all channels at
   zero, and a positive reading with all channels at full. Both buttons work: SW1 switches blackout on and
   off, SW2 fades to preset 0 in 2 s.
-* **Lumenet desk (2026-11-18):** the backend passes 212 tests and the page 36. The page was operated in Chrome
+* **Lunet desk (2026-11-18):** the backend passes 212 tests and the page 36. The page was operated in Chrome
   against the real backend: levels, memories, the four functions, notes, the independent keys, and saving,
   loading and starting a project. The owner then used it with the box and a real light, and it worked.
-* **Lumenet, second day (2026-11-19):** the two views, the master section, the channel faders that follow a
+* **Lunet, second day (2026-11-19):** the two views, the master section, the channel faders that follow a
   memory fader and the two note lines were checked in Chrome on a test copy without a box, at five window
   sizes. Not yet used by the owner, and not with a box.
 * **Sequences and the stack (2026-11-19):** the backend passes 274 tests and the page 43. On a test copy
@@ -2182,7 +2193,7 @@ receivers listen at 5568 and the desk sends from a port of its own.
   The light stayed dark at first: two tracks were open, found with a multimeter (the data track from U3 pin 6
   to R4 and U5 pin 4, and the 5 V run that feeds U3 and R4). With both mended, their light at address 5
   follows the box.
-* **Lumenet on small screens (2026-11-19):** the layout was looked at in Chrome at seven window sizes, from
+* **Lunet on small screens (2026-11-19):** the layout was looked at in Chrome at seven window sizes, from
   320 × 568 to 1920 × 1080, with an emulated finger and with the mouse.
 * **Example project (2026-11-19):** made on a test copy without a box, through the hub and the template
   window of the page, and saved by the desk itself. The backend passes 319 tests, among them four that load
@@ -2377,15 +2388,15 @@ receivers listen at 5568 and the desk sends from a port of its own.
   B" for Black out and "Left Alt + C" for Clear; on Main the left Ctrl and B left blackout off, and the
   right Ctrl and B switched it on and, pressed again, off. The keys came from the test script, not from a
   keyboard, and a real AltGr key was not tried in Chrome.
-* **Lumenet.exe, its tray and its releases (2026-11-22):** `publish.cmd` made `publish\Lumenet.exe` alone,
+* **Lunet.exe, its tray and its releases (2026-11-22):** `publish.cmd` made `publish\Lunet.exe` alone,
   61 MB, version 0.1.25. Started as a test copy on port 5081 (folders of its own, the box at 127.0.0.1, no
   page opened), it handed out the page from inside itself (also under /stage), the new icon, the scripts with
   their types and /api/health with 0.1.25; in Chrome the desk connected, the top bar said v0.1.25, Load listed
   the six examples and opened "6 Concert" with its 15 lights, and the page had no error. Started on 5080 while
-  the desk of `run.cmd` had it, it said "Lumenet could not start. Another program uses the port of
-  http://*:5080: Lumenet itself, or the desk of run.cmd. Only one desk can run on this PC at a time." and
+  the desk of `run.cmd` had it, it said "Lunet could not start. Another program uses the port of
+  http://*:5080: Lunet itself, or the desk of run.cmd. Only one desk can run on this PC at a time." and
   ended with 1 without starting its desk. A check program drove the real tray and log window: the menu Open
-  Lumenet (bold), Show the log, Exit; the log window in Cascadia Mono, dark with dark scroll bars, an error in
+  Lunet (bold), Show the log, Exit; the log window in Cascadia Mono, dark with dark scroll bars, an error in
   red with its stack under it; five lines that came while the top was read left the top in sight, three that
   came at the bottom were in sight; Esc and the close box hid the window without ending anything, and a line
   that came meanwhile was there when it was shown again; Exit ended the program. The release notes, tried in
@@ -2394,8 +2405,8 @@ receivers listen at 5568 and the desk sends from a port of its own.
   first two runs on GitHub passed the 198 tests of the page and 458 of the desk program, and failed the 17
   that drive the box simulator, which is built on a PC and is no part of the repository: the workflow now
   builds it first with `firmware\sim\build.cmd`, and a first release lists the commits since the workflow came. The
-  third run passed every step in four minutes and made release v0.1.28, the latest, with `Lumenet.exe`
-  (61 MB) as its only file and the three commits since the workflow came as its notes. Lumenet started a
+  third run passed every step in four minutes and made release v0.1.28, the latest, with `Lunet.exe`
+  (61 MB) as its only file and the three commits since the workflow came as its notes. Lunet started a
   second time (it then only opens the page) was not tried.
 * **Universes and several boxes (2026-11-23):** the backend passes 513 tests and the page 212. In the tests:
   a box with two outputs gets U1 and U2, an output beyond the project's universes and a new box send zeros,
@@ -2482,7 +2493,7 @@ receivers listen at 5568 and the desk sends from a port of its own.
   with its serial number, pulled out and plugged in again. On a test copy, four simulators started at once
   by a script, each at an address of its own: the box was found within two seconds, and its blackout button
   switched Black out on and off; Find nodes listed the node and Add played U1 on its first port; the
-  receiver showed universe 1 from "Lumenet"; SIM1 was listed and connected; channel 1 at full reached all
+  receiver showed universe 1 from "Lunet"; SIM1 was listed and connected; channel 1 at full reached all
   four as 255; the box and the interface pulled out left "Outputs connected: 2 of 3", plugged in again "4 of
   4"; Q left no file and no process behind. Not tried yet in a terminal of its own, by hand.
 * **Effects (2026-11-24):** the backend passes 703 tests and the page 243. In the tests, frame by frame with
@@ -2581,7 +2592,7 @@ receivers listen at 5568 and the desk sends from a port of its own.
   and dim); its pad of memory 1 brought memory 1 up and the pad to full; its first fader took channel fader 1
   of the page shown over at 0 and moved it to 255, and the Compact's motorized fader 1 followed to the top
   while its first knob showed memory 1 at full; Learn gave Blackout to the Compact's first knob pressed; the
-  APC pulled out showed "Not plugged in", plugged in again "In use" with its lights back. Lumenet.exe built
+  APC pulled out showed "Not plugged in", plugged in again "In use" with its lights back. Lunet.exe built
   single-file holds the native library of DryWetMIDI and not those of 32-bit Windows and macOS, and a small
   single-file program built the same way listed this PC's MIDI devices through it. No error on the page.
   AXE was not run. **Not yet tried with a real controller**: the lights of the two X-Touch follow darktable's
@@ -2702,7 +2713,7 @@ receivers listen at 5568 and the desk sends from a port of its own.
   waits for 0:02.50 of Calm night, or GO.", Now took 0:01.22 while the sound played, and "9:99" was
   refused. OSC switched on in the MIDI view (port 9123, the copy bound to 127.0.0.1): messages sent with
   Node moved the master to 128 and channel 3 to 200, pressed and let go memory key 2, and a slip
-  (`/lumenet/stack/ply`) was listed as "The desk has no key"; of five messages sent at once at the start
+  (`/lunet/stack/ply`) was listed as "The desk has no key"; of five messages sent at once at the start
   only the first came, the others were dropped while Windows held the first packet of the new flow (with a
   pause after the first, all came). No error on the page. Not yet used by the owner, nor with QLab or
   TouchOSC.
@@ -2725,17 +2736,17 @@ receivers listen at 5568 and the desk sends from a port of its own.
   and the page 306. Not yet used by the owner.
 * **Settings in tabs, one ZIP for Export, backups and updates (2026-11-26, evening):** the owner's words:
   Settings in tabs (General, LAN, Sound, Colors, Keyboard, Outputs, Backup, About), several parts
-  exported into one ZIP that Import lists, backups to Google Drive, Lumenet updated from Lumenet, and the
+  exported into one ZIP that Import lists, backups to Google Drive, Lunet updated from Lunet, and the
   firmware of the outputs. The owner chose a folder that Drive syncs (no Google login), always one ZIP, and a
   check only when About opens; the update of the firmware was dropped (the PIC32 needs a programmer), and its
   version is shown in the Outputs tab already. The backend passes 899 tests and the page 311. On a test
   copy in Edge headless: the eight tabs, each named in the address; a folder that is no whole path was
-  refused; Back up now wrote "Lumenet backup - 8 Playing sounds - <time>.zip" with the five parts and the
+  refused; Back up now wrote "Lunet backup - 8 Playing sounds - <time>.zip" with the five parts and the
   sounds; Export of example 8 gave one ZIP of 1.4 MB, which Import listed (MIDI "not in this file") and took
   the keyboard from; the backup listed all five parts in Import; About asked the real GitHub (the repository
   given on the command line, as a release carries it) and showed 0.1.42 with its notes, and that the desk of
   run.cmd runs from the source code; nothing scrolled sideways at 390 pixels; no error on the page. **The
-  update itself (download, swap and restart of Lumenet.exe) has not run**: Lumenet.exe is not started on this
+  update itself (download, swap and restart of Lunet.exe) has not run**: Lunet.exe is not started on this
   PC, and the first release with it can only update to the one after it. Google Drive for desktop is not on
   this PC, so its folder was neither found nor used.
 * **Pause for sounds, muted cues, sounds changed while live (2026-11-26, night):** the owner's words: no

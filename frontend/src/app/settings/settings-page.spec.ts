@@ -534,10 +534,10 @@ describe('the desk page: Settings', () => {
     await press(button('Use its folder'));
     await until(() => connection.last('SetBackup') !== undefined);
     expect(connection.last('SetBackup')).toEqual([
-      { folder: 'G:\\My Drive\\Lumenet backups', onSave: true, keep: 30 },
+      { folder: 'G:\\My Drive\\Lunet backups', onSave: true, keep: 30 },
     ]);
     await fixture.whenStable();
-    expect(folder.value).toBe('G:\\My Drive\\Lumenet backups');
+    expect(folder.value).toBe('G:\\My Drive\\Lunet backups');
     expect(page.querySelector('lm-backup-panel')?.textContent).not.toContain('Use its folder');
 
     const keep = page.querySelector<HTMLInputElement>('#backup-keep')!;
@@ -547,7 +547,7 @@ describe('the desk page: Settings', () => {
 
     // Back up now: every part goes to the desk program, which writes the ZIP into the folder
     const asked: { url: string; body: string }[] = [];
-    const made = 'Lumenet backup - Untitled - 2026-11-26 14.05.33.zip';
+    const made = 'Lunet backup - Untitled - 2026-11-26 14.05.33.zip';
     const realFetch = globalThis.fetch;
     globalThis.fetch = (async (url: string, init?: RequestInit) => {
       asked.push({ url, body: init?.body as string });
@@ -612,7 +612,7 @@ describe('the desk page: Settings', () => {
 
     await show('/settings#about');
     expect(textOf('lm-about-panel .hint')).toBe(
-      'Lumenet is updated on the PC the desk program runs on.',
+      'Lunet is updated on the PC the desk program runs on.',
     );
     expect(connection.calls.map((call) => call.method)).not.toContain('CheckUpdate');
   });
@@ -631,9 +631,9 @@ describe('the desk page: Settings', () => {
     };
     await show('/settings#about');
     await until(() => page.querySelector('lm-about-panel .news') !== null);
-    expect(textOf('lm-about-panel .version')).toBe('Lumenet 0.1.0');
+    expect(textOf('lm-about-panel .version')).toBe('Lunet 0.1.0');
     expect(textOf('lm-about-panel .news')?.replace(/\s+/g, ' ')).toBe(
-      'Lumenet 0.1.45 is out (from 26 Nov 2026)',
+      'Lunet 0.1.45 is out (from 26 Nov 2026)',
     );
     // the notes of the release, their titles as titles
     expect(
@@ -648,7 +648,7 @@ describe('the desk page: Settings', () => {
     connection.emit('ProjectChanged', { name: 'Untitled', path: null, unsaved: true });
     await press(button('Update to 0.1.45'));
     expect(textOf('lm-about-panel .ask')).toContain(
-      'Lumenet downloads 0.1.45 (65.4 MB) from GitHub',
+      'Lunet downloads 0.1.45 (65.4 MB) from GitHub',
     );
     expect(textOf('lm-about-panel .ask')).toContain('the lights go out');
     expect(textOf('lm-about-panel .ask .problem')).toBe(
@@ -662,7 +662,7 @@ describe('the desk page: Settings', () => {
     await until(() => textOf('lm-about-panel .done') !== undefined);
     expect(connection.calls.map((call) => call.method)).toContain('InstallUpdate');
     expect(textOf('lm-about-panel .done')).toBe(
-      'Lumenet starts again as 0.1.45. This page loads again by itself when it is back.',
+      'Lunet starts again as 0.1.45. This page loads again by itself when it is back.',
     );
     expect(
       [...page.querySelectorAll('lm-about-panel .parts a')].map((link) => link.textContent?.trim()),

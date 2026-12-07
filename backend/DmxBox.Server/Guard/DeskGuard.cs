@@ -10,7 +10,7 @@ namespace DmxBox.Server.Guard;
 /// <summary>
 /// The guard a desk program can have beside it, in a process of its own (the same program started with
 /// <see cref="Argument"/>): it starts the desk program again when it stops in a crash (an exit code other
-/// than 0; on a Raspberry Pi systemd does that, see linux/lumenet.service), and asks it every second
+/// than 0; on a Raspberry Pi systemd does that, see linux/lunet.service), and asks it every second
 /// whether it answers (/api/alive). A desk program that does not answer for <see cref="GuardWatch.Patience"/>
 /// gets a countdown of <see cref="GuardWatch.Countdown"/>, after which the guard ends it and it starts again;
 /// the page on the PC shows the countdown and moves it (Keep waiting, Restart now) through the guard's own
@@ -42,7 +42,7 @@ internal static class DeskGuard
     /// <param name="info">The guard as the desk program knows it: its token, and the port once it runs.</param>
     /// <param name="deskAddress">Where the desk program answers, "http://localhost:5080".</param>
     /// <param name="deskArgs">The desk program's command line, to start it again with.</param>
-    /// <param name="restartsDesk">True when the guard starts the desk program again itself (Lumenet.exe); false where systemd does.</param>
+    /// <param name="restartsDesk">True when the guard starts the desk program again itself (Lunet.exe); false where systemd does.</param>
     /// <param name="folder">Where the guard keeps its few files: the restarts, and its log.</param>
     /// <param name="log">Where a guard that cannot start is told about.</param>
     /// <returns>True if the guard started.</returns>

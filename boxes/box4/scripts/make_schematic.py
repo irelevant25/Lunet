@@ -13,7 +13,7 @@ ROOT_UUID = "5f1d2c40-6b7e-4f43-9a2e-2a6d1c3b0d01"
 DATE = "2026-11-28"
 ROOT_TITLE = "dmxbox 4: USB to DMX with RDM, DMX IN, MIDI and a USB hub for chaining"
 ROOT_LINES = [
-    "dmxbox 4: a USB network adapter for the Lumenet desk (and any Art-Net program) with one DMX output with "
+    "dmxbox 4: a USB network adapter for the Lunet desk (and any Art-Net program) with one DMX output with "
     "RDM, one DMX input,",
     "MIDI IN and OUT, and a USB hub so that boxes can be chained: computer -> box 1 -> box 2 -> ... (up to 5 on one "
     "port).",

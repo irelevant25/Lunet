@@ -144,7 +144,7 @@ internal static class TypeScriptContract
             return string.Join("\n", [
                 "// The contract of the desk program's hub (/hub/desk), WRITTEN BY THE DESK PROGRAM'S TESTS: do not",
                 "// change it by hand. After a change of the hub or of what goes over it, run",
-                "//   dotnet test backend/DmxBox.sln --filter TypeScriptContract -e LUMENET_WRITE_CONTRACT=1",
+                "//   dotnet test backend/DmxBox.sln --filter TypeScriptContract -e LUNET_WRITE_CONTRACT=1",
                 "// and the page's build says where the page has to follow. A type named with \"Sent\" at its end",
                 "// is the form a page sends: it may leave out what the desk program fills in by itself.",
                 "",

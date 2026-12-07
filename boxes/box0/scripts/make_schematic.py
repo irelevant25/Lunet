@@ -13,7 +13,7 @@ ROOT_UUID = "1d6c0f3a-7b2e-4c59-9e14-5a8b2f7c1d01"
 DATE = "2026-11-28"
 ROOT_TITLE = "dmxbox 0: a Raspberry Pi Pico, USB to DMX with RDM"
 ROOT_LINES = [
-    "dmxbox 0: a USB network adapter for the Lumenet desk (and any Art-Net program): a Raspberry Pi Pico with one",
+    "dmxbox 0: a USB network adapter for the Lunet desk (and any Art-Net program): a Raspberry Pi Pico with one",
     "DMX output with RDM and the switch for its number. Every part is through-hole, and you solder them yourself.",
     "",
     "The Pico sits in two socket strips; its micro-USB is the box's USB socket. You make the cable from the pin",

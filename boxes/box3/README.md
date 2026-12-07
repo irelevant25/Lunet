@@ -9,7 +9,7 @@ them all. Not built yet. How it works: [DEV.md](../../DEV.md#1-hardware).
 | [BOM.md](BOM.md) | What to order and buy, the case and putting the box together |
 | `jlcpcb/` | The Gerber ZIP, the BOM and the placement file for JLCPCB |
 | `dmxbox3_schematic.pdf`, `dmxbox3_assembly.pdf`, `dmxbox3_copper.pdf` | The drawings |
-| `case_print/` | The case printed in PETG: STL files for the slicer |
+| `case_print/` | The case printed in black PETG: STL files for the slicer |
 | `3d/` | The Blender model and the pictures |
 | `firmware/` | `box.h` and `dmxbox3.h` make the shared RP2040 firmware box 3's; `build.cmd` builds `dmxbox3.uf2`, `flash.cmd` puts it onto a box |
 | `dmxbox3.kicad_*`, `dmxbox3.pretty/` | The KiCad project, made by the scripts |

@@ -1,4 +1,4 @@
-namespace Lumenet;
+namespace Lunet;
 
 /// <summary>A line of the log.</summary>
 /// <param name="Number">Counts the lines from the start: the log window shows those after the last it showed.</param>
@@ -29,7 +29,7 @@ internal sealed class LogBook : ILoggerProvider
     /// <summary>A line came, on whatever thread wrote it.</summary>
     public event Action? Added;
 
-    /// <summary>Adds a line, also one that is not the desk program's (Lumenet's own).</summary>
+    /// <summary>Adds a line, also one that is not the desk program's (Lunet's own).</summary>
     public void Add(LogLevel level, string category, string message, Exception? error = null)
     {
         string text = error is null ? message : $"{message}{Environment.NewLine}{error}";

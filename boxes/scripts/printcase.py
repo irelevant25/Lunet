@@ -6,7 +6,7 @@ make_print_case.py says what goes where (SPEC below) and calls main(); its case_
   case_print/NAME_base_text.stl     the labels of the base and of the lid as bodies of their own, in the same
   case_print/NAME_lid_text.stl      place: load each with its part as one object for a second color (AMS)
   case_print/NAME_case_print.step   both parts in place, for changes in a CAD program
-  scripts/work/case_print/*.stl     both parts in place for the pictures (make_3d.py)
+  scripts/work/case_print/*.stl     both parts and their labels in place for the pictures (make_3d.py)
 
 Where everything goes comes from case_layout.Printed and from make_board.py's PLACE: the USB-C sockets in the front
 wall, a slot in the side wall in front of SW1's keys, the sockets of the back wall behind the board, light pipes in
@@ -15,7 +15,7 @@ the lid over the LEDs, the board on four posts with heat-set inserts. The labels
 SPEC, from the box: "usb" [(label, ref or (x, y) on the board)] the USB sockets; "leds" [(label, ref or (x, y) on the board)]; "back"
 [(kind, x, label)] the sockets of the back wall ("xlr", "xlr_male" or "din", their middle's x in the case: the two
 XLRs have the same flange and hole); "name" (x, z) where
-the box's name and "Lumenet" go on the lid. If the box's sockets and switch differ from boxes 3 and 4's: "usb_hole"
+the box's name and "Lunet" go on the lid. If the box's sockets and switch differ from boxes 3 and 4's: "usb_hole"
 (width, height, corner radius) and "usb_height" (its middle above the board), "key_xs" (the switch's keys' x on the
 board, from the left) and "key_height" (their middle above the board).
 """
@@ -161,7 +161,7 @@ def lid(lay):
     # the name on top, and over the back wall what each socket is
     nx, nz = lay["name"]
     texts.append(label(box.TITLE, 9.0, (nx, LID_TOP, nz), (-1, 0, 0), (0, 1, 0)))
-    texts.append(label("Lumenet", 4.5, (nx, LID_TOP, nz - 10.0), (-1, 0, 0), (0, 1, 0)))
+    texts.append(label("Lunet", 4.5, (nx, LID_TOP, nz - 10.0), (-1, 0, 0), (0, 1, 0)))
     for _, x, name in lay["back"]:
         texts.append(label(name, 3.2, (x, LID_TOP, P.INNER_L - 6.0), (-1, 0, 0), (0, 1, 0)))
     for t in texts:
@@ -198,6 +198,7 @@ def main(spec):
         export_stl(move(part), os.path.join(OUT_DIR, f"{box.NAME}_{name}.stl"))
         export_stl(move(text), os.path.join(OUT_DIR, f"{box.NAME}_{name}_text.stl"))
         export_stl(part, os.path.join(WORK, f"{name}.stl"))
+        export_stl(text, os.path.join(WORK, f"{name}_text.stl"))
     assy = cq.Assembly(name=f"{box.NAME} printed case")
     assy.add(b, name="base", color=cq.Color(0.05, 0.05, 0.05))
     assy.add(l, name="lid", color=cq.Color(0.05, 0.05, 0.05))

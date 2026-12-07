@@ -59,8 +59,8 @@
 <text x="-24" y="23.5" size="1.2" layer="21">USB &gt; DMX512, Pico, one universe</text>
 </plain>
 <libraries>
-<library name="lumenet">
-<description>Parts of the Lumenet dmxbox, written by hardware/eagle.py.</description>
+<library name="lunet">
+<description>Parts of the Lunet dmxbox, written by hardware/eagle.py.</description>
 <packages>
 <package name="PICO">
 <pad name="1" x="0" y="0" drill="1" diameter="1.7" shape="square"/>
@@ -227,22 +227,22 @@
 <variantdefs/>
 <classes><class number="0" name="default" width="0" drill="0"/></classes>
 <elements>
-<element name="U1" library="lumenet" package="PICO" value="Raspberry Pi Pico" x="-25.6" y="-29.39" rot="R90"/>
-<element name="SW1" library="lumenet" package="BUTTON_12MM" value="tact switch 12 mm: blackout" x="16.75" y="13.5" rot="R90"/>
-<element name="SW2" library="lumenet" package="BUTTON_12MM" value="tact switch 12 mm: preset 1" x="16.75" y="28" rot="R90"/>
-<element name="R3" library="lumenet" package="R_10.16" value="180 Ω" x="25.5" y="-20.73" rot="R90"/>
-<element name="C4" library="lumenet" package="CP_2.00" value="4.7 µF" x="24.5" y="-4.5" rot="R180"/>
-<element name="U3" library="lumenet" package="6N137" value="6N137" x="29.19" y="-18.19" rot="R0"/>
-<element name="U5" library="lumenet" package="SN75176" value="SN75176BP" x="47" y="-15.65" rot="R0"/>
-<element name="C3" library="lumenet" package="CP_2.00" value="10 µF" x="54.62" y="-4.5" rot="R180"/>
-<element name="C1" library="lumenet" package="C_5.00" value="100 nF" x="39.4" y="-20.73" rot="R90"/>
-<element name="R4" library="lumenet" package="R_10.16" value="1 kΩ" x="42.5" y="-23.27" rot="R90"/>
-<element name="R2" library="lumenet" package="R_10.16" value="270 Ω" x="48" y="-13.11" rot="R90"/>
-<element name="C2" library="lumenet" package="C_5.00" value="100 nF" x="51" y="-13.11" rot="R90"/>
-<element name="D3" library="lumenet" package="DO15_10.16" value="P6KE6.8CA" x="57" y="-15.5" rot="R0"/>
-<element name="D1" library="lumenet" package="DO15_10.16" value="P6KE6.8CA" x="62" y="-20.73" rot="R270"/>
-<element name="J1" library="lumenet" package="TERMINAL_3" value="terminal 3 pole 5.08 mm" x="59" y="-5" rot="R90"/>
-<element name="U4" library="lumenet" package="RKK_SIP7" value="RKK-0505S/H" x="29.19" y="-4" rot="R90"/>
+<element name="U1" library="lunet" package="PICO" value="Raspberry Pi Pico" x="-25.6" y="-29.39" rot="R90"/>
+<element name="SW1" library="lunet" package="BUTTON_12MM" value="tact switch 12 mm: blackout" x="16.75" y="13.5" rot="R90"/>
+<element name="SW2" library="lunet" package="BUTTON_12MM" value="tact switch 12 mm: preset 1" x="16.75" y="28" rot="R90"/>
+<element name="R3" library="lunet" package="R_10.16" value="180 Ω" x="25.5" y="-20.73" rot="R90"/>
+<element name="C4" library="lunet" package="CP_2.00" value="4.7 µF" x="24.5" y="-4.5" rot="R180"/>
+<element name="U3" library="lunet" package="6N137" value="6N137" x="29.19" y="-18.19" rot="R0"/>
+<element name="U5" library="lunet" package="SN75176" value="SN75176BP" x="47" y="-15.65" rot="R0"/>
+<element name="C3" library="lunet" package="CP_2.00" value="10 µF" x="54.62" y="-4.5" rot="R180"/>
+<element name="C1" library="lunet" package="C_5.00" value="100 nF" x="39.4" y="-20.73" rot="R90"/>
+<element name="R4" library="lunet" package="R_10.16" value="1 kΩ" x="42.5" y="-23.27" rot="R90"/>
+<element name="R2" library="lunet" package="R_10.16" value="270 Ω" x="48" y="-13.11" rot="R90"/>
+<element name="C2" library="lunet" package="C_5.00" value="100 nF" x="51" y="-13.11" rot="R90"/>
+<element name="D3" library="lunet" package="DO15_10.16" value="P6KE6.8CA" x="57" y="-15.5" rot="R0"/>
+<element name="D1" library="lunet" package="DO15_10.16" value="P6KE6.8CA" x="62" y="-20.73" rot="R270"/>
+<element name="J1" library="lunet" package="TERMINAL_3" value="terminal 3 pole 5.08 mm" x="59" y="-5" rot="R90"/>
+<element name="U4" library="lunet" package="RKK_SIP7" value="RKK-0505S/H" x="29.19" y="-4" rot="R90"/>
 </elements>
 <signals>
 <signal name="DMX_TX"><contactref element="U1" pad="1"/><contactref element="U3" pad="3"/><wire x1="-25.6" y1="-29.39" x2="-25.6" y2="-27.6" width="0.3" layer="16"/><wire x1="-25.6" y1="-27.6" x2="-25" y2="-27" width="0.3" layer="16"/><wire x1="-25" y1="-27" x2="23.67" y2="-27" width="0.3" layer="16"/><wire x1="23.67" y1="-27" x2="27.4" y2="-23.27" width="0.3" layer="16"/><wire x1="27.4" y1="-23.27" x2="29.19" y2="-23.27" width="0.3" layer="16"/></signal>

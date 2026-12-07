@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <!-- The version, shared with Lumenet.exe: the program reads it from its assembly. -->
+  <!-- The version, shared with Lunet.exe: the program reads it from its assembly. -->
   <Import Project="..\Version.props" />
 
   <PropertyGroup>
@@ -16,21 +16,21 @@
 
   <ItemGroup>
     <!-- The serial ports of the DMX USB interfaces (Enttec DMX USB Pro and compatible), on
-         Windows, Linux and macOS. Lumenet.exe takes the same package. -->
+         Windows, Linux and macOS. Lunet.exe takes the same package. -->
     <PackageReference Include="NAudio" Version="3.3.0" />
     <!-- MP3 files on Linux, where Windows' Media Foundation is not: a decoder in C# alone. -->
     <PackageReference Include="NLayer" Version="3.0.1" />
     <PackageReference Include="System.IO.Ports" Version="10.0.14" />
     <!-- MIDI controllers, on Windows and macOS (DryWetMIDI has no devices on Linux): MidiPorts.cs
-         keeps it behind an interface of the desk's own. Lumenet.exe takes the same package. -->
+         keeps it behind an interface of the desk's own. Lunet.exe takes the same package. -->
     <PackageReference Include="Melanchall.DryWetMidi" Version="8.0.3" />
   </ItemGroup>
 
   <!-- The repository whose releases an update looks at (Settings, About): publish.mjs passes the one of the
-       release on GitHub (GITHUB_REPOSITORY) as LumenetRepository, for Lumenet on Linux. A build for the tests,
+       release on GitHub (GITHUB_REPOSITORY) as LunetRepository, for Lunet on Linux. A build for the tests,
        or made on a PC, has none. -->
-  <ItemGroup Condition="'$(LumenetRepository)' != ''">
-    <AssemblyMetadata Include="Repository" Value="$(LumenetRepository)" />
+  <ItemGroup Condition="'$(LunetRepository)' != ''">
+    <AssemblyMetadata Include="Repository" Value="$(LunetRepository)" />
   </ItemGroup>
 
   <ItemGroup>

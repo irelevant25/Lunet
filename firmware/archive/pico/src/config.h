@@ -46,7 +46,7 @@
 #ifndef DMX_OUTPUTS
 #define DMX_OUTPUTS  1         // one DMX socket. The simulator (firmware/sim) also builds a Pico box
 #endif                         // with two, which does not exist as hardware.
-#define DMX_CHANNELS (512 * DMX_OUTPUTS)   // slots sent per frame, 512 for each output: Lumenet
+#define DMX_CHANNELS (512 * DMX_OUTPUTS)   // slots sent per frame, 512 for each output: Lunet
                                            // counts the outputs from it.
 // Break (176 us) and mark-after-break (12 us) are set in dmx_tx.pio.
 

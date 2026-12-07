@@ -8,7 +8,7 @@
 		(title "dmxbox 3: USB to DMX with RDM and a USB hub for chaining")
 		(date "2026-11-29")
 		(rev "1")
-		(company "Lumenet")
+		(company "Lunet")
 		(comment 1 "Made by boxes/box3/scripts/make_schematic.py from circuit.py: change those, not this file.")
 	)
 	(lib_symbols)
@@ -141,7 +141,7 @@
 			)
 		)
 	)
-	(text "dmxbox 3: a USB network adapter for the Lumenet desk (and any Art-Net program) with one DMX output with RDM and a USB hub,"
+	(text "dmxbox 3: a USB network adapter for the Lunet desk (and any Art-Net program) with one DMX output with RDM and a USB hub,"
 		(exclude_from_sim no)
 		(at 30.48 116.84 0)
 		(effects

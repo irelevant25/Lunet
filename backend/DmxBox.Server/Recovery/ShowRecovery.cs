@@ -302,7 +302,7 @@ internal sealed class ShowRecovery
         {
             FileShape? shape = JsonSerializer.Deserialize<FileShape>(File.ReadAllText(_path), Options);
             if (shape is not { Format: Format, Version: Version, State: { } state, Project: { Length: > 0 } project, Kept: { } kept })
-                throw new JsonException("It is no kept show of Lumenet.");
+                throw new JsonException("It is no kept show of Lunet.");
 
             return new KeptShow(project, shape.Path, kept, state);
         }

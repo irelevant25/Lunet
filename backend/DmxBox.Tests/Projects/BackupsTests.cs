@@ -35,7 +35,7 @@ public sealed class BackupsTests : IDisposable
 
     private string SetupFile => Path.Combine(_folder.FullName, "pc", BackupSetupFile.FileName);
 
-    private string Target => Path.Combine(_folder.FullName, "My Drive", "Lumenet backups");
+    private string Target => Path.Combine(_folder.FullName, "My Drive", "Lunet backups");
 
     private Backups Make() => new(new BackupSetupFile(SetupFile, NullLogger.Instance), _store, () => _now);
 
@@ -50,7 +50,7 @@ public sealed class BackupsTests : IDisposable
 
         BackupMade made = backups.Write(ExportText(tone.Hash), "Concert: night");
 
-        Assert.Equal("Lumenet backup - Concert night - 2026-11-26 14.05.33.zip", made.File);
+        Assert.Equal("Lunet backup - Concert night - 2026-11-26 14.05.33.zip", made.File);
         Assert.Empty(made.Missing);
         Assert.Equal((1, made.File), (made.Backups.Count, made.Backups.Last));
         Assert.Equal([made.File], Directory.GetFiles(Target).Select(Path.GetFileName));   // whole, nothing beside
@@ -66,7 +66,7 @@ public sealed class BackupsTests : IDisposable
         Backups backups = Make();
         backups.Set(new BackupSetup(Target, OnSave: true, Keep: 2));
         Directory.CreateDirectory(Target);
-        string[] others = ["notes.txt", "Lumenet backup - old.txt", "Concert.zip"];
+        string[] others = ["notes.txt", "Lunet backup - old.txt", "Concert.zip"];
         foreach (string other in others)
             File.WriteAllText(Path.Combine(Target, other), "mine");
 
@@ -85,6 +85,22 @@ public sealed class BackupsTests : IDisposable
     }
 
     [Fact]
+    public void ABackupOfLumenetBeforeTheRenameIsListedAndCountsAmongTheKept()
+    {
+        Backups backups = Make();
+        backups.Set(new BackupSetup(Target, OnSave: true, Keep: 2));
+        Directory.CreateDirectory(Target);
+        string old = Path.Combine(Target, "Lumenet backup - Concert - 2026-11-20 10.00.00.zip");
+        File.WriteAllText(old, "zip");
+        File.SetLastWriteTimeUtc(old, new DateTime(2026, 11, 20, 9, 0, 0, DateTimeKind.Utc));
+
+        string made = backups.Write(ExportText(null), "Concert").File;
+
+        Assert.Equal((2, made), (backups.View.Count, backups.View.Last));
+        Assert.True(File.Exists(old));   // the second of two kept: still there
+    }
+
+    [Fact]
     public void TheSetupIsKeptForTheNextStartAndOneThatIsNotPossibleIsRefused()
     {
         Backups backups = Make();
@@ -95,7 +111,7 @@ public sealed class BackupsTests : IDisposable
         BackupView again = Make().View;
         Assert.Equal((Target, false, 5, 0, null), (again.Folder, again.OnSave, again.Keep, again.Count, again.Problem));
 
-        string example = OperatingSystem.IsWindows() ? "G:\\My Drive\\Lumenet backups" : "/media/usb/Lumenet backups";
+        string example = OperatingSystem.IsWindows() ? "G:\\My Drive\\Lunet backups" : "/media/usb/Lunet backups";
         Assert.Equal(
             $"The folder of the backups has to be a whole path, like {example}.",
             Assert.Throws<DeskException>(() => backups.Set(new BackupSetup("My Drive", OnSave: true, Keep: 5))).Message);
@@ -120,7 +136,7 @@ public sealed class BackupsTests : IDisposable
         // Linux has no drives: a folder that cannot be made (in /proc) is said when a backup is written.
         if (!OperatingSystem.IsWindows())
         {
-            const string barred = "/proc/Lumenet backups";
+            const string barred = "/proc/Lunet backups";
             Assert.Null(backups.Set(new BackupSetup(barred, OnSave: true, Keep: 30)).Problem);
             Assert.StartsWith(
                 $"The backup cannot be written to {barred}: ",
@@ -132,7 +148,7 @@ public sealed class BackupsTests : IDisposable
         if (free is null)
             return;   // every letter has a drive on this PC
 
-        string folder = $@"{free}:\My Drive\Lumenet backups";
+        string folder = $@"{free}:\My Drive\Lunet backups";
         Assert.Equal($@"{free}:\ is not there now: is the drive connected, and Google Drive running?", backups.Set(new BackupSetup(folder, OnSave: true, Keep: 30)).Problem);
         Assert.StartsWith(
             $"The backup cannot be written to {folder}: ",
@@ -156,7 +172,7 @@ public sealed class BackupsTests : IDisposable
         Assert.True(made.IsSuccessStatusCode, await made.Content.ReadAsStringAsync());
         using JsonDocument answer = JsonDocument.Parse(await made.Content.ReadAsStringAsync());
         string file = answer.RootElement.GetProperty("file").GetString()!;
-        Assert.StartsWith("Lumenet backup - Show - ", file, StringComparison.Ordinal);
+        Assert.StartsWith("Lunet backup - Show - ", file, StringComparison.Ordinal);
         Assert.Equal(1, answer.RootElement.GetProperty("backups").GetProperty("count").GetInt32());
         Assert.True(File.Exists(Path.Combine(folder, file)));
 

@@ -5,7 +5,7 @@ using System.Text;
 namespace DmxBox.Server.Osc;
 
 /// <summary>
-/// One message of Open Sound Control (OSC 1.0): an address like "/lumenet/stack/play" and its
+/// One message of Open Sound Control (OSC 1.0): an address like "/lunet/stack/play" and its
 /// arguments. As read, a whole number is a <see cref="long"/>, a number with a point a
 /// <see cref="double"/>, true and false a <see cref="bool"/>, nil null, an impulse
 /// <see cref="Impulse"/>, a text a <see cref="string"/>; a blob, a time tag, a color or a MIDI message
@@ -18,7 +18,7 @@ internal sealed record OscMessage(string Address, IReadOnlyList<object?> Argumen
     /// <summary>An impulse ('I'): an argument that has no value, like a press without a letting go.</summary>
     public static readonly object Impulse = new();
 
-    /// <summary>The message as the list of incoming messages shows it: "/lumenet/fader/master 0.5".</summary>
+    /// <summary>The message as the list of incoming messages shows it: "/lunet/fader/master 0.5".</summary>
     public override string ToString()
     {
         return Arguments.Count == 0 ? Address : $"{Address} {string.Join(' ', Arguments.Select(Text))}";

@@ -60,12 +60,12 @@ public sealed class LinuxSoundTests : IDisposable
     {
         OwnSound? where = null;
         var capture = new AlsaSoundCapture(own => where = own);
-        Assert.Equal(["What Lumenet plays"], capture.Outputs());
-        Assert.Equal("What Lumenet plays", capture.DefaultOutput());
+        Assert.Equal(["What Lunet plays"], capture.Outputs());
+        Assert.Equal("What Lunet plays", capture.DefaultOutput());
 
         var heard = new List<float>();
         int rate = 0;
-        using (capture.Start(new SoundSource(true, "What Lumenet plays"), (samples, at) => { lock (heard) heard.AddRange(samples.ToArray()); rate = at; }, _ => { }))
+        using (capture.Start(new SoundSource(true, "What Lunet plays"), (samples, at) => { lock (heard) heard.AddRange(samples.ToArray()); rate = at; }, _ => { }))
         {
             Assert.NotNull(where);
             for (int piece = 0; piece < 5; piece++)

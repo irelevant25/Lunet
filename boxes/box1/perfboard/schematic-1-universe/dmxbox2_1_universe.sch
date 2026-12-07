@@ -45,8 +45,8 @@
 </layers>
 <schematic xreflabel="%F%N/%S.%C%R" xrefpart="/%S.%C%R">
 <libraries>
-<library name="lumenet">
-<description>Parts of the Lumenet dmxbox, written by hardware/eagle.py.</description>
+<library name="lunet">
+<description>Parts of the Lunet dmxbox, written by hardware/eagle.py.</description>
 <packages>
 <package name="C_5.08">
 <pad name="1" x="0" y="0" drill="0.9" diameter="1.8" shape="square"/>
@@ -597,51 +597,51 @@
 <variantdefs/>
 <classes><class number="0" name="default" width="0" drill="0"/></classes>
 <parts>
-<part name="C1" library="lumenet" deviceset="C_5.08" device="" value="10 µF"/>
-<part name="C2" library="lumenet" deviceset="C_5.08" device="" value="10 µF"/>
-<part name="C3" library="lumenet" deviceset="C_5.08" device="" value="100 nF"/>
-<part name="C4" library="lumenet" deviceset="C_5.08" device="" value="100 nF"/>
-<part name="C5" library="lumenet" deviceset="C_5.08" device="" value="100 nF"/>
-<part name="C6" library="lumenet" deviceset="C_5.08" device="" value="10 µF"/>
-<part name="C7" library="lumenet" deviceset="C_5.08" device="" value="22 pF"/>
-<part name="C8" library="lumenet" deviceset="C_5.08" device="" value="22 pF"/>
-<part name="C9" library="lumenet" deviceset="C_5.08" device="" value="100 nF"/>
-<part name="C10" library="lumenet" deviceset="C_5.08" device="" value="10 µF"/>
-<part name="C11" library="lumenet" deviceset="C_5.08" device="" value="10 µF"/>
-<part name="C12" library="lumenet" deviceset="C_5.08" device="" value="100 nF"/>
-<part name="C13" library="lumenet" deviceset="C_5.08" device="" value="100 nF"/>
-<part name="C14" library="lumenet" deviceset="C_5.08" device="" value="100 nF"/>
-<part name="D1" library="lumenet" deviceset="LED_3MM" device="" value="LED 3 mm"/>
-<part name="D2" library="lumenet" deviceset="DO15_12.70" device="" value="P6KE6.8CA"/>
-<part name="D3" library="lumenet" deviceset="DO15_12.70" device="" value="P6KE6.8CA"/>
-<part name="J1" library="lumenet" deviceset="USB_C_BREAKOUT_1X6" device="" value="USB 2.0 Type-C breakout"/>
-<part name="J2" library="lumenet" deviceset="HEADER_1X6" device="" value="pin header 1x6"/>
-<part name="J3" library="lumenet" deviceset="TERMINAL_3_5.08" device="" value="XLR 3-pin female, panel"/>
-<part name="R1" library="lumenet" deviceset="R_10.16" device="" value="5.1 kΩ"/>
-<part name="R2" library="lumenet" deviceset="R_10.16" device="" value="5.1 kΩ"/>
-<part name="R3" library="lumenet" deviceset="R_10.16" device="" value="10 kΩ"/>
-<part name="R4" library="lumenet" deviceset="R_5.08_STANDING" device="" value="1 kΩ"/>
-<part name="R5" library="lumenet" deviceset="R_10.16" device="" value="470 Ω"/>
-<part name="R6" library="lumenet" deviceset="R_10.16" device="" value="180 Ω"/>
-<part name="R7" library="lumenet" deviceset="R_5.08_STANDING" device="" value="1 kΩ"/>
-<part name="R8" library="lumenet" deviceset="R_10.16" device="" value="390 Ω"/>
-<part name="R9" library="lumenet" deviceset="R_10.16" device="" value="1 kΩ"/>
-<part name="R10" library="lumenet" deviceset="R_7.62" device="" value="470 Ω"/>
-<part name="R11" library="lumenet" deviceset="R_10.16" device="" value="10 kΩ"/>
-<part name="R12" library="lumenet" deviceset="R_10.16" device="" value="560 Ω"/>
-<part name="R13" library="lumenet" deviceset="R_10.16" device="" value="130 Ω"/>
-<part name="R14" library="lumenet" deviceset="R_10.16" device="" value="560 Ω"/>
-<part name="SW1" library="lumenet" deviceset="PIANO_DIP_SWITCH_8" device="" value="piano DIP switch, 8 positions (DPL08RGT)"/>
-<part name="SW2" library="lumenet" deviceset="BUTTON_12MM" device="" value="tact switch 12 x 12 mm"/>
-<part name="SW3" library="lumenet" deviceset="BUTTON_12MM" device="" value="tact switch 12 x 12 mm"/>
-<part name="U1" library="lumenet" deviceset="PIC32MX270F256B_DIP28" device="" value="PIC32MX270F256B-I/SP"/>
-<part name="U2" library="lumenet" deviceset="MCP1700_TO92" device="" value="MCP1700-3302E/TO"/>
-<part name="U3" library="lumenet" deviceset="RKK0505SH_SIP7" device="" value="RKK-0505S/H"/>
-<part name="U4" library="lumenet" deviceset="6N137_DIP8" device="" value="6N137"/>
-<part name="U5" library="lumenet" deviceset="6N137_DIP8" device="" value="6N137"/>
-<part name="U6" library="lumenet" deviceset="PC817_DIP4" device="" value="PC817"/>
-<part name="U7" library="lumenet" deviceset="MAX485_DIP8" device="" value="MAX485"/>
-<part name="Y1" library="lumenet" deviceset="HC49_CRYSTAL" device="" value="8 MHz"/>
+<part name="C1" library="lunet" deviceset="C_5.08" device="" value="10 µF"/>
+<part name="C2" library="lunet" deviceset="C_5.08" device="" value="10 µF"/>
+<part name="C3" library="lunet" deviceset="C_5.08" device="" value="100 nF"/>
+<part name="C4" library="lunet" deviceset="C_5.08" device="" value="100 nF"/>
+<part name="C5" library="lunet" deviceset="C_5.08" device="" value="100 nF"/>
+<part name="C6" library="lunet" deviceset="C_5.08" device="" value="10 µF"/>
+<part name="C7" library="lunet" deviceset="C_5.08" device="" value="22 pF"/>
+<part name="C8" library="lunet" deviceset="C_5.08" device="" value="22 pF"/>
+<part name="C9" library="lunet" deviceset="C_5.08" device="" value="100 nF"/>
+<part name="C10" library="lunet" deviceset="C_5.08" device="" value="10 µF"/>
+<part name="C11" library="lunet" deviceset="C_5.08" device="" value="10 µF"/>
+<part name="C12" library="lunet" deviceset="C_5.08" device="" value="100 nF"/>
+<part name="C13" library="lunet" deviceset="C_5.08" device="" value="100 nF"/>
+<part name="C14" library="lunet" deviceset="C_5.08" device="" value="100 nF"/>
+<part name="D1" library="lunet" deviceset="LED_3MM" device="" value="LED 3 mm"/>
+<part name="D2" library="lunet" deviceset="DO15_12.70" device="" value="P6KE6.8CA"/>
+<part name="D3" library="lunet" deviceset="DO15_12.70" device="" value="P6KE6.8CA"/>
+<part name="J1" library="lunet" deviceset="USB_C_BREAKOUT_1X6" device="" value="USB 2.0 Type-C breakout"/>
+<part name="J2" library="lunet" deviceset="HEADER_1X6" device="" value="pin header 1x6"/>
+<part name="J3" library="lunet" deviceset="TERMINAL_3_5.08" device="" value="XLR 3-pin female, panel"/>
+<part name="R1" library="lunet" deviceset="R_10.16" device="" value="5.1 kΩ"/>
+<part name="R2" library="lunet" deviceset="R_10.16" device="" value="5.1 kΩ"/>
+<part name="R3" library="lunet" deviceset="R_10.16" device="" value="10 kΩ"/>
+<part name="R4" library="lunet" deviceset="R_5.08_STANDING" device="" value="1 kΩ"/>
+<part name="R5" library="lunet" deviceset="R_10.16" device="" value="470 Ω"/>
+<part name="R6" library="lunet" deviceset="R_10.16" device="" value="180 Ω"/>
+<part name="R7" library="lunet" deviceset="R_5.08_STANDING" device="" value="1 kΩ"/>
+<part name="R8" library="lunet" deviceset="R_10.16" device="" value="390 Ω"/>
+<part name="R9" library="lunet" deviceset="R_10.16" device="" value="1 kΩ"/>
+<part name="R10" library="lunet" deviceset="R_7.62" device="" value="470 Ω"/>
+<part name="R11" library="lunet" deviceset="R_10.16" device="" value="10 kΩ"/>
+<part name="R12" library="lunet" deviceset="R_10.16" device="" value="560 Ω"/>
+<part name="R13" library="lunet" deviceset="R_10.16" device="" value="130 Ω"/>
+<part name="R14" library="lunet" deviceset="R_10.16" device="" value="560 Ω"/>
+<part name="SW1" library="lunet" deviceset="PIANO_DIP_SWITCH_8" device="" value="piano DIP switch, 8 positions (DPL08RGT)"/>
+<part name="SW2" library="lunet" deviceset="BUTTON_12MM" device="" value="tact switch 12 x 12 mm"/>
+<part name="SW3" library="lunet" deviceset="BUTTON_12MM" device="" value="tact switch 12 x 12 mm"/>
+<part name="U1" library="lunet" deviceset="PIC32MX270F256B_DIP28" device="" value="PIC32MX270F256B-I/SP"/>
+<part name="U2" library="lunet" deviceset="MCP1700_TO92" device="" value="MCP1700-3302E/TO"/>
+<part name="U3" library="lunet" deviceset="RKK0505SH_SIP7" device="" value="RKK-0505S/H"/>
+<part name="U4" library="lunet" deviceset="6N137_DIP8" device="" value="6N137"/>
+<part name="U5" library="lunet" deviceset="6N137_DIP8" device="" value="6N137"/>
+<part name="U6" library="lunet" deviceset="PC817_DIP4" device="" value="PC817"/>
+<part name="U7" library="lunet" deviceset="MAX485_DIP8" device="" value="MAX485"/>
+<part name="Y1" library="lunet" deviceset="HC49_CRYSTAL" device="" value="8 MHz"/>
 </parts>
 <sheets>
 <sheet>

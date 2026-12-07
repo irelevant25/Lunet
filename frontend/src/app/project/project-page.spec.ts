@@ -238,10 +238,10 @@ describe('the desk page: the project', () => {
     expect(page.querySelector<HTMLDialogElement>('lm-import-dialog dialog')?.open).toBe(true);
     expect(button('Import the file').disabled).toBe(false);
 
-    // a file that is no file of Lumenet says so as it is chosen
+    // a file that is no file of Lunet says so as it is chosen
     await pick(new File(['{ not json'], 'photo.json'));
     await until(() => textOf('lm-import-dialog .error')?.includes('photo.json') === true);
-    expect(textOf('lm-import-dialog .error')).toContain('"photo.json" is no file of Lumenet');
+    expect(textOf('lm-import-dialog .error')).toContain('"photo.json" is no file of Lunet');
     expect(button('Import the file').disabled).toBe(true);
   });
 

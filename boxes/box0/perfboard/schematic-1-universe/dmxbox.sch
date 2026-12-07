@@ -45,8 +45,8 @@
 </layers>
 <schematic xreflabel="%F%N/%S.%C%R" xrefpart="/%S.%C%R">
 <libraries>
-<library name="lumenet">
-<description>Parts of the Lumenet dmxbox, written by hardware/eagle.py.</description>
+<library name="lunet">
+<description>Parts of the Lunet dmxbox, written by hardware/eagle.py.</description>
 <packages>
 <package name="PICO">
 <pad name="1" x="0" y="0" drill="1" diameter="1.7" shape="square"/>
@@ -385,22 +385,22 @@
 <variantdefs/>
 <classes><class number="0" name="default" width="0" drill="0"/></classes>
 <parts>
-<part name="U1" library="lumenet" deviceset="PICO" device="" value="Raspberry Pi Pico"/>
-<part name="SW1" library="lumenet" deviceset="BUTTON_12MM" device="" value="tact switch 12 mm: blackout"/>
-<part name="SW2" library="lumenet" deviceset="BUTTON_12MM" device="" value="tact switch 12 mm: preset 1"/>
-<part name="R3" library="lumenet" deviceset="R_10.16" device="" value="180 Ω"/>
-<part name="C4" library="lumenet" deviceset="CP_2.00" device="" value="4.7 µF"/>
-<part name="U3" library="lumenet" deviceset="6N137" device="" value="6N137"/>
-<part name="U5" library="lumenet" deviceset="SN75176" device="" value="SN75176BP"/>
-<part name="C3" library="lumenet" deviceset="CP_2.00" device="" value="10 µF"/>
-<part name="C1" library="lumenet" deviceset="C_5.00" device="" value="100 nF"/>
-<part name="R4" library="lumenet" deviceset="R_10.16" device="" value="1 kΩ"/>
-<part name="R2" library="lumenet" deviceset="R_10.16" device="" value="270 Ω"/>
-<part name="C2" library="lumenet" deviceset="C_5.00" device="" value="100 nF"/>
-<part name="D3" library="lumenet" deviceset="DO15_10.16" device="" value="P6KE6.8CA"/>
-<part name="D1" library="lumenet" deviceset="DO15_10.16" device="" value="P6KE6.8CA"/>
-<part name="J1" library="lumenet" deviceset="TERMINAL_3" device="" value="terminal 3 pole 5.08 mm"/>
-<part name="U4" library="lumenet" deviceset="RKK_SIP7" device="" value="RKK-0505S/H"/>
+<part name="U1" library="lunet" deviceset="PICO" device="" value="Raspberry Pi Pico"/>
+<part name="SW1" library="lunet" deviceset="BUTTON_12MM" device="" value="tact switch 12 mm: blackout"/>
+<part name="SW2" library="lunet" deviceset="BUTTON_12MM" device="" value="tact switch 12 mm: preset 1"/>
+<part name="R3" library="lunet" deviceset="R_10.16" device="" value="180 Ω"/>
+<part name="C4" library="lunet" deviceset="CP_2.00" device="" value="4.7 µF"/>
+<part name="U3" library="lunet" deviceset="6N137" device="" value="6N137"/>
+<part name="U5" library="lunet" deviceset="SN75176" device="" value="SN75176BP"/>
+<part name="C3" library="lunet" deviceset="CP_2.00" device="" value="10 µF"/>
+<part name="C1" library="lunet" deviceset="C_5.00" device="" value="100 nF"/>
+<part name="R4" library="lunet" deviceset="R_10.16" device="" value="1 kΩ"/>
+<part name="R2" library="lunet" deviceset="R_10.16" device="" value="270 Ω"/>
+<part name="C2" library="lunet" deviceset="C_5.00" device="" value="100 nF"/>
+<part name="D3" library="lunet" deviceset="DO15_10.16" device="" value="P6KE6.8CA"/>
+<part name="D1" library="lunet" deviceset="DO15_10.16" device="" value="P6KE6.8CA"/>
+<part name="J1" library="lunet" deviceset="TERMINAL_3" device="" value="terminal 3 pole 5.08 mm"/>
+<part name="U4" library="lunet" deviceset="RKK_SIP7" device="" value="RKK-0505S/H"/>
 </parts>
 <sheets>
 <sheet>

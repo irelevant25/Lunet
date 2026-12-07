@@ -13,9 +13,9 @@
 /** The UDP port OSC listens on at first: the one most programs that send OSC to a lighting desk use. */
 export const OSC_DEFAULT_PORT = 8000;
 
-/** The address at which OSC works a key or a fader: "stack.play" is "/lumenet/stack/play". */
+/** The address at which OSC works a key or a fader: "stack.play" is "/lunet/stack/play". */
 export function oscAddress(target: string): string {
-  return `/lumenet/${target.replaceAll('.', '/')}`;
+  return `/lunet/${target.replaceAll('.', '/')}`;
 }
 
 /** OSC from other programs, as the MIDI panel shows it (OscView in the desk program). */

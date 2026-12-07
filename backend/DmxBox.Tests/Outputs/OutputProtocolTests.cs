@@ -19,7 +19,7 @@ public sealed class OutputProtocolTests
     [Fact]
     public void SacnDataPacketHasTheLayersOfE131()
     {
-        var sender = new SacnSender(Cid, "Lumenet");
+        var sender = new SacnSender(Cid, "Lunet");
         byte[] levels = new byte[512];
         levels[0] = 255;
         levels[511] = 7;
@@ -40,7 +40,7 @@ public sealed class OutputProtocolTests
         // The framing layer.
         Assert.Equal(0x7000 | 600, BinaryPrimitives.ReadUInt16BigEndian(packet.AsSpan(38)));
         Assert.Equal(0x00000002u, BinaryPrimitives.ReadUInt32BigEndian(packet.AsSpan(40)));
-        Assert.Equal("Lumenet", Encoding.UTF8.GetString(packet, 44, 64).TrimEnd('\0'));
+        Assert.Equal("Lunet", Encoding.UTF8.GetString(packet, 44, 64).TrimEnd('\0'));
         Assert.Equal(150, packet[108]);
         Assert.Equal(0, BinaryPrimitives.ReadUInt16BigEndian(packet.AsSpan(109)));   // no synchronization
         Assert.Equal(0, packet[111]);                                              // the first sequence number
@@ -61,7 +61,7 @@ public sealed class OutputProtocolTests
     [Fact]
     public void SacnSequenceGrowsForEachUniverseOnItsOwnAndWrapsAround()
     {
-        var sender = new SacnSender(Cid, "Lumenet");
+        var sender = new SacnSender(Cid, "Lunet");
 
         Assert.Equal(0, sender.Packet(1, [], 100, false)[111]);
         Assert.Equal(1, sender.Packet(1, [], 100, false)[111]);
@@ -76,7 +76,7 @@ public sealed class OutputProtocolTests
     [Fact]
     public void SacnTerminatedPacketSaysSoInItsOptions()
     {
-        var sender = new SacnSender(Cid, "Lumenet");
+        var sender = new SacnSender(Cid, "Lunet");
 
         Assert.Equal(0x40, sender.Packet(1, [], 100, terminated: true)[112]);
     }
@@ -93,7 +93,7 @@ public sealed class OutputProtocolTests
     [Fact]
     public void SacnPacketOfFewerLevelsStillCarriesTheWholeUniverse()
     {
-        var sender = new SacnSender(Cid, "Lumenet");
+        var sender = new SacnSender(Cid, "Lunet");
 
         byte[] packet = sender.Packet(1, [7, 8], 100, terminated: false);
 

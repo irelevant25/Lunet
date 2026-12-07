@@ -263,7 +263,7 @@ public sealed class SimulatorTests : IDisposable
         desk.SetChannel(1, 33);
         desk.SetOutputs([new OutputPlan(OutputPlan.Sacn, "127.0.0.3", [new OutputPort(1, 5)]) { Priority = 150 }]);
         outputs.Refresh();
-        await Wait.UntilAsync(() => receiver.SourcesOf(5) is [{ Name: "Lumenet", Priority: 150 } source] && source.Levels[0] == 33,
+        await Wait.UntilAsync(() => receiver.SourcesOf(5) is [{ Name: "Lunet", Priority: 150 } source] && source.Levels[0] == 33,
             "The simulated receiver did not take the desk's universe.");
 
         desk.SetOutputs([]);

@@ -1,18 +1,18 @@
-# Lumenet manual
+# Lunet manual
 
-How to use the Lumenet desk: what every view, key and setting does. The [README](README.md) says what Lumenet
+How to use the Lunet desk: what every view, key and setting does. The [README](README.md) says what Lunet
 is and how to get it; [DEV.md](DEV.md) is for building the box and changing the code.
 
 ## Starting it
 
-* **Lumenet.exe** (Windows 10 and 11, 64-bit): download it from the [Releases](../../releases) page and start
-  it, see [Lumenet.exe](#lumenetexe) below.
-* **Lumenet for Linux** (a Raspberry Pi 3, 4 or 5 with Raspberry Pi OS 64-bit, or a 64-bit Linux PC): from the
+* **Lunet.exe** (Windows 10 and 11, 64-bit): download it from the [Releases](../../releases) page and start
+  it, see [Lunet.exe](#lunetexe) below.
+* **Lunet for Linux** (a Raspberry Pi 3, 4 or 5 with Raspberry Pi OS 64-bit, or a 64-bit Linux PC): from the
   same page, installed as a service with one command, see
-  [Lumenet on a Raspberry Pi or Linux](#lumenet-on-a-raspberry-pi-or-linux).
+  [Lunet on a Raspberry Pi or Linux](#lunet-on-a-raspberry-pi-or-linux).
 * **From the sources** (the .NET 10 SDK and Node.js 22): `run.cmd` starts the desk program and the page; then
   open http://localhost:4200. Ctrl+C stops both. The top bar shows the version a release of the same commit
-  has (0.1 and the number of commits, as Lumenet.exe does); without git it shows 0.1.0.
+  has (0.1 and the number of commits, as Lunet.exe does); without git it shows 0.1.0.
 
 The desk also works without a box: it shows "Outputs connected: 0" and sends the whole state as soon as a box
 answers. Besides the dmxbox it plays on Art-Net nodes, as sACN and on DMX USB interfaces, an Enttec DMX USB
@@ -38,51 +38,56 @@ lights are put on the plan) and **Examples** (the Load window with the example s
 nothing. Either way the device is not asked again; **Setup…** in Settings (General, beside Views in the top bar)
 offers the setups any time, and Settings changes each view and row on its own.
 
-## Lumenet.exe
+## Lunet.exe
 
 The whole desk in one file, for Windows 10 and 11 (64-bit), with nothing to install: the desk program, the
 page and the examples are inside it, and so is .NET. Every release on the [Releases](../../releases) page has it.
 
-![The menu of Lumenet's icon in the taskbar: Open Lumenet, Show the log and Exit](docs/screenshots/tray-menu.png)
+![The menu of Lunet's icon in the taskbar: Open Lunet, Show the log and Exit](docs/screenshots/tray-menu.png)
 
 ![The log window: what the desk program writes, a warning in yellow](docs/screenshots/log-window.png)
 
 * Started, it opens the page in the browser (at http://localhost:5080, the desk program's own address) and
   sits in the notification area of the taskbar; Windows 11 may put the icon among the hidden ones, under ^. A
-  click on the icon opens the page again. Its menu has **Open Lumenet**, **Show the log** and **Exit**.
+  click on the icon opens the page again. Its menu has **Open Lunet**, **Show the log** and **Exit**.
 * **Show the log** shows what the desk program writes, as its console would (there is no console): warnings
-  in yellow, errors in red. The window can be closed (Esc or ✕) as often as wanted; only Exit ends Lumenet.
+  in yellow, errors in red. The window can be closed (Esc or ✕) as often as wanted; only Exit ends Lunet.
   The page itself has no output of its own here: it is built into the exe and comes from the desk program.
-* Started again while it runs, Lumenet only opens the page. While the desk of `run.cmd` runs, it says that
+* Started again while it runs, Lunet only opens the page. While the desk of `run.cmd` runs, it says that
   the port is taken and does not start: only one desk at a time may talk to the box.
 * It keeps everything where the desk of `run.cmd` keeps it (the projects in My Documents, the autosave and
-  the LAN password in `%LOCALAPPDATA%\Lumenet`), so both work on the same things. The examples are written to
-  `%LOCALAPPDATA%\Lumenet\examples` at every start. Settings and the keyboard belong to the browser and the
+  the LAN password in `%LOCALAPPDATA%\Lunet`), so both work on the same things. The examples are written to
+  `%LOCALAPPDATA%\Lunet\examples` at every start. Settings and the keyboard belong to the browser and the
   address: those of http://localhost:4200 are not those of http://localhost:5080 (Export and Import take
   them over).
-* Settings are given as for the desk program, on the command line (`Lumenet.exe --Box:Host=127.0.0.1`) or
+* Settings are given as for the desk program, on the command line (`Lunet.exe --Box:Host=127.0.0.1`) or
   in an `appsettings.json` beside the exe; `--Tray:OpenPage=false` starts it without opening the page.
 * **Updates:** the About tab of Settings says when a newer release is out, and a press puts it in place of
   this exe and starts it (see [Updates](#updates)).
 * The exe is not signed: Windows may say that it does not know it (More info, then Run anyway), and the
   firewall asks once whether it may be reached from the network (for LAN).
+* **Lunet was called Lumenet** until December 2026. Its first start moves the folders `Lumenet` in My Documents
+  and in `%LOCALAPPDATA%` to their new names, so the shows, the settings and the LAN password stay; a folder
+  that can't be moved yet (a file of it open in another program) is used where it is until it can. When both
+  are there, Lunet takes the new one. A Lumenet.exe that updates itself keeps its file name (and the firewall
+  keeps its rule for it), and backups named "Lumenet backup" still count among the backups.
 
-## Lumenet on a Raspberry Pi or Linux
+## Lunet on a Raspberry Pi or Linux
 
 The desk on a Raspberry Pi (3, 4 or 5, with Raspberry Pi OS 64-bit) that stays in the venue, or on a 64-bit Linux
 PC with systemd. It runs as a service, from the start of the computer, and phones, tablets and PCs in the network
-use it in their browser. Every release on the [Releases](../../releases) page has `lumenet-linux-arm64.tar.gz`
-(a Raspberry Pi) and `lumenet-linux-x64.tar.gz` (a PC). On the computer:
+use it in their browser. Every release on the [Releases](../../releases) page has `lunet-linux-arm64.tar.gz`
+(a Raspberry Pi) and `lunet-linux-x64.tar.gz` (a PC). On the computer:
 
 ```sh
-tar -xzf lumenet-linux-arm64.tar.gz
-cd lumenet
+tar -xzf lunet-linux-arm64.tar.gz
+cd lunet
 sudo ./install.sh            # or: sudo ./install.sh --screen
 ```
 
 * `install.sh` installs what the desk needs and the system lacks (OpenSSL, the certificates of the web, ALSA),
-  makes the user `lumenet` the desk runs as (in the groups audio and dialout), puts the desk in /opt/lumenet
-  and its shows, settings and sounds in /var/lib/lumenet, and starts it. At its end it says the addresses of
+  makes the user `lunet` the desk runs as (in the groups audio and dialout), puts the desk in /opt/lunet
+  and its shows, settings and sounds in /var/lib/lunet, and starts it. At its end it says the addresses of
   the desk (`http://<address>:5080`) and the LAN password.
 * **LAN** is on from the start. Only a page on the computer itself switches it off or changes the password:
   the page on its own screen.
@@ -91,20 +96,20 @@ sudo ./install.sh            # or: sudo ./install.sh --screen
   shows when a screen is connected as the computer starts.
 * **Updates:** unpack the newer release and run `sudo ./install.sh` in it again; the shows and the settings
   stay. The About tab of Settings says when one is out.
-* `sudo ./install.sh --remove` takes Lumenet away; /var/lib/lumenet stays. What the desk writes to its log:
-  `journalctl -u lumenet`.
+* `sudo ./install.sh --remove` takes Lunet away; /var/lib/lunet stays. What the desk writes to its log:
+  `journalctl -u lunet`.
 
 What Linux has of the desk:
 
 * **Sound:** the devices of ALSA, Linux's sound system, in the Sound tab of Settings: the Pi's headphone
   socket, its HDMI, a USB sound card. MP3, WAV and AIFF files play; FLAC, M4A, AAC and WMA on Windows only.
 * **Sound to light:** the inputs of ALSA (a USB sound card or microphone: a Pi has none of its own), and as
-  its one output **What Lumenet plays**: the sounds of the desk itself. The sound of other programs cannot be
+  its one output **What Lunet plays**: the sounds of the desk itself. The sound of other programs cannot be
   heard on Linux.
 * **MIDI:** controllers on USB and the MIDI of a box, as ALSA has them.
 * **Outputs:** the boxes need no driver; a DMX USB Pro or an Open DMX USB is a port like /dev/ttyUSB0.
 
-## When Lumenet stops in a show
+## When Lunet stops in a show
 
 While something is up or the stack is live, the desk program keeps the show as it stands: every second, and
 at once after every GO, Back, Next, Pause and Go to cue (beside the autosave, in `show-state.json`). Quit as it
@@ -114,8 +119,8 @@ should be (Exit in the tray), it keeps nothing.
   lights keep their last look where the output can: a dmxbox as long as it has power, an Enttec DMX USB Pro
   and most Art-Net nodes. sACN and an Open DMX USB lose the signal; each light then does what it does
   without DMX. The music stops; tracks on a Soundcraft Ui mixer's own player play on.
-* **Lumenet.exe starts again by itself** within seconds, without a new tab: the page that was open finds it
-  again. Its guard (a second Lumenet.exe in the Task Manager) does that, at most 3 times within 2 minutes, so
+* **Lunet.exe starts again by itself** within seconds, without a new tab: the page that was open finds it
+  again. Its guard (a second Lunet.exe in the Task Manager) does that, at most 3 times within 2 minutes, so
   that a program that stops as it starts is not started for ever (`guard.log` beside the autosave says why).
   On a Raspberry Pi systemd starts it again.
 * **As it starts** it opens the show's project (the autosave brings unsaved work back first) and sends
@@ -451,22 +456,22 @@ the top, one line each.
   the stack is live. The page shows only those marks, whatever a file holds: anything else (a script, a
   picture, a link) is taken out, and its text stays.
 * **Project:** New, Save, Load, Import and Export at the top right. A project is one JSON file in
-  `Documents\Lumenet`. It holds the memories (looks and sequences), the effects, the stack, the notes under
+  `Documents\Lunet`. It holds the memories (looks and sequences), the effects, the stack, the notes under
   the faders and of the Notes view, the stage plan and what the independent keys are bound to, not the fader
   positions or what runs, so loading a project never switches a light on by itself. New empties the desk; it asks first.
   A project keeps 32 channel keys, 32 memory keys, 32 effect keys and 32 sound keys of the independents, however many the
-  page shows. A project with effects is a file of a newer version, which an older Lumenet does not open. An
+  page shows. A project with effects is a file of a newer version, which an older Lunet does not open. An
   older project keeps the keys it has (10 of each, or 16 channel keys from before there were memory keys);
   the others are where they are on a new desk. The layout, the colors of the keys and the shortcuts belong
   to each device, not to the project (see [Settings](#settings)); a project file of an earlier version that
   holds those of the PC is loaded without them, and Import can take them from it.
 * **Autosave:** what is not saved yet is kept every five seconds in a file of its own on this PC
-  (`%LOCALAPPDATA%\Lumenet\autosave.json`, the setting `Autosave:File`), and that file goes once the
+  (`%LOCALAPPDATA%\Lunet\autosave.json`, the setting `Autosave:File`), and that file goes once the
   project is saved. If the desk program stops before that (a crash, Windows restarting, the window
   closed), it brings the work back when it starts: the project under its name and file, marked "not saved",
   and the top bar says so. Saving keeps it; loading the project again drops it. The faders are not brought
   back by the autosave: a show that stopped is asked about first (see
-  [When Lumenet stops in a show](#when-lumenet-stops-in-a-show)). Without work to bring back, the project that
+  [When Lunet stops in a show](#when-lunet-stops-in-a-show)). Without work to bring back, the project that
   was open last opens (Settings, Start). Settings switches the autosave off and on and sets how often it
   keeps the work (see [Settings](#settings)).
 * **Examples:** the Load window lists them under the projects, in the order of their numbers. One opens as
@@ -501,13 +506,13 @@ the top, one line each.
   * **8 Playing sounds:** a stormy night in sound and light, on the stage of example 3: rain and wind in loops,
     thunder near and far (one file played two ways), a church bell with an echo, applause and a short piece
     of music, which a second sound plays slower at the same pitch; four looks and a lightning effect. The
-    sounds were made for Lumenet from noise and tones alone, so they are free to use; they lie in the folder
+    sounds were made for Lunet from noise and tones alone, so they are free to use; they lie in the folder
     "8 Playing sounds sounds" beside the example, and come along when it is opened.
   * **9 Light and sound cues:** the night of example 8 as a show of 15 cues: looks and sounds together,
     the music, the rain and the wind with Continue through the scenes after them until a release stops each,
     the thunder, the bell and the applause with Add, and the lightning.
   * **10 Cues on the music:** a dance of the puppets on the stage of example 3. GO starts its music, "Puppet
-    dance" (40 seconds at 120 BPM, made for Lumenet as well), and the cues come by themselves at its moments:
+    dance" (40 seconds at 120 BPM, made for Lunet as well), and the cues come by themselves at its moments:
     the verse at 0:08, the chorus at 0:16, the break at 0:24 with a flash on each clap at 0:26 and 0:27, the
     last chorus at 0:28 and the final chord at 0:36. Two effects at the tempo of the music, a skipped cue for
     haze, and a release that ends the show.
@@ -586,7 +591,7 @@ the top, one line each.
   * **Submasters and groups** become memories too, after the cues, as long as memories are left. There are 512
     in all: what does not fit is left out, and the window says so. Memories above the number a device shows
     (128 at first) are there all the same: a higher number in Settings shows them (see [Settings](#settings)).
-  * **Patch:** the levels go through the file's patch onto the DMX addresses, which are Lumenet's channels;
+  * **Patch:** the levels go through the file's patch onto the DMX addresses, which are Lunet's channels;
     a file without a patch has channel 1 on address 1. The project gets as many universes as the highest
     address needs (address 600 is in the second), up to 16: addresses above 8192 are left out, and the window
     says so. The note under a channel names the console channel on that address ("Ch 7"; under it the share,
@@ -647,7 +652,7 @@ the top, one line each.
     out and Clear), and the buttons of a solo frame are a group; sliders and knobs move the fader of their
     function, a channel, the intensity of the lights whose channels they move, or the master; XY pads point
     their heads; clocks and labels stay what they are; a speed dial is a knob of the rate; the first cue list
-    is the keys Stack, Back and GO. Keyboard keys and MIDI controls of the widgets are not taken: Lumenet keeps
+    is the keys Stack, Back and GO. Keyboard keys and MIDI controls of the widgets are not taken: Lunet keeps
     them for each device.
   * **Outputs** to Art-Net and sACN come along. A DMX USB interface is only told, as the workspace does not say
     its port: add it in Settings, Outputs.
@@ -663,7 +668,7 @@ project keeps the number, and a project from before has one; a project of more t
 14). The channels of every universe are numbered 1
 to 512, as on the cable.
 
-![The channel faders of the second universe, with U1 and U2 above them, and two outputs playing](docs/screenshots/universes.png)
+![The channel faders of the second universe, with U1 and U2 above them, played by a box with two outputs](docs/screenshots/universes.png)
 
 * **U keys:** in a project of several universes, a key for each stands above the channel faders: U2 shows the
   channels of the second universe, and the page keys are then its pages. The key of the universe shown is
@@ -753,7 +758,7 @@ dmxbox 4 are a MIDI device of the PC.
   **Sending**. Art-Net to the address of a dmxbox is refused, and a node that calls itself a dmxbox gets
   nothing (**A dmxbox**): the desk plays a box with its own protocol already, and two at once would fight.
 
-**sACN.** Streaming ACN (E1.31) on UDP port 5568, from the source "Lumenet".
+**sACN.** Streaming ACN (E1.31) on UDP port 5568, from the source "Lunet".
 
 * **Multicast** sends each universe to its own multicast address (239.255.0.1 for sACN universe 1), which
   every receiver in the network can take; the list under its name chooses the network. sACN to a receiver
@@ -764,7 +769,7 @@ dmxbox 4 are a MIDI device of the PC.
 * A receiver cannot answer, so sACN says **Sending** while it goes out. A universe that stops (its port set to
   Off, its output taken out, the desk program ending) is ended with the packets that say so, and its
   receivers let go of it at once. The desk is the same source every time it runs: its CID is kept in
-  `%LOCALAPPDATA%\Lumenet\sacn-cid.txt`, next to the LAN password.
+  `%LOCALAPPDATA%\Lunet\sacn-cid.txt`, next to the LAN password.
 
 **USB interfaces.** An Enttec DMX USB Pro, or an interface that speaks its protocol (DMXking ultraDMX Micro
 and others), at a serial port of this PC: each plays one universe, or Off, which keeps its cable dark.
@@ -916,7 +921,7 @@ it gives in red.
 * What still differs from the stack: many sequences can run at once, each dimmed by its memory's fader; a
   sequence never moves a fader on the page; and a wait of 0 goes on at once, where the stack waits for GO.
   A project whose sequences add, release or play effects is saved as version 8 of the project file, which an
-  older Lumenet refuses with a message instead of playing it wrong; one with sounds or steps of sounds as
+  older Lunet refuses with a message instead of playing it wrong; one with sounds or steps of sounds as
   version 9.
 * A step that stands for a memory plays that memory's look. A memory that holds a sequence itself gives
   nothing there: sequences are not played inside sequences. So the list for a memory step offers only the
@@ -1484,7 +1489,7 @@ The Console view is for playing a show live, as at a concert: pages of controls 
 a grid of 16 by 10 squares, which drive what the desk has already. A button of memory 3 is the key of memory 3:
 it lights with the one on Main, and the same holds for a channel, a group, an effect or a sound. The console
 belongs to the project and is saved with it; a project with a console says version 12 in its file, which an
-older Lumenet does not open. Example 11 is a concert played from the console alone, on six pages, and example
+older Lunet does not open. Example 11 is a concert played from the console alone, on six pages, and example
 12 is played by the music (see [Sound to light](#sound-to-light)); example 6 has a console as well. Above the page stand **Clear** (the Clear of Main: every channel, memory and effect
 fader to zero), **Groups** and **Edit**.
 
@@ -1655,7 +1660,7 @@ The desk can be used from another device in the same network as the PC.
   no password is shown. LAN is off whenever the desk starts. Only the PC can switch it; the page on a phone
   has no LAN key.
 * The password has 5 letters and digits (no 0, O, 1, I or L, which are easily mixed up). It is made once and
-  kept in `%LOCALAPPDATA%\Lumenet\lan-password.txt`, so a phone that knows it gets in again next time.
+  kept in `%LOCALAPPDATA%\Lunet\lan-password.txt`, so a phone that knows it gets in again next time.
   Settings can type another one (5 to 20 letters and digits) or make a new one; delete that file for a new
   one too. Every phone then has to give the new password, and the connected ones lose the desk.
 * When the PC is in more than one network (a cable and Wi-Fi), Settings can choose the address that phones
@@ -1699,7 +1704,7 @@ Soundcraft Ui mixer, typed or found with Find, with its playlist; see [The devic
 set up), **Colors** (the colors of the keys), **Keyboard** (see [Keyboard](#keyboard)), **Outputs**
 (the outputs of the project, see [The outputs](#the-outputs)), **RDM** (the lights with RDM on the lines of
 the boxes, see [RDM](#rdm)), **Backup** (see [Backup](#backup)) and
-**About** (the version, an update, and what Lumenet is made with; see [Updates](#updates)). Between Keyboard
+**About** (the version, an update, and what Lunet is made with; see [Updates](#updates)). Between Keyboard
 and Outputs stands **MIDI**: the MIDI controllers, OSC and the timecode (see [MIDI controllers](#midi-controllers)). The address names the tab (`/settings#keyboard`), so a reload keeps
 it, and the arrow keys go from tab to tab. Every label stands beside its field.
 
@@ -1743,7 +1748,7 @@ it, and the arrow keys go from tab to tab. Every label stands beside its field.
   when no autosave brings work back. **After a crash in a show**: **Ask** (at first; every page asks, and the
   lights keep their look meanwhile), **Continue the show** (by itself, once the boxes had 3 seconds to be
   found), or **Start clean**. **Sounds when the show continues**: **Fade in over 1 s** (at first), over 2, 3 or
-  5 seconds, **At once**, or **Leave them off**. See [When Lumenet stops in a show](#when-lumenet-stops-in-a-show).
+  5 seconds, **At once**, or **Leave them off**. See [When Lunet stops in a show](#when-lunet-stops-in-a-show).
 * **LAN:** while LAN is on, the address phones use and the password; see above. On the PC only.
 * **Views in the top bar:** the views in the order of their links, each with a tick; a view that is not
   ticked leaves the top bar (its keyboard shortcut still opens it). Settings is always ticked, so that the
@@ -1774,12 +1779,12 @@ keyboard of the PC, and the MIDI. The Backup tab sets where they go and when:
 
 * **Folder:** a whole path on the PC. A folder that [Google Drive for desktop](https://www.google.com/drive/download/)
   syncs (in "My Drive") takes every backup to Google Drive by itself, and so do the folders of OneDrive and
-  Dropbox; Lumenet signs in to nothing. Where Google Drive for desktop is found, **Use its folder** fills in
-  `My Drive\Lumenet backups`.
+  Dropbox; Lunet signs in to nothing. Where Google Drive for desktop is found, **Use its folder** fills in
+  `My Drive\Lunet backups`.
 * **Back up when the project is saved:** On (at first) makes one with every Save on the PC; the line at the
   top says "saved and backed up", or why it was not.
 * **Backups to keep:** 30 at first, 1 to 1000; older ones go. A backup is named after the project and the
-  time ("Lumenet backup - Concert - 2026-11-26 14.05.33.zip"), and only files named so are ever deleted.
+  time ("Lunet backup - Concert - 2026-11-26 14.05.33.zip"), and only files named so are ever deleted.
 * **Back up now** makes one at once. Under it the tab says how many the folder holds and when the newest
   was made.
 
@@ -1788,18 +1793,18 @@ password. On the PC only.
 
 ### Updates
 
-The About tab shows the version of Lumenet, and asks GitHub for the newest release when it opens, never
+The About tab shows the version of Lunet, and asks GitHub for the newest release when it opens, never
 otherwise. A newer one shows what it brings (the messages of its commits) and **Update to** its version:
-after a question, Lumenet.exe downloads it, checks it against the size and the SHA-256 that GitHub gives,
+after a question, Lunet.exe downloads it, checks it against the size and the SHA-256 that GitHub gives,
 puts it in its own place and starts it, and the page loads again once the new one answers. The desk stops
 for a few seconds and starts with every fader down, so the lights go out: update between shows, with the
-project saved. The file of the old version stays beside it as `Lumenet.exe.old` until the new one runs.
+project saved. The file of the old version stays beside it as `Lunet.exe.old` until the new one runs.
 
 * The desk of run.cmd says that it runs from the source code: git pull and run.cmd bring the new version.
-* A Lumenet.exe made on a PC (publish.cmd) does not know where its releases are, and says so.
-* A Lumenet.exe in a folder it may not write (Program Files) says so; the new file then goes there by hand.
+* A Lunet.exe made on a PC (publish.cmd) does not know where its releases are, and says so.
+* A Lunet.exe in a folder it may not write (Program Files) says so; the new file then goes there by hand.
 
-On the PC only. The tab also lists what Lumenet is made with and their licenses; the license of Lumenet
+On the PC only. The tab also lists what Lunet is made with and their licenses; the license of Lunet
 itself is not chosen yet.
 
 ## Keyboard
@@ -1930,7 +1935,7 @@ What a control works:
   page, a phone, the stack. A fader the hand moves gets nothing back for 0.4 seconds.
 
 The mapping belongs to the PC, not to the project: it is kept in `midi.json` beside the LAN password
-(`%LOCALAPPDATA%\Lumenet`). Export and Import take it to another PC with **MIDI** checked.
+(`%LOCALAPPDATA%\Lunet`). Export and Import take it to another PC with **MIDI** checked.
 
 ### Ready-made mappings
 
@@ -1987,10 +1992,10 @@ QLab that fires the light cues with its own, TouchOSC on a tablet, a show contro
 view switches it on (it is off at first) and sets the UDP port the desk listens on, 8000 at first; the
 other program sends to this PC at that port. It belongs to the PC, as MIDI does.
 
-* **Addresses:** every key and fader of the list at the right, its name with slashes after `/lumenet`:
-  `/lumenet/stack/play` is GO, `/lumenet/stack/previous` Back, `/lumenet/memory/5` the key of memory 5,
-  `/lumenet/fader/master` the master, `/lumenet/fader/channel/12` the fader of channel 12,
-  `/lumenet/fader/slot/memory/3` the third memory fader of the page shown. `/lumenet` may be left out.
+* **Addresses:** every key and fader of the list at the right, its name with slashes after `/lunet`:
+  `/lunet/stack/play` is GO, `/lunet/stack/previous` Back, `/lunet/memory/5` the key of memory 5,
+  `/lunet/fader/master` the master, `/lunet/fader/channel/12` the fader of channel 12,
+  `/lunet/fader/slot/memory/3` the third memory fader of the page shown. `/lunet` may be left out.
   While OSC is on, the list shows the address of each key and fader under its name, and the search finds
   them by it.
 * **Keys:** a message without a value presses the key and lets it go, as a network cue of QLab sends it;
@@ -2001,7 +2006,7 @@ other program sends to this PC at that port. It belongs to the PC, as MIDI does.
 * **From another computer** OSC counts only while LAN is on (see
   [A phone or a tablet (LAN)](#a-phone-or-a-tablet-lan)); a message that does not count is listed as
   refused. Programs on this PC send to 127.0.0.1 and always count. The view says the address other computers
-  send to. Windows may ask once whether Lumenet may use the network: allow it for private networks, or the
+  send to. Windows may ask once whether Lunet may use the network: allow it for private networks, or the
   messages of other computers do not arrive.
 * **Incoming messages** lists every message, from "OSC from 192.168.1.30", with what it did; a key the desk
   does not have (a slip in the address) is said so.

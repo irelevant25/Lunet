@@ -14,7 +14,7 @@ internal static class SacnSource
     /// The CID kept in the file; a new one, written to the file, when there is none or the file
     /// holds no UUID. When the file cannot be written, the new CID holds for this run.
     /// </summary>
-    /// <param name="file">The file, %LOCALAPPDATA%\Lumenet\sacn-cid.txt unless the settings say otherwise.</param>
+    /// <param name="file">The file, %LOCALAPPDATA%\Lunet\sacn-cid.txt unless the settings say otherwise.</param>
     /// <param name="logger">Gets a line when the file cannot be read or written.</param>
     public static Guid Cid(string file, ILogger logger)
     {
