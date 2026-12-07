@@ -56,6 +56,19 @@ internal partial class DeskHub
     }
 
     /// <summary>
+    /// A tap of TEMPO (see <see cref="Desk.TapTempo"/>): it falls on a beat, and the effects on the beat come into
+    /// step with it; from the second tap on it carries the tempo, which the other UIs hear of. Sent at once, not
+    /// like a fader: its moment counts.
+    /// </summary>
+    /// <param name="bpm">The tempo of the taps, 30 to 300 beats per minute; null before the second tap.</param>
+    /// <param name="first">True for the first tap after a pause: the first beat of the count.</param>
+    public Task TapTempo(double? bpm, bool first)
+    {
+        _desk.TapTempo(bpm, first);
+        return bpm is double tempo ? Clients.Others.RateChanged(_desk.Rate.On, tempo) : Task.CompletedTask;
+    }
+
+    /// <summary>
     /// Puts one more step at the end of the sequence of a memory. An empty memory gets a new
     /// sequence, played in a loop.
     /// </summary>

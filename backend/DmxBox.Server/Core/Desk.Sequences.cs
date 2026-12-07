@@ -33,6 +33,12 @@ internal sealed partial class Desk
     private double _bpm = DefaultBpm;
     private bool _rateOn;
 
+    // The beats of that tempo, counted: _beatBase beats at _beatAt (desk seconds), going on at the tempo, lit or
+    // not. A tap of TEMPO falls on a whole beat (the first after a pause on beat 0), and the effects that run on
+    // the beat keep their cycles on this count.
+    private double _beatBase;
+    private double _beatAt;
+
     /// <summary>The slowest tempo of the rate, in beats per minute.</summary>
     public const double MinBpm = 30;
 
@@ -200,6 +206,8 @@ internal sealed partial class Desk
 
             RebaseEffects(now, () =>
             {
+                _beatBase = BeatsAt(now);   // the count goes on from where it is, at the new tempo
+                _beatAt = now;
                 _rateOn = on;
                 _bpm = bpm;
             });
@@ -208,6 +216,42 @@ internal sealed partial class Desk
 
             _outputChanges++;
         }
+    }
+
+    /// <summary>
+    /// A tap of TEMPO, in time with the music: it falls on a beat. The page works the tempo out of the taps
+    /// (from the second on) and sends it along; the first tap after a pause (<paramref name="first"/>) is the
+    /// first beat of the count, so an effect that runs on the beat starts its cycles there (a bar of 4, a
+    /// phrase of 16). Every effect on the beat comes into step with it, by the least way round.
+    /// </summary>
+    /// <param name="bpm">The tempo of the taps, 30 to 300 beats per minute; null before the second tap.</param>
+    /// <param name="first">True for the first tap after a pause.</param>
+    /// <exception cref="DeskException">The tempo is out of range.</exception>
+    public void TapTempo(double? bpm, bool first)
+    {
+        if (bpm is double tempo && !(tempo >= MinBpm && tempo <= MaxBpm))
+            throw new DeskException(FormattableString.Invariant($"The tempo must be from {MinBpm} to {MaxBpm} beats per minute, not {tempo}."));
+
+        lock (_lock)
+        {
+            if (bpm is double taken)
+                SetRate(_rateOn, taken);
+
+            double now = Now;
+            double count = BeatsAt(now);
+            _beatBase = first ? 0 : Math.Round(count);
+            _beatAt = now;
+            foreach (EffectRun run in _runs)
+                ToTheBeat(run, now);
+
+            _outputChanges++;
+        }
+    }
+
+    // Call with the lock held. The beats of the tempo counted at "now".
+    private double BeatsAt(double now)
+    {
+        return _beatBase + ((now - _beatAt) * _bpm / 60);
     }
 
     /// <summary>

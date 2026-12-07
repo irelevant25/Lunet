@@ -138,6 +138,7 @@ export interface DeskHubMethods {
   StackPrevious(): void;
   StartClean(): void;
   StartConsoleClocks(group: string): void;
+  TapTempo(bpm: number | null, first: boolean): void;
   Undo(): string;
   UpdateStackStep(id: number, step: StepSent): void;
   UseMidiPreset(preset: string, device: string): MidiState;
@@ -371,6 +372,7 @@ export interface Effect {
   readonly group: number | null;
   readonly lights: number[];
   readonly speed: number;
+  readonly beats: number | null;
   readonly size: number;
   readonly spread: number;
   readonly direction: 'forward' | 'back';
@@ -426,6 +428,7 @@ export interface EffectPlayback {
   readonly fading: boolean;
   readonly phase: number;
   readonly bpm: number;
+  readonly beats: number | null;
   readonly changed: boolean;
 }
 
@@ -455,6 +458,7 @@ export interface EffectSent {
   readonly group?: number | null;
   readonly lights?: readonly number[];
   readonly speed?: number;
+  readonly beats?: number | null;
   readonly size?: number;
   readonly spread?: number;
   readonly direction?: 'forward' | 'back';

@@ -148,7 +148,7 @@ internal partial class Desk
                 {
                     state.Effects.Add(new EffectRunState(
                         index + 1, run.Running, run.Level, run.Moving, run.MoveFrom, run.MoveTo, run.MoveStart, run.MoveTime,
-                        run.Speed, run.Size, run.Spread, run.PhaseBase, run.PhaseAt, run.Claim));
+                        run.Speed, run.Size, run.Spread, run.PhaseBase, run.PhaseAt, run.Claim, run.Beats));
                 }
             }
 
@@ -256,6 +256,7 @@ internal partial class Desk
                 run.MoveStart = kept.MoveStart + gap;
                 run.MoveTime = kept.MoveTime;
                 run.Speed = kept.Speed;
+                run.Beats = kept.Beats;
                 run.Size = kept.Size;
                 run.Spread = kept.Spread;
                 run.PhaseBase = kept.PhaseBase;

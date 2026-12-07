@@ -182,6 +182,7 @@ internal sealed partial class Desk
             kept = effect with
             {
                 Speed = run.Speed,
+                Beats = run.Beats,
                 Size = run.Size,
                 Spread = run.Spread,
                 Layers = [.. effect.Layers.Select(layer => layer with
@@ -221,8 +222,9 @@ internal sealed partial class Desk
     /// "go": 1 brings the fader up to full in the effect's fade-in time, which starts it; 0 brings it
     /// down to zero in the fade-out time, which stops it. "toggle": down when the effect runs and is
     /// not already on its way down, else up. "level": its fader, 0 to 100 per cent, at once; from
-    /// zero it starts the effect, at zero it stops it. "speed": in cycles a minute (BPM). "size" and
-    /// "spread": 0 to 100 per cent. "reset": the speed, size and spread of the effect again.
+    /// zero it starts the effect, at zero it stops it. "speed": in cycles a minute (BPM). "beats": for an
+    /// effect on the beat, the beats of the tempo a cycle lasts. "size" and "spread": 0 to 100 per cent.
+    /// "reset": the speed (or the beats), size and spread of the effect again.
     /// </param>
     /// <param name="value">The value; for "toggle" and "reset" any.</param>
     /// <returns>The playback after the change.</returns>
@@ -253,9 +255,19 @@ internal sealed partial class Desk
                     _moves.Remove(new Fader(Memory: false, number, Effect: true));   // the hand wins over the stack
                     break;
                 case "speed":
+                    if (run.Beats is not null)
+                        throw new DeskException($"Effect {number} runs on the beat of the tempo: its control is beats, not speed.");
                     if (!(value >= Effect.MinSpeed && value <= Effect.MaxSpeed))
                         throw new DeskException(FormattableString.Invariant($"The speed of an effect goes from {Effect.MinSpeed} to {Effect.MaxSpeed} BPM."));
                     Rebase(run, now, () => run.Speed = Math.Round(value, 1));
+                    break;
+                case "beats":
+                    if (run.Beats is null)
+                        throw new DeskException($"Effect {number} runs at a speed of its own: its control is speed, not beats.");
+                    if (!(value >= Effect.MinBeats && value <= Effect.MaxBeats))
+                        throw new DeskException(FormattableString.Invariant($"A cycle lasts {Effect.MinBeats} to {Effect.MaxBeats} beats of the tempo."));
+                    Rebase(run, now, () => run.Beats = Math.Round(value, 2));
+                    ToTheBeat(run, now);
                     break;
                 case "size":
                     run.Size = Percent(value, "size");
@@ -268,7 +280,7 @@ internal sealed partial class Desk
                         TakeLiveValues(run, effect, now);
                     break;
                 default:
-                    throw new DeskException($"An effect has the controls go, toggle, level, speed, size, spread and reset, not \"{control}\".");
+                    throw new DeskException($"An effect has the controls go, toggle, level, speed, beats, size, spread and reset, not \"{control}\".");
             }
 
             _outputChanges++;
@@ -576,21 +588,50 @@ internal sealed partial class Desk
         run.Level = level;
     }
 
-    // Call with the lock held. An effect that starts begins its cycle, and takes what it moves from
-    // the effects that started before it.
+    // Call with the lock held. An effect that starts begins its cycle (one on the beat where the beats of the
+    // tempo have its cycle now, so it joins in step), and takes what it moves from the effects that started
+    // before it.
     private void Start(EffectRun run, double now)
     {
         run.Claim = ++_effectStarts;
-        run.PhaseBase = 0;
+        run.PhaseBase = run.Beats is double beats ? Fraction(BeatsAt(now) / beats) : 0;
         run.PhaseAt = now;
     }
 
-    // Call with the lock held. The playback takes the effect's speed, size and spread, going on from where it is.
+    // Call with the lock held. The playback takes the effect's speed (or beats), size and spread, going on from where it is.
     private void TakeLiveValues(EffectRun run, Effect effect, double now)
     {
-        Rebase(run, now, () => run.Speed = effect.Speed);
+        Rebase(run, now, () =>
+        {
+            run.Speed = effect.Speed;
+            run.Beats = effect.Beats;
+        });
+        ToTheBeat(run, now);
         run.Size = effect.Size;
         run.Spread = effect.Spread;
+    }
+
+    // Call with the lock held. An effect on the beat comes into step with the beats of the tempo: where it is
+    // in its cycle moves the least way round to where the count has the cycle, so the cycles it has run stay
+    // nearly what they were. An effect at a speed of its own stays as it is.
+    private void ToTheBeat(EffectRun run, double now)
+    {
+        if (run.Beats is not double beats)
+            return;
+
+        double phase = PhaseOf(run, now);
+        double move = Fraction(BeatsAt(now) / beats) - Fraction(phase);
+        if (move > 0.5)
+            move -= 1;
+        else if (move <= -0.5)
+            move += 1;
+        run.PhaseBase = phase + move;
+        run.PhaseAt = now;
+    }
+
+    private static double Fraction(double value)
+    {
+        return value - Math.Floor(value);
     }
 
     // Call with the lock held. Something that changes the speed of an effect: the effect stands where
@@ -617,14 +658,18 @@ internal sealed partial class Desk
 
     // How many cycles the effect has run: at its live speed, and while RATE is lit at that speed
     // times the tempo over 120 BPM (at 120 nothing changes; an effect at 120 BPM then takes one cycle
-    // per beat).
+    // per beat); an effect on the beat at the tempo over its beats, kept in step by ToTheBeat.
     private double PhaseOf(EffectRun run, double now)
     {
         return run.PhaseBase + ((now - run.PhaseAt) * CyclesPerMinute(run) / 60);
     }
 
+    // On the beat: the tempo's beats a minute over the beats of a cycle, lit or not.
     private double CyclesPerMinute(EffectRun run)
     {
+        if (run.Beats is double beats)
+            return _bpm / beats;
+
         return _rateOn ? run.Speed * _bpm / DefaultBpm : run.Speed;
     }
 
@@ -648,7 +693,8 @@ internal sealed partial class Desk
             Fading = run.Moving,
             Phase = Math.Round(run.Plays ? PhaseOf(run, now) : 0, 4),
             Bpm = Math.Round(CyclesPerMinute(run), 2),
-            Changed = effect is not null && (run.Speed != effect.Speed || run.Size != effect.Size || run.Spread != effect.Spread),
+            Beats = run.Beats,
+            Changed = effect is not null && (run.Speed != effect.Speed || run.Beats != effect.Beats || run.Size != effect.Size || run.Spread != effect.Spread),
             Played = (int)Math.Round(run.Played * MaxLevel, MidpointRounding.AwayFromZero),
         };
     }

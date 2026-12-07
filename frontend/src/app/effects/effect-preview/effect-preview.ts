@@ -53,10 +53,12 @@ export class EffectPreviewPanel {
   private playbackAt = 0;
   private readonly startedAt = performance.now();
 
-  /** The speed the preview goes at: the effect's (a layer's share of it), as it runs. */
+  /** The speed the preview goes at: the effect's (a layer's share of it), as it runs; on the beat, at the tempo. */
   private readonly bpm = computed(() => {
     const playback = this.playback();
-    return playback ? playback.bpm * this.factor() : this.effect().speed;
+    if (playback) return playback.bpm * this.factor();
+    const beats = this.effect().beats;
+    return beats != null ? this.store.bpm() / beats : this.effect().speed;
   });
 
   /**

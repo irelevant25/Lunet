@@ -8,7 +8,9 @@ import {
   EffectKind,
   EffectOrder,
   EffectRun,
+  MAX_EFFECT_BEATS,
   MAX_EFFECT_SPEED,
+  MIN_EFFECT_BEATS,
   MIN_EFFECT_SPEED,
 } from './effects';
 
@@ -179,6 +181,14 @@ export function layerAsEffect(effect: Effect, layer: number): Effect {
       MAX_EFFECT_SPEED,
       Math.max(MIN_EFFECT_SPEED, Math.round(effect.speed * factor * 10) / 10),
     ),
+    // on the beat a layer twice as fast takes half the beats a cycle
+    beats:
+      effect.beats != null
+        ? Math.min(
+            MAX_EFFECT_BEATS,
+            Math.max(MIN_EFFECT_BEATS, Math.round((effect.beats / factor) * 100) / 100),
+          )
+        : null,
     fadeIn: 0,
     fadeOut: 0,
     run: effect.run ?? 'loop',
@@ -398,6 +408,44 @@ export function speedAt(place: number): number {
 /** A speed as people read it: "120 BPM", "2.5 BPM". */
 export function speedText(bpm: number): string {
   return `${Number.isInteger(bpm) ? bpm : bpm.toFixed(1)} BPM`;
+}
+
+/**
+ * How many beats of the tempo a cycle of an effect on the beat can last, as the editor and the live fader offer
+ * them: from a quarter of a beat to 32 (a phrase of 8 bars of 4).
+ */
+export const BEAT_CHOICES: readonly number[] = [0.25, 0.5, 1, 2, 3, 4, 6, 8, 12, 16, 32];
+
+/** The beats of a cycle as people read them: "every ½ beat", "every beat", "every 4 beats". */
+export function beatsText(beats: number): string {
+  return beats === 1 ? 'every beat' : `every ${beatsShort(beats)}`;
+}
+
+/** The beats of a cycle in short, for a value beside a fader or in a knob: "½ beat", "1 beat", "32 beats". */
+export function beatsShort(beats: number): string {
+  const fractions: Record<number, string> = { 0.25: '¼', 0.5: '½', 0.75: '¾' };
+  const shown = fractions[beats] ?? String(Math.round(beats * 100) / 100);
+  return `${shown} ${beats <= 1 ? 'beat' : 'beats'}`;
+}
+
+/**
+ * Where beats stand on the live speed fader of an effect on the beat: a place for each of BEAT_CHOICES, the
+ * longest cycle at 0, so that further on is faster as for a speed. Beats between two choices take the nearer.
+ */
+export function beatsPlace(beats: number): number {
+  let nearest = 0;
+  BEAT_CHOICES.forEach((choice, index) => {
+    if (Math.abs(Math.log(choice / beats)) < Math.abs(Math.log(BEAT_CHOICES[nearest] / beats)))
+      nearest = index;
+  });
+  return BEAT_CHOICES.length - 1 - nearest;
+}
+
+/** The beats at a place of the live speed fader of an effect on the beat (see beatsPlace). */
+export function beatsAt(place: number): number {
+  const index =
+    BEAT_CHOICES.length - 1 - Math.min(BEAT_CHOICES.length - 1, Math.max(0, Math.round(place)));
+  return BEAT_CHOICES[index];
 }
 
 /**

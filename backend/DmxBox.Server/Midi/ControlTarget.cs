@@ -24,7 +24,7 @@ internal enum FaderKind
     /// <summary>The fader of an effect, 1-64: how much of it there is.</summary>
     Effect,
 
-    /// <summary>The live speed of an effect, 0.5 to 600 BPM.</summary>
+    /// <summary>The live speed of an effect, 0.5 to 600 BPM; of an effect on the beat, its beats (<see cref="Effect.BeatChoices"/>).</summary>
     EffectSpeed,
 
     /// <summary>The live size of an effect, 0-100 %.</summary>
@@ -153,7 +153,8 @@ internal readonly partial record struct ControlTarget(string Name, FaderKind? Fa
 /// A channel, a memory, the master and an effect's fader are their levels; the rate goes from 30
 /// to 300 BPM; a sequence's speed has 1x in the middle (0.1x to 1x from 0 to 127, 1x to 10x from
 /// 128 to 255: both middle places are 1x, easy to find by hand); an effect's live speed goes in
-/// octaves from 0.5 to 600 BPM; its size and spread are per cent. A sound's fader is its level; the
+/// octaves from 0.5 to 600 BPM (of an effect on the beat it goes through its beats, see
+/// <see cref="PositionOfBeats"/>); its size and spread are per cent. A sound's fader is its level; the
 /// master volume of the sound goes from 0 to 200 %.
 /// </summary>
 internal static class FaderScale
@@ -216,6 +217,36 @@ internal static class FaderScale
             FaderKind.EffectSize or FaderKind.EffectSpread => Math.Round(share * 100),
             _ => Math.Clamp(position, 0, Top),
         };
+    }
+
+    /// <summary>
+    /// Where the live speed fader of an effect on the beat stands for its beats: a place for each of
+    /// <see cref="Effect.BeatChoices"/>, evenly apart, the longest cycle at 0, so that further on is faster as for a
+    /// speed (the page's beatsPlace). Beats between two choices take the nearer.
+    /// </summary>
+    /// <param name="beats">The beats of a cycle.</param>
+    public static int PositionOfBeats(double beats)
+    {
+        IReadOnlyList<double> choices = Effect.BeatChoices;
+        int nearest = 0;
+        for (int index = 1; index < choices.Count; index++)
+        {
+            if (Math.Abs(Math.Log(choices[index] / beats)) < Math.Abs(Math.Log(choices[nearest] / beats)))
+                nearest = index;
+        }
+
+        int last = choices.Count - 1;
+        return (int)Math.Round((last - nearest) * (double)Top / last, MidpointRounding.AwayFromZero);
+    }
+
+    /// <summary>The beats at a place of the live speed fader of an effect on the beat: the other way round.</summary>
+    /// <param name="position">0-255.</param>
+    public static double BeatsAt(int position)
+    {
+        IReadOnlyList<double> choices = Effect.BeatChoices;
+        int last = choices.Count - 1;
+        int place = (int)Math.Round(Math.Clamp(position, 0, Top) * (double)last / Top, MidpointRounding.AwayFromZero);
+        return choices[last - place];
     }
 
     // A speed on a step of 0.05, as the desk keeps it.

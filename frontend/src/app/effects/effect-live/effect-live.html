@@ -1,19 +1,21 @@
 <h4 [title]="tips.live">Live</h4>
 <div class="live" role="group" [attr.aria-label]="'Live values of effect ' + number()">
-  <span class="name" aria-hidden="true" [title]="tips.liveSpeed">Speed</span>
+  <span class="name" aria-hidden="true" [title]="beats() === null ? tips.liveSpeed : tips.liveBeats"
+    >Speed</span
+  >
   <lm-fader
     orientation="horizontal"
     tone="effect"
-    [title]="tips.liveSpeed"
+    [title]="beats() === null ? tips.liveSpeed : tips.liveBeats"
     [label]="'Live speed of effect ' + number()"
     [attr.data-fader]="'fader.effect-speed.' + number()"
-    [max]="speedPlaces"
-    [step]="10"
+    [max]="beats() === null ? speedPlaces : beatPlaces"
+    [step]="beats() === null ? 10 : 1"
     [value]="speedPlace()"
     [valueText]="speedText()"
     (valueChange)="onSpeed($event)"
   />
-  <span class="value" aria-hidden="true">{{ speedText() }}</span>
+  <span class="value" aria-hidden="true">{{ speedValue() }}</span>
 
   <span class="name" aria-hidden="true" [title]="tips.liveSize">Size</span>
   <lm-fader

@@ -19,6 +19,10 @@ export const EFFECT_TIPS = {
     'The lights it works on: these, chosen in the list (it has only the lights that can do what the effect does), or the lights of a group.',
   speed:
     'Cycles a minute, 0.5 to 600: 60 is one cycle a second. While Rate is lit, the effect runs at this times the tempo over 120.',
+  speedUnit:
+    "BPM: a speed of its own. On the beat: a cycle every so many beats of the tempo (Rate's, lit or not), in step with the taps of Tempo; its speed stays kept for when it goes back.",
+  beats:
+    'A cycle every so many beats of the tempo, in step with the taps of Tempo: the first tap after a pause is where the cycles begin, so tap from the first beat of a bar. The fader and Tempo of Rate change its speed.',
   speedFactor: "How fast this layer runs: a quarter of the effect's speed to 4 times it.",
   layerOneSpeed:
     "Layer 1 runs at the effect's speed (Speed over the layers); the other layers at a share of it.",
@@ -68,6 +72,8 @@ export const EFFECT_TIPS = {
   live: "The speed, size and spread of this run of the effect, with all its layers. They change this run only, not the effect, also while the stack is live: ↺ takes the effect's own again, Keep stores these in the effect.",
   liveSpeed:
     'How fast this run goes. It changes this run only, not the effect, also while the stack is live. Twice as fast is always the same way further.',
+  liveBeats:
+    'How many beats of the tempo a cycle of this run lasts, in step with the beat; further on is faster. It changes this run only, not the effect, also while the stack is live.',
   liveSize:
     "How big this run is; the sizes of the layers go with it, in proportion to the effect's own. It changes this run only, not the effect.",
   liveSpread:

@@ -5,6 +5,7 @@ import type { DeskStore } from '../desk-store';
 import { MAX_LEVEL, StageLight } from '../desk-types';
 import { channelLamp, LampLevel, memoryLamp } from '../lamps';
 import { effectLamp } from '../../effects/effects';
+import { BEAT_CHOICES, beatsAt, beatsPlace, beatsShort } from '../../effects/effect-shapes';
 import { soundLamp } from '../../sounds/sounds';
 import {
   mixedColor,
@@ -27,12 +28,18 @@ import {
   placeOfValue,
   sameColor,
   valueAtPlace,
+  valueText,
 } from '../../console/console';
 import { DeskStoreProject } from './desk-store-project';
 import { noteInOneLine } from '../notes';
 import { channelLabel } from '../universes';
 
 const FAINT: ActionLamp = { level: 1, blink: false };
+
+// The beats at a place of a slider or a knob, 0 to 255, for the speed of an effect on the beat.
+function beatsAtPlace(place: number): number {
+  return beatsAt((place / MAX_LEVEL) * (BEAT_CHOICES.length - 1));
+}
 
 /**
  * A clock of the console that was started: the moment in this page's time (performance.now()) at
@@ -58,6 +65,10 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
   readonly consoleKnown = signal(false);
   /** The clocks of the console that were started, by their numbers: see ClockRun. */
   readonly consoleClocks = signal<ReadonlyMap<number, ClockRun>>(new Map());
+  // Where a slider or a knob last put the speed of an effect on the beat, by the effect's number: while that place
+  // still stands for the effect's beats the control stays there, so that small steps (the wheel, the arrow keys)
+  // add up to the next choice of beats instead of falling back to the middle of their choice at every step.
+  private readonly beatPlaces = signal<ReadonlyMap<number, number>>(new Map());
   /** The buttons of the beat that are lit, by their numbers: they flash on the beats of their Sound to light. */
   readonly consoleBeats = signal<ReadonlySet<number>>(new Set());
   /** The page of the console this device shows, from 0. It belongs to the device, not the project. */
@@ -533,9 +544,31 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
 
   // ---------------------------------------------------------------- sliders, knobs and pads
 
-  /** Where a slider or a knob stands for what it moves, 0 to 255, as that fader stands on the desk. */
+  /**
+   * Where a slider or a knob stands for what it moves, 0 to 255, as that fader stands on the desk. The speed of
+   * an effect on the beat goes through its beats, as its live speed fader does on Effects.
+   */
   consoleFaderPlace(target: ConsoleTarget): number {
-    return placeOfValue(target.kind, this.consoleFaderValue(target));
+    const beats = this.effectBeatsOf(target);
+    if (beats === null) return placeOfValue(target.kind, this.consoleFaderValue(target));
+    const kept = this.beatPlaces().get(target.number);
+    return kept !== undefined && beatsAtPlace(kept) === beats
+      ? kept
+      : Math.round((beatsPlace(beats) / (BEAT_CHOICES.length - 1)) * MAX_LEVEL);
+  }
+
+  /** What a slider or a knob shows of what it moves: "120 BPM", "80%"; for an effect on the beat "2 beats". */
+  consoleFaderText(target: ConsoleTarget): string {
+    const beats = this.effectBeatsOf(target);
+    return beats !== null
+      ? beatsShort(beats)
+      : valueText(target.kind, this.consoleFaderValue(target));
+  }
+
+  // The beats of an effect on the beat whose speed a control moves; null for any other control.
+  private effectBeatsOf(target: ConsoleTarget): number | null {
+    if (target.kind !== 'effect-speed' || !this.effectsByNumber().has(target.number)) return null;
+    return this.effectPlaybacks().get(target.number)?.beats ?? null;
   }
 
   /** What a slider or a knob moves, as the desk has it: a level, BPM, a speed, per cent or decibels. */
@@ -602,9 +635,16 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
       case 'effect':
         if (this.effectsByNumber().has(number)) this.effectControl(number, 'level', value);
         break;
-      case 'effect-speed':
-        if (this.effectsByNumber().has(number)) this.effectControl(number, 'speed', value);
+      case 'effect-speed': {
+        const beats = this.effectBeatsOf(target);
+        if (beats !== null) {
+          const kept = Math.min(MAX_LEVEL, Math.max(0, Math.round(place)));
+          this.beatPlaces.update((all) => new Map(all).set(number, kept));
+          const chosen = beatsAtPlace(kept);
+          if (chosen !== beats) this.effectControl(number, 'beats', chosen);
+        } else if (this.effectsByNumber().has(number)) this.effectControl(number, 'speed', value);
         break;
+      }
       case 'effect-size':
         if (this.effectsByNumber().has(number)) this.effectControl(number, 'size', value);
         break;

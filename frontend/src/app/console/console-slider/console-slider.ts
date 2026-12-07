@@ -2,14 +2,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
 import { Fader, FaderMark } from '../../shared/fader/fader';
 import { DECIBEL_MARKS } from '../../sounds/sounds';
-import {
-  ConsoleControl,
-  ConsoleTarget,
-  consoleFaderName,
-  slidersStand,
-  toneOf,
-  valueText,
-} from '../console';
+import { ConsoleControl, ConsoleTarget, consoleFaderName, slidersStand, toneOf } from '../console';
 
 // The tones a fader of the desk has a color for (fader.css); the rest take the amber of the system.
 const FADER_TONES = new Set(['channel', 'memory', 'effect', 'sound', 'system']);
@@ -64,7 +57,7 @@ export class ConsoleSlider {
           ? this.control().label
           : this.store.consoleTargetName(target) || `Fader ${index + 1}`,
       place: this.store.consoleFaderPlace(target),
-      value: valueText(target.kind, this.store.consoleFaderValue(target)),
+      value: this.store.consoleFaderText(target),
       fader: consoleFaderName(this.control().id, index + 1),
       // the volume in decibels has the scale of a mixer's fader
       marks: target.kind === 'sound-volume' ? DECIBEL_MARKS : [],

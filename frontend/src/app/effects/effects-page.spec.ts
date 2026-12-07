@@ -343,7 +343,7 @@ describe('the desk page: effects', () => {
     // the effect's: its name, fades, speed and how it runs, the same for every layer
     expect(names('lm-effect-editor .effect > .part')).toEqual([
       ['Name', 'Fade (s)'],
-      ['Speed (BPM)', 'Runs'],
+      ['Speed', 'Runs'],
     ]);
     // the layer's in a card under its tab: what it is at the left, how it runs at the right
     const [what, how] = names('lm-effect-editor .card .fields > .part');
@@ -433,6 +433,72 @@ describe('the desk page: effects', () => {
       centerPan: 25,
       centerTilt: 75,
     });
+  });
+
+  it('an effect runs on the beat of the tempo: the editor chooses its beats, and its live speed goes through them', async () => {
+    connection.emit('EffectsChanged', [anEffect(1, { name: 'Pulse', speed: 30 })]);
+    await show('/effects');
+
+    // On the beat: at first the beats nearest to how fast it ran, 30 BPM at a tempo of 120 (RATE dark)
+    const unit = page.querySelector<HTMLSelectElement>('#effect-speed-unit')!;
+    unit.value = 'beats';
+    unit.dispatchEvent(new Event('change'));
+    await wait(200);
+    expect((connection.last('SetEffect')?.[0] as Effect).beats).toBe(4);
+    connection.emit('EffectsChanged', [anEffect(1, { name: 'Pulse', speed: 30, beats: 4 })]);
+    await fixture.whenStable();
+
+    const beats = page.querySelector<HTMLSelectElement>('#effect-speed')!;
+    expect(beats.tagName).toBe('SELECT');
+    expect(beats.selectedOptions[0].textContent?.trim()).toBe('every 4 beats');
+    expect([...beats.options].map((option) => option.textContent?.trim())).toEqual([
+      'every ¼ beat',
+      'every ½ beat',
+      'every beat',
+      'every 2 beats',
+      'every 3 beats',
+      'every 4 beats',
+      'every 6 beats',
+      'every 8 beats',
+      'every 12 beats',
+      'every 16 beats',
+      'every 32 beats',
+    ]);
+    beats.value = '0.5';
+    beats.dispatchEvent(new Event('change'));
+    await wait(200);
+    expect((connection.last('SetEffect')?.[0] as Effect).beats).toBe(0.5);
+
+    // While it runs, its live speed fader goes through the beats, further on faster
+    connection.emit('EffectPlaybackChanged', {
+      number: 1,
+      running: true,
+      level: 255,
+      speed: 30,
+      beats: 4,
+      size: 100,
+      spread: 100,
+      fading: false,
+      phase: 0,
+      bpm: 30,
+      changed: false,
+    });
+    await fixture.whenStable();
+    const live = page.querySelector<HTMLElement>('lm-fader[aria-label="Live speed of effect 1"]')!;
+    expect(live.getAttribute('aria-valuetext')).toBe('every 4 beats');
+    expect(page.querySelector('lm-effect-live .explain')?.textContent?.trim()).toBe(
+      'On the beat of 120 BPM it runs at 30 BPM.',
+    );
+    live.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    await wait(60);
+    expect(connection.last('SetEffectControl')).toEqual([1, 'beats', 3]);
+
+    // Back to a speed of its own: the speed it had is kept
+    unit.value = 'bpm';
+    unit.dispatchEvent(new Event('change'));
+    await wait(200);
+    const back = connection.last('SetEffect')?.[0] as Effect;
+    expect([back.beats, back.speed]).toEqual([null, 30]);
   });
 
   it('the key of an effect starts and stops it, its fader moves like a fader, and the desk tells how it runs', async () => {

@@ -240,7 +240,9 @@ the top, one line each.
   it at once.
 * **Tempo** (under the rate fader, only while Rate is lit) is tapped in time with the music: from the second
   tap on, the tempo is the beat of the taps, the average of the last four beats, and the fader moves to it.
-  A pause of more than two seconds starts the count afresh. Its shortcut taps as well.
+  A pause of more than two seconds starts the count afresh. Its shortcut taps as well. Every tap falls on a
+  beat: the effects on the beat (see Effects) come into step with it, and the first tap after a pause is
+  where their cycles begin, so tap from the first beat of a bar.
 * **Undo** and **Redo** (top left) take back the last change of what the project holds, and make it again:
   storing, copying and emptying memories, sequences and their speed, the effects, the cues of the stack,
   notes and the channels, memories and effects of the independent keys. Their tooltip says what they would
@@ -1101,7 +1103,9 @@ plan; a pixel effect works on every cell of its lights, by where the cell is on 
   on lying faders. They change the run only, not the effect, and work also while the stack is live; nothing
   of it is saved or undone. **↺** takes the effect's own values again, **Keep** stores these in the effect
   (and in its layers the sizes and spreads they play at). The speed fader goes in octaves: twice as fast is
-  always the same way further. While Rate is lit, a line says how fast the effect really runs.
+  always the same way further. While Rate is lit, a line says how fast the effect really runs. For an effect
+  on the beat the speed fader goes through its beats instead (every 32 beats to every ¼ beat), and the line
+  says how fast it runs at the tempo.
 * **The editor** changes the effect. At its top are the effect's own fields, the same whichever layer is
   shown: its **name**, its **speed** in BPM, its **fade** times (**In** and **Out**), how it **runs** (in a
   loop, or there and back) and how many **times**. Under them is a tab for each layer: **Layer 1** is the
@@ -1176,7 +1180,13 @@ plan; a pixel effect works on every cell of its lights, by where the cell is on 
 
 ### Speed, spread and order
 
-* **Speed** in BPM, cycles a minute: 0.5 to 600 (60 is one cycle a second).
+* **Speed** in BPM, cycles a minute: 0.5 to 600 (60 is one cycle a second). Or **On the beat**: a cycle
+  every ¼, ½, 1, 2, 3, 4, 6, 8, 12, 16 or 32 beats of the tempo of Rate (lit or not). It runs in step with the
+  beat: it joins in step when it starts, every tap of **Tempo** puts it on the beat (the first tap after a
+  pause where its cycles begin: tap from the first beat of a bar), and the rate fader or the taps change its
+  speed at once, the step kept. Two effects on the beat stay in step with each other. A layer twice as fast
+  makes two cycles in those beats. The speed of its own stays kept, for when it goes back to BPM. A project
+  with an effect on the beat is saved as file version 18, which an older Lunet does not read.
 * **Spread:** 0 % all lights together, 100 % spread evenly over one cycle: a chase.
 * **Order** of the lights: by address, from the left of the stage, from the middle outwards (lights as far
   out go together), or at random (the same order every time; **Choose anew** picks another, and other random
@@ -1193,9 +1203,10 @@ plan; a pixel effect works on every cell of its lights, by where the cell is on 
   ever.
 * **Starts at:** how far into its cycle it starts, in per cent: two effects of the same speed, one starting
   at 50 %, run half a cycle apart. Each layer starts by its own: the effect's moves only layer 1.
-* **Rate** (Main, General): while it is lit, every effect runs at its speed times the tempo over 120 BPM. At
-  120 BPM nothing changes; an effect of 120 BPM then makes one cycle per beat, one of 60 BPM one every two
-  beats. An effect goes on from where it is when the tempo changes; the fade times stay.
+* **Rate** (Main, General): while it is lit, every effect in BPM runs at its speed times the tempo over 120
+  BPM. At 120 BPM nothing changes; an effect of 120 BPM then makes one cycle per beat, one of 60 BPM one every
+  two beats, but it is not held on the beat: for that, set it On the beat. An effect goes on from where it is
+  when the tempo changes; the fade times stay.
 
 A pixel effect has no spread, order, blocks or wings: its pattern lies on the plan.
 
@@ -1516,8 +1527,8 @@ fader to zero), **Groups** and **Edit**.
   and pressed then it takes them down again.
 * **Slider:** one fader or several side by side, each moving a memory, a channel, a group, a light, an effect
   (how much of it, its speed, size or spread), a sound, the speed of a sequence, the master, the rate or the
-  volume of the sound, as that fader of the desk does. They stand while each has as much room down as
-  across, and lie otherwise.
+  volume of the sound, as that fader of the desk does (the speed of an effect on the beat goes through its
+  beats). They stand while each has as much room down as across, and lie otherwise.
 * **Knob:** the same as a slider in less room; drag up or down. A double click puts a speed back to 1x, the
   rate to 120 BPM, an effect to its own values.
 * **XY pad:** points the moving heads of a group (or one head): pan across, tilt up and down.
@@ -1923,7 +1934,8 @@ What a control works:
 * **Faders:** a channel, memory or effect fader by its number, or the first, second, ... of the page shown,
   which follow the page keys, so that 8 faders of a controller play any 8 channels. The master; Rate (the
   tempo, 30 to 300 BPM); the speed of a sequence (the lower half 0.1× to 1×, the upper half 1× to 10×, 1× in
-  the middle); the live speed, size and spread of an effect. A control's 0 to 127 is the fader's 0 to 255;
+  the middle); the live speed, size and spread of an effect (of an effect on the beat, its beats instead of
+  its speed). A control's 0 to 127 is the fader's 0 to 255;
   14 bits and the pitch bend are finer. An endless encoder moves a fader 2 of 255 a click.
 * **Takes over at the desk's value** (for a fader without a motor): the control moves the desk's fader only
   once it has reached the desk's value or gone past it, so a light does not jump; the incoming messages say

@@ -16,6 +16,7 @@ internal partial class Desk
         public double MoveStart;    // when the move began, in desk seconds
         public double MoveTime;     // seconds the move takes
         public double Speed = 30;   // its live speed, cycles a minute
+        public double? Beats;       // or, on the beat of the tempo, a cycle every so many beats (live too)
         public int Size = 100;      // its live size, per cent
         public int Spread = 100;    // its live spread, per cent
         public double PhaseBase;    // the cycles it had run at PhaseAt

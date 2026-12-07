@@ -1,7 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
 import { MAX_LEVEL } from '../../desk/desk-types';
-import { consoleFaderName, placeOfValue, valueText } from '../console';
+import { consoleFaderName, placeOfValue } from '../console';
 import type { ConsoleControl } from '../console';
 
 /** The arc of a knob: from down left (135°) round over the top to down right, 270° in all. */
@@ -53,7 +53,7 @@ export class ConsoleKnob {
   });
   protected readonly value = computed(() => {
     const target = this.target();
-    return target ? valueText(target.kind, this.store.consoleFaderValue(target)) : '';
+    return target ? this.store.consoleFaderText(target) : '';
   });
   protected readonly name = computed(
     () => this.control().label || this.store.consoleTargetName(this.target()),

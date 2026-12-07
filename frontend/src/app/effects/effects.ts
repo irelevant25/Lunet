@@ -15,6 +15,9 @@ export const EFFECT_INDEPENDENT_COUNT = 32;
 /** The speed of an effect, in cycles a minute (BPM). */
 export const MIN_EFFECT_SPEED = 0.5;
 export const MAX_EFFECT_SPEED = 600;
+/** The fewest and the most beats of the tempo a cycle of an effect on the beat can last. */
+export const MIN_EFFECT_BEATS = 0.25;
+export const MAX_EFFECT_BEATS = 64;
 /** The longest fade in or out, in seconds. */
 export const MAX_EFFECT_FADE = 999.9;
 /** The most colors a chase, a fade or a pattern can have. */
@@ -76,6 +79,11 @@ export interface Effect {
   lights: number[];
   /** Cycles a minute (BPM). */
   speed: number;
+  /**
+   * On the beat of the tempo (RATE, lit or not): a cycle every so many beats, in step with the taps of TEMPO;
+   * null (or missing) when it runs at its speed, which stays kept for then.
+   */
+  beats?: number | null;
   /** 0 to 100: how big a movement, how deep a wave, how deep the colors, how big a pattern. */
   size: number;
   /** 0 to 100: 0 all lights together, 100 evenly spread over them. */
@@ -166,11 +174,13 @@ export interface EffectPlayback {
   speed: number;
   size: number;
   spread: number;
+  /** On the beat: its live beats a cycle; null (or missing) at a speed of its own. */
+  beats?: number | null;
   /** True while its key moves its fader up or down, in the effect's fade times. */
   fading: boolean;
   /** Cycles since it started. */
   phase: number;
-  /** The speed it really runs at: its own, times the tempo over 120 while RATE is lit. */
+  /** The speed it really runs at: its own, times the tempo over 120 while RATE is lit; on the beat, the tempo over its beats. */
   bpm: number;
   /** True while its live values differ from the effect's own. */
   changed: boolean;
@@ -210,7 +220,8 @@ export interface EffectPreviewItem {
 }
 
 /** A control of a playback, as SetEffectControl takes it: the keys, the fader, the live values. */
-export type EffectControl = 'go' | 'toggle' | 'level' | 'speed' | 'size' | 'spread' | 'reset';
+export type EffectControl =
+  'go' | 'toggle' | 'level' | 'speed' | 'beats' | 'size' | 'spread' | 'reset';
 
 /**
  * The key of an effect: 1 where there is no effect, 2 for an effect that does not run, 3 while it

@@ -17,6 +17,11 @@ internal sealed class MidiDeskFaders : IMidiDesk
     // The desk as read last: once for each message and each round of feedback (see Refresh).
     private Snapshot? _snapshot;
 
+    // Where a control last put the speed fader of an effect on the beat, by the effect's number. While that place
+    // still stands for the effect's beats the fader stays there, so that an endless encoder (2 a click) gets from
+    // one choice of beats to the next instead of falling back to the middle of its choice at every click.
+    private readonly Dictionary<int, int> _beatPositions = [];
+
     /// <summary>Puts the parts together.</summary>
     /// <param name="desk">The desk.</param>
     /// <param name="projects">The open project: a sequence's speed changes it.</param>
@@ -106,7 +111,9 @@ internal sealed class MidiDeskFaders : IMidiDesk
         return fader.Kind switch
         {
             FaderKind.Effect => playback.Level,
-            FaderKind.EffectSpeed => FaderScale.PositionOf(FaderKind.EffectSpeed, playback.Speed),
+            FaderKind.EffectSpeed => playback.Beats is double beats
+                ? BeatPosition(number, beats)
+                : FaderScale.PositionOf(FaderKind.EffectSpeed, playback.Speed),
             FaderKind.EffectSize => FaderScale.PositionOf(FaderKind.EffectSize, playback.Size),
             _ => FaderScale.PositionOf(FaderKind.EffectSpread, playback.Spread),
         };
@@ -158,6 +165,16 @@ internal sealed class MidiDeskFaders : IMidiDesk
                     (double decibels, bool mute) = _desk.SoundMaster;
                     Tell(_pages.SoundMasterChanged(decibels, mute));
                     break;
+                case FaderKind.EffectSpeed when OnTheBeat(number):
+                {
+                    // an effect on the beat: the fader goes through its beats, as on the page
+                    int place = Math.Clamp(position, 0, FaderScale.Top);
+                    _beatPositions[number] = place;
+                    double beats = FaderScale.BeatsAt(place);
+                    if (beats != Read().Playback(number, _desk).Beats)
+                        Tell(_pages.EffectPlaybackChanged(_desk.SetEffectControl(number, "beats", beats)));
+                    break;
+                }
                 default:
                     string control = fader.Kind switch
                     {
@@ -186,6 +203,22 @@ internal sealed class MidiDeskFaders : IMidiDesk
             Tell(_pages.ProjectChanged(project));
         if (_history.TakeChange() is { } history)
             Tell(_pages.HistoryChanged(history));
+    }
+
+    // An effect on the beat of the tempo: its live speed fader goes through its beats, not BPM.
+    private bool OnTheBeat(int number)
+    {
+        Snapshot now = Read();
+        return now.Effects.Contains(number) && now.Playback(number, _desk).Beats is not null;
+    }
+
+    // The speed fader of an effect on the beat: where a control left it while that still stands for its beats,
+    // else the middle of the place of its beats.
+    private int BeatPosition(int number, double beats)
+    {
+        return _beatPositions.TryGetValue(number, out int kept) && FaderScale.BeatsAt(kept) == beats
+            ? kept
+            : FaderScale.PositionOfBeats(beats);
     }
 
     // The pages are told on their own time; a page that cannot be reached is written down.

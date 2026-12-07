@@ -98,7 +98,8 @@ export abstract class DeskStoreEffects extends DeskStoreFaders {
   /**
    * Works the playback of an effect (SetEffectControl in the desk program): "go", "toggle" and
    * "reset" are answered with the playback; "level" (per cent), "speed" (BPM), "size" and "spread"
-   * (per cent) move like faders: the page shows them at once and sends the newest only.
+   * (per cent) move like faders: the page shows them at once and sends the newest only. "beats" is
+   * shown at once too, and answered with the playback (how fast the effect runs then).
    */
   effectControl(number: number, control: EffectControl, value = 0): void {
     if (control === 'level' || control === 'speed' || control === 'size' || control === 'spread') {
@@ -106,6 +107,7 @@ export abstract class DeskStoreEffects extends DeskStoreFaders {
       this.sendSoon(`effect ${number} ${control}`, 'SetEffectControl', number, control, value);
       return;
     }
+    if (control === 'beats') this.touchEffect(number, control, value);
     this.connection
       .invoke('SetEffectControl', number, control, value)
       .then((playback) => {
@@ -127,7 +129,7 @@ export abstract class DeskStoreEffects extends DeskStoreFaders {
   // effect and one that comes to zero stops it, as the desk program does.
   protected touchEffect(
     number: number,
-    control: 'level' | 'speed' | 'size' | 'spread',
+    control: 'level' | 'speed' | 'beats' | 'size' | 'spread',
     value: number,
   ): void {
     this.effectTouched.set(`${number} ${control}`, Date.now());
@@ -139,7 +141,10 @@ export abstract class DeskStoreEffects extends DeskStoreFaders {
       const running = exists && level > 0;
       changed = { ...old, level, running, fading: false };
     } else {
-      changed = { ...old, [control]: control === 'speed' ? value : Math.round(value) };
+      changed = {
+        ...old,
+        [control]: control === 'speed' || control === 'beats' ? value : Math.round(value),
+      };
     }
     this.effectPlaybacks.update((all) => new Map(all).set(number, changed));
   }
@@ -162,6 +167,7 @@ export abstract class DeskStoreEffects extends DeskStoreFaders {
               ...playback,
               level: recent('level') ? mine.level : playback.level,
               speed: recent('speed') ? mine.speed : playback.speed,
+              beats: recent('beats') ? mine.beats : playback.beats,
               size: recent('size') ? mine.size : playback.size,
               spread: recent('spread') ? mine.spread : playback.spread,
             }

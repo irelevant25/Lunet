@@ -111,6 +111,48 @@ public sealed class MidiDeskFadersTests : IDisposable
     }
 
     [Fact]
+    public void TheSpeedFaderOfAnEffectOnTheBeatGoesThroughItsBeats()
+    {
+        _desk.SetEffect(new Effect(1, "Pulse", Effect.IntensityKind, "sine") { Speed = 60, Beats = 2 });
+        _faders.Refresh();
+
+        // 11 places evenly apart, the longest cycle at 0: every 2 beats is the 4th from the top
+        Assert.Equal(179, _faders.PositionOf(new DeskFader(FaderKind.EffectSpeed, 1)));
+        Assert.Equal(new FaderMove(250, null), _faders.Move(new DeskFader(FaderKind.EffectSpeed, 1), 250));
+        EffectPlayback playback = _desk.GetEffectPlayback(1);
+        Assert.Equal((0.25, 60.0), (playback.Beats!.Value, playback.Speed));   // a quarter of a beat; its speed kept
+        Assert.Contains(_notes.Notes, note => note.StartsWith("EffectPlaybackChanged effect 1", StringComparison.Ordinal));
+
+        _faders.Move(new DeskFader(FaderKind.EffectSpeed, 1), 0);
+        Assert.Equal(32, _desk.GetEffectPlayback(1).Beats);
+        Assert.Equal(0, _faders.PositionOf(new DeskFader(FaderKind.EffectSpeed, 1)));
+
+        // An endless encoder, 2 a click from where the fader stands: the clicks add up to the next choice.
+        _faders.Move(new DeskFader(FaderKind.EffectSpeed, 1), 179);
+        for (int click = 0; click < 6; click++)
+        {
+            int at = _faders.PositionOf(new DeskFader(FaderKind.EffectSpeed, 1))!.Value;
+            _faders.Move(new DeskFader(FaderKind.EffectSpeed, 1), at + MidiMapper.RelativeStep);
+        }
+
+        Assert.Equal((191, 2.0), (_faders.PositionOf(new DeskFader(FaderKind.EffectSpeed, 1)), _desk.GetEffectPlayback(1).Beats));
+        _faders.Move(new DeskFader(FaderKind.EffectSpeed, 1), 191 + MidiMapper.RelativeStep);
+        Assert.Equal(1, _desk.GetEffectPlayback(1).Beats);
+
+        // Beats set elsewhere: the fader stands in the middle of their place again.
+        _desk.SetEffectControl(1, "beats", 4);
+        _faders.Refresh();
+        Assert.Equal(128, _faders.PositionOf(new DeskFader(FaderKind.EffectSpeed, 1)));
+
+        // beats between two choices stand at the nearer; the fader goes back through the list
+        Assert.Equal(FaderScale.PositionOfBeats(4), FaderScale.PositionOfBeats(4.5));
+        Assert.Equal(FaderScale.PositionOfBeats(6), FaderScale.PositionOfBeats(5));
+        Assert.Equal(0, FaderScale.PositionOfBeats(Effect.MaxBeats));
+        Assert.Equal(1.0, FaderScale.BeatsAt(FaderScale.PositionOfBeats(1)));
+        Assert.Equal(12.0, FaderScale.BeatsAt(FaderScale.PositionOfBeats(12)));
+    }
+
+    [Fact]
     public void ASoundsFaderPlaysItAndTheVolumeOfTheSoundGoesTo200PerCent()
     {
         Assert.Null(_faders.PositionOf(new DeskFader(FaderKind.Sound, 1)));      // no sound there yet

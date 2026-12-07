@@ -113,6 +113,19 @@ public sealed record Effect(int Number, string Name, string Kind, string Shape)
     /// <summary>The fastest an effect can run: ten cycles a second.</summary>
     public const double MaxSpeed = 600;
 
+    /// <summary>The fewest beats of the tempo a cycle can last, for an effect that runs on the beat: a quarter of one.</summary>
+    public const double MinBeats = 0.25;
+
+    /// <summary>The most beats of the tempo a cycle can last.</summary>
+    public const double MaxBeats = 64;
+
+    /// <summary>
+    /// The beats a cycle of an effect on the beat can last as the editor and the live speed fader offer them, from
+    /// a quarter of a beat to 32 (a phrase of 8 bars of 4); the page's BEAT_CHOICES (effect-shapes.ts) are the same.
+    /// A controller's fader goes through them as the page's does.
+    /// </summary>
+    public static readonly IReadOnlyList<double> BeatChoices = [0.25, 0.5, 1, 2, 3, 4, 6, 8, 12, 16, 32];
+
     /// <summary>The longest fade in or out, in seconds, as for the times of a step.</summary>
     public const double MaxFade = Step.MaxSeconds;
 
@@ -156,6 +169,13 @@ public sealed record Effect(int Number, string Name, string Kind, string Shape)
 
     /// <summary>How fast it runs: cycles a minute (BPM), <see cref="MinSpeed"/> to <see cref="MaxSpeed"/>.</summary>
     public double Speed { get; init; } = 30;
+
+    /// <summary>
+    /// Null: it runs at its <see cref="Speed"/>. Else it runs on the beat of the tempo of RATE (lit or not): one cycle
+    /// every so many beats, <see cref="MinBeats"/> to <see cref="MaxBeats"/>, in step with the taps of TEMPO
+    /// (see Desk.TapTempo). Its speed stays kept, for when it goes back to it.
+    /// </summary>
+    public double? Beats { get; init; }
 
     /// <summary>
     /// 0 to 100 per cent. A movement: how big the shape is, as a share of each head's range. An
@@ -333,6 +353,9 @@ public sealed record Effect(int Number, string Name, string Kind, string Shape)
     /// </summary>
     internal bool HasLayerOff => AllLayers.Any(layer => layer.Disabled);
 
+    /// <summary>True when it runs on the beat of the tempo: a project with such an effect says version 18.</summary>
+    internal bool OnTheBeat => Beats is not null;
+
     /// <summary>True for an intensity that moves an attribute (a zoom, the strobe), not the brightness.</summary>
     internal bool IsAttribute => Kind == IntensityKind && Attribute != EffectAttributes.Brightness;
 
@@ -370,6 +393,8 @@ public sealed record Effect(int Number, string Name, string Kind, string Shape)
 
         if (!(Speed >= MinSpeed && Speed <= MaxSpeed))
             throw new DeskException(FormattableString.Invariant($"{where}: the speed must be from {MinSpeed} to {MaxSpeed} BPM, not {Speed}."));
+        if (Beats is double beats && !(beats >= MinBeats && beats <= MaxBeats))
+            throw new DeskException(FormattableString.Invariant($"{where}: a cycle lasts {MinBeats} to {MaxBeats} beats of the tempo, not {beats}."));
 
         RequirePercent(Size, where, "size");
         RequirePercent(Spread, where, "spread");
@@ -474,7 +499,7 @@ public sealed record Effect(int Number, string Name, string Kind, string Shape)
         }
 
         Effect[] keptLayers = parent is null
-            ? [.. layers.Select((each, index) => (each ?? throw new DeskException($"{where}: layer {index + 2} is missing.")) with { Number = Number, Speed = Speed })
+            ? [.. layers.Select((each, index) => (each ?? throw new DeskException($"{where}: layer {index + 2} is missing.")) with { Number = Number, Speed = Speed, Beats = Beats })
                 .Select((each, index) => each.CheckedAs(this, index + 1))]
             : [];
 
@@ -483,6 +508,7 @@ public sealed record Effect(int Number, string Name, string Kind, string Shape)
             // A layer has no name, speed, fades, runs or times of its own: its effect's count.
             Name = parent is null ? PlanText.Checked(Name, MaxNameLength, where, "a name") : "",
             Speed = Math.Round(Speed, 1),
+            Beats = Beats is double kept ? Math.Round(kept, 2) : null,
             FadeIn = parent is null ? Seconds(FadeIn, where, "fade in") : 0,
             FadeOut = parent is null ? Seconds(FadeOut, where, "fade out") : 0,
             Run = parent is null ? run : Loop,

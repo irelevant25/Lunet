@@ -59,7 +59,10 @@ internal sealed class ShowState
 /// <summary>A sequence that runs: its memory, when it started (desk seconds), its seed, and the step of a sound it saw last.</summary>
 internal sealed record SequenceRunState(int Memory, double Start, int Seed, long SeenRound, int SeenStep);
 
-/// <summary>An effect as it plays: its fader and the move of it, its live values and where its cycle stands.</summary>
+/// <summary>
+/// An effect as it plays: its fader and the move of it, its live values and where its cycle stands; its live
+/// beats when it runs on the beat (missing from an older state: at its speed).
+/// </summary>
 internal sealed record EffectRunState(
     int Number,
     bool Running,
@@ -74,7 +77,8 @@ internal sealed record EffectRunState(
     int Spread,
     double PhaseBase,
     double PhaseAt,
-    long Claim);
+    long Claim,
+    double? Beats = null);
 
 /// <summary>
 /// A sound as it plays: its fader and the move of it, whether it plays and where in its file, and whether

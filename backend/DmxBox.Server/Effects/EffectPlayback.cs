@@ -25,8 +25,14 @@ public sealed record EffectPlayback(int Number, bool Running, int Level, double 
     /// <summary>How many cycles it has run since it started, for a preview that follows it.</summary>
     public double Phase { get; init; }
 
-    /// <summary>The speed it really runs at, in cycles a minute: its own, scaled by the rate's tempo while RATE is lit.</summary>
+    /// <summary>
+    /// The speed it really runs at, in cycles a minute: its own, scaled by the rate's tempo while RATE is lit; on
+    /// the beat, the tempo over its beats.
+    /// </summary>
     public double Bpm { get; init; }
+
+    /// <summary>On the beat of the tempo: its live beats a cycle; null at a speed of its own.</summary>
+    public double? Beats { get; init; }
 
     /// <summary>True while its live speed, size or spread differ from the effect's own.</summary>
     public bool Changed { get; init; }

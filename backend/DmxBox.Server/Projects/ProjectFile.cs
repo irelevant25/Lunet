@@ -402,6 +402,13 @@ internal sealed class ProjectFileEffect
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Speed { get; set; }
 
+    /// <summary>
+    /// On the beat of the tempo: the beats a cycle lasts (version 18). None: it runs at its speed; none for a
+    /// layer, which runs as its effect does.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Beats { get; set; }
+
     /// <summary>Per cent. A file that does not say means 100.</summary>
     public int? Size { get; set; }
 

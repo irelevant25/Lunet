@@ -15,6 +15,7 @@ internal static partial class ProjectFormat
         file.Number = effect.Number;
         file.Name = effect.Name;
         file.Speed = effect.Speed;
+        file.Beats = effect.Beats;
         file.FadeIn = effect.FadeIn == 0 ? null : effect.FadeIn;
         file.FadeOut = effect.FadeOut == 0 ? null : effect.FadeOut;
         file.Run = effect.Run == Effect.Loop ? null : effect.Run;
@@ -99,6 +100,7 @@ internal static partial class ProjectFormat
             Group = entry.Group is > 0 ? entry.Group : null,
             Lights = [.. entry.Lights ?? []],
             Speed = entry.Speed ?? 30,
+            Beats = entry.Beats,
             Size = entry.Size ?? 100,
             Spread = entry.Spread ?? 100,
             Direction = entry.Direction ?? Effect.Forward,

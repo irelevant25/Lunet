@@ -126,12 +126,15 @@ export abstract class DeskStoreSolo extends DeskStoreSounds {
   /**
    * A tap of TEMPO, in time with the music: from the second tap on, the tempo of the rate is the
    * beat of the taps (the average of the last four beats; a pause of more than two seconds starts
-   * afresh). Only while RATE is lit.
+   * afresh). Every tap falls on a beat, and the effects on the beat come into step with it; the first
+   * after a pause is where their cycles begin. Sent at once, not like a fader: its moment counts.
+   * Only while RATE is lit.
    */
   tapTempo(now: number = performance.now()): void {
     if (!this.rateOn()) return;
     this.taps = withTap(this.taps, now);
     const bpm = tempoOfTaps(this.taps);
-    if (bpm !== null) this.setBpm(bpm);
+    if (bpm !== null) this.bpm.set(bpm);
+    this.run('TapTempo', bpm, this.taps.length === 1);
   }
 }

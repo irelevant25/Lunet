@@ -46,18 +46,48 @@
   </div>
 
   <div class="part">
-    <label for="effect-speed" [title]="tips.speed">Speed (BPM)</label>
-    <input
-      id="effect-speed"
-      type="number"
-      min="0.5"
-      max="600"
-      step="0.5"
-      [title]="tips.speed"
-      [value]="effect().speed"
-      [disabled]="locked()"
-      (change)="onNumber('speed', $event, 0.5, 600, 1)"
-    />
+    <label for="effect-speed" [title]="effect().beats != null ? tips.beats : tips.speed"
+      >Speed</label
+    >
+    <div class="pair">
+      <select
+        id="effect-speed-unit"
+        aria-label="Speed in"
+        [title]="tips.speedUnit"
+        [disabled]="locked()"
+        (change)="onSpeedUnit($event)"
+      >
+        <option value="bpm" [selected]="effect().beats == null">BPM</option>
+        <option value="beats" [selected]="effect().beats != null">On the beat</option>
+      </select>
+      @if (effect().beats != null) {
+        <select
+          id="effect-speed"
+          [title]="tips.beats"
+          [disabled]="locked()"
+          (change)="onBeats($event)"
+        >
+          @for (beats of beatChoices; track beats) {
+            <option [value]="beats" [selected]="beats === effect().beats">
+              {{ beatsText(beats) }}
+            </option>
+          }
+        </select>
+      } @else {
+        <input
+          id="effect-speed"
+          type="number"
+          min="0.5"
+          max="600"
+          step="0.5"
+          aria-label="Speed, cycles a minute"
+          [title]="tips.speed"
+          [value]="effect().speed"
+          [disabled]="locked()"
+          (change)="onNumber('speed', $event, 0.5, 600, 1)"
+        />
+      }
+    </div>
 
     <label for="effect-run" [title]="tips.run">Runs</label>
     <div class="pair">

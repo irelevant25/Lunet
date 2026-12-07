@@ -6,6 +6,7 @@ import { EMPTY_STAGE, StagePlan } from '../desk/desk-types';
 import { Keyboard } from '../desk/keyboard';
 import { DeskMidi } from '../midi/desk-midi';
 import { deskPageHelpers, FakeConnection, MIDI, startDeskPage } from '../testing/desk-page.testing';
+import type { Effect } from '../effects/effects';
 import type { SoundInputView } from '../sounds/sound-to-light';
 import { CLOCK_HOLD_MS } from './console-clock/console-clock';
 import { ConsoleControl, ConsolePlan, newControl, target } from './console';
@@ -201,6 +202,69 @@ describe('the desk page: the Console view', () => {
     expect(store.memoryLevels()[4]).toBe(255);
     expect(textOf('lm-console-slider .value')).toBe('255');
     expect(textOf('lm-console-clock .digits')).toBe('00:02:41');
+  });
+
+  it('a slider of the speed of an effect on the beat goes through its beats, as its live speed fader does', async () => {
+    const pulse: Effect = {
+      number: 3,
+      name: 'Pulse',
+      kind: 'intensity',
+      shape: 'sine',
+      group: null,
+      lights: [],
+      speed: 60,
+      beats: 2,
+      size: 100,
+      spread: 100,
+      direction: 'forward',
+      order: 'address',
+      blocks: 1,
+      wings: 1,
+      fadeIn: 0,
+      fadeOut: 0,
+      duty: 50,
+      colors: [],
+      angle: 0,
+      seed: 0,
+    };
+    connection.emit('EffectsChanged', [pulse]);
+    connection.emit('EffectPlaybackChanged', {
+      number: 3,
+      running: true,
+      level: 255,
+      speed: 60,
+      beats: 2,
+      size: 100,
+      spread: 100,
+      fading: false,
+      phase: 0,
+      bpm: 60,
+      changed: false,
+    });
+    await consoleWith(control('slider', 1, 1, 1, 1, 4, { targets: [target('effect-speed', 3)] }));
+    await show('/console');
+
+    expect(textOf('lm-console-slider .value')).toBe('2 beats');
+    const fader = page.querySelector<HTMLElement>('lm-console-slider lm-fader')!;
+    expect(fader.getAttribute('aria-valuenow')).toBe('179'); // the 4th of 11 places from the top, as a MIDI fader has it
+    fader.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    await fixture.whenStable();
+    expect(connection.last('SetEffectControl')).toEqual([3, 'beats', 0.25]);
+    expect(textOf('lm-console-slider .value')).toBe('¼ beat'); // at once, before the desk program answers
+
+    // The arrow keys go a place at a time, and the places add up to the next choice of beats
+    const down = async (presses: number) => {
+      for (let press = 0; press < presses; press++) {
+        fader.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+        await fixture.whenStable();
+      }
+    };
+    await down(12);
+    expect(fader.getAttribute('aria-valuenow')).toBe('243');
+    expect(connection.methods().filter((method) => method === 'SetEffectControl')).toHaveLength(1);
+    await down(1);
+    expect(connection.last('SetEffectControl')).toEqual([3, 'beats', 0.5]);
+    expect(textOf('lm-console-slider .value')).toBe('½ beat');
   });
 
   it('Sound to light shows what its input hears, lights on each beat, and a press switches its input off', async () => {

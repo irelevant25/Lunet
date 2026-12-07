@@ -2,6 +2,7 @@ import { Component, computed, inject, input, model } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
 import { StageLight } from '../../desk/desk-types';
 import {
+  BEAT_CHOICES,
   EFFECT_ATTRIBUTES,
   EFFECT_CHANGES,
   EFFECT_FOLLOWS,
@@ -12,6 +13,9 @@ import {
   FIRST_POINTS,
   SHAPE_ANGLES,
   SPEED_FACTORS,
+  beatsAt,
+  beatsPlace,
+  beatsText,
   effectBlends,
   fitsKind,
   kindLabel,
@@ -39,6 +43,7 @@ import { channelLabel } from '../../desk/universes';
 const EFFECT_FIELDS: ReadonlySet<string> = new Set([
   'name',
   'speed',
+  'beats',
   'fadeIn',
   'fadeOut',
   'run',
@@ -68,6 +73,8 @@ export class EffectEditor {
   readonly layer = model(0);
 
   protected readonly kinds = EFFECT_KINDS;
+  protected readonly beatChoices = BEAT_CHOICES;
+  protected readonly beatsText = beatsText;
   protected readonly orders = EFFECT_ORDERS;
   protected readonly runs = EFFECT_RUNS;
   protected readonly attributes = EFFECT_ATTRIBUTES;
@@ -428,6 +435,24 @@ export class EffectEditor {
     }
     const factor = 10 ** digits;
     this.update({ [key]: Math.round(value * factor) / factor } as Partial<Effect>);
+  }
+
+  /**
+   * Its speed of its own (BPM), or on the beat of the tempo: it takes the beats nearest to how fast it ran (at
+   * its speed, times the tempo over 120 while RATE is lit), and its speed stays kept for when it goes back.
+   */
+  protected onSpeedUnit(event: Event): void {
+    const onTheBeat = (event.target as HTMLSelectElement).value === 'beats';
+    const effect = this.effect();
+    const tempo = this.store.rateOn() ? 120 : this.store.bpm();
+    this.updateEffect({
+      beats: onTheBeat ? (effect.beats ?? beatsAt(beatsPlace(tempo / effect.speed))) : null,
+    });
+  }
+
+  protected onBeats(event: Event): void {
+    const beats = Number((event.target as HTMLSelectElement).value);
+    if (BEAT_CHOICES.includes(beats)) this.updateEffect({ beats });
   }
 
   protected onDirection(event: Event): void {

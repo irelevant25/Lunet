@@ -599,17 +599,21 @@ describe('the desk page', () => {
     expect(shown()).toBe('120 BPM');
 
     // Tempo, tapped in time: from the second tap on, the beat of the taps (0.4 s: 150 beats a minute).
+    // Every tap goes to the desk program at once (it falls on a beat); the first after a pause says so.
     store.tapTempo(1000);
     expect(store.bpm()).toBe(120);
+    expect(connection.last('TapTempo')).toEqual([null, true]);
     store.tapTempo(1400);
     store.tapTempo(1800);
     await fixture.whenStable();
     expect(shown()).toBe('150 BPM');
-    expect(await sent()).toEqual([true, 150]);
+    expect(connection.last('TapTempo')).toEqual([150, false]);
     store.tapTempo(9000); // after a pause it counts afresh: one tap says nothing yet
     expect(store.bpm()).toBe(150);
+    expect(connection.last('TapTempo')).toEqual([null, true]);
     store.tapTempo(9500);
     expect(store.bpm()).toBe(120);
+    expect(connection.last('TapTempo')).toEqual([120, false]);
     // the key on the page taps (and its shortcut does)
     const taps = vi.spyOn(store, 'tapTempo');
     await press(button('Tempo'));

@@ -117,19 +117,22 @@ namespace DmxBox.Server.Projects;
 /// is off). An older program would play them, so a project with one says version 16.
 /// Version 17 has sounds louder than their files: a "decibels" over 0, up to 10. An older program refuses
 /// them, so a project with one says version 17.
+/// Version 18 has effects that run on the beat of the tempo ("beats": the beats a cycle lasts). An older
+/// program would run them at their speed, so a project with one says version 18.
 /// </remarks>
 internal static partial class ProjectFormat
 {
     private const string FormatName = "lumenet-project";
 
-    // The newest version this program reads, and the one it writes for a project with a sound louder than its file
-    // (see the remarks). Version 16 has a layer of an effect that is switched off; version 15 an effect of Effects 2; version 14 more than 8 universes
+    // The newest version this program reads, and the one it writes for a project with an effect on the beat (see
+    // the remarks). Version 17 has a sound louder than its file; version 16 has a layer of an effect that is switched off; version 15 an effect of Effects 2; version 14 more than 8 universes
     // or a memory, an effect or a sound numbered beyond 128, 64 and 64; version 13 an Open DMX USB, a console's
     // Sound to light, a button of the beat or a clock without its click or hold; version 12 a console; version 11
     // muted cues; version 10 cues at moments of sounds; version 9 sounds; version 8 sequences that add, release
     // or play effects; version 7 effects; version 6 a stack with steps that add or release; version 5 the
     // universes and the boxes.
-    private const int CurrentVersion = 17;
+    private const int CurrentVersion = 18;
+    private const int VersionWithLouderSounds = 17;
     private const int VersionWithLayersOff = 16;
     private const int VersionWithEffects2 = 15;
     private const int VersionWithMoreRoom = 14;
@@ -182,7 +185,9 @@ internal static partial class ProjectFormat
         bool newerEffects = project.Effects.Any(effect => effect is { IsNewer: true });
         bool layersOff = project.Effects.Any(effect => effect is { HasLayerOff: true });
         bool louder = project.Sounds.Any(sound => sound is { Decibels: > 0 });
-        int version = louder ? CurrentVersion
+        bool onTheBeat = project.Effects.Any(effect => effect is { OnTheBeat: true });
+        int version = onTheBeat ? CurrentVersion
+            : louder ? VersionWithLouderSounds
             : layersOff ? VersionWithLayersOff
             : newerEffects ? VersionWithEffects2
             : BeyondVersion13(project) ? VersionWithMoreRoom
