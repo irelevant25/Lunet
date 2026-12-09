@@ -4,6 +4,57 @@ For people who build the dmxbox or change the code: the box's hardware and firmw
 desk is built and tested, the DX protocol, Art-Net, sACN and the DMX USB Pro, and what has been tried so far. The [README](README.md) says what
 Lunet is and how to get it; the [manual](MANUAL.md) describes the desk.
 
+## Contents
+
+<!-- contents: made from the headings by node .github/contents.mjs -->
+- [The dmxbox in short](#the-dmxbox-in-short)
+- [What is where](#what-is-where)
+- [1. Hardware](#1-hardware)
+  - [The parts of the circuit](#the-parts-of-the-circuit)
+  - [Pin map](#pin-map)
+  - [How the files are made](#how-the-files-are-made)
+- [2. Firmware](#2-firmware)
+  - [Build](#build)
+  - [Flash](#flash)
+  - [Configure](#configure)
+  - [Check that it works](#check-that-it-works)
+  - [How it works](#how-it-works)
+  - [dmxbox 1: the PIC32 firmware](#dmxbox-1-the-pic32-firmware)
+  - [Tests on a PC](#tests-on-a-pc)
+- [3. PC side (.NET)](#3-pc-side-net)
+  - [Connection](#connection)
+  - [Command line](#command-line)
+  - [Library](#library)
+  - [QLC+ (or any Art-Net software)](#qlc-or-any-art-net-software)
+  - [Simulator and tests](#simulator-and-tests)
+  - [Simulated devices: sim.cmd](#simulated-devices-simcmd)
+- [4. The desk: how it is built](#4-the-desk-how-it-is-built)
+  - [The console](#the-console)
+  - [Sound to light](#sound-to-light)
+  - [Effects](#effects)
+  - [Effects from outside](#effects-from-outside)
+  - [Sounds](#sounds)
+  - [MIDI controllers](#midi-controllers)
+  - [OSC](#osc)
+  - [Timecode](#timecode)
+  - [RDM](#rdm)
+  - [The way back into a show](#the-way-back-into-a-show)
+  - [Guides](#guides)
+  - [Lunet.exe and its releases](#lunetexe-and-its-releases)
+  - [Lunet for Linux](#lunet-for-linux)
+  - [Tests](#tests)
+- [5. The DX protocol (UDP 7000)](#5-the-dx-protocol-udp-7000)
+  - [Reliability (TCP-ish, over UDP)](#reliability-tcp-ish-over-udp)
+- [6. Art-Net, sACN and the DMX USB Pro](#6-art-net-sacn-and-the-dmx-usb-pro)
+  - [Art-Net 4 (UDP 6454)](#art-net-4-udp-6454)
+  - [sACN, ANSI E1.31 (UDP 5568)](#sacn-ansi-e131-udp-5568)
+  - [Enttec DMX USB Pro (a serial port)](#enttec-dmx-usb-pro-a-serial-port)
+  - [Open DMX USB (a serial port, no processor)](#open-dmx-usb-a-serial-port-no-processor)
+  - [Checking by hand](#checking-by-hand)
+- [7. Ideas for later](#7-ideas-for-later)
+- [Verification status](#verification-status)
+<!-- /contents -->
+
 ## The dmxbox in short
 
 There are five boxes ([boxes/](boxes/README.md)); this file describes the full one, **dmxbox 4** (box 4,
@@ -53,7 +104,7 @@ by the desk at 192.168.7.1; see [boxes/](boxes/README.md). Until 2026-11-29 boxe
 | `run.cmd` | Starts the Lunet desk: backend and frontend together. |
 | `sim.cmd` | Starts a simulated device, as if it were plugged in: a dmxbox, an Art-Net node, an sACN receiver, an Enttec DMX USB Pro, or a MIDI controller with its page in the browser. |
 | `publish.cmd` | Makes `Lunet.exe`, the whole desk in one file. |
-| `.github/` | The workflow that makes `Lunet.exe` after every push to `main` and puts it on the Releases page. |
+| `.github/` | The workflow that makes `Lunet.exe` after every push to `main` and puts it on the Releases page; `contents.mjs`, which writes the contents lists at the top of `README.md`, `MANUAL.md` and this file from their headings (run `node .github/contents.mjs` after a heading is added, renamed or taken out; `--check` only tells). |
 | `examples/` | The example projects of the desk, which its Load window lists, and an example show file of a theatre console, to import; in `shortcuts/` shortcuts for the console of an example, a file of Export with the Keyboard part only (made from the example, so its keys name buttons of the example's console). |
 | `docs/` | The screenshots of the README and the manual. |
 | `boxes/` | The five boxes, a folder each ([its README](boxes/README.md)), with `datasheets/` of their parts, `scripts/` (the code the boxes' scripts share: schematic, board, routing, checks, JLCPCB files, drawings, cases, pictures) and `archive/` (the designs with an Ethernet port). |
@@ -1430,6 +1481,70 @@ of the project list where a test desk shares one folder).
   window says when the guard starts the desk again; `RecoveryDialog` asks on every page (Esc does not close
   it); Settings, General, Start; the Go column of the Stack view and the double click on the wheel.
 
+### Guides
+
+The **?** in the very corner at the bottom right of every view (`frontend/src/app/guide`), or **H**, opens the guide
+of the view: a picture of it with numbers and arrows, and beside it what each number is for, under a sentence
+about the view; a second tab has the guide of the top bar. Settings has a guide for each of its tabs: that of the
+tab shown, which the address names (`/settings#lan`). `GuideWindow` knows from the address which guide that is,
+and whether the window is open. The **?** opens it, and so does the shortcut of the key, `guide.open`, also when
+Settings, General, **Guide** hides the key (`DeskSettingsData.guideKey`, of this device, and in Export): the
+action's `run` opens it then. The window names that key in `data-closing-action`: while a window is open the
+shortcuts and the keys of MIDI controllers rest, but those of the key a window names close it (`keyboard.ts`), so
+H opens the guide and H closes it again. A button of the console that is that key does nothing, as a view's key
+there opens no view.
+
+`guides.ts` holds them all: for each, the path of its view (for a tab of Settings, the tab too: its name in the
+address and on the tab), the sentence, its numbers (a CSS selector of what each points at, or several for the
+box around them; whether it gets a frame; its title and its line; for a row of keys too close together for a
+number each, such as the tabs of Settings, a line for each key under it) and how its picture is made: the
+example to load; the desk's hub methods to call then, such as SetStackLive or SetOutputs; the address to open
+(the view's, with its tab); a higher window, for General of Settings; what to click; what to press with the
+pointer, such as a light of the stage plan; and what parts of the page say instead of what the desk shows
+(`texts`: the addresses of the PC in the network and its password, its folders, a line of a desk without sound;
+`words`: " (simulator)" in the names of simulated devices). The top bar's guide shows only the top of the page
+(its crop). A page without a guide (the cue sheet) has no **?**.
+
+The pictures, `frontend/public/guide/<view>.webp` and `settings-<tab>.webp` (21, about 1.4 MB together), are
+made from a desk by `frontend/scripts/guide-pictures.mjs`: it loads the example, opens the view in Edge (or
+Chrome) without a window at 1600 by 900, does the clicks, measures where the targets are, and draws the page (or
+its crop) inside a margin of 60 pixels with the numbers, arrows and frames over it (1720 by 1020 for a whole
+page). Where a number stands it finds by itself: beside its target or in the margin, on no text, no control and
+no cell of a table, apart from the numbers before it and the other targets, with the shortest arrow that crosses
+the least. Where nothing near is free, a number gets its own place in `guides.ts` (a side, how far, how far
+along it, or on its corner). A target is cut to what the window shows (a long table ends at the bottom). Before
+each picture it switches LAN off: while LAN is on, the top bar shows the address of the PC (the guide of LAN
+switches it on, and shows the addresses of an example). It loads examples, so it refuses the desk of port 5080
+(the one a show runs on): it needs a copy of its own, with folders of its own and the page as it is now:
+
+```
+cd frontend
+npx ng build --output-path C:\Temp\guide-page
+dotnet run --project ..\backend\DmxBox.Server -- --Urls=http://localhost:5081 --Ui:Folder=C:\Temp\guide-page\browser ^
+  --Box:Discover=false --Outputs:Bind=127.0.0.1 --Sound:Output=none --Projects:Folder=C:\Temp\guide\projects ^
+  --Autosave:File=C:\Temp\guide\autosave.json --Lan:PasswordFile=C:\Temp\guide\lan-password.txt
+node scripts/guide-pictures.mjs [--desk http://localhost:5081] [name ...]
+```
+
+A guide is named as its picture (`main` for Main, `top-bar`, `settings-lan`; `settings` names every tab of
+Settings); without names, every picture is made. The pictures of Outputs and RDM need a dmxbox with lights with
+RDM and an Art-Net node of the simulators (`sim.cmd dmxbox --box 1 --lights 5`, `sim.cmd artnet --name "Stage
+node" --ports 2 --address 127.0.0.3`), that of MIDI two controllers (`sim.cmd apc-mini-mk2 --no-browser`,
+`sim.cmd x-touch-compact --no-browser`), each with `--folder C:\Temp\guide\simulators`, the folder of the copy;
+the other pictures are made without them, as the top bar counts the outputs that play. Make a view's picture
+again when the view changes, and look at it: a number that points at nothing, or a part whose words were to
+change and is not there, is named, and the script ends with exit code 1. The same desk gives the same picture
+byte for byte, but for the console's clock of the time and the ports of a simulated box. The **?** is 20 pixels
+in the very corner: a circle of 24 pixels round it reaches no key of any view (the nearest is the last key of the
+independents on Main, 13.5 pixels from its middle at 1366 and 1600 pixels wide), as WCAG asks of a key under 24
+pixels; on a phone it is 32 pixels, 8 from the edges, and the page has room at its end to scroll clear of it.
+
+**Translators of the browser** (Chrome's, Edge's) leave alone what says `translate="no"` (the standard) and has the
+class `notranslate` (Google's): every key that shows a number (the key of a fader strip, the memory keys of
+Memories and Sequences, the page keys, the universe keys, the independents, the fixture keys, Bars of the
+console, 1× of Sequences, the moment of a cue) and the Console view as a whole, whose texts are its owner's. A
+new key with a number gets both.
+
 ### Lunet.exe and its releases
 
 `publish.cmd` (with `publish.mjs`) builds the page and then publishes `backend/Lunet` as one self-contained
@@ -1448,9 +1563,9 @@ publish.cmd        # builds the page, then publish\Lunet.exe
   the top bar.
 * `.github/workflows/release.yml` runs after every push to `main`: the tests of the page, the box simulator
   built with `firmware\sim\build.cmd` (GitHub's Windows machines have Visual Studio's C compiler) and the tests of the
-  desk program, then `publish.mjs`, then a release on the [Releases](../../releases) page with `Lunet.exe`, and the
-  same file as `Lumenet.exe` for the desks from before the rename (they look for that name; it can go once none is
-  left), named `v0.1.<number of commits>`, whose notes are the messages of the commits since the release
+  desk program, then `publish.mjs`, then a release on the [Releases](../../releases) page with `Lunet.exe` (v0.1.71
+  and v0.1.72 had the same file as `Lumenet.exe` too, which a desk from before the rename looks for; one of those,
+  0.1.67 or older, is updated by hand now), named `v0.1.<number of commits>`, whose notes are the messages of the commits since the release
   before (`.github/release-notes.mjs`; the first release, those since the workflow came). A commit whose text
   has the line `Release-Notes: none` is left out of them (the commits of `RIVALS.html`, and of the plan of the
   website and its shop while it was here; it lives in the site's own repository since 7 December 2026). When a test fails, there is no release. The build there writes the repository into the exe, for its updates (see Updates).
@@ -1611,7 +1726,8 @@ download checked by size and SHA-256, the stream of its steps, a GitHub that doe
 run.cmd; Pause of the stack's sounds (a paused voice of the mixer, the mixer's player paused once), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (409 tests of the page; Settings, LAN: the network and the firewall with Allow and
+`npm test -- --watch=false` (415 tests of the page; the guides: a ? on every view, H opens and closes them, a
+guide for each tab of Settings, the ? hidden by Settings; Settings, LAN: the network and the firewall with Allow and
 Network settings, Check again with "Checking…" and when it checked, or what went wrong; Load's tabs Recent, Lunet
 folder and Examples, Open file only on the PC and nothing more on the page while Windows' Open window is open, Save
 back to a project's own file; the console's slider through the beats of an effect on the beat; the general section on the Effects view, right of Record, without the solo keys
@@ -1914,6 +2030,13 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **Guides (2026-12-09):** the owner's idea: a guide for every view, a picture with numbers and what each is
+  for, opened by the **?** in the corner or H; then H closes it too, each tab of Settings has its own, and
+  Settings, General can hide the **?**. The page's 415 tests pass, with lint. On a test copy (port 5081) in
+  Edge: H opens and closes the guide, Esc and ✕ keep the window and its state in step, the RDM tab gives the
+  guide of RDM, and with the **?** hidden H opens and closes that of Stack. The **?** covers no key of any view
+  at 1366, 1600 and 1920 pixels wide. Every picture was looked at: none shows an address of the PC in the
+  network, a folder of its user or "(simulator)"; those of Outputs, RDM and MIDI were made with the simulators.
 * **Phones and tablets, the Load window and Fixtures (2026-12-08 and 09):** the owner's four points from
   testing, then two of theirs after it. The backend's 1190 tests and the page's 409 pass, with lint. On a test
   copy (port 5081) in Edge: Settings, LAN read the PC's own network (private) and Windows Firewall (no rule for

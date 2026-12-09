@@ -184,6 +184,17 @@
   </button>
 </div>
 
+<!-- the ? of the guides in the corner of every view; its shortcut opens them without it too (fields only here:
+     what the shortcut does is said on the choice when the pointer rests on it) -->
+<h4 id="guide-key-title">Guide</h4>
+<div class="field">
+  <label for="guide-key">The ? key in the corner</label>
+  <select id="guide-key" [title]="guideKeyTitle()" (change)="onGuideKey($event)">
+    <option value="shown" [selected]="settings.guideKey()">Shown</option>
+    <option value="hidden" [selected]="!settings.guideKey()">Hidden</option>
+  </select>
+</div>
+
 <!-- the autosave belongs to the desk program; only the PC changes it -->
 <h4 id="autosave-title">Autosave</h4>
 @if (autosave(); as autosave) {

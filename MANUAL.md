@@ -3,6 +3,62 @@
 How to use the Lunet desk: what every view, key and setting does. The [README](README.md) says what Lunet
 is and how to get it; [DEV.md](DEV.md) is for building the box and changing the code.
 
+## Contents
+
+<!-- contents: made from the headings by node .github/contents.mjs -->
+- [Starting it](#starting-it)
+  - [The first start](#the-first-start)
+- [Lunet.exe](#lunetexe)
+- [Lunet on a Raspberry Pi or Linux](#lunet-on-a-raspberry-pi-or-linux)
+- [When Lunet stops in a show](#when-lunet-stops-in-a-show)
+- [What is on the page](#what-is-on-the-page)
+- [Universes and outputs](#universes-and-outputs)
+  - [The outputs](#the-outputs)
+  - [RDM](#rdm)
+- [Sequences and the stack](#sequences-and-the-stack)
+  - [Steps](#steps)
+  - [The Sequences view](#the-sequences-view)
+  - [The Stack view](#the-stack-view)
+- [Effects](#effects)
+  - [The Effects view](#the-effects-view)
+  - [Kinds and shapes](#kinds-and-shapes)
+  - [Speed, spread and order](#speed-spread-and-order)
+  - [Layers](#layers)
+  - [Following the sound](#following-the-sound)
+  - [How an effect mixes with the rest](#how-an-effect-mixes-with-the-rest)
+  - [Effects on the Stage view](#effects-on-the-stage-view)
+  - [From another program](#from-another-program)
+- [Sounds](#sounds)
+  - [The Sounds view](#the-sounds-view)
+  - [The device](#the-device)
+  - [Tracks of a Soundcraft Ui mixer](#tracks-of-a-soundcraft-ui-mixer)
+  - [Sound on Main](#sound-on-main)
+  - [Sounds in the stack and in sequences](#sounds-in-the-stack-and-in-sequences)
+  - [The files](#the-files)
+  - [Keys and MIDI](#keys-and-midi)
+- [The console](#the-console)
+  - [The controls](#the-controls)
+  - [Sound to light](#sound-to-light)
+  - [Laying it out](#laying-it-out)
+  - [On a tablet and a phone](#on-a-tablet-and-a-phone)
+  - [Keys, MIDI and OSC](#keys-midi-and-osc)
+- [Screens, phones and tablets](#screens-phones-and-tablets)
+  - [Window width](#window-width)
+  - [Small screens](#small-screens)
+  - [A phone or a tablet (LAN)](#a-phone-or-a-tablet-lan)
+  - [Moving a fader](#moving-a-fader)
+- [Settings](#settings)
+  - [Backup](#backup)
+  - [Updates](#updates)
+- [Keyboard](#keyboard)
+- [MIDI controllers](#midi-controllers)
+  - [Ready-made mappings](#ready-made-mappings)
+  - [A console on DMX IN](#a-console-on-dmx-in)
+  - [Without a controller](#without-a-controller)
+  - [OSC from other programs](#osc-from-other-programs)
+  - [Timecode](#timecode)
+<!-- /contents -->
+
 ## Starting it
 
 * **Lunet.exe** (Windows 10 and 11, 64-bit): download it from the [Releases](../../releases) page and start
@@ -69,8 +125,9 @@ page and the examples are inside it, and so is .NET. Every release on the [Relea
 * **Lunet was called Lumenet** until December 2026. Its first start moves the folders `Lumenet` in My Documents
   and in `%LOCALAPPDATA%` to their new names, so the shows, the settings and the LAN password stay; a folder
   that can't be moved yet (a file of it open in another program) is used where it is until it can. When both
-  are there, Lunet takes the new one. A Lumenet.exe that updates itself keeps its file name (and the firewall
-  keeps its rule for it), and backups named "Lumenet backup" still count among the backups.
+  are there, Lunet takes the new one. A Lumenet.exe that updated itself to Lunet keeps its file name (and the
+  firewall keeps its rule for it); a Lumenet of 0.1.67 or older no longer finds its update: download Lunet.exe
+  and start it in its place. Backups named "Lumenet backup" still count among the backups.
 
 ## Lunet on a Raspberry Pi or Linux
 
@@ -162,6 +219,14 @@ their keys). On a phone the master section, the general section, the sound secti
 the top, one line each.
 
 ![The Main view on a PC: channel and memory faders, the master, general, record and stack sections, and the independents](docs/screenshots/main.png)
+
+**?** in the very corner at the bottom right of every view, or **H**, opens its **guide**: a picture of the
+view with numbers and arrows on what it has, and beside it what each number is for, under a sentence about the
+view (a press on the picture opens it as large as it is). A second tab, **Top bar**, does the same for the
+top bar. **H** again closes it, as do Esc and ✕. Settings has a guide for each of its tabs: the one of the tab
+that is shown. Settings, General, **Guide** hides the **?** (Hidden); H opens the guides all the same, as
+long as it is their shortcut (Settings, Keyboard). A translator of the browser (Chrome's, Edge's) leaves the
+numbers on the keys as they are, and the Console view as a whole, whose texts are its owner's.
 
 * **Channels:** two rows of faders (or none, 1 or 4, as Settings says). The keys at the right choose which of the 512
   channels of a universe they show, in one column, as big as every key. When they do not fit into it, the
@@ -879,9 +944,10 @@ it gives in red.
 
 ![The Sequences view: Party medium of example 11, five steps (a mood, a position and three effects) played once, step 5 running](docs/screenshots/sequences.png)
 
-* Choose a memory with the keys along the top; the two lines of its note stand under each. Add step puts
-  in a step like the last one that is no release, on the next channel or memory. Every change goes to the
-  desk at once. Rec seq in the main view is the other way to put in steps: by pressing keys.
+* Choose a memory with the keys along the top; the two lines of its note stand under each. **+ Add step**,
+  the last row of the table, puts in a step like the last one that is no release, on the next channel or
+  memory. Every change goes to the desk at once. Rec seq in the main view is the other way to put in steps:
+  by pressing keys.
 * **Record** under the page keys has **Copy** and **Del** for sequences: Copy, the memory with the sequence, then
   the memory for the copy (one with a sequence, or an empty one), which the view then works on; Del, then
   the memory to empty. A memory that holds a look belongs to the Memories view: its key says so here.
@@ -1767,6 +1833,8 @@ it, and the arrow keys go from tab to tab. Every label stands beside its field.
   10 %, as the browser's own zoom does, on this device only; Reset goes back to 100 %. A zoomed page has
   fewer of its pixels in the window, and lays itself out for that: at 120 % a window of 1440 pixels is
   laid out as one of 1200 (see [Small screens](#small-screens)).
+* **Guide:** **The ? key in the corner**, Shown (at first) or Hidden, on this device. Hidden, no view has the
+  **?**, and its shortcut (H at first) opens and closes the guides all the same.
 * **Autosave:** On or Off, and how often: every 5 seconds (at first), 30 seconds, 1 minute or 5 minutes. Off,
   the desk program keeps nothing and takes away the file it kept. The desk program keeps the choice in
   `autosave-options.json` beside the autosave file. On the PC only.
@@ -1856,6 +1924,7 @@ Some keys have a shortcut from the start, as in other programs:
 | Black out | B |
 | MUTE, LISTEN | M, L |
 | Tempo (tap) | T |
+| Guide of the view (the ? in the corner), and closing it again | H |
 | Save, Load | Ctrl + S, Ctrl + O |
 | Undo, Redo | Ctrl + Z, Ctrl + Y |
 
@@ -1897,7 +1966,8 @@ turns amber), and a second one within four seconds does it.
   page of faders that is not shown, another view), it does what that key does, except the keys of the
   Sequences view and of the Stage view and Edit of the independents, which
   work only where they are (Keep and ↺ work on the effect the Effects view shows). Shortcuts rest while a note
-  or another field is typed into and while a window such as Load is open.
+  or another field is typed into and while a window such as Load is open; only the guide's own (H) closes the
+  guide.
 
 ## MIDI controllers
 
@@ -1943,7 +2013,8 @@ What a control works:
 
 * **Keys:** every key the Keyboard tab lists, as its keyboard shortcut does, on the page of the PC that was
   used last (a click, a key, the focus): a locked key stays locked (while the stack is live, Record does
-  nothing from a controller either), keys rest while a window is open or a key is being picked, and while
+  nothing from a controller either), keys rest while a window is open (but for the guide's key, which closes the
+  guide) or a key is being picked, and while
   Solo up or Solo down is lit a key held down holds its fader until it is let go. Without a page of the desk
   open on the PC the keys do nothing; the faders still work. A phone or a tablet never presses them.
 * **Keys of the pages shown:** the key under the first, second, ... channel, memory or effect fader of the

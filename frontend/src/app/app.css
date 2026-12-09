@@ -37,6 +37,11 @@ router-outlet {
   height: auto;
 }
 
+/* room at the end of the page, so that its last part scrolls clear of the ? of the guide in the corner */
+:host-context(.mobile) main {
+  padding-bottom: 52px;
+}
+
 .offline {
   position: fixed;
   top: 50%;

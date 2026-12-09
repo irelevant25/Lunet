@@ -60,6 +60,7 @@ export const DEFAULT_SHORTCUTS: Readonly<Record<string, string>> = {
   'master.tempo': 'KeyT',
   'sound.mute': 'KeyM',
   'sound.listen': 'KeyL',
+  'guide.open': 'KeyH',
   'project.save': 'Ctrl+KeyS',
   'project.load': 'Ctrl+KeyO',
   'project.undo': 'Ctrl+KeyZ',
@@ -113,6 +114,8 @@ export interface DeskSettingsData {
   readonly stagePanel: boolean;
   /** The stack at the left of the Stage view: shown (at first), or hidden for a bigger plan. */
   readonly stageStack: boolean;
+  /** The ? key of the guides in the bottom right corner: shown (at first), or hidden; its shortcut opens the guides either way. */
+  readonly guideKey: boolean;
 }
 
 /**
@@ -142,6 +145,7 @@ export const DEFAULT_SETTINGS: DeskSettingsData = {
   viewOrder: DEFAULT_VIEW_ORDER,
   stagePanel: true,
   stageStack: true,
+  guideKey: true,
 };
 
 /** The settings of the Settings view, as Export writes them: all but the shortcuts, which Keyboard has. */
@@ -169,6 +173,7 @@ export function settingsPart(settings: DeskSettingsData): SettingsPart {
     viewOrder: settings.viewOrder,
     stagePanel: settings.stagePanel,
     stageStack: settings.stageStack,
+    guideKey: settings.guideKey,
   };
 }
 
@@ -245,6 +250,7 @@ export function settingsOf(raw: unknown): DeskSettingsData {
       typeof kept['stagePanel'] === 'boolean' ? kept['stagePanel'] : DEFAULT_SETTINGS.stagePanel,
     stageStack:
       typeof kept['stageStack'] === 'boolean' ? kept['stageStack'] : DEFAULT_SETTINGS.stageStack,
+    guideKey: typeof kept['guideKey'] === 'boolean' ? kept['guideKey'] : DEFAULT_SETTINGS.guideKey,
   };
 }
 
@@ -333,6 +339,7 @@ export class DeskSettings {
   readonly viewOrder = computed(() => this.data().viewOrder);
   readonly stagePanel = computed(() => this.data().stagePanel);
   readonly stageStack = computed(() => this.data().stageStack);
+  readonly guideKey = computed(() => this.data().guideKey);
   /** The settings of the Settings view, without the shortcuts: what Export writes as "settings". */
   readonly settingsPart = computed(() => settingsPart(this.data()));
 
@@ -491,6 +498,11 @@ export class DeskSettings {
   /** The stack at the left of the Stage view: shown, or hidden for a bigger plan. */
   setStageStack(shown: boolean): void {
     this.change({ stageStack: shown });
+  }
+
+  /** The ? key of the guides in the bottom right corner: shown, or hidden (its shortcut still opens them). */
+  setGuideKey(shown: boolean): void {
+    this.change({ guideKey: shown });
   }
 
   setSoundRows(rows: RowCount): void {

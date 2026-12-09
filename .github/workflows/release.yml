@@ -88,15 +88,11 @@ jobs:
         run: |
           tag="v$VERSION"
           node .github/release-notes.mjs "$tag" > notes.md
-          # The same exe once more under the old name: a desk from before the rename looks for Lumenet.exe among a
-          # release's files, and takes this one in place of itself (the file keeps its name there, and so does the
-          # firewall's rule for it). It can go once no desk of before the rename is left.
-          cp publish/Lunet.exe publish/Lumenet.exe
           if gh release view "$tag" > /dev/null 2>&1; then
             # the same commit again (the workflow run again): the exe of this run replaces the other
-            gh release upload "$tag" publish/Lunet.exe publish/Lumenet.exe --clobber
+            gh release upload "$tag" publish/Lunet.exe --clobber
           else
-            gh release create "$tag" publish/Lunet.exe publish/Lumenet.exe --title "Lunet $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
+            gh release create "$tag" publish/Lunet.exe --title "Lunet $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
           fi
 
   # Lunet for Linux, made on Linux: the tests of the desk program there first (the box simulator built

@@ -1,0 +1,15 @@
+@if (guideWindow.guide(); as guide) {
+  @if (settings.guideKey()) {
+    <button
+      type="button"
+      class="key"
+      data-action="guide.open"
+      [attr.aria-label]="labelOf(guide)"
+      [title]="labelOf(guide) + ': what every part of it is for'"
+      (click)="guideWindow.show()"
+    >
+      ?
+    </button>
+  }
+}
+<lm-guide-dialog />

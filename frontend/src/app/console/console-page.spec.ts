@@ -67,6 +67,10 @@ describe('the desk page: the Console view', () => {
   it('says how to begin, and Edit with + Page and a kind under Add lays out the first page', async () => {
     await show('/console');
     expect(textOf('lm-console-view .empty')).toContain('no console yet');
+    // what the console says is its owner's own: a translator of the browser leaves all of it alone
+    const view = page.querySelector('lm-console-view');
+    expect(view?.getAttribute('translate')).toBe('no');
+    expect(view?.classList.contains('notranslate')).toBe(true);
 
     await press(button('Edit the console'));
     await press(button('+ Page'));

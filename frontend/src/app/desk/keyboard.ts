@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { ActionContext, DESK_ACTIONS, SIDED_KEYS, actionWithId, pressOf, shortcutOf, shortcutsOf, slotKey } from './desk-actions';
 import { DEFAULT_SHORTCUTS, DeskSettings } from './desk-settings';
 import { DeskStore } from './desk-store';
+import { GuideWindow } from '../guide/guide-window';
 
 /** Where the keyboard shortcuts are (the Keyboard panel of Settings); listening comes back to them. */
 const KEYBOARD_URL = '/settings#keyboard';
@@ -22,7 +23,9 @@ const PICKED_DOUBLE_CLICK_MS = 600;
  *
  * - A shortcut presses its key on the page, as a click would, when the key is there and not
  *   locked; otherwise it does what the key does (see desk-actions.ts). Shortcuts rest while a
- *   text field has the keyboard (a note is being typed) and while a window such as Load is open.
+ *   text field has the keyboard (a note is being typed) and while a window such as Load is open;
+ *   a window can name a key whose shortcut closes it, as the guide's names the ? key that opens it
+ *   (H at first): H opens the guide, and H again closes it. Keys of MIDI controllers alike.
  * - Recording: the next key pressed (with Ctrl, Alt, Shift held as wanted) becomes the shortcut
  *   of one key of the desk. A shortcut that another key had moves over. Esc stops recording.
  * - Left and right: a shortcut names the Ctrl and the Alt it was recorded with, left or right
@@ -45,6 +48,7 @@ export class Keyboard {
   private readonly settings = inject(DeskSettings);
   private readonly store = inject(DeskStore);
   private readonly router = inject(Router);
+  private readonly guide = inject(GuideWindow);
 
   /** True while the next click on a key of the desk only picks that key for the Keyboard panel. */
   readonly listening = signal(false);
@@ -203,7 +207,12 @@ export class Keyboard {
       if (this.midiHeld.delete(key)) actionWithId(key)?.hold?.(this.context(), false);
       return;
     }
-    if (this.listening() || this.recording() !== null || document.querySelector('dialog[open]')) return;
+    if (this.listening() || this.recording() !== null) return;
+    const dialog = openWindow();
+    if (dialog) {
+      closeWindow(dialog, id);
+      return;
+    }
 
     const slot = slotKey(id, this.store);
     if (slot === null) return;   // a place beyond the page shown
@@ -236,7 +245,10 @@ export class Keyboard {
       return;
     }
 
-    if (event.repeat || typing(event.target) || document.querySelector('dialog[open]')) return;
+    if (event.repeat || typing(event.target)) return;
+    // While a window is open the shortcuts rest, but for the one of the key the window names: it closes it.
+    const dialog = openWindow();
+    if (dialog && !dialog.hasAttribute(CLOSING_ACTION)) return;
     // A box or a choice keeps its own space bar: it ticks it. (A key of the desk does not: the space
     // bar is GO also when the key clicked last still has the focus.)
     if (event.code === 'Space' && ticks(event.target)) return;
@@ -247,6 +259,10 @@ export class Keyboard {
       .map((name) => shortcuts.find(([, keys]) => keys === name)?.[0])
       .find((found) => found !== undefined);
     if (id === undefined) return;
+    if (dialog) {
+      if (closeWindow(dialog, id)) event.preventDefault();
+      return;
+    }
 
     event.preventDefault();
 
@@ -274,7 +290,11 @@ export class Keyboard {
   }
 
   private context(): ActionContext {
-    return { store: this.store, navigate: (url) => void this.router.navigateByUrl(url) };
+    return {
+      store: this.store,
+      navigate: (url) => void this.router.navigateByUrl(url),
+      guide: this.guide,
+    };
   }
 
   // A key pressed while a shortcut is recorded: it becomes the shortcut, and goes no further.
@@ -433,6 +453,26 @@ function keyElementUnder(event: Event, faders = false): HTMLElement | null {
  * FADER_TARGETS in midi-targets.ts.
  */
 const FADER_NAME = /^fader(\.[a-z][a-z-]*)+(\.[0-9]+){0,2}$/;
+
+/** What a window (a <dialog>) says to name the key of the desk whose shortcut closes it: data-closing-action="guide.open". */
+const CLOSING_ACTION = 'data-closing-action';
+
+/** The window open now, if one is; with several open (one over another), the first. */
+function openWindow(): HTMLDialogElement | null {
+  return document.querySelector<HTMLDialogElement>('dialog[open]');
+}
+
+/** Closes the window if it names this key of the desk as the one that closes it; true when it did. */
+function closeWindow(dialog: HTMLDialogElement, id: string): boolean {
+  if (
+    dialog.getAttribute(CLOSING_ACTION) !== id ||
+    document.querySelectorAll('dialog[open]').length > 1
+  ) {
+    return false;
+  }
+  dialog.close();
+  return true;
+}
 
 /** The name of a key of the desk, if the desk knows it, or of a fader ("fader.master"). */
 function keyOf(element: Element): string | null {

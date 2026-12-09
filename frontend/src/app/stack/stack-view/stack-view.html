@@ -175,6 +175,8 @@
           <td after class="moment">
             <button
               type="button"
+              class="notranslate"
+              translate="no"
               [class.set]="step.at"
               [attr.aria-label]="momentLabel(step)"
               [attr.title]="step.at ? momentOf(step.at) : 'Comes with GO: press to give it a moment of a sound'"

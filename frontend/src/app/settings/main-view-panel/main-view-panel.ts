@@ -12,6 +12,7 @@ import {
   ZOOM_MAX,
   ZOOM_MIN,
 } from '../../desk/desk-settings';
+import { shortcutName } from '../../desk/desk-actions';
 import { DeskStore } from '../../desk/desk-store';
 import {
   CHANNEL_INDEPENDENT_COUNT,
@@ -33,7 +34,8 @@ const AUTOSAVE_INTERVALS: readonly number[] = [5, 30, 60, 300];
  * the stack wheel shows, and how many keys of each kind the independents show (0 to 32; none of any:
  * no independents at all). Under them the
  * universes of the project (1 to 16; the project keeps the number), the zoom of the page (50 to 200
- * per cent), and the autosave (on or off, and how often; on the PC only). ↺ at the title sets the
+ * per cent), the ? key of the guides (shown or hidden; its shortcut opens them either way), and the
+ * autosave (on or off, and how often; on the PC only). ↺ at the title sets the
  * fields of the main view back to how they are at first, as the panel of the views has it.
  */
 @Component({
@@ -126,6 +128,20 @@ export class MainViewPanel {
   }
 
   protected readonly zoomSaid = computed(() => `${Math.round(this.settings.zoom() * 100)} %`);
+
+  // ---------------------------------------------------------------- the ? key of the guides
+
+  /** What the choice of the ? key says when the pointer rests on it: what the shortcut of the guides does. */
+  protected readonly guideKeyTitle = computed(() => {
+    const keys = this.settings.shortcuts()['guide.open'];
+    return keys
+      ? `${shortcutName(keys)} opens the guide of the view either way, and closes it again`
+      : 'The guide has no shortcut now; Keyboard can give it one (Guide to the view)';
+  });
+
+  protected onGuideKey(event: Event): void {
+    this.settings.setGuideKey((event.target as HTMLSelectElement).value === 'shown');
+  }
 
   // ---------------------------------------------------------------- universes
 

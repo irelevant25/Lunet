@@ -74,8 +74,8 @@ h2 {
   min-width: 0;
 }
 
-/* Once, Loop and Random belong together; Add step and Template stand a little apart; then the
-   speed of the sequence. On a narrow window the groups go under each other. */
+/* Once, Loop and Random belong together; Template stands a little apart; then the speed of the
+   sequence. On a narrow window the groups go under each other. Add step is the last row of the table. */
 .tools {
   display: flex;
   flex-wrap: wrap;
@@ -158,6 +158,20 @@ h2 {
 
 table {
   max-width: 1180px;
+}
+
+/* Add step: the last row of the table, a key as long as its words at the start of the row, where the
+   number of a step stands */
+.add-row {
+  padding: 4px 0 0;
+  border: none;
+  background: none;
+}
+
+.wide {
+  --key-w: auto;
+  padding: 0 14px;
+  white-space: nowrap;
 }
 
 /* for screen readers only */

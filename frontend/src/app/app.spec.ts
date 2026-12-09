@@ -32,6 +32,21 @@ describe('the desk page', () => {
     expect(button('Memories 97 to 128')).toBeTruthy();
   });
 
+  it('a translator of the browser leaves the keys with a number alone: the key of every fader and the page keys', async () => {
+    const left = (key: Element) =>
+      key.getAttribute('translate') === 'no' && key.classList.contains('notranslate');
+    const numbers = [...page.querySelectorAll('lm-fader-strip button.number, nav button.range')];
+    expect(numbers.length).toBe(64 + 32 + 8 + 4);
+    expect(numbers.filter((key) => !left(key))).toEqual([]);
+
+    // the universe keys of a project of two universes say U1 and U2
+    connection.emit('DeskChanged', twoUniverses());
+    await fixture.whenStable();
+    const universes = [...page.querySelectorAll('button[aria-label^="Universe "]')];
+    expect(universes.map((key) => key.textContent?.trim())).toEqual(['U1', 'U2']);
+    expect(universes.filter((key) => !left(key))).toEqual([]);
+  });
+
   it('moving a fader changes the level at once and tells the backend', async () => {
     const fader = page.querySelector<HTMLElement>('lm-fader[aria-label="Channel 3 (U1)"]');
     fader?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));

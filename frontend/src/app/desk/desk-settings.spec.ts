@@ -34,6 +34,7 @@ describe('the settings this browser keeps', () => {
       viewOrder: ['main', 'console', 'memories', 'sequences', 'stack', 'stage', 'fixtures', 'effects', 'sounds', 'notes', 'settings'],
       stagePanel: true,
       stageStack: true,
+      guideKey: true,
     });
     // a device that chose its views keeps them, Notes among them; one that never did has those of the start
     expect(parseSettings(JSON.stringify({ hiddenViews: [] })).hiddenViews).toEqual([]);
@@ -52,6 +53,8 @@ describe('the settings this browser keeps', () => {
       'master.tempo': 'KeyT',
       'sound.mute': 'KeyM',
       'sound.listen': 'KeyL',
+      // H: the guide of the view that is shown (help)
+      'guide.open': 'KeyH',
       'project.save': 'Ctrl+KeyS',
       'project.load': 'Ctrl+KeyO',
       'project.undo': 'Ctrl+KeyZ',
@@ -224,12 +227,16 @@ describe('the settings this browser keeps', () => {
       viewOrder: DEFAULT_SETTINGS.viewOrder,
       stagePanel: true,
       stageStack: true,
+      guideKey: true,
     });
     expect(parseSettings(JSON.stringify({ channelSize: 12 })).channelSize).toBe('auto');
     expect(parseSettings(JSON.stringify({ stagePanel: false })).stagePanel).toBe(false);
     expect(parseSettings(JSON.stringify({ stagePanel: 'no' })).stagePanel).toBe(true);
     expect(parseSettings(JSON.stringify({ stageStack: false })).stageStack).toBe(false);
     expect(parseSettings(JSON.stringify({ stageStack: 1 })).stageStack).toBe(true);
+    // the ? key of the guides: shown, unless this device hid it
+    expect(parseSettings(JSON.stringify({ guideKey: false })).guideKey).toBe(false);
+    expect(parseSettings(JSON.stringify({ guideKey: 'no' })).guideKey).toBe(true);
     expect(parseSettings(JSON.stringify({ wheelSize: 9 })).wheelSize).toBe(9);
     // none, 1, 2 or 4 rows of each kind of faders on the main view
     expect(parseSettings(JSON.stringify({ memoryRows: 0 })).memoryRows).toBe(0);

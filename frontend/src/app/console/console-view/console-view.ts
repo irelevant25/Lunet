@@ -70,6 +70,10 @@ interface Drag {
  */
 @Component({
   host: {
+    // What the console says is what its owner wrote (pages, controls, groups): a translator of the browser
+    // leaves all of it as it is (translate for the browsers, notranslate for Google's translator).
+    translate: 'no',
+    class: 'notranslate',
     '[class.editing]': 'editing()',
     '[class.phone]': 'store.phone()',
     '[class.mobile]': 'store.mobile()',

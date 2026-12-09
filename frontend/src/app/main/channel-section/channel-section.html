@@ -7,6 +7,8 @@
         <button
           lmLamp
           type="button"
+          class="notranslate"
+          translate="no"
           tone="channel"
           [level]="item.lamp"
           [attr.aria-pressed]="item.shown"
@@ -59,7 +61,8 @@
       <button
         lmLamp
         type="button"
-        class="range"
+        translate="no"
+        class="range notranslate"
         tone="channel"
         [level]="item.lamp"
         [attr.aria-pressed]="item.shown"

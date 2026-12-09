@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DeskConnection } from '../../desk/desk-connection';
 import { DeskStore } from '../../desk/desk-store';
 import { ALL_TRACKS, FoundMixer, SoundOutput, SoundSetup } from '../sounds';
@@ -119,7 +119,11 @@ export class SoundOutputPanel {
   });
 
   constructor() {
-    void this.ask();
+    // asked once the desk program answers, and again after it came back: a page opened right on this tab
+    // (/settings#sound) is not connected yet when the tab is made
+    effect(() => {
+      if (this.connection.online()) untracked(() => void this.ask());
+    });
     // the playlists, once the mixer answers
     effect(() => {
       if (this.output()?.mixerState === 'connected') void this.listPlaylists();

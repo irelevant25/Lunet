@@ -1,4 +1,5 @@
 import type { DeskStore } from './desk-store';
+import type { GuideWindow } from '../guide/guide-window';
 import {
   CHANNEL_INDEPENDENT_COUNT,
   MAX_CHANNELS,
@@ -19,6 +20,11 @@ export interface ActionContext {
   readonly store: DeskStore;
   /** Goes to a view, like "/stack". */
   readonly navigate: (url: string) => void;
+  /**
+   * The window of the guides, which the ? key opens (Settings can hide the key): for a shortcut and a key of a MIDI
+   * controller, not for a button of the console, which goes to no view either.
+   */
+  readonly guide?: GuideWindow;
 }
 
 /**
@@ -109,6 +115,14 @@ export const DESK_ACTIONS: readonly DeskAction[] = [
   // MIDI was a view until 2026-11-28: its key (and a shortcut kept for it) opens its tab of Settings now
   view('midi', 'MIDI (in Settings)', '/settings#midi'),
   view('settings', 'Settings view', '/settings'),
+  // the guide of the view that is shown: the ? in the bottom right corner (H at first), also when Settings hides it;
+  // the guide's window closes with the same shortcut (keyboard.ts)
+  {
+    id: 'guide.open',
+    group: 'Views',
+    label: 'Guide to the view',
+    run: ({ guide }) => guide?.show(),
+  },
 
   { id: 'project.undo', group: 'Project and LAN', label: 'Undo', run: ({ store }) => store.undo() },
   { id: 'project.redo', group: 'Project and LAN', label: 'Redo', run: ({ store }) => store.redo() },

@@ -11,7 +11,8 @@
           <button
             lmLamp
             type="button"
-            class="number"
+            translate="no"
+            class="number notranslate"
             [tone]="keyTone(number)"
             [level]="keyLamp(number)"
             [blink]="keyBlinks(number)"
@@ -65,17 +66,6 @@
           <button
             lmLamp
             type="button"
-            tone="sequence-add"
-            aria-label="Add a step"
-            data-action="sequence.add"
-            [disabled]="full() || locked()"
-            (click)="addStep()"
-          >
-            Add<br />step
-          </button>
-          <button
-            lmLamp
-            type="button"
             tone="template"
             aria-label="Make the steps from a template"
             data-action="sequence.template"
@@ -105,6 +95,8 @@
           <button
             lmLamp
             type="button"
+            class="notranslate"
+            translate="no"
             tone="normal-speed"
             aria-label="Normal speed"
             data-action="sequence.speed"
@@ -221,12 +213,31 @@
             } @empty {
               <tr>
                 <td class="empty" colspan="12">
-                  No steps yet. Add step puts in the first one, Template makes a whole fire, chase
-                  or storm, and Rec seq in the main view records them key by key.
+                  No steps yet. Add step under this puts in the first one, Template makes a whole
+                  fire, chase or storm, and Rec seq in the main view records them key by key.
                 </td>
               </tr>
             }
           </tbody>
+          <!-- Add step at the end of the table, where the new step comes -->
+          <tfoot>
+            <tr>
+              <td class="add-row" colspan="12">
+                <button
+                  lmLamp
+                  type="button"
+                  class="wide"
+                  tone="sequence-add"
+                  aria-label="Add a step"
+                  data-action="sequence.add"
+                  [disabled]="full() || locked()"
+                  (click)="addStep()"
+                >
+                  + Add step
+                </button>
+              </td>
+            </tr>
+          </tfoot>
         </table>
       </div>
     }
@@ -239,7 +250,8 @@
         <button
           lmLamp
           type="button"
-          class="range"
+          translate="no"
+          class="range notranslate"
           tone="memory"
           [level]="item.lamp"
           [attr.aria-pressed]="item.shown"

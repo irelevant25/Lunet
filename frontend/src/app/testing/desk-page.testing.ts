@@ -52,13 +52,16 @@ import type {
   UpdateStep,
 } from '../desk/hub-contract';
 
-// The test browser (jsdom) has no modal windows. A window of the page only gets its "open" mark here.
+// The test browser (jsdom) has no modal windows. A window of the page only gets its "open" mark here, and says
+// that it closed, as a browser's does (the guide's window hears of it so).
 if (typeof HTMLDialogElement.prototype.showModal !== 'function') {
   HTMLDialogElement.prototype.showModal = function (this: HTMLDialogElement) {
     this.open = true;
   };
   HTMLDialogElement.prototype.close = function (this: HTMLDialogElement) {
+    if (!this.open) return;
     this.open = false;
+    this.dispatchEvent(new Event('close'));
   };
 }
 

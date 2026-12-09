@@ -125,7 +125,9 @@ describe('the desk page: sequences', () => {
     expect(up.value).toBe('2.5');
     expect(store.sequences()[3].steps[0].up).toBe(2.5);
 
-    // Add step: one like the last, on the next channel
+    // Add step, the last row of the table under the steps: one like the last, on the next channel
+    expect(button('Add a step').closest('tfoot')?.closest('table.steps')).toBeTruthy();
+    expect(page.querySelector('lm-sequences-view .tools [aria-label="Add a step"]')).toBeNull();
     await press(button('Add a step'));
     expect(store.sequences()[3].steps.length).toBe(3);
     expect(store.sequences()[3].steps[2]).toEqual(step(7, 150, { wait: 0 }));

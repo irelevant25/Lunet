@@ -5,6 +5,30 @@ desk sends over USB to the DMX512 cable of the lights.
 
 ![Lunet at a glance: the Main view with the stack live, the Stack view, a page of the console and the stage plan with a wall of LED bars in fire](docs/screenshots/overview.png)
 
+## Contents
+
+<!-- contents: made from the headings by node .github/contents.mjs -->
+- [What it does](#what-it-does)
+- [At a glance](#at-a-glance)
+- [Download](#download)
+- [Installation](#installation)
+  - [Windows](#windows)
+  - [Raspberry Pi and Linux](#raspberry-pi-and-linux)
+  - [From the sources](#from-the-sources)
+- [A look at the desk](#a-look-at-the-desk)
+  - [Main](#main)
+  - [Console](#console)
+  - [Memories](#memories)
+  - [Sequences](#sequences)
+  - [Stack](#stack)
+  - [Stage](#stage)
+  - [Fixtures](#fixtures)
+  - [Effects](#effects)
+  - [Sounds](#sounds)
+- [What it runs on](#what-it-runs-on)
+- [More](#more)
+<!-- /contents -->
+
 ## What it does
 
 * **Faders for 1 to 16 universes** of 512 channels, a page at a time, and **512 memories**: looks stored from the

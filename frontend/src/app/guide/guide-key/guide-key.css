@@ -1,0 +1,46 @@
+/* In the very corner of the window, always in the same place: in the room between the view and the edge of
+   the window, so that it covers no key of any view (the last key of the independents on Main stands nearest:
+   a circle of 24 pixels round the ? still misses it, as WCAG asks of a key under 24 pixels). */
+:host {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+}
+
+.key {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background: var(--panel-raised);
+  color: var(--legend);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 50%);
+  cursor: pointer;
+}
+
+.key:hover,
+.key:focus-visible {
+  border-color: #ffd84a;
+  color: #ffd84a;
+}
+
+/* on a phone or a tablet the corner is free, and a finger needs more */
+:host-context(.mobile) {
+  right: 8px;
+  bottom: 8px;
+}
+
+:host-context(.mobile) .key {
+  width: 32px;
+  height: 32px;
+  font-size: 17px;
+}

@@ -1,0 +1,142 @@
+/* The element itself takes no room: only the window it opens is ever seen. */
+:host {
+  display: contents;
+}
+
+/* As wide as the screen allows, the picture at the left and the list at the right */
+dialog {
+  box-sizing: border-box;
+  width: min(1560px, calc(100vw / var(--zoom) - 40px));
+  max-height: calc(100vh / var(--zoom) - 40px);
+  padding: 18px 20px 20px;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--panel-raised);
+  color: var(--legend);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+
+h2 {
+  margin: 0 40px 10px 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* the view's guide and the top bar's, as the tabs of the Load window */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 0 40px 14px 0;
+  border-bottom: 1px solid var(--edge);
+}
+
+.tabs button {
+  margin-bottom: -1px;
+  padding: 6px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--legend-dim);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.tabs button:hover {
+  color: var(--legend);
+}
+
+.tabs button[aria-selected='true'] {
+  border-bottom-color: var(--system);
+  color: var(--legend);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+  align-items: start;
+  gap: 20px;
+}
+
+/* the picture keeps its proportions, as wide as its column; a press opens it as large as it is */
+.picture-link {
+  display: block;
+  cursor: zoom-in;
+}
+
+.picture {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 4px;
+}
+
+.intro {
+  margin: 0 0 14px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+ol {
+  display: grid;
+  gap: 9px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+/* the number, as it stands in the picture: dark on yellow, in a circle */
+.number {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid #141414;
+  border-radius: 50%;
+  background: #ffd84a;
+  color: #141414;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.what {
+  padding-top: 3px;
+  color: var(--legend-dim);
+}
+
+.what strong {
+  color: var(--legend);
+  font-weight: 600;
+}
+
+/* the keys of a row named one by one under its line (the tabs of Settings) */
+.parts {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parts li {
+  display: block;
+  font-size: 13px;
+}
+
+/* on a phone: the picture over the list */
+:host-context(.mobile) .body {
+  grid-template-columns: minmax(0, 1fr);
+}

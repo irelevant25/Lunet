@@ -1,0 +1,89 @@
+<!-- the shortcut of the ? key closes it again (keyboard.ts); however it closes, GuideWindow hears of it -->
+<dialog
+  #dialog
+  lmDialog
+  aria-labelledby="guide-title"
+  data-closing-action="guide.open"
+  (dismiss)="guideWindow.close()"
+  (close)="guideWindow.close()"
+>
+  <h2 id="guide-title">Guide</h2>
+  <!-- the view's guide, and the top bar's -->
+  <div class="tabs" role="tablist" aria-label="Guides">
+    @for (guide of tabs(); track pictureOf(guide)) {
+      <button
+        type="button"
+        role="tab"
+        [id]="'guide-tab-' + $index"
+        aria-controls="guide-panel"
+        [attr.aria-selected]="tab() === $index"
+        (click)="tab.set($index)"
+      >
+        {{ titleOf(guide) }}
+      </button>
+    }
+  </div>
+  <!-- one guide at a time; another one gets a picture of its own -->
+  @for (guide of shown(); track pictureOf(guide)) {
+    <div
+      class="body"
+      id="guide-panel"
+      role="tabpanel"
+      [attr.aria-labelledby]="'guide-tab-' + tab()"
+    >
+      <!-- a press on the picture opens it as large as it is, in a tab of its own (on a phone: to zoom in) -->
+      <a
+        class="picture-link"
+        target="_blank"
+        rel="noopener"
+        [href]="pictureOf(guide)"
+        title="Open the picture as large as it is"
+      >
+        <img
+          class="picture"
+          [ngSrc]="pictureOf(guide)"
+          [width]="sizeOf(guide).width"
+          [height]="sizeOf(guide).height"
+          [alt]="titleOf(guide) + ', with the numbers of the list on what it has'"
+        />
+      </a>
+      <div class="explained">
+        <p class="intro">{{ guide.intro }}</p>
+        <ol>
+          @for (item of guide.items; track $index) {
+            <li>
+              <!-- the number of the picture: of no use without it, so screen readers skip it -->
+              <span class="number notranslate" aria-hidden="true" translate="no">{{
+                $index + 1
+              }}</span>
+              <div class="what">
+                <strong>{{ item.title }}</strong>
+                {{ item.text }}
+                @if (item.parts) {
+                  <!-- keys too close together for a number each: a line for each -->
+                  <ul class="parts">
+                    @for (part of item.parts; track part.title) {
+                      <li>
+                        <strong>{{ part.title }}:</strong>
+                        {{ part.text }}
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            </li>
+          }
+        </ol>
+      </div>
+    </div>
+  }
+  <button
+    type="button"
+    class="dialog-close"
+    aria-label="Close the window"
+    title="Close"
+    (click)="guideWindow.close()"
+  >
+    ✕
+  </button>
+</dialog>

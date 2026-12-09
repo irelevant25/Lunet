@@ -45,6 +45,7 @@ components of it (each in a folder of its own) and the plain TypeScript beside t
 | `effects/`, `sounds/`, `notes/`, `midi/` | Those views with their editors, and the rules behind them (`effects.ts`, `sounds.ts` ...). |
 | `settings/`, `outputs/`, `rdm/` | The Settings view and its panels; the outputs and their status in the top bar; the RDM tab, the lights with RDM on the lines of the boxes (`rdm.ts` holds its rules). |
 | `project/` | Load, Save, Import and Export, and the show files of other desks. |
+| `guide/` | The **?** in the bottom right corner and the window of the guides it opens (`guide-window.ts`; H opens and closes it): the guide of the view, or of the tab of Settings, a picture with numbers and what they are for (`guides.ts`). The pictures are in `public/guide/`, made by `scripts/guide-pictures.mjs` from a test copy of the desk (see DEV.md, "Guides"). |
 
 Every component has its own `.ts`, `.html` and `.css` file, and its tests beside it as `.spec.ts`. The
 tests of the whole page stand beside the part they are about (`sounds/sounds-page.spec.ts`,
