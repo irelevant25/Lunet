@@ -106,6 +106,51 @@ h3 {
   font-size: 13px;
 }
 
+/* Load's lists, one at a time: Recent, Lunet folder, Examples */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-bottom: -4px;
+  border-bottom: 1px solid var(--edge);
+}
+
+.tabs button {
+  margin-bottom: -1px;
+  padding: 6px 12px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: var(--legend-dim);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.tabs button:hover {
+  color: var(--legend);
+}
+
+.tabs button[aria-selected='true'] {
+  border-bottom-color: var(--system);
+  color: var(--legend);
+}
+
+/* a recent project: its name and date, and under them the folder of its file */
+.projects button.recent {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  row-gap: 2px;
+}
+
+.where {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  color: var(--legend-dim);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .empty {
   padding: 14px 10px;
   color: var(--legend-dim);
@@ -116,10 +161,21 @@ h3 {
   color: #ff8f87;
 }
 
-/* the same square keys as on the desk */
+/* the same square keys as on the desk; Open file at the left, as wide as its words */
 .actions {
   display: flex;
   justify-content: flex-end;
   gap: var(--strip-gap);
   margin-top: 4px;
+}
+
+.wide {
+  --key-w: auto;
+  flex: none;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+
+.open-file {
+  margin-right: auto;
 }

@@ -4,44 +4,41 @@
 
     @if (task() === 'new') {
       <p class="hint">
-        This starts an empty project: every memory and every note is removed, and all faders go to zero.
+        This starts an empty project: every memory and every note is removed, and all faders go to
+        zero.
       </p>
       @if (losesChanges()) {
         <p class="hint">The open project has changes that are not saved. They are lost.</p>
       }
-    } @else {
-      @if (task() === 'save') {
-        <label for="project-name">Name</label>
-        <input
-          id="project-name"
-          type="text"
-          autocomplete="off"
-          spellcheck="false"
-          maxlength="80"
-          [value]="name()"
-          (input)="onNameInput($event)"
-        />
-      }
+    } @else if (task() === 'save') {
+      <label for="project-name">Name</label>
+      <input
+        id="project-name"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        maxlength="80"
+        [value]="name()"
+        (input)="onNameInput($event)"
+      />
 
       <p class="hint">
-        @if (replaces()) {
+        @if (savesInPlace()) {
+          Saves to {{ store.project().path }}. Another name saves a copy in {{ folder() }}.
+        } @else if (replaces()) {
           A project with this name exists. Saving replaces it.
-        } @else if (losesChanges()) {
-          The open project has changes that are not saved. Loading another one drops them.
-        } @else if (task() === 'save') {
-          Projects are stored in {{ folder() }}
         } @else {
-          Projects in {{ folder() }}
+          Projects are stored in {{ folder() }}
         }
       </p>
 
-      <ul class="projects" [attr.aria-label]="task() === 'save' ? 'Existing projects' : 'Projects'">
+      <ul class="projects" aria-label="Existing projects">
         @for (project of projects(); track project.name) {
           <li>
             <button
               type="button"
-              [class.picked]="!example() && project.name === name()"
-              [attr.aria-pressed]="!example() && project.name === name()"
+              [class.picked]="project.name === name()"
+              [attr.aria-pressed]="project.name === name()"
               (click)="pick(project.name)"
             >
               <span class="project-name">{{ project.name }}</span>
@@ -49,35 +46,125 @@
             </button>
           </li>
         } @empty {
-          <li class="empty">
-            {{
-              task() === 'save'
-                ? 'No projects yet. This will be the first.'
-                : 'No projects yet. Save one first.'
-            }}
-          </li>
+          <li class="empty">No projects yet. This will be the first.</li>
         }
       </ul>
+    } @else {
+      <!-- Load: the projects opened or saved last, those of the projects folder, the examples; one list at a time -->
+      <div class="tabs" role="tablist" aria-label="Projects to load">
+        @if (recent().length > 0) {
+          <button
+            type="button"
+            role="tab"
+            id="load-tab-recent"
+            aria-controls="load-list"
+            [attr.aria-selected]="tab() === 'recent'"
+            (click)="tab.set('recent')"
+          >
+            Recent
+          </button>
+        }
+        <button
+          type="button"
+          role="tab"
+          id="load-tab-folder"
+          aria-controls="load-list"
+          [attr.aria-selected]="tab() === 'folder'"
+          (click)="tab.set('folder')"
+        >
+          Lunet folder
+        </button>
+        @if (examples().length > 0) {
+          <button
+            type="button"
+            role="tab"
+            id="load-tab-examples"
+            aria-controls="load-list"
+            [attr.aria-selected]="tab() === 'examples'"
+            (click)="tab.set('examples')"
+          >
+            Examples
+          </button>
+        }
+      </div>
 
-      @if (task() === 'load' && examples().length > 0) {
-        <!-- the examples that come with the desk program: one opens as a new project, and the example stays as it is -->
-        <h3 id="examples-title">Examples</h3>
-        <p class="hint">Each shows what the desk can do, with notes on how to use it. The first ones show one thing each; the last ones all of it together.</p>
-        <ul class="projects" aria-labelledby="examples-title">
-          @for (entry of examples(); track entry) {
-            <li>
-              <button
-                type="button"
-                [class.picked]="example() && entry === name()"
-                [attr.aria-pressed]="example() && entry === name()"
-                (click)="pickExample(entry)"
-              >
-                <span class="project-name">{{ entry }}</span>
-              </button>
-            </li>
+      <p class="hint">
+        @if (losesChanges()) {
+          The open project has changes that are not saved. Loading another one drops them.
+        } @else {
+          @switch (tab()) {
+            @case ('recent') {
+              The projects opened or saved last, wherever they are.
+            }
+            @case ('examples') {
+              Each shows what the desk can do, with notes on how to use it. One opens as a new
+              project, and the example stays as it is.
+            }
+            @default {
+              Projects in {{ folder() }}
+            }
           }
-        </ul>
-      }
+        }
+      </p>
+
+      <ul
+        class="projects"
+        id="load-list"
+        role="tabpanel"
+        [attr.aria-labelledby]="'load-tab-' + tab()"
+      >
+        @switch (tab()) {
+          @case ('recent') {
+            @for (project of recent(); track project.path) {
+              <li>
+                <button
+                  type="button"
+                  class="recent"
+                  [class.picked]="isChosen('recent', project.path)"
+                  [attr.aria-pressed]="isChosen('recent', project.path)"
+                  [title]="project.path"
+                  (click)="choose('recent', project.path)"
+                >
+                  <span class="project-name">{{ project.name }}</span>
+                  <span class="modified">{{ project.modified | date: 'd MMM y, HH:mm' }}</span>
+                  <span class="where">{{ folderOf(project.path) }}</span>
+                </button>
+              </li>
+            }
+          }
+          @case ('examples') {
+            @for (entry of examples(); track entry) {
+              <li>
+                <button
+                  type="button"
+                  [class.picked]="isChosen('examples', entry)"
+                  [attr.aria-pressed]="isChosen('examples', entry)"
+                  (click)="choose('examples', entry)"
+                >
+                  <span class="project-name">{{ entry }}</span>
+                </button>
+              </li>
+            }
+          }
+          @default {
+            @for (project of projects(); track project.name) {
+              <li>
+                <button
+                  type="button"
+                  [class.picked]="isChosen('folder', project.name)"
+                  [attr.aria-pressed]="isChosen('folder', project.name)"
+                  (click)="choose('folder', project.name)"
+                >
+                  <span class="project-name">{{ project.name }}</span>
+                  <span class="modified">{{ project.modified | date: 'd MMM y, HH:mm' }}</span>
+                </button>
+              </li>
+            } @empty {
+              <li class="empty">No projects yet. Save one first.</li>
+            }
+          }
+        }
+      </ul>
     }
 
     @if (error()) {
@@ -85,6 +172,20 @@
     }
 
     <div class="actions">
+      @if (task() === 'load' && canOpenFile()) {
+        <!-- Windows' Open window, on the PC: a project file from anywhere -->
+        <button
+          lmLamp
+          type="button"
+          tone="system"
+          class="wide open-file"
+          aria-label="Open a project file from anywhere on this PC"
+          [disabled]="opening() || busy()"
+          (click)="openFile()"
+        >
+          Open file
+        </button>
+      }
       <button lmLamp type="button" tone="system" (click)="close()">Cancel</button>
       <button
         lmLamp
@@ -98,5 +199,13 @@
       </button>
     </div>
   </form>
-  <button type="button" class="dialog-close" aria-label="Close the window" title="Close" (click)="close()">✕</button>
+  <button
+    type="button"
+    class="dialog-close"
+    aria-label="Close the window"
+    title="Close"
+    (click)="close()"
+  >
+    ✕
+  </button>
 </dialog>

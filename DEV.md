@@ -1513,7 +1513,11 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1174 tests; a sound up to 10 dB over its file, twice as loud at 6 dB, a track
+`dotnet test backend/DmxBox.sln` (1190 tests; how phones and tablets reach the PC as Windows has it, with a pretend
+Windows: the network's profile, and Windows Firewall's rules for the program or for its port, a block rule winning
+and the default where no rule speaks; projects from anywhere through a pretend Open window: the file kept, Save
+back to it, ten recent ones, the last project and the autosave only for a file among them; effects on the beat:
+a cycle every so many beats, the taps, a MIDI fader through the beats; a sound up to 10 dB over its file, twice as loud at 6 dB, a track
 the same as PLAYER L/R goes to +10 dB, and version 17 only for a project with one; effects in combination: Keep keeps the look of the layers, a layer
 starts by its own Starts at and goes there and back over its own cycles without a jump, a ramp there and back
 stands at its end where it turns, the preview's colors at full as the lights get them, and the round of bars,
@@ -1607,7 +1611,10 @@ download checked by size and SHA-256, the stream of its steps, a GitHub that doe
 run.cmd; Pause of the stack's sounds (a paused voice of the mixer, the mixer's player paused once), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (403 tests of the page; the general section on the Effects view, right of Record, without the solo keys
+`npm test -- --watch=false` (409 tests of the page; Settings, LAN: the network and the firewall with Allow and
+Network settings, Check again with "Checking…" and when it checked, or what went wrong; Load's tabs Recent, Lunet
+folder and Examples, Open file only on the PC and nothing more on the page while Windows' Open window is open, Save
+back to a project's own file; the console's slider through the beats of an effect on the beat; the general section on the Effects view, right of Record, without the solo keys
 (`[solo]="false"`);
 a sound's level over both columns, to +10 dB with 0 dB at
 195 of 255 places as on a mixer's fader; the sound editor in two columns, what plays and how it
@@ -1907,6 +1914,15 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **Phones and tablets, the Load window and Fixtures (2026-12-08 and 09):** the owner's four points from
+  testing, then two of theirs after it. The backend's 1190 tests and the page's 409 pass, with lint. On a test
+  copy (port 5081) in Edge: Settings, LAN read the PC's own network (private) and Windows Firewall (no rule for
+  the test copy's file: "ask", with Allow); Check again answers in about 65 ms; Fixtures with two rows of faders
+  has no scrollbar at 1920 x 1080, 1600 x 900 and 1366 x 768; the Load window shows its tabs and the recent
+  ones. Windows' Open window was shown only on a hidden desktop of its own (a child process started with
+  `lpDesktop`): in front, with its owner, in the middle of the work area, and Cancel answers with no file. Not
+  tried here: Allow (Windows' admin question) and the Open window taking the keys from the browser, which only
+  happen on the owner's screen.
 * **Smooth faders again (2026-11-30):** the owner found the channel faders less smooth than in 0.1.54. On
   a test copy in headless Edge (1920 x 1080, example 1, a channel fader dragged by the mouse 180 times,
   `Performance.getMetrics`): since 0.1.57 every move cost about 50 ms of style, ten passes over every strip

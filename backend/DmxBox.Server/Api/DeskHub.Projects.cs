@@ -90,10 +90,43 @@ internal partial class DeskHub
         return _projects.Recovered?.ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture);
     }
 
-    /// <summary>Lists the projects that can be loaded, the newest first, and the examples.</summary>
+    /// <summary>
+    /// Lists the projects that can be loaded: those of the projects folder, the newest first, the recent ones from
+    /// anywhere, and the examples; and whether this UI can open a file from anywhere (on the PC, with Windows).
+    /// </summary>
     public ProjectList GetProjects()
     {
-        return _projects.List();
+        return _projects.List() with { CanOpenFile = IsLocal && _fileWindow.Works };
+    }
+
+    /// <summary>
+    /// Opens a project file from anywhere on the PC, chosen in Windows' Open window, which shows on the PC (only a UI
+    /// on the PC can ask). The project keeps that file: saving writes back to it, the sounds beside it come in, and it
+    /// is among the recent ones. Answers when the window closes.
+    /// </summary>
+    /// <returns>The project after the load; null when the window was closed without a file.</returns>
+    public async Task<ProjectInfo?> OpenProjectFile()
+    {
+        RequireLocal("Only the PC opens files: its Open window shows on the PC.");
+        string? path = await _fileWindow.ChooseAsync(_projects.StartFolder);
+        if (path is null)
+            return null;
+
+        ProjectInfo project = _projects.LoadFile(path);
+        _history.Clear();
+        await TellDeskAsync();
+        return project;
+    }
+
+    /// <summary>Loads one of the recent projects (<see cref="ProjectList.Recent"/>), wherever its file is.</summary>
+    /// <param name="path">Its file, as the list gives it; no other file is read.</param>
+    /// <returns>The project after the load.</returns>
+    public async Task<ProjectInfo> LoadRecentProject(string path)
+    {
+        ProjectInfo project = _projects.LoadRecent(path);
+        _history.Clear();
+        await TellDeskAsync();
+        return project;
     }
 
     /// <summary>

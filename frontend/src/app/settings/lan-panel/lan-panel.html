@@ -58,6 +58,109 @@
       can be changed here.
     </p>
   }
+
+  <!-- whether phones and tablets can reach this PC, as Windows has it -->
+  <h4 id="lan-reach-title">Phones and tablets</h4>
+  @if (reach(); as reach) {
+    @if (!reach.known) {
+      <p class="hint">Only Windows tells whether phones and tablets can reach this PC.</p>
+    } @else if (!reach.address) {
+      <p class="hint">This PC is in no network now.</p>
+    } @else {
+      <p class="hint">
+        They come in at {{ reach.address }}, through {{ reach.adapter
+        }}{{ reach.network ? ', in the network "' + reach.network + '"' : '' }}.
+      </p>
+      <ul class="reach" aria-labelledby="lan-reach-title">
+        <li
+          [class.ok]="reach.category === 'private' || reach.category === 'domain'"
+          [class.bad]="reach.category !== 'private' && reach.category !== 'domain'"
+        >
+          <span class="mark" aria-hidden="true">{{
+            reach.category === 'private' || reach.category === 'domain' ? '✓' : '✕'
+          }}</span>
+          <span class="said">
+            @switch (reach.category) {
+              @case ('private') {
+                A private network: other devices in it can find this PC.
+              }
+              @case ('domain') {
+                A company's network: its own rules decide what reaches this PC.
+              }
+              @case ('public') {
+                A public network: Windows hides this PC from other devices in it. Make it private in
+                Windows' settings (Network profile type).
+              }
+              @default {
+                Windows does not know this network.
+              }
+            }
+          </span>
+          @if (reach.category !== 'private' && reach.category !== 'domain') {
+            <button type="button" (click)="openNetworkSettings()">Network settings</button>
+          }
+        </li>
+        <li
+          [class.ok]="reach.firewall === 'allowed' || reach.firewall === 'off'"
+          [class.bad]="reach.firewall !== 'allowed' && reach.firewall !== 'off'"
+        >
+          <span class="mark" aria-hidden="true">{{
+            reach.firewall === 'allowed' || reach.firewall === 'off' ? '✓' : '✕'
+          }}</span>
+          <span class="said">
+            @switch (reach.firewall) {
+              @case ('allowed') {
+                Windows Firewall lets them in to {{ reach.program }}.
+              }
+              @case ('off') {
+                Windows Firewall is off for this network: it keeps nothing out.
+              }
+              @case ('blocked') {
+                Windows Firewall keeps them out of {{ reach.program }} in this network.
+              }
+              @case ('ask') {
+                Windows Firewall was not told about {{ reach.program }} yet, so it keeps them out.
+                Windows asks when the desk program starts; Allow tells it now.
+              }
+              @default {
+                Windows Firewall could not be read.
+              }
+            }
+          </span>
+          @if ((reach.firewall === 'blocked' || reach.firewall === 'ask') && reach.canAllow) {
+            <button type="button" [disabled]="allowing()" (click)="allow()">Allow</button>
+          }
+        </li>
+      </ul>
+      @if (allowing()) {
+        <p class="hint" role="status">Windows asks on this PC whether it may: say Yes there.</p>
+      } @else if (reachProblem()) {
+        <p class="problem" role="alert">{{ reachProblem() }}</p>
+      } @else if (reachDone()) {
+        <p class="done" role="status">{{ reachDone() }}</p>
+      }
+      <p class="hint">
+        The firewall of an antivirus can still keep them out: Windows does not tell of it.
+      </p>
+    }
+  }
+  @if (reach()?.known !== false) {
+    <!-- Check again, and beside it what the check does: it runs, when it ran, or what went wrong -->
+    <div class="check">
+      <button type="button" (click)="checkReach()">Check again</button>
+      <span role="status" [class.problem]="!checking() && !!checked()?.problem">
+        @if (checking()) {
+          Checking…
+        } @else if (checked(); as checked) {
+          @if (checked.problem) {
+            The check did not work: {{ checked.problem }}
+          } @else {
+            Checked at {{ checked.at | date: 'HH:mm:ss' }}.
+          }
+        }
+      </span>
+    </div>
+  }
 } @else {
   <p class="hint">
     @if (store.lan()) {

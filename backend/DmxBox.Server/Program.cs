@@ -415,6 +415,9 @@ internal static class Program
             Path.Combine(beside, StartOptionsStore.FileName), provider.GetRequiredService<ILogger<StartOptionsStore>>()));
 
         services.AddSingleton<Desk>();
+
+        // Windows' Open window, for a project file from anywhere on the PC; Linux has none. The tests put their own.
+        services.TryAddSingleton<IProjectFileWindow>(_ => OperatingSystem.IsWindows() ? new WindowsProjectFileWindow() : new NoProjectFileWindow());
         services.AddSingleton(provider =>
         {
             var store = new ProjectStore(
@@ -422,7 +425,8 @@ internal static class Program
                 projectsFolder,
                 examplesFolder,
                 provider.GetRequiredService<SoundStore>(),
-                Path.Combine(beside, "last-project.json"));
+                Path.Combine(beside, "last-project.json"),
+                Path.Combine(beside, "recent-projects.json"));
 
             // The desk program's own files beside the autosave file: no projects, where both share a folder.
             string autosave = Path.GetFullPath(autosaveFile);
@@ -672,6 +676,15 @@ internal static class Program
             provider.GetRequiredService<IServer>(),
             provider.GetRequiredService<IHubContext<DeskHub, IDeskClient>>(),
             provider.GetRequiredService<ILogger<LanAccess>>()));
+
+        // Whether phones and tablets can reach this PC: Windows tells it (its network list and its firewall), and
+        // can be asked to let them in. Elsewhere nothing is known. The tests put a pretend Windows in its place.
+        builder.Services.TryAddSingleton<ILanProbe>(_ => OperatingSystem.IsWindows() ? new WindowsLanProbe() : new NoLanProbe());
+        builder.Services.TryAddSingleton(provider => new LanReachCheck(
+            provider.GetRequiredService<ThisPc>(),
+            provider.GetRequiredService<LanAccess>(),
+            provider.GetRequiredService<ILanProbe>(),
+            Environment.ProcessPath ?? "Lunet"));
 
         builder.WebHost.ConfigureKestrel(kestrel => kestrel.ConfigureEndpointDefaults(listen => listen.Use(next =>
         {

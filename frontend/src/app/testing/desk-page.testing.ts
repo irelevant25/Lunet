@@ -43,6 +43,7 @@ import type {
   BackupView,
   ConsoleClock,
   ConsolePlan,
+  LanReach,
   RdmBoxView,
   SoundInputChoice,
   RdmLightChangeSent,
@@ -136,6 +137,14 @@ export class FakeConnection {
 
   /** LAN as the backend answers "GetLanAccess": this page runs on the PC, and LAN is off. */
   lan: LanAccess = { local: true, on: false, addresses: ['192.168.1.20:5080'], password: null };
+  /** What Windows tells of the network and its firewall (GetLanReach); null as from a desk program before it. */
+  lanReach: LanReach | null = null;
+  /** While set, GetLanReach waits for it: Windows is being asked. */
+  lanReachWait: Promise<void> | null = null;
+  /** What GetLanReach fails with; '' when it answers. */
+  lanReachRefusal = '';
+  /** The desk's message when Windows was asked to let devices in and the owner said no; '' for yes. */
+  allowRefusal = '';
 
   /** What the backend answers to "ImportProject", or the message it refuses it with. */
   importAnswer: ImportAnswer = {
@@ -168,6 +177,8 @@ export class FakeConnection {
     projects: [],
     examples: ['1 Looks and cues', '6 A whole concert'],
   };
+  /** The file the owner chooses in Windows' Open window (OpenProjectFile); null for Cancel; a promise while it is open. */
+  openedFile: string | null | Promise<string | null> = null;
   /** What the backend answers to "GetRecovered": when unsaved work was brought back, or null. */
   recovered: string | null = null;
   /** The autosave of the desk program, as the backend answers "GetAutosave" (on the PC). */
@@ -277,6 +288,15 @@ export class FakeConnection {
     if (method === 'GetStack') return this.stack;
     if (method === 'GetPlayback') return this.playback;
     if (method === 'GetLanAccess') return this.lan;
+    if (method === 'GetLanReach') {
+      await this.lanReachWait;
+      if (this.lanReachRefusal) throw new Error(this.lanReachRefusal);
+      return this.lanReach;
+    }
+    if (method === 'AllowLanInFirewall') {
+      if (this.allowRefusal) throw new Error(this.allowRefusal);
+      return (this.lanReach = this.lanReach && { ...this.lanReach, firewall: 'allowed' });
+    }
     if (method === 'NewProject') return { name: 'Untitled', path: null, unsaved: false };
     if (method === 'ImportProject' || method === 'ImportQlcWorkspace') {
       if (this.importRefusal) throw new Error(this.importRefusal);
@@ -291,11 +311,23 @@ export class FakeConnection {
     if (method === 'ImportProjectFile') return { name: args[0], path: null, unsaved: true };
     if (method === 'GetProjects') return this.projectList;
     if (method === 'SaveProject')
-      return {
-        name: args[0],
-        path: `${this.projectList.folder}\\${String(args[0])}.json`,
-        unsaved: false,
-      };
+      return args[0] === null
+        ? { name: 'Saved to its file', path: null, unsaved: false } // to the file the project has
+        : {
+            name: args[0],
+            path: `${this.projectList.folder}\\${String(args[0])}.json`,
+            unsaved: false,
+          };
+    if (method === 'OpenProjectFile' || method === 'LoadRecentProject') {
+      const file = method === 'OpenProjectFile' ? await this.openedFile : (args[0] as string);
+      return (
+        file && {
+          name: file.replace(/^.*[\\/]/, '').replace(/\.json$/i, ''),
+          path: file,
+          unsaved: false,
+        }
+      );
+    }
     if (method === 'LoadExample') return { name: args[0], path: null, unsaved: false };
     if (method === 'GetHistory') return { undo: null, redo: null };
     if (method === 'GetRecovered') return this.recovered;

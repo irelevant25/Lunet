@@ -17,7 +17,7 @@
   </div>
 </header>
 
-<div class="strips">
+<div #strips class="strips" [style.grid-template-rows]="stripRows()">
   @if (fixtures().length > 0) {
     <section aria-labelledby="fixtures-lights">
       <h3 id="fixtures-lights">Fixtures</h3>

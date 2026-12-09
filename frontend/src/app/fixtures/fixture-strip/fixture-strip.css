@@ -1,8 +1,12 @@
-/* the color, the level number, the fader (taller in a taller window), the key and the note,
-   centred above each other */
+/* the color, the level number, the fader (as tall as the Fixtures view gives it, see --fixture-fader there), the
+   key and the note, centred above each other */
 :host {
   display: grid;
-  grid-template-rows: auto auto clamp(150px, calc(30vh / var(--zoom)), 320px) auto auto;
+  grid-template-rows: auto auto var(
+      --fixture-fader,
+      clamp(150px, calc(30vh / var(--zoom)), 320px)
+    ) auto auto;
+  align-content: start;
   justify-items: center;
   gap: 4px;
   width: var(--strip);

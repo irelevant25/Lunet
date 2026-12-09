@@ -9,9 +9,14 @@ import { DeskBackups } from '../desk-backups';
 /** What the window is asked to do. */
 export type ProjectTask = 'save' | 'load' | 'new';
 
+/** The lists Load shows, one at a time: the recent projects, those of the projects folder, the examples. */
+export type LoadTab = 'recent' | 'folder' | 'examples';
+
 /**
  * The window for saving the project under a name, for choosing a project to load,
- * or for confirming that a new, empty project is wanted.
+ * or for confirming that a new, empty project is wanted. Load has a tab for the projects opened or saved last
+ * (wherever they are), one for the projects folder and one for the examples, and on the PC Open file, which
+ * shows Windows' Open window there. A project from elsewhere saves back to its own file while its name stays.
  */
 @Component({
   imports: [DatePipe, DialogDismiss, LampButton],
@@ -20,7 +25,7 @@ export type ProjectTask = 'save' | 'load' | 'new';
   templateUrl: './project-dialog.html',
 })
 export class ProjectDialog {
-  private readonly store = inject(DeskStore);
+  protected readonly store = inject(DeskStore);
   private readonly backups = inject(DeskBackups);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
@@ -28,18 +33,37 @@ export class ProjectDialog {
   /** The folder on the PC where the backend keeps the project files. */
   protected readonly folder = signal('');
   protected readonly projects = signal<ProjectFile[]>([]);
-  /** The examples that come with the desk program; Load offers them under the projects. */
+  /** The examples that come with the desk program, in their own tab of Load. */
   protected readonly examples = signal<string[]>([]);
-  /** The name typed in (save) or picked from the list (load). */
+  /** The project files opened or saved last, wherever they are. */
+  protected readonly recent = signal<ProjectFile[]>([]);
+  /** True when this page can open a file from anywhere on the PC: Windows' Open window, on the PC. */
+  protected readonly canOpenFile = signal(false);
+  /** The list Load shows. */
+  protected readonly tab = signal<LoadTab>('folder');
+  /** The name typed in (save). */
   protected readonly name = signal('');
-  /** True when the name picked (load) is one of the examples. */
-  protected readonly example = signal(false);
+  /** The project picked to load: from which list, and its name (its path for a recent one). */
+  protected readonly chosen = signal<{ from: LoadTab; key: string } | null>(null);
+  /** True while Windows' Open window is open on the PC. */
+  protected readonly opening = signal(false);
   protected readonly error = signal('');
   protected readonly busy = signal(false);
 
-  /** Saving under a name that exists replaces that project. */
+  /** Saving a project from outside the projects folder under its own name writes back to its file. */
+  protected readonly savesInPlace = computed(() => {
+    const project = this.store.project();
+    return (
+      this.task() === 'save' &&
+      project.path !== null &&
+      !sameFolder(folderOf(project.path), this.folder()) &&
+      this.name().trim() === project.name
+    );
+  });
+
+  /** Saving under a name that exists in the projects folder replaces that project. */
   protected readonly replaces = computed(
-    () => this.task() === 'save' && this.exists(this.name().trim()),
+    () => this.task() === 'save' && !this.savesInPlace() && this.exists(this.name().trim()),
   );
 
   /** Loading or starting anew throws away what was changed and not saved. */
@@ -52,13 +76,16 @@ export class ProjectDialog {
   protected readonly confirmLabel = computed(() => CONFIRM_LABELS[this.task()]);
 
   protected readonly canConfirm = computed(() => {
-    if (this.busy()) return false;
+    if (this.busy() || this.opening()) return false;
     if (this.task() === 'new') return true;
+    if (this.task() === 'save') return this.name().trim() !== '';
 
-    const name = this.name().trim();
-    if (name === '') return false;
-    if (this.task() === 'load' && this.example()) return this.examples().includes(name);
-    return this.task() === 'save' || this.exists(name);
+    const chosen = this.chosen();
+    if (!chosen) return false;
+    if (chosen.from === 'examples') return this.examples().includes(chosen.key);
+    if (chosen.from === 'recent')
+      return this.recent().some((project) => project.path === chosen.key);
+    return this.exists(chosen.key);
   });
 
   async open(task: ProjectTask): Promise<void> {
@@ -70,7 +97,8 @@ export class ProjectDialog {
     // called after its show file. A new one waits for a name to be typed.
     const named = current.path !== null || current.name !== NEW_PROJECT_NAME;
     this.name.set(task === 'save' && named ? current.name : '');
-    this.example.set(false);
+    this.chosen.set(null);
+    this.opening.set(false);
     this.dialog().nativeElement.showModal();
     if (task === 'new') return; // nothing to choose: only yes or no
 
@@ -79,6 +107,10 @@ export class ProjectDialog {
       this.folder.set(list.folder);
       this.projects.set(list.projects);
       this.examples.set(list.examples ?? []);
+      this.recent.set(list.recent ?? []);
+      this.canOpenFile.set(list.canOpenFile ?? false);
+      // the projects opened or saved last first, while there are any
+      this.tab.set((list.recent ?? []).length > 0 ? 'recent' : 'folder');
     } catch (error) {
       this.error.set(messageOf(error));
     }
@@ -92,14 +124,35 @@ export class ProjectDialog {
     this.name.set((event.target as HTMLInputElement).value);
   }
 
+  /** A project of the projects folder picked in Save: its name, to save under. */
   protected pick(name: string): void {
     this.name.set(name);
-    this.example.set(false);
   }
 
-  protected pickExample(name: string): void {
-    this.name.set(name);
-    this.example.set(true);
+  /** A project picked in Load, from the list of the tab. */
+  protected choose(from: LoadTab, key: string): void {
+    this.chosen.set({ from, key });
+  }
+
+  protected isChosen(from: LoadTab, key: string): boolean {
+    const chosen = this.chosen();
+    return chosen?.from === from && chosen.key === key;
+  }
+
+  /** The folder of a recent project's file, as it shows under its name. */
+  protected readonly folderOf = folderOf;
+
+  /** Shows Windows' Open window on the PC; a file chosen there is loaded, and the window closes. */
+  protected async openFile(): Promise<void> {
+    this.opening.set(true);
+    this.error.set('');
+    try {
+      if (await this.store.openProjectFile()) this.close();
+    } catch (error) {
+      this.error.set(messageOf(error));
+    } finally {
+      this.opening.set(false);
+    }
   }
 
   protected async confirm(event: Event): Promise<void> {
@@ -107,16 +160,18 @@ export class ProjectDialog {
     if (!this.canConfirm()) return;
 
     const name = this.name().trim();
+    const chosen = this.chosen();
     this.busy.set(true);
     this.error.set('');
     try {
       if (this.task() === 'new') await this.store.newProject();
       else if (this.task() === 'save') {
-        await this.store.saveProject(name);
+        await this.store.saveProject(this.savesInPlace() ? null : name);
         // a backup follows by itself, when the backups say so (Settings, Backup)
         void this.backups.afterSave(`Project "${name}" saved`);
-      } else if (this.example()) await this.store.loadExample(name);
-      else await this.store.loadProject(name);
+      } else if (chosen?.from === 'examples') await this.store.loadExample(chosen.key);
+      else if (chosen?.from === 'recent') await this.store.loadRecentProject(chosen.key);
+      else if (chosen) await this.store.loadProject(chosen.key);
       this.close();
     } catch (error) {
       this.error.set(messageOf(error));
@@ -146,4 +201,14 @@ const CONFIRM_LABELS: Record<ProjectTask, { key: string; name: string }> = {
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** The folder of a file's path, as the PC writes it: "C:\Shows" of "C:\Shows\Hamlet.json". */
+function folderOf(path: string): string {
+  return path.slice(0, Math.max(path.lastIndexOf('\\'), path.lastIndexOf('/')));
+}
+
+/** Windows does not tell "Shows" from "shows" in a folder either. */
+function sameFolder(a: string, b: string): boolean {
+  return a.replace(/[\\/]+$/, '').toLowerCase() === b.replace(/[\\/]+$/, '').toLowerCase();
 }

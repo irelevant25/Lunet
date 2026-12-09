@@ -519,12 +519,17 @@ describe('the desk page: the project', () => {
     expect(edit.disabled).toBe(true);
   });
 
-  it('Load offers the examples under the projects; one opens as a project without a file', async () => {
+  it('Load shows the examples in a tab of their own; one opens as a project without a file', async () => {
     await press(button('Load project'));
-    await until(() => page.querySelector('lm-project-dialog #examples-title') !== null);
-    const examples = [
-      ...page.querySelectorAll('lm-project-dialog [aria-labelledby="examples-title"] button'),
-    ];
+    await until(() => page.querySelector('lm-project-dialog #load-tab-examples') !== null);
+    expect(tabs()).toEqual(['Lunet folder', 'Examples']); // no recent projects yet: no tab for them
+    expect(
+      page.querySelector('lm-project-dialog #load-tab-folder')?.getAttribute('aria-selected'),
+    ).toBe('true');
+    expect(textOf('lm-project-dialog #load-list')).toBe('No projects yet. Save one first.');
+
+    await press(page.querySelector<HTMLButtonElement>('lm-project-dialog #load-tab-examples'));
+    const examples = [...page.querySelectorAll('lm-project-dialog #load-list button')];
     expect(examples.map((entry) => entry.textContent?.trim())).toEqual([
       '1 Looks and cues',
       '6 A whole concert',
@@ -536,6 +541,104 @@ describe('the desk page: the project', () => {
     expect(connection.last('LoadExample')).toEqual(['6 A whole concert']);
     expect(connection.methods()).not.toContain('LoadProject');
     expect(textOf('lm-top-bar .name strong')).toBe('6 A whole concert');
+  });
+
+  /** The tabs of the Load window, as they read. */
+  function tabs(): string[] {
+    return [...page.querySelectorAll('lm-project-dialog [role="tab"]')].map(
+      (tab) => tab.textContent?.trim() ?? '',
+    );
+  }
+
+  it('Load shows the recent projects first, from anywhere, and on the PC opens a file through Windows', async () => {
+    connection.projectList = {
+      ...connection.projectList,
+      projects: [
+        { name: 'Hamlet', path: 'C:\\Lunet\\Hamlet.json', modified: '2026-12-01T18:00:00Z' },
+      ],
+      recent: [
+        { name: 'Concert', path: 'E:\\Shows\\Concert.json', modified: '2026-12-07T20:00:00Z' },
+        { name: 'Hamlet', path: 'C:\\Lunet\\Hamlet.json', modified: '2026-12-01T18:00:00Z' },
+      ],
+      canOpenFile: true,
+    };
+    await press(button('Load project'));
+    await until(() => tabs().length === 3);
+    expect(tabs()).toEqual(['Recent', 'Lunet folder', 'Examples']);
+    const recent = [...page.querySelectorAll('lm-project-dialog #load-list button')];
+    expect(recent.map((entry) => entry.querySelector('.where')?.textContent?.trim())).toEqual([
+      'E:\\Shows',
+      'C:\\Lunet',
+    ]);
+
+    // one from a USB stick: it loads by its path, and keeps its file
+    await press(recent[0] as HTMLButtonElement);
+    await press(page.querySelector<HTMLButtonElement>('lm-project-dialog button[type="submit"]'));
+    await until(() => connection.methods().includes('LoadRecentProject'));
+    expect(connection.last('LoadRecentProject')).toEqual(['E:\\Shows\\Concert.json']);
+    expect(textOf('lm-top-bar .name strong')).toBe('Concert');
+
+    // Open file: only Windows' Open window, on the PC; the page says nothing more while it is open.
+    // Cancel there leaves the window open, a file loads and closes it
+    await press(button('Load project'));
+    await until(() => tabs().length === 3);
+    const said = textOf('lm-project-dialog form');
+    let answer: (file: string | null) => void = () => undefined;
+    connection.openedFile = new Promise((resolve) => (answer = resolve));
+    await press(button('Open a project file from anywhere on this PC'));
+    expect(connection.methods()).toContain('OpenProjectFile');
+    expect(button('Open a project file from anywhere on this PC').disabled).toBe(true);
+    expect(textOf('lm-project-dialog form')).toBe(said);
+    answer(null); // Cancel
+    await until(() => !button('Open a project file from anywhere on this PC').disabled);
+    expect(page.querySelector('lm-project-dialog dialog')?.hasAttribute('open')).toBe(true);
+    connection.openedFile = 'D:\\Downloads\\Tour 2027.json';
+    await press(button('Open a project file from anywhere on this PC'));
+    await until(
+      () => page.querySelector('lm-project-dialog dialog')?.hasAttribute('open') === false,
+    );
+    expect(textOf('lm-top-bar .name strong')).toBe('Tour 2027');
+  });
+
+  it('Load has no Open file on another device than the PC', async () => {
+    connection.projectList = { ...connection.projectList, canOpenFile: false };
+    await press(button('Load project'));
+    await until(() => tabs().length > 0);
+    expect(page.querySelector('lm-project-dialog .open-file')).toBeNull();
+  });
+
+  it('Save writes a project from elsewhere back to its file, and under another name into the projects folder', async () => {
+    connection.emit('ProjectChanged', {
+      name: 'Concert',
+      path: 'E:\\Shows\\Concert.json',
+      unsaved: true,
+    });
+    await until(() => textOf('lm-top-bar .name strong') === 'Concert');
+
+    await press(button('Save project'));
+    await until(() => (textOf('lm-project-dialog .hint') ?? '').startsWith('Saves to'));
+    expect(textOf('lm-project-dialog .hint')).toBe(
+      'Saves to E:\\Shows\\Concert.json. Another name saves a copy in C:\\Lunet.',
+    );
+    await press(page.querySelector<HTMLButtonElement>('lm-project-dialog button[type="submit"]'));
+    await until(() => connection.methods().includes('SaveProject'));
+    expect(connection.last('SaveProject')).toEqual([null]);
+
+    // the desk program answers with the project, still in its file on the stick
+    connection.emit('ProjectChanged', {
+      name: 'Concert',
+      path: 'E:\\Shows\\Concert.json',
+      unsaved: false,
+    });
+    await press(button('Save project'));
+    const name = page.querySelector<HTMLInputElement>('#project-name')!;
+    await until(() => name.value === 'Concert');
+    name.value = 'Concert copy';
+    name.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(textOf('lm-project-dialog .hint')).toBe('Projects are stored in C:\\Lunet');
+    await press(page.querySelector<HTMLButtonElement>('lm-project-dialog button[type="submit"]'));
+    await until(() => connection.last('SaveProject')?.[0] === 'Concert copy');
   });
 
   it('LAN lit shows the address and the password under the box light; off shows neither', async () => {

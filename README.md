@@ -126,7 +126,7 @@ Nothing to install: `Lunet.exe` is the desk program, the page and the examples i
 2. Start it. Windows may say that it does not know the program, as it is not signed: **More info**, then
    **Run anyway**.
 3. The first time, the firewall asks whether Lunet may be reached from the network: allow it, so that phones
-   and tablets can use the desk (LAN).
+   and tablets can use the desk (LAN). Missed it? Settings, LAN shows how it stands, with **Allow**.
 4. The page opens in the browser (http://localhost:5080) and asks what kind of shows you run.
 5. Plug in the dmxbox, or set up another output in Settings, Outputs.
 

@@ -9,7 +9,7 @@ import {
   StagePlan,
   StartOptions,
 } from '../desk-types';
-import type { QlcKindSent } from '../hub-contract';
+import type { LanReach, QlcKindSent } from '../hub-contract';
 import { IDLE } from '../function-mode';
 import { RECOVERED_NOTICE_MS } from './desk-store-helpers';
 import { DeskStoreStack } from './desk-store-stack';
@@ -194,13 +194,37 @@ export abstract class DeskStoreProject extends DeskStoreStack {
     this.run('NewLanPassword');
   }
 
+  /**
+   * Whether phones and tablets can reach the desk, as Windows has it: the network they come in through and
+   * Windows Firewall. Null on another device than the PC; rejects when the desk program cannot answer.
+   */
+  async checkLanReach(): Promise<LanReach | null> {
+    if (!this.lan()?.local) return null;
+    return this.connection.invoke('GetLanReach');
+  }
+
+  /**
+   * Asks Windows to let phones and tablets in to the desk program: Windows asks the owner on the PC first.
+   * Resolves with the check after it; rejects with the desk's message (the owner said no).
+   */
+  allowLanInFirewall(): Promise<LanReach> {
+    return this.connection.invoke('AllowLanInFirewall');
+  }
+
+  /** Opens Windows' settings of the network phones and tablets come in through, on the PC. */
+  openNetworkSettings(): void {
+    if (!this.lan()?.local) return;
+    this.run('OpenNetworkSettings');
+  }
+
   listProjects(): Promise<ProjectList> {
     return this.connection.invoke('GetProjects');
   }
 
-  async saveProject(name: string): Promise<void> {
+  /** Saves the project under a name in the projects folder; null saves it to the file it has, wherever that is. */
+  async saveProject(name: string | null): Promise<void> {
     this.project.set(await this.connection.invoke('SaveProject', name));
-    this.say(`Project "${name}" saved`);
+    this.say(`Project "${name ?? this.project().name}" saved`);
   }
 
   /** Starts an empty project: no memories, no notes, every fader at zero. */
@@ -219,6 +243,24 @@ export abstract class DeskStoreProject extends DeskStoreStack {
   async loadExample(name: string): Promise<void> {
     this.mode.set(IDLE);
     this.project.set(await this.connection.invoke('LoadExample', name));
+  }
+
+  /** Loads one of the recent projects, wherever its file is (its path as the list gives it). */
+  async loadRecentProject(path: string): Promise<void> {
+    this.mode.set(IDLE);
+    this.project.set(await this.connection.invoke('LoadRecentProject', path));
+  }
+
+  /**
+   * Opens a project file from anywhere on the PC: Windows' Open window shows on the PC, and this answers when it
+   * closes. The project keeps that file. False when the window was closed without a file.
+   */
+  async openProjectFile(): Promise<boolean> {
+    const project = await this.connection.invoke('OpenProjectFile');
+    if (!project) return false;
+    this.mode.set(IDLE);
+    this.project.set(project);
+    return true;
   }
 
   /** The open project as its file says it, for Export. Nothing changes. */

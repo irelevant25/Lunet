@@ -66,4 +66,31 @@ internal partial class DeskHub
         _lan.RenewPassword();
         await _lan.TellPcAsync();
     }
+
+    /// <summary>
+    /// Whether phones and tablets can reach the desk, as Windows has it: the network they come in through, private
+    /// or public, and whether Windows Firewall lets them in (see <see cref="LanReach"/>). Only for a UI on this PC.
+    /// </summary>
+    public Task<LanReach> GetLanReach()
+    {
+        RequireLocal("Only the PC can be asked about its network.");
+        return Task.Run(_reach.Check);
+    }
+
+    /// <summary>
+    /// Asks Windows to let phones and tablets in to the desk program: Windows asks the owner on the PC first.
+    /// Answers with the check after it. Only a UI on this PC can do this.
+    /// </summary>
+    public Task<LanReach> AllowLanInFirewall()
+    {
+        RequireLocal("Only the PC can let devices in.");
+        return Task.Run(_reach.Allow);
+    }
+
+    /// <summary>Opens Windows' settings of the network devices come in through, on the PC. Only a UI on this PC can do this.</summary>
+    public void OpenNetworkSettings()
+    {
+        RequireLocal("Only the PC opens its settings.");
+        _reach.OpenNetworkSettings();
+    }
 }

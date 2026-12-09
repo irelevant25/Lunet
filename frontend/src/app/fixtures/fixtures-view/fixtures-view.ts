@@ -1,4 +1,13 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
 import { LightGroup, MAX_GROUPS } from '../../desk/desk-types';
 import { intensityOf, swatchOf, typeOf } from '../fixtures';
@@ -64,6 +73,46 @@ export class FixturesView {
       };
     });
   });
+
+  /** How many strips a line holds, as the browser laid them out; 0 until it has. */
+  private readonly perLine = signal(0);
+  private readonly strips = viewChild<ElementRef<HTMLElement>>('strips');
+
+  /**
+   * The rows of the strips' part, a share of the height for each line of strips, as on Main: every line gets
+   * the same, its faders as tall as that lets them (50 px at least), and the strips scroll only when the
+   * window is too low for that.
+   */
+  protected readonly stripRows = computed(() => {
+    const perLine = this.perLine();
+    if (perLine === 0) return null;
+    return [this.fixtures().length, this.groups().length]
+      .filter((count) => count > 0)
+      .map((count) => `minmax(min-content, ${Math.ceil(count / perLine)}fr)`)
+      .join(' ');
+  });
+
+  constructor() {
+    // The lines follow the width: count the columns the browser made of the first line of strips.
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const element = this.strips()?.nativeElement;
+      if (!element || typeof ResizeObserver === 'undefined') return;
+      const count = () => {
+        const row = element.querySelector('.row');
+        const columns = row ? getComputedStyle(row).gridTemplateColumns.split(' ').length : 0;
+        this.perLine.set(row ? Math.max(1, columns) : 0);
+      };
+      const sizes = new ResizeObserver(count);
+      sizes.observe(element);
+      const sections = new MutationObserver(count); // a section that comes or goes
+      sections.observe(element, { childList: true });
+      destroyRef.onDestroy(() => {
+        sizes.disconnect();
+        sections.disconnect();
+      });
+    });
+  }
 
   /** True while a sequence is recorded (REC SEQ): a key of a fixture or a group puts in a step of it. */
   protected readonly recording = computed(() => this.store.mode().kind === 'recording');

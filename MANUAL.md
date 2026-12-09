@@ -34,7 +34,7 @@ The first time the page opens on a device (the PC, a phone, a tablet), it asks w
 Settings is always there too, and Notes is in none of them: Settings shows it with a tick, for a show whose
 notes are written there. **Use this setup** sets them on this device, and then offers the first steps:
 **Outputs** (the Outputs tab of Settings, where the dmxbox or another output is set up), **Lights** (the Stage view, where the
-lights are put on the plan) and **Examples** (the Load window with the example shows). **Later** changes
+lights are put on the plan) and **Examples** (the Load window's tab of example shows). **Later** changes
 nothing. Either way the device is not asked again; **Setup…** in Settings (General, beside Views in the top bar)
 offers the setups any time, and Settings changes each view and row on its own.
 
@@ -399,7 +399,9 @@ the top, one line each.
   shutter then). **Groups** stand under the fixtures, each with a fader that
   moves all its lights to its level, each in its own color; **New group** makes one of the fixture chosen,
   and its lights are ticked in the panel. Everything here moves the channel faders, so a memory saved
-  afterwards holds it, and a memory that holds a light up holds its strip up too.
+  afterwards holds it, and a memory that holds a light up holds its strip up too. As on Main, the lines of
+  strips share the height of the window, their faders as tall as that lets them; the strips scroll only when
+  the window is too low for faders of 50 pixels.
   * **The panel** at the right (under the strips on a phone) is always there; a press on the color on top
     of a strip shows that fixture or group in it. For a fixture: twelve colors and a field of every hue
     (white at the bottom) for a light that mixes its color, a white channel taking the white part of it; the
@@ -457,8 +459,15 @@ the top, one line each.
   belong to the project: saved with it, a step of Undo (typing that goes on is one step), and locked while
   the stack is live. The page shows only those marks, whatever a file holds: anything else (a script, a
   picture, a link) is taken out, and its text stays.
-* **Project:** New, Save, Load, Import and Export at the top right. A project is one JSON file in
-  `Documents\Lunet`. It holds the memories (looks and sequences), the effects, the stack, the notes under
+* **Project:** New, Save, Load, Import and Export at the top right. A project is one JSON file, in
+  `Documents\Lunet` unless it was opened from elsewhere. **Load** has a tab for each list: **Recent** (the
+  project files opened or saved last, wherever they are, with their folders; one on a USB stick that is not
+  plugged in is left out until it is), **Lunet folder** and **Examples**. On the PC, **Open file** shows
+  Windows' Open window (in front of the browser, ready for typing) for a project
+  file from anywhere: it keeps its place, so **Save** writes back to it while its name stays, the sounds beside
+  it play, and it is among the recent ones; Save under another name puts a copy in `Documents\Lunet`. Phones
+  and tablets have no Open file. The project open last opens again at the next start (Settings, Start), also
+  one from elsewhere. It holds the memories (looks and sequences), the effects, the stack, the notes under
   the faders and of the Notes view, the stage plan and what the independent keys are bound to, not the fader
   positions or what runs, so loading a project never switches a light on by itself. New empties the desk; it asks first.
   A project keeps 32 channel keys, 32 memory keys, 32 effect keys and 32 sound keys of the independents, however many the
@@ -476,7 +485,7 @@ the top, one line each.
   [When Lunet stops in a show](#when-lunet-stops-in-a-show)). Without work to bring back, the project that
   was open last opens (Settings, Start). Settings switches the autosave off and on and sets how often it
   keeps the work (see [Settings](#settings)).
-* **Examples:** the Load window lists them under the projects, in the order of their numbers. One opens as
+* **Examples:** the Load window lists them in their own tab, in the order of their numbers. One opens as
   a project of its name, without a file: the example itself stays as it is, and Save asks for a name. Each
   has notes on what it shows and how to use it, in the Notes view (Settings shows it with a tick), and none
   brings settings or shortcuts. The first four show one thing each, the next two all of it together, then
@@ -1683,9 +1692,16 @@ The desk can be used from another device in the same network as the PC.
   has to wait, and after 20 from all devices together every device has to wait. So someone in the network
   who keeps sending wrong passwords can stop a new phone from getting in; a phone that got in before is not
   asked again, and the PC never needs the password.
-* The first time the desk program starts after this change, Windows asks whether `DmxBox.Server` may use the
-  network. Allow it for **private** networks only. If that window was closed with "Cancel", Windows blocks the
-  program; then allow it under Windows Security, Firewall, "Allow an app through firewall".
+* The first time the desk program starts, Windows asks whether it (`Lunet.exe`, or `DmxBox.Server` with
+  run.cmd) may use the network; the window is easily missed. Settings, LAN, **Phones and tablets** says how
+  it stands, as Windows has it: the network the phones come in through, **private** (other devices in it can
+  find the PC) or **public** (Windows hides the PC there; **Network settings** opens Windows' settings of that
+  network, where its Network profile type is made private), and whether **Windows Firewall** lets them in to
+  the desk program. Where it does not, because that window was missed or closed with Cancel, **Allow** asks
+  Windows to let them in (on private networks, and on the public one while the phones come in through it):
+  Windows asks on the PC first, and the line says what came of it. The page asks again when it comes back to
+  the front, and with **Check again**, which says "Checking…" and then when it checked ("Checked at
+  09:41:05."). The firewall of an antivirus can still keep phones out: Windows does not tell of it.
 * The phone gets a built copy of the page from the desk program (port 5080). `run.cmd` builds that copy when
   the page's files have changed since the last time; while the desk runs, `npm run build` in `frontend`
   brings it up to date. The PC itself keeps using http://localhost:4200, which shows every change at once.
@@ -1760,7 +1776,8 @@ it, and the arrow keys go from tab to tab. Every label stands beside its field.
   lights keep their look meanwhile), **Continue the show** (by itself, once the boxes had 3 seconds to be
   found), or **Start clean**. **Sounds when the show continues**: **Fade in over 1 s** (at first), over 2, 3 or
   5 seconds, **At once**, or **Leave them off**. See [When Lunet stops in a show](#when-lunet-stops-in-a-show).
-* **LAN:** while LAN is on, the address phones use and the password; see above. On the PC only.
+* **LAN:** while LAN is on, the address phones use and the password; and whether phones and tablets can
+  reach the PC (its network and Windows Firewall, with Allow); see above. On the PC only.
 * **Views in the top bar:** the views in the order of their links, each with a tick; a view that is not
   ticked leaves the top bar (its keyboard shortcut still opens it). Settings is always ticked, so that the
   others can come back. ▲ and ▼ move a view one place to the left or right in the top bar (the keyboard focus

@@ -32,6 +32,9 @@ internal sealed class ProjectStore
     // autosave file); null for none.
     private readonly string? _lastFile;
 
+    // The file that lists the project files opened or saved last (recent-projects.json beside it); null for none.
+    private readonly string? _recentFile;
+
     private string _name = NewProjectName;
     private string? _path;
 
@@ -61,7 +64,11 @@ internal sealed class ProjectStore
     /// The file that names the project open last, for <see cref="OpenLast"/> at the next start; null for
     /// none (the tests of other parts).
     /// </param>
-    public ProjectStore(Desk desk, string folder, string? examples = null, SoundStore? soundFiles = null, string? lastFile = null)
+    /// <param name="recentFile">
+    /// The file that lists the project files opened or saved last, for the list of recent ones; null for none.
+    /// </param>
+    public ProjectStore(
+        Desk desk, string folder, string? examples = null, SoundStore? soundFiles = null, string? lastFile = null, string? recentFile = null)
     {
         _desk = desk;
         Folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
@@ -70,12 +77,30 @@ internal sealed class ProjectStore
         _lastFile = lastFile is null ? null : Path.GetFullPath(lastFile);
         if (_lastFile is not null)
             OwnFiles.Add(_lastFile);
+        _recentFile = recentFile is null ? null : Path.GetFullPath(recentFile);
+        if (_recentFile is not null)
+            OwnFiles.Add(_recentFile);
         _savedChanges = desk.ProjectChanges;
         _told = CurrentInfo();
     }
 
+    /// <summary>How many project files the list of recent ones holds.</summary>
+    public const int RecentCount = 10;
+
     /// <summary>The projects folder, as a full path.</summary>
     public string Folder { get; }
+
+    /// <summary>Where Windows' Open window starts: the folder of the open project's file, else the projects folder.</summary>
+    public string StartFolder
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _path is not null && Path.GetDirectoryName(_path) is { Length: > 0 } folder && Directory.Exists(folder) ? folder : Folder;
+            }
+        }
+    }
 
     /// <summary>
     /// The files of the desk program itself (the autosave, the start options, the kept show and the like),
@@ -153,7 +178,7 @@ internal sealed class ProjectStore
                     Path.GetFileNameWithoutExtension(file.Name), file.FullName, file.LastWriteTimeUtc))
                 .ToArray();
 
-            return new ProjectList(Folder, projects, Examples());
+            return new ProjectList(Folder, projects, Examples(), Recent());
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -203,15 +228,15 @@ internal sealed class ProjectStore
         if (last.Example is { Length: > 0 } example)
             return Examples().Contains(example, StringComparer.Ordinal) ? OpenExample(example) : null;
 
-        // Only a file of the projects folder: Load reads nothing else.
-        if (last.Path is not { Length: > 0 } path
-            || !string.Equals(Path.GetDirectoryName(Path.GetFullPath(path)), Folder, StringComparison.OrdinalIgnoreCase)
-            || !File.Exists(path))
-        {
+        // A file of the projects folder by its name, as Load has it; one from elsewhere by its path, only while it is
+        // among the recent ones (the owner opened it): a note that points anywhere else opens nothing.
+        if (last.Path is not { Length: > 0 } path || !IsProjectFile(path) || !File.Exists(path))
             return null;
-        }
 
-        return Load(Path.GetFileNameWithoutExtension(path));
+        if (InFolder(path))
+            return Load(Path.GetFileNameWithoutExtension(path));
+
+        return IsRecent(path) ? LoadFile(path) : null;
     }
 
     // The names of the examples, in the order of the numbers they start with (10 after 9), then of the names.
@@ -283,6 +308,7 @@ internal sealed class ProjectStore
             _savedChanges = changes;
             _recovered = null;
             RememberLast();
+            RememberRecent(path);
             return CurrentInfo();
         }
     }
@@ -304,9 +330,49 @@ internal sealed class ProjectStore
             _path = path;
             _recovered = null;
             RememberLast();
+            RememberRecent(path);
             Opened?.Invoke(_name);
             return CurrentInfo();
         }
+    }
+
+    /// <summary>
+    /// Loads a project file from anywhere, as <see cref="Load"/> does with one of the projects folder: the project
+    /// keeps that file (saving writes back to it), and the sounds beside it come in. For a file the owner chose in
+    /// Windows' Open window on the PC, and for one of the recent ones; never a path a device sent.
+    /// </summary>
+    /// <param name="path">The file, a ".json" project file.</param>
+    /// <returns>The project after the load.</returns>
+    public ProjectInfo LoadFile(string path)
+    {
+        string file = Path.GetFullPath(path);
+        if (!IsProjectFile(file))
+            throw new DeskException($"{Path.GetFileName(file)} is no project file: a project file ends in {Extension}.");
+
+        string name = ProjectName.Suggest(Path.GetFileNameWithoutExtension(file), NewProjectName);
+        lock (_lock)
+        {
+            ProjectContent content = WithSoundsBeside(ReadFile(name, file), file);
+            _savedChanges = _desk.ReplaceProject(content);
+            _name = name;
+            _path = file;
+            _recovered = null;
+            RememberLast();
+            RememberRecent(file);
+            Opened?.Invoke(_name);
+            return CurrentInfo();
+        }
+    }
+
+    /// <summary>Loads one of the recent project files (<see cref="ProjectList.Recent"/>), wherever it is; no other file.</summary>
+    /// <param name="path">Its path, as the list gives it.</param>
+    /// <returns>The project after the load.</returns>
+    public ProjectInfo LoadRecent(string path)
+    {
+        string? file = RecentPaths().FirstOrDefault(each => string.Equals(each, path, StringComparison.OrdinalIgnoreCase));
+        return file is null
+            ? throw new DeskException("That project is not among the recent ones.")
+            : LoadFile(file);
     }
 
     /// <summary>
@@ -347,9 +413,10 @@ internal sealed class ProjectStore
     {
         ProjectName.Require(name);
 
-        // A file outside the projects folder is not taken over: saving would write there.
+        // Only a project file is taken over: saving writes there. One of the projects folder, or one from elsewhere
+        // the owner opened (among the recent ones); a note that points anywhere else is not followed.
         string? file = path is null ? null : Path.GetFullPath(path);
-        if (file is not null && !string.Equals(Path.GetDirectoryName(file), Folder, StringComparison.OrdinalIgnoreCase))
+        if (file is not null && !(IsProjectFile(file) && (InFolder(file) || IsRecent(file))))
             file = null;
 
         lock (_lock)
@@ -412,6 +479,99 @@ internal sealed class ProjectStore
         }
     }
 
+    // A file right in the projects folder.
+    private bool InFolder(string path)
+    {
+        return string.Equals(Path.GetDirectoryName(Path.GetFullPath(path)), Folder, StringComparison.OrdinalIgnoreCase);
+    }
+
+    // A file among the recent ones: the owner opened or saved it.
+    private bool IsRecent(string path)
+    {
+        string file = Path.GetFullPath(path);
+        return RecentPaths().Any(each => string.Equals(each, file, StringComparison.OrdinalIgnoreCase));
+    }
+
+    // A ".json" file that is none of the desk program's own.
+    private bool IsProjectFile(string path)
+    {
+        return string.Equals(Path.GetExtension(path), Extension, StringComparison.OrdinalIgnoreCase)
+            && !OwnFiles.Contains(Path.GetFullPath(path));
+    }
+
+    // The recent project files that are there now, as entries for the list.
+    private ProjectEntry[] Recent()
+    {
+        var entries = new List<ProjectEntry>();
+        foreach (string path in RecentPaths())
+        {
+            try
+            {
+                var file = new FileInfo(path);
+                if (file.Exists && IsProjectFile(path))
+                    entries.Add(new ProjectEntry(Path.GetFileNameWithoutExtension(file.Name), file.FullName, file.LastWriteTimeUtc));
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+            {
+                // a drive that cannot be read now: left out until it can
+            }
+        }
+
+        return [.. entries];
+    }
+
+    // The recent project files as noted, the last one first; whether they are there or not.
+    private string[] RecentPaths()
+    {
+        if (_recentFile is null || !File.Exists(_recentFile))
+            return [];
+
+        try
+        {
+            RecentProjects? recent = JsonSerializer.Deserialize<RecentProjects>(File.ReadAllText(_recentFile), LastOptions);
+            return recent?.Format == RecentFormat && recent.Paths is { } paths
+                ? [.. paths.Where(path => !string.IsNullOrWhiteSpace(path)).Take(RecentCount)]
+                : [];
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return [];
+        }
+    }
+
+    // Call with the lock held. Puts a project file first among the recent ones. A note that cannot be written
+    // costs only that: the list stays as it was.
+    private void RememberRecent(string path)
+    {
+        if (_recentFile is null)
+            return;
+
+        string[] paths =
+        [
+            path,
+            .. RecentPaths().Where(each => !string.Equals(each, path, StringComparison.OrdinalIgnoreCase)),
+        ];
+        try
+        {
+            string? folder = Path.GetDirectoryName(_recentFile);
+            if (!string.IsNullOrEmpty(folder))
+                Directory.CreateDirectory(folder);
+
+            string written = _recentFile + ".new";
+            File.WriteAllText(written, JsonSerializer.Serialize(new RecentProjects(RecentFormat, 1, [.. paths.Take(RecentCount)]), LastOptions));
+            File.Move(written, _recentFile, overwrite: true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // See above.
+        }
+    }
+
+    private const string RecentFormat = "lumenet-recent-projects";
+
+    // recent-projects.json: the project files opened or saved last, the last one first.
+    private sealed record RecentProjects(string? Format, int Version, string[] Paths);
+
     private const string LastFormat = "lumenet-last-project";
 
     private static readonly JsonSerializerOptions LastOptions = new(JsonSerializerDefaults.Web) { WriteIndented = true };
@@ -464,7 +624,7 @@ internal sealed class ProjectStore
         string temporary = path + ".tmp";
         try
         {
-            Directory.CreateDirectory(Folder);
+            Directory.CreateDirectory(Path.GetDirectoryName(path) ?? Folder);
             using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
             {
                 ProjectFormat.Write(stream, content);

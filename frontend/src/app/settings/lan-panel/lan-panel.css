@@ -95,3 +95,70 @@ button:hover {
 .done {
   color: var(--channel);
 }
+
+/* Phones and tablets: a heading like the tab's own, and a line each for the network and the firewall, a mark
+   at the left (green when it lets devices in, red when it keeps them out), a key at the right where one helps */
+h4 {
+  margin: 18px 0 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--edge);
+  color: var(--legend-dim);
+  font-size: 12px;
+  font-stretch: 75%;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.reach {
+  display: grid;
+  gap: 8px;
+  max-width: 80ch;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.reach li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.mark {
+  width: 1.2em;
+  font-weight: 700;
+  text-align: center;
+}
+
+.ok .mark {
+  color: var(--channel);
+}
+
+.bad .mark {
+  color: var(--memory);
+}
+
+/* Check again, with what the check does beside it: "Checking…", then when it ran (or what went wrong) */
+.check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.check [role='status'] {
+  color: var(--legend-dim);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.check [role='status'].problem {
+  max-width: none;
+  margin: 0;
+  color: var(--memory);
+}

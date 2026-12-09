@@ -509,10 +509,13 @@ public sealed class HubTests
         await AssertNextAsync(other, "ProjectChanged", $"[{savedProject}]");
         Assert.True(File.Exists(path));
 
-        // The list of projects, and the examples that come with the program.
+        // The list of projects, the examples that come with the program, the recent projects (the one just saved),
+        // and whether this UI can open a file from anywhere (on the PC; Windows' Open window, where there is one).
         JsonElement list = await ui.InvokeAsync("GetProjects");
-        Assert.Equal(["folder", "projects", "examples"], NamesIn(list));
+        Assert.Equal(["folder", "projects", "examples", "recent", "canOpenFile"], NamesIn(list));
         Assert.Equal(server.ProjectsFolder, list.GetProperty("folder").GetString());
+        Assert.Equal(path, Assert.Single(list.GetProperty("recent").EnumerateArray()).GetProperty("path").GetString());
+        Assert.Equal(OperatingSystem.IsWindows(), list.GetProperty("canOpenFile").GetBoolean());
         JsonElement entry = Assert.Single(list.GetProperty("projects").EnumerateArray());
         Assert.Equal(["name", "path", "modified"], NamesIn(entry));
         Assert.Equal("show", entry.GetProperty("name").GetString());

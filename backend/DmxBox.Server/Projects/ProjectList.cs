@@ -4,4 +4,14 @@ namespace DmxBox.Server.Projects;
 /// <param name="Folder">The projects folder.</param>
 /// <param name="Projects">The project files in the folder, the newest first.</param>
 /// <param name="Examples">The names of the example projects that come with the program, in the order of their names.</param>
-internal sealed record ProjectList(string Folder, IReadOnlyList<ProjectEntry> Projects, IReadOnlyList<string> Examples);
+/// <param name="Recent">
+/// The project files opened or saved last, wherever they are, the last one first; files that are not there now
+/// (a USB stick that was taken out) are left out until they are back.
+/// </param>
+/// <param name="CanOpenFile">True when this UI can open a file from anywhere on the PC (Windows' Open window): one on the PC, on Windows.</param>
+internal sealed record ProjectList(
+    string Folder,
+    IReadOnlyList<ProjectEntry> Projects,
+    IReadOnlyList<string> Examples,
+    IReadOnlyList<ProjectEntry> Recent,
+    bool CanOpenFile = false);

@@ -363,6 +363,20 @@ internal sealed class LanAccess : IDisposable
         }
     }
 
+    /// <summary>
+    /// The address of this PC that devices come in at: the one chosen for LAN while the PC has it, else its first
+    /// (the one that leads to a router); null without a network. With the port of the desk's pages, null before
+    /// the server knows it.
+    /// </summary>
+    public (IPAddress? Address, int? Port) InUse()
+    {
+        lock (_lock)
+        {
+            Load();
+            return (ChosenNow() ?? _pc.LanAddresses.FirstOrDefault(), ListeningPort());
+        }
+    }
+
     /// <summary>Tells the UIs on this PC how LAN stands now. A failure is only written to the log.</summary>
     public async Task TellPcAsync()
     {

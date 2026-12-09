@@ -1,6 +1,6 @@
 namespace DmxBox.Server.Projects;
 
-/// <summary>One project file in the projects folder, in the form the UI receives it.</summary>
+/// <summary>One project file (in the projects folder, or a recent one from anywhere), in the form the UI receives it.</summary>
 /// <param name="Name">The project's name: the file name without ".json".</param>
 /// <param name="Path">The file, with its folder.</param>
 /// <param name="Modified">

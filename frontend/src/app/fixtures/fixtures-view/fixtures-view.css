@@ -59,8 +59,12 @@ h3 {
   gap: var(--strip-gap);
 }
 
-/* the strips scroll down when there are more than the height holds */
+/* The lines of strips share the height, each a row of its section's share (stripRows), and their faders take
+   what is left of it, as on Main; the strips scroll down only when the window is too low for faders of 50 px.
+   (A row with a fixed top, minmax(50px, 320px), would not do: the browser sizes a strip by its tallest fader
+   then.) On a phone the page scrolls, and the faders keep a height of their own. */
 .strips {
+  --fixture-fader: minmax(50px, 1fr);
   display: grid;
   align-content: start;
   gap: 14px;
@@ -69,8 +73,13 @@ h3 {
   overflow: auto;
 }
 
+:host-context(.mobile) .strips {
+  --fixture-fader: clamp(150px, calc(30vh / var(--zoom)), 320px);
+}
+
 section {
   display: grid;
+  grid-template-rows: auto minmax(min-content, 1fr);
   gap: 8px;
 }
 
@@ -79,9 +88,10 @@ section + section {
   border-top: 1px solid var(--edge);
 }
 
-/* as many strips in a line as fit, the same room between them as on the main view */
+/* as many strips in a line as fit, the same room between them as on the main view; the lines share the height */
 .row {
   display: grid;
   grid-template-columns: repeat(auto-fill, var(--strip));
+  grid-auto-rows: minmax(min-content, 1fr);
   gap: 14px var(--strip-gap);
 }

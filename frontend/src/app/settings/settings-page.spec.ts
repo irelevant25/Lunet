@@ -806,6 +806,67 @@ describe('the desk page: Settings', () => {
     expect(connection.methods()).toContain('NewLanPassword');
   });
 
+  it('the LAN tab says whether phones and tablets reach this PC, lets them in through Windows and opens its network settings', async () => {
+    connection.lanReach = {
+      known: true,
+      adapter: 'Wi-Fi',
+      address: '192.168.1.20',
+      network: 'Home',
+      category: 'public',
+      firewall: 'ask',
+      program: 'Lunet.exe',
+      canAllow: true,
+    };
+    await show('/settings#lan');
+    const lines = () =>
+      [...page.querySelectorAll('lm-lan-panel .reach li')].map((line) =>
+        line.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+    const said = () => textOf('lm-lan-panel .check [role="status"]');
+    await until(() => lines().length === 2); // the desk program answers a moment after the tab shows
+    expect(said()).toMatch(/^Checked at \d\d:\d\d:\d\d\.$/);
+    expect(page.querySelector('lm-lan-panel')?.textContent?.replace(/\s+/g, ' ')).toContain(
+      'They come in at 192.168.1.20, through Wi-Fi, in the network "Home".',
+    );
+    expect(lines()).toEqual([
+      "✕ A public network: Windows hides this PC from other devices in it. Make it private in Windows' settings (Network profile type). Network settings",
+      '✕ Windows Firewall was not told about Lunet.exe yet, so it keeps them out. Windows asks when the desk program starts; Allow tells it now. Allow',
+    ]);
+
+    await press(button('Network settings'));
+    expect(connection.methods()).toContain('OpenNetworkSettings');
+
+    // Allow: Windows asks the owner, who says yes
+    await press(button('Allow'));
+    expect(connection.methods()).toContain('AllowLanInFirewall');
+    expect(lines()[1]).toBe('✓ Windows Firewall lets them in to Lunet.exe.');
+    expect(textOf('lm-lan-panel .done')).toBe('Windows Firewall lets them in now.');
+
+    // Blocked again (Cancel in Windows' question): Check again says that it checks, then when it did
+    connection.lanReach = { ...connection.lanReach, firewall: 'blocked' };
+    let answer: () => void = () => undefined;
+    connection.lanReachWait = new Promise((resolve) => (answer = resolve));
+    await press(button('Check again'));
+    expect(said()).toBe('Checking…');
+    answer();
+    await until(() => lines()[1]?.includes('keeps them out of') ?? false);
+    expect(said()).toMatch(/^Checked at \d\d:\d\d:\d\d\.$/);
+    expect(lines()[1]).toBe(
+      '✕ Windows Firewall keeps them out of Lunet.exe in this network. Allow',
+    );
+
+    // and this time the owner says no
+    connection.allowRefusal = 'Windows asked, and the answer was no: nothing changed.';
+    await press(button('Allow'));
+    expect(textOf('lm-lan-panel .problem')).toContain('the answer was no');
+
+    // a check that does not work says so beside the key
+    connection.lanReachRefusal = 'The desk program stopped answering.';
+    await press(button('Check again'));
+    await until(() => said()?.startsWith('The check did not work') ?? false);
+    expect(said()).toBe('The check did not work: The desk program stopped answering.');
+  });
+
   // ---------------------------------------------------------------- effects
 
   it('Settings offers None, 1, 2 or 4 rows of each kind of faders', async () => {

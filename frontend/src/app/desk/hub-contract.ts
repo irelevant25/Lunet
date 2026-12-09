@@ -10,6 +10,7 @@ export interface DeskHubMethods {
   AddSequenceStep(memory: number, step: StepSent): void;
   AddStackStep(step: StepSent): number;
   AddStackStepAfter(afterId: number, step: StepSent): number;
+  AllowLanInFirewall(): LanReach;
   ClaimMidi(): void;
   Clear(): void;
   ContinueShow(): void;
@@ -31,6 +32,7 @@ export interface DeskHubMethods {
   GetEffects(): Effect[];
   GetHistory(): HistoryState;
   GetLanAccess(): LanState;
+  GetLanReach(): LanReach;
   GetMemories(): Record<number, number[]>;
   GetMidi(): MidiState;
   GetMidiSetup(): MidiSetup;
@@ -66,9 +68,12 @@ export interface DeskHubMethods {
   LoadExample(name: string): ProjectInfo;
   LoadMemory(memory: number): void;
   LoadProject(name: string): ProjectInfo;
+  LoadRecentProject(path: string): ProjectInfo;
   MoveStackStep(id: number, afterId: number | null): void;
   NewLanPassword(): void;
   NewProject(): ProjectInfo;
+  OpenNetworkSettings(): void;
+  OpenProjectFile(): ProjectInfo | null;
   PressConsoleClock(id: number): void;
   PreviewEffect(effect: EffectSent): EffectPreview;
   Redo(): string;
@@ -581,6 +586,17 @@ export interface ImportAnswer {
   readonly report: string[];
 }
 
+export interface LanReach {
+  readonly known: boolean;
+  readonly adapter: string | null;
+  readonly address: string | null;
+  readonly network: string | null;
+  readonly category: string | null;
+  readonly firewall: string | null;
+  readonly program: string;
+  readonly canAllow: boolean;
+}
+
 export interface LanState {
   readonly local: boolean;
   readonly on: boolean;
@@ -806,6 +822,8 @@ export interface ProjectList {
   readonly folder: string;
   readonly projects: ProjectEntry[];
   readonly examples: string[];
+  readonly recent: ProjectEntry[];
+  readonly canOpenFile: boolean;
 }
 
 export interface QlcKindSent {

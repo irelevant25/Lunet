@@ -39,6 +39,8 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     private readonly SoundToLight _light;
     private readonly StartOptionsStore _startOptions;
     private readonly ShowRecovery _recovery;
+    private readonly LanReachCheck _reach;
+    private readonly IProjectFileWindow _fileWindow;
 
     /// <summary>SignalR makes a hub for every call and fills in the parts of the server.</summary>
     /// <param name="desk">The desk.</param>
@@ -59,6 +61,8 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     /// <param name="light">Sound to light: on or off, and what the sound inputs hear.</param>
     /// <param name="startOptions">What the desk program does as it starts, and after a crash.</param>
     /// <param name="recovery">The show the desk program kept when it stopped in the middle of it.</param>
+    /// <param name="reach">Whether phones and tablets can reach this PC, as Windows has it.</param>
+    /// <param name="fileWindow">Windows' Open window for a project file, on the PC.</param>
     public DeskHub(
         Desk desk,
         ProjectStore projects,
@@ -77,7 +81,9 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
         RdmService rdm,
         SoundToLight light,
         StartOptionsStore startOptions,
-        ShowRecovery recovery)
+        ShowRecovery recovery,
+        LanReachCheck reach,
+        IProjectFileWindow fileWindow)
     {
         _desk = desk;
         _projects = projects;
@@ -97,6 +103,8 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
         _light = light;
         _startOptions = startOptions;
         _recovery = recovery;
+        _reach = reach;
+        _fileWindow = fileWindow;
     }
 
     // True when the UI that calls runs on this PC, not on another device in the network.

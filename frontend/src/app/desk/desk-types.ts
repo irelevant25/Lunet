@@ -723,4 +723,8 @@ export interface ProjectList {
   projects: ProjectFile[];
   /** The names of the example projects that come with the desk program; missing with an older one. */
   examples?: string[];
+  /** The project files opened or saved last, wherever they are, the last one first; missing with an older desk program. */
+  recent?: ProjectFile[];
+  /** True when this page can open a file from anywhere on the PC (Windows' Open window): on the PC, with Windows. */
+  canOpenFile?: boolean;
 }
