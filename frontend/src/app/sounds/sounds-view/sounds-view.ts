@@ -21,7 +21,9 @@ import { SoundWaveStrip } from '../sound-wave/sound-wave';
  * The Sounds view: the sounds with their faders and keys at the top, as on the main view, with Copy
  * and Del beside them and the sound section (MUTE and the volume of all sounds); under them the sound
  * chosen by its name: Play and Pause in one key and Stop, where it is, and its editor (the device the
- * sounds play on is in Settings). An empty number takes files: chosen, or dropped onto it. While a
+ * sounds play on is in Settings). Add files… in the title's line takes several files whatever sound is
+ * chosen: each becomes an empty sound, from the chosen one on, and none is replaced. An empty number
+ * takes files too: chosen, or dropped onto it. While a
  * Soundcraft Ui mixer answers, it takes a track of the mixer's USB stick too: of the playlist chosen in
  * Settings, or any of its tracks.
  */
@@ -51,6 +53,14 @@ export class SoundsView {
 
   /** The file that goes to the desk program now, as the page says it; empty while none does. */
   protected readonly sending = signal('');
+  /** Of several files, which one goes now: "2 of 5"; empty for one, and while none goes. */
+  protected readonly sendingCount = signal('');
+  /** What Add files… says: what it does, or how far the files are. */
+  protected readonly addLabel = computed(() => {
+    if (!this.sending()) return 'Add files…';
+    const count = this.sendingCount();
+    return count ? `Sending ${count}…` : 'Sending…';
+  });
 
   private readonly picker = viewChild<ElementRef<HTMLInputElement>>('picker');
 
@@ -151,36 +161,53 @@ export class SoundsView {
   }
 
   /**
-   * Files become sounds: the first under the chosen number, the others under the next empty numbers
-   * after it. Each goes to the desk program first; one it does not take ends the row, and the page
-   * says why.
+   * Files become sounds, in the order of their names (2 before 10), under empty numbers only: the
+   * chosen number when it is empty, and the next empty numbers after it; no sound is replaced. Each file
+   * goes to the desk program first; one it does not take ends the row, and the page says why. The page
+   * says where they went when that is not the chosen number alone.
    */
-  private async add(files: File[]): Promise<void> {
-    if (files.length === 0 || this.store.live() || this.sending()) return;
-    let number = this.chosen();
+  private async add(chosen: File[]): Promise<void> {
+    if (chosen.length === 0 || this.store.live() || this.sending()) return;
+    const files = [...chosen].sort((a, b) =>
+      a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }),
+    );
+    const start = this.chosen();
+    let number = this.sound() ? this.nextFree(start) : start;
+    if (number === null) {
+      this.store.tell(
+        'Every sound this device shows has a file: Settings, General can show more sounds.',
+      );
+      return;
+    }
+    const added: number[] = [];
     try {
       for (const [index, file] of files.entries()) {
         this.sending.set(
           files.length > 1 ? `${file.name} (${index + 1} of ${files.length})` : file.name,
         );
+        this.sendingCount.set(files.length > 1 ? `${index + 1} of ${files.length}` : '');
         const info = await uploadSoundFile(file);
         if (typeof info === 'string') {
           this.store.tell(info);
           return;
         }
         this.store.setSound(newSound(number, info));
+        added.push(number);
+        if (index === files.length - 1) break;
         const next = this.nextFree(number);
         if (next === null) {
-          if (index < files.length - 1)
-            this.store.tell(
-              `Every number has a sound: ${files.length - index - 1} files were left out.`,
-            );
+          this.store.tell(
+            `${addedText(added)} Every sound shown has a file now: ${files.length - index - 1} ` +
+              `${files.length - index - 1 === 1 ? 'file was' : 'files were'} left out.`,
+          );
           return;
         }
         number = next;
       }
+      if (added.length > 1 || added[0] !== start) this.store.tell(addedText(added));
     } finally {
       this.sending.set('');
+      this.sendingCount.set('');
     }
   }
 
@@ -194,4 +221,30 @@ export class SoundsView {
     }
     return null;
   }
+}
+
+/** Where files went: "The file is sound 9 now.", "The 4 files are sounds 3, 5 and 9 to 10 now." */
+function addedText(numbers: readonly number[]): string {
+  return numbers.length === 1
+    ? `The file is sound ${numbers[0]} now.`
+    : `The ${numbers.length} files are sounds ${numberList(numbers)} now.`;
+}
+
+/** Numbers as people write them: three or more in a row as "9 to 13", the last after "and". */
+function numberList(numbers: readonly number[]): string {
+  const parts: string[] = [];
+  for (let at = 0; at < numbers.length;) {
+    let end = at;
+    while (end + 1 < numbers.length && numbers[end + 1] === numbers[end] + 1) end++;
+    if (end - at >= 2) {
+      parts.push(`${numbers[at]} to ${numbers[end]}`);
+      at = end + 1;
+    } else {
+      parts.push(String(numbers[at]));
+      at++;
+    }
+  }
+  return parts.length === 1
+    ? parts[0]
+    : `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
 }

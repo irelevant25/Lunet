@@ -115,7 +115,8 @@ h3 {
   line-height: 1.35;
 }
 
-.make-file {
+.make-file,
+.add-files {
   min-height: 34px;
   padding: 4px 14px;
   border: 1px solid var(--sound);
@@ -127,11 +128,21 @@ h3 {
   cursor: pointer;
 }
 
-.make-file:hover:not(:disabled) {
+/* Add files… at the end of the title's line, whatever sound is chosen: no higher than the line needs */
+.add-files {
+  flex: none;
+  min-height: 26px;
+  margin-left: auto;
+  padding: 2px 12px;
+}
+
+.make-file:hover:not(:disabled),
+.add-files:hover:not(:disabled) {
   background: color-mix(in srgb, var(--sound) 18%, var(--well));
 }
 
-.make-file:disabled {
+.make-file:disabled,
+.add-files:disabled {
   opacity: 0.5;
   cursor: default;
 }

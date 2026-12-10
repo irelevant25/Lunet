@@ -308,13 +308,17 @@ export interface SoundOutput extends SoundSetup {
   mixerName?: string;
 }
 
+/** The name a sound takes from its file: the file's without its ending, cut to the longest name. */
+export function soundNameOf(fileName: string): string {
+  const dot = fileName.lastIndexOf('.');
+  return (dot > 0 ? fileName.slice(0, dot) : fileName).slice(0, SOUND_NAME_LENGTH);
+}
+
 /** A new sound of a file: named after the file, as it is. */
 export function newSound(number: number, file: SoundFileInfo): Sound {
-  const dot = file.name.lastIndexOf('.');
-  const name = (dot > 0 ? file.name.slice(0, dot) : file.name).slice(0, SOUND_NAME_LENGTH);
   return {
     number,
-    name,
+    name: soundNameOf(file.name),
     file: file.name,
     hash: file.hash,
     seconds: file.seconds,

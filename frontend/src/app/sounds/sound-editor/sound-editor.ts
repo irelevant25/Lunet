@@ -17,6 +17,7 @@ import {
   Sound,
   isTrack,
   soundDecibelsAt,
+  soundNameOf,
   soundPlaceOf,
   timeText,
   trackText,
@@ -175,8 +176,9 @@ export class SoundEditor {
   }
 
   /**
-   * Another file in place of the sound's: it goes to the desk program, and the sound takes it with
-   * what else it has. Where it starts and ends stays as far as the new file is long enough.
+   * Another file in place of the sound's: it goes to the desk program, and the sound takes it and its
+   * name, as a new sound does, with what else it has. Where it starts and ends stays as far as the new
+   * file is long enough.
    */
   protected async onFile(event: Event): Promise<void> {
     const field = event.target as HTMLInputElement;
@@ -194,6 +196,7 @@ export class SoundEditor {
       const fits =
         info.seconds <= 0 || ((sound.end ?? 0) <= info.seconds && sound.start < info.seconds);
       this.update({
+        name: soundNameOf(info.name),
         file: info.name,
         hash: info.hash,
         seconds: info.seconds,

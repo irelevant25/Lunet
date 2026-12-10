@@ -1726,7 +1726,7 @@ download checked by size and SHA-256, the stream of its steps, a GitHub that doe
 run.cmd; Pause of the stack's sounds (a paused voice of the mixer, the mixer's player paused once), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (415 tests of the page; the guides: a ? on every view, H opens and closes them, a
+`npm test -- --watch=false` (417 tests of the page; the guides: a ? on every view, H opens and closes them, a
 guide for each tab of Settings, the ? hidden by Settings; Settings, LAN: the network and the firewall with Allow and
 Network settings, Check again with "Checking…" and when it checked, or what went wrong; Load's tabs Recent, Lunet
 folder and Examples, Open file only on the PC and nothing more on the page while Windows' Open window is open, Save
@@ -1765,7 +1765,9 @@ file; OSC on the MIDI tab with its addresses; the window of a cue's moment, Lear
 the cards and on the cue sheet, the cue sheet itself, the setups of the first start and the usual shortcuts
 with their reset; for the sounds the SOUND section with LISTEN and its
 volume in decibels (-20 dB at first), every sound in one color, the row on Main with
-Copy and Del, the Sounds view with a file added, its editor with sliders that send while they move, the wave,
+Copy and Del, the Sounds view with a file added, Add files… with several into the empty sounds only (in the
+order of their names, those left out when none is empty) and Another file… with the name of the new file, its
+editor with sliders that send while they move, the wave,
 the device and Listen on, Export and Import of a ZIP; Copy and Del of the Memories, Sequences and Effects
 views, kept to looks and to sequences; steps of sounds with Continue in both tables; the mixer in the
 Sound part of Settings with the outputs of a device of four, Find (none, several, one) and the
@@ -2030,6 +2032,12 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **Add files… of the Sounds view (2026-12-10):** the owner heard that adding one file at a time is tiresome.
+  Add files… at the right of the title takes several files whatever sound is chosen, into empty sounds only;
+  Another file… gives a sound the name of its new file too. The page's 417 tests pass, with lint. On a test
+  copy (port 5081) in Edge, with example 8 and sound 1 chosen, three files became sounds 9, 10 and 11 in the
+  order of their names ("Track 1", "Track 2", "Track 10"), the notice said so, and the editor stayed on sound
+  1; Another file… on sound 10 named it after the new file, and the desk program kept it so.
 * **Guides (2026-12-09):** the owner's idea: a guide for every view, a picture with numbers and what each is
   for, opened by the **?** in the corner or H; then H closes it too, each tab of Settings has its own, and
   Settings, General can hide the **?**. The page's 415 tests pass, with lint. On a test copy (port 5081) in

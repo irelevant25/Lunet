@@ -1372,6 +1372,11 @@ export const GUIDES: readonly Guide[] = [
     setup: { example: '8 Playing sounds' },
     items: [
       {
+        target: 'lm-sounds-view header button.add-files',
+        title: 'Add files…',
+        text: 'Several files at once, each into an empty sound; none is replaced.',
+      },
+      {
         target: 'lm-sound-section lm-fader-strip lm-fader',
         title: 'Sound fader',
         text: 'Up from zero, it plays; how loud.',
@@ -1430,7 +1435,7 @@ export const GUIDES: readonly Guide[] = [
         target: ['lm-sounds-view #sound-name', 'lm-sound-editor button.text'],
         frame: true,
         title: 'Name and file',
-        text: 'Its name; Another file… gives it another.',
+        text: "Its name; Another file… gives it another, and that file's name.",
       },
       {
         target: [

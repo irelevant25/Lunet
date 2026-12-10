@@ -204,6 +204,149 @@ describe('the desk page: sounds', () => {
     expect(store.chosenSound()).toBe(7);
   });
 
+  // The desk program as it takes files (POST /api/sounds?name=...): each file a hash of its own; the waves are not
+  // known. What was sent is noted.
+  function takeFiles(sent: string[]): () => void {
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = (async (url: string) => {
+      sent.push(url);
+      const name = decodeURIComponent(/[?&]name=([^&]*)/.exec(url)?.[1] ?? '');
+      if (!name) return new Response('{}', { status: 404 });
+      const hash = [...name].reduce((sum, letter) => sum + letter.charCodeAt(0), 0);
+      return new Response(
+        JSON.stringify({
+          hash: String(hash).padStart(32, '0'),
+          name,
+          seconds: 4,
+          channels: 2,
+          rate: 48000,
+        }),
+        { status: 200 },
+      );
+    }) as typeof fetch;
+    return () => (globalThis.fetch = realFetch);
+  }
+
+  // Files chosen in the window of Add files… of the Sounds view.
+  async function addFiles(names: string[]): Promise<void> {
+    const picker = page.querySelector<HTMLInputElement>('lm-sounds-view header input[type="file"]');
+    if (!picker) throw new Error('no window of files for Add files…');
+    expect(picker.multiple).toBe(true);
+    Object.defineProperty(picker, 'files', {
+      value: names.map((name) => new File(['x'], name)),
+      configurable: true,
+    });
+    picker.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+  }
+
+  it('Add files… puts several files into the empty sounds, from the chosen one on, in the order of their names; no sound is replaced', async () => {
+    connection.emit('SoundsChanged', [aSound(2, { name: 'Rain' }), aSound(4, { name: 'Bell' })]);
+    await show('/sounds');
+    store.chosenSound.set(2);
+    await fixture.whenStable();
+    const add = buttonIn('lm-sounds-view header', 'Add files…');
+    expect(add.disabled).toBe(false);
+    expect(add.title).toContain('each becomes the next empty sound');
+
+    const sent: string[] = [];
+    const restore = takeFiles(sent);
+    try {
+      await addFiles(['b 10.mp3', 'a.wav', 'b 2.mp3']);
+      await until(() => store.sounds().length === 5);
+    } finally {
+      restore();
+    }
+    // 2 had a file: the files went to 3, 5 and 6, past 4, in the order of their names (2 before 10)
+    expect(sent.filter((url) => !url.endsWith('/wave'))).toEqual([
+      '/api/sounds?name=a.wav',
+      '/api/sounds?name=b%202.mp3',
+      '/api/sounds?name=b%2010.mp3',
+    ]);
+    const named = new Map(store.sounds().map((sound) => [sound.number, sound.name]));
+    expect([...named.entries()].sort(([a], [b]) => a - b)).toEqual([
+      [2, 'Rain'],
+      [3, 'a'],
+      [4, 'Bell'],
+      [5, 'b 2'],
+      [6, 'b 10'],
+    ]);
+    expect(store.notice()).toBe('The 3 files are sounds 3, 5 and 6 now.');
+    expect(store.chosenSound()).toBe(2); // the editor stays where it was
+    expect(add.textContent?.trim()).toBe('Add files…');
+
+    // the device shows 8 sounds: what does not fit any more is left out, and the page says so
+    TestBed.inject(DeskSettings).setSoundCount(8);
+    connection.emit(
+      'SoundsChanged',
+      [1, 2, 3, 4, 5, 6, 7].map((number) => aSound(number)),
+    );
+    await fixture.whenStable();
+    store.chosenSound.set(1);
+    sent.length = 0;
+    const again = takeFiles(sent);
+    try {
+      await addFiles(['one.mp3', 'two.mp3', 'three.mp3']);
+      await until(() => store.sounds().length === 8);
+    } finally {
+      again();
+    }
+    expect(store.sounds().find((sound) => sound.number === 8)?.name).toBe('one');
+    expect(store.notice()).toBe(
+      'The file is sound 8 now. Every sound shown has a file now: 2 files were left out.',
+    );
+
+    // every sound shown has a file: nothing is sent
+    sent.length = 0;
+    const full = takeFiles(sent);
+    try {
+      await addFiles(['four.mp3']);
+    } finally {
+      full();
+    }
+    expect(sent).toEqual([]);
+    expect(store.notice()).toBe(
+      'Every sound this device shows has a file: Settings, General can show more sounds.',
+    );
+
+    // while the stack is live nothing can be added
+    await stackStands({
+      currentId: null,
+      nextId: 11,
+      state: 'holding',
+      paused: false,
+      remaining: 0,
+      live: true,
+    });
+    expect(add.disabled).toBe(true);
+  });
+
+  it('Another file… gives a sound the name of its new file too', async () => {
+    connection.emit('SoundsChanged', [aSound(1, { name: 'Rain', start: 1 })]);
+    await show('/sounds');
+    const sent: string[] = [];
+    const restore = takeFiles(sent);
+    try {
+      const picker = page.querySelector<HTMLInputElement>('lm-sound-editor input[type="file"]');
+      if (!picker) throw new Error('no window of files for Another file…');
+      Object.defineProperty(picker, 'files', {
+        value: [new File(['x'], 'storm at night.mp3')],
+        configurable: true,
+      });
+      picker.dispatchEvent(new Event('change'));
+      await until(() => store.sounds()[0]?.file === 'storm at night.mp3');
+    } finally {
+      restore();
+    }
+    await wait(200);
+    expect(connection.last('SetSound')?.[0]).toMatchObject({
+      number: 1,
+      name: 'storm at night',
+      file: 'storm at night.mp3',
+      start: 1, // the rest stays as far as the new file is long enough
+    });
+  });
+
   it('the sliders of the editor work while they move; speed, pitch, echo and reverb are sliders too', async () => {
     connection.emit('SoundsChanged', [aSound(1, { name: 'Rain' })]);
     await show('/sounds');

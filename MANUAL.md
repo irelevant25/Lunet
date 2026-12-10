@@ -1407,10 +1407,15 @@ Soundcraft Ui mixer, played by the mixer's own player beside the files (see
     quiet one, fully lit while it plays, and blinks while it moves the fader.
   * **The name** under a key chooses the sound for the editor; the chosen one is framed. A number without a
     sound shows a dash.
-* **To add a sound,** choose a number without one (its key or its dash) and press **Choose files…**, or drop
-  files onto the view. Each file goes to the desk program, and becomes a sound named after the file;
-  several files fill the next empty numbers too. While the stack is live nothing can be added. While a
-  Soundcraft Ui mixer answers, an empty number also takes a **track of the mixer's USB stick** (see
+* **To add sounds,** press **Add files…** at the right of the view's title, whatever sound is chosen, and
+  choose one file or several. Each file goes to the desk program and becomes a sound named after the file, in
+  an empty number only: the chosen one if it has no sound, then the next empty numbers after it (after the
+  last number shown, from 1 again); no sound is replaced. Several files go in the order of their names (2
+  before 10), and a notice at the bottom of the page says which numbers they took; those that find no empty
+  number shown are left out, and the notice says so too. A number without a sound (its key or its dash)
+  also has **Choose files…**, which does the same, and takes files dropped onto the view. While the stack is
+  live nothing can be added. While a Soundcraft Ui mixer answers, an empty number also takes a **track of
+  the mixer's USB stick** (see
   [Tracks of a Soundcraft Ui mixer](#tracks-of-a-soundcraft-ui-mixer)); without the mixer there is no such
   field.
 * **Record** beside the row has **Copy** and **Del**, as on Main: Copy, the sound to copy, then the number
@@ -1426,8 +1431,9 @@ Soundcraft Ui mixer, played by the mixer's own player beside the files (see
   how it sounds at the right (its pan, speed, pitch, echo and reverb). Every field says what it is for when
   the pointer rests on its name or on the field.
   * **Name:** what the key, the steps and the cards call it.
-  * **File:** its name and how long it is. **Another file…** puts another file in its place and keeps the
-    rest; a sound that plays starts again with it.
+  * **File:** its name and how long it is. **Another file…** puts another file in its place, and the sound
+    takes the name of that file, as a new sound does; the rest stays, and a sound that plays starts again
+    with it.
   * **Plays from** and **to**, in seconds of the file: empty "to" is the end of the file. **Loop**: after
     its end it starts again from its start, until it is stopped.
   * **Level:** its own level in decibels, from -100 dB (nothing) through 0 dB (the file as it is, at first)

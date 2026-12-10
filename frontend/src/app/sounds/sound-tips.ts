@@ -4,7 +4,7 @@
  */
 export const SOUND_TIPS = {
   name: 'What the key, the steps and the cards call it.',
-  file: 'The file and how long it is. Another file… puts another file in its place and keeps the rest; a sound that plays starts again with it.',
+  file: 'The file and how long it is. Another file… puts another file in its place, and the sound takes its name; the rest stays, and a sound that plays starts again with it.',
   track:
     "A track of the mixer's USB stick, its playlist and its name: the mixer's player plays it as it is.",
   plays:

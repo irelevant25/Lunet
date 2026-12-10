@@ -1,6 +1,21 @@
 <header>
   <h2>Sounds</h2>
   <p class="summary" role="status">{{ summary() }}</p>
+  <!-- several files at once, whatever sound is chosen: each becomes an empty sound, none is replaced -->
+  <button
+    type="button"
+    class="add-files"
+    [disabled]="store.live() || sending() !== ''"
+    [title]="
+      store.live()
+        ? 'The stack is live: switch Stack off to add sounds'
+        : 'Several files at once: each becomes the next empty sound, from the one chosen on; no sound is replaced'
+    "
+    (click)="pick()"
+  >
+    {{ addLabel() }}
+  </button>
+  <input #picker type="file" multiple hidden [attr.accept]="accept" (change)="onFiles($event)" />
 </header>
 
 <div class="top">
@@ -64,6 +79,7 @@
     } @else {
       <div class="make" role="group" [attr.aria-label]="'Add a file to sound ' + chosen()">
         <p>Add a file to sound {{ chosen() }}</p>
+        <!-- the window of the files of the header's Add files…: the same files, from this number on -->
         <button
           type="button"
           class="make-file"
@@ -72,14 +88,6 @@
         >
           Choose files…
         </button>
-        <input
-          #picker
-          type="file"
-          multiple
-          hidden
-          [attr.accept]="accept"
-          (change)="onFiles($event)"
-        />
         @if (sending(); as file) {
           <p class="hint" role="status">Sending {{ file }}…</p>
         } @else if (store.live()) {
