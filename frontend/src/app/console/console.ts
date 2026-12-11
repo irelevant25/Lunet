@@ -28,22 +28,25 @@ export type {
 } from '../desk/hub-contract';
 
 /*
- * The console (the Console view): pages of controls on a grid of 16 by 10 squares, laid out by the
- * owner for playing a show live. The desk program keeps the plan with the project (ConsolePlan); what
+ * The console (the Console view): pages of controls on a grid of squares (16 by 10 unless a page has
+ * its own size), laid out by the owner for playing a show live. The desk program keeps the plan with the project (ConsolePlan); what
  * a control does is the page's, through the desk's own memories, channels, groups, effects, sounds and
  * keys. Here: the grid, new controls, what a control drives as the page names it, and the scales of
  * the faders it can move.
  */
 
-/** The squares of a page across, and from top to bottom. */
-export const COLUMNS = 16;
-export const ROWS = 10;
+/** The squares of a page across, and from top to bottom, unless it has its own size. */
+export const DEFAULT_COLUMNS = 16;
+export const DEFAULT_ROWS = 10;
+/** The most squares a page can have across, and from top to bottom. */
+export const MAX_COLUMNS = 32;
+export const MAX_ROWS = 20;
 /** The most pages a console can have. */
 export const MAX_PAGES = 32;
 /** The most faders of one slider, and the most rows of a matrix. */
 export const MAX_FADERS = 16;
 /** The most colors of a matrix: one square of each row is its name. */
-export const MAX_COLORS = COLUMNS - 1;
+export const MAX_COLORS = 15;
 /** The longest label, group name and page name. */
 export const MAX_LABEL = 24;
 /** How long a new countdown runs: 45 minutes, a set. */
@@ -200,7 +203,7 @@ export function overlaps(a: Place, b: Place): boolean {
 /** True when the place lies on the page and on no control of it but the one with `except` as its number. */
 export function fits(page: ConsolePage, place: Place, except: number | null = null): boolean {
   if (place.x < 1 || place.y < 1 || place.width < 1 || place.height < 1) return false;
-  if (place.x + place.width - 1 > COLUMNS || place.y + place.height - 1 > ROWS) return false;
+  if (place.x + place.width - 1 > page.columns || place.y + place.height - 1 > page.rows) return false;
   return !page.controls.some((control) => control.id !== except && overlaps(control, place));
 }
 
@@ -210,10 +213,18 @@ export function freeSpot(
   width: number,
   height: number,
 ): { x: number; y: number } | null {
-  for (let y = 1; y + height - 1 <= ROWS; y++)
-    for (let x = 1; x + width - 1 <= COLUMNS; x++)
+  for (let y = 1; y + height - 1 <= page.rows; y++)
+    for (let x = 1; x + width - 1 <= page.columns; x++)
       if (fits(page, { x, y, width, height })) return { x, y };
   return null;
+}
+
+/** The squares the controls of a page reach across and down: the page can be no smaller. */
+export function reachOf(page: ConsolePage): { columns: number; rows: number } {
+  return {
+    columns: Math.max(1, ...page.controls.map((control) => control.x + control.width - 1)),
+    rows: Math.max(1, ...page.controls.map((control) => control.y + control.height - 1)),
+  };
 }
 
 /** A number for a new control that no control of the console has. */

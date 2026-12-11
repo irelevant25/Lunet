@@ -61,10 +61,12 @@
 
 <div class="body">
   <div #room class="room" lmMeasuredWidth="--room-w" [style.--room-h]="roomHeight() === null ? null : roomHeight() + 'px'">
-    @if (page()) {
+    @if (page(); as shown) {
       <div
         #grid
         class="grid"
+        [style.--columns]="shown.columns"
+        [style.--rows]="shown.rows"
         [class.editing]="editing()"
         (pointerdown)="onGridDown($event)"
         (pointermove)="onGridMove($event)"
@@ -72,7 +74,7 @@
         (pointercancel)="onGridUp($event)"
       >
         @if (editing()) {
-          @for (square of squares; track $index) {
+          @for (square of squares(); track $index) {
             <span
               class="square"
               aria-hidden="true"
@@ -170,6 +172,7 @@
         [pages]="plan().pages.length"
         [message]="message()"
         (renamed)="renamePage($event)"
+        (sized)="sizePage($event)"
         (moved)="movePage($event)"
         (removed)="askRemovePage()"
         (pageAdded)="addPage()"

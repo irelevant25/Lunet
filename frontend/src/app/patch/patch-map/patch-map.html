@@ -1,31 +1,3 @@
-<div class="bar">
-  @if (universeKeys().length > 0) {
-    <!-- a project of several universes: the map shows the channels of one, chosen here -->
-    <nav class="universes" aria-label="Universe of the map">
-      @for (item of universeKeys(); track item.universe) {
-        <button
-          lmLamp
-          type="button"
-          class="notranslate"
-          translate="no"
-          tone="channel"
-          [level]="item.lamp"
-          [title]="item.said"
-          [attr.aria-pressed]="item.shown"
-          [attr.aria-label]="'Universe ' + item.universe"
-          (click)="state.showUniverse(item.universe)"
-        >
-          U{{ item.universe }}
-        </button>
-      }
-    </nav>
-  }
-  <span class="hint"
-    >Drag a light onto an address, or move one. A light never covers another, nor runs past
-    512.</span
-  >
-</div>
-
 <div
   class="map"
   role="group"

@@ -1,8 +1,9 @@
 /* The title and what the patch holds; under it the list of lights at the left and the map at the
-   right; then, as wide as the view, the light chosen and the faders of the universe. The list with the
-   map and the faders share the height of the window (3 to 2), each down to a height of its own (the
-   boxes of the map still readable, the faders still long enough); a window lower than that scrolls.
-   On a phone everything stands one under the other, and the page scrolls. */
+   right, as high as each other (the U keys of a project of several universes over the map); then, as
+   wide as the view, the light chosen and the faders of the universe. The list with the map and the
+   faders share the height of the window (3 to 2), each down to a height of its own (the boxes of the
+   map still readable, the faders still long enough); a window lower than that scrolls. On a phone
+   everything stands one under the other, and the page scrolls. */
 :host {
   display: grid;
   grid-template-rows: auto minmax(min-content, 3fr) auto minmax(220px, 2fr);
@@ -48,23 +49,40 @@ h2 {
 }
 
 .top {
+  display: grid;
+  grid-template-areas: 'library map';
+  grid-template-columns: minmax(260px, 330px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 6px 10px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.top.several {
+  grid-template-areas:
+    '. universes'
+    'library map';
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+/* the U keys, as wide as they are, at the left over the map */
+.universes {
   display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
-  gap: 10px;
-  min-width: 0;
+  grid-area: universes;
+  justify-self: start;
+  gap: var(--strip-gap);
 }
 
 /* the list is as high as the map: what it holds scrolls in it, and never makes the map higher */
 lm-patch-library {
-  flex: 1 1 260px;
-  max-width: 330px;
+  grid-area: library;
   min-height: 360px;
   contain: size;
 }
 
 lm-patch-map {
-  flex: 999 1 640px;
+  grid-area: map;
   min-width: 0;
 }
 
@@ -79,7 +97,22 @@ lm-patch-map {
   flex: none;
 }
 
+:host-context(.mobile) .top {
+  grid-template-areas:
+    'library'
+    'map';
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto;
+}
+
+:host-context(.mobile) .top.several {
+  grid-template-areas:
+    'library'
+    'universes'
+    'map';
+  grid-template-rows: auto auto auto;
+}
+
 :host-context(.mobile) lm-patch-library {
-  max-width: none;
   height: 480px;
 }

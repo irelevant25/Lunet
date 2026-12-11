@@ -710,7 +710,10 @@ state as soon as a box answers.
   ones once a frame. All 512 made the view about 7,900 elements and four times as slow to open as the others;
   drawn so it is about 2,100 and as quick. The view shares the window's height between the list with the map
   and the faders (3 to 2), each down to what it needs (the map's 16 rows at least 20 pixels each), and scrolls
-  below that. Drags are HTML drag and drop: what is dragged is in
+  below that. The list and the map stand in one row of a grid (`.top`), as high as each other; the U keys of a
+  project of several universes are the view's (`universeKeys`), in a row of their own over the map (`.several`),
+  and on a phone between the list and the map. No line of words stands over the map (taken away at the owner's
+  word on 2026-12-11). Drags are HTML drag and drop: what is dragged is in
   `PatchState.dragging`, and while it is over the map the light blocks take no pointer, so that the box under
   it is the target (`addressAt`). Every change is a whole plan sent with `setStage`, as on the Stage view.
   The Stage view's panel lists the lights of the patch in Edit; a row dragged onto the plan carries the
@@ -721,6 +724,16 @@ state as soon as a box answers.
   Out of Edit, the Stage view shows a light chosen in the panel of the
   Fixtures view (`lm-fixture-panel` in place of `lm-stage-panel`); its faders (`lm-light-faders`) are the strips of
   Main (`lm-fader-strip`, with `valueText` for what a screen reader says of a value), on both views.
+  Several places chosen together (2026-12-11, at the owner's word): `StageView.many` (two or more `PlaceRef`s;
+  `chosen` is null then, and `select` keeps the two apart), made by Ctrl (or ⌘) and a click or Enter (`toggle`)
+  and by a frame drawn from beside the lights (`onPlanDown`/`onPlanMove`/`onPlanUp`, pointer capture on the plan;
+  `framed` marks the lights while it is drawn, a light counts when its middle is in it). `lm-stage-many` (inside
+  `lm-stage-panel`, which hands its `many` on) sets a color for all of them out of Edit (`setFixtureColor`, which
+  turns a color wheel to its nearest slot), and in Edit their shape, size and turn, one more place of each
+  (copies beside them in the same order, chosen then) and all of them off the plan, each one change of the plan.
+  A drag of one of them by its middle moves all of them (`drag.group`, `dragged` a list), the arrow keys and
+  Delete too (`onGroupKey`); a click without a drag chooses it alone. Tests: the Stage page's test of several
+  lights.
 * **Rows of faders on Main** (Settings: None, 1, 2 or 4 of each kind, `RowCount` in `desk-settings.ts`): the
   sections stand in a column of their own (`.faders` in main-view), whose rows main-view.ts writes as
   `--rows`, `minmax(auto, Nfr)` for a section of N rows. A section's `min-height` (main-view.css, from
@@ -888,11 +901,13 @@ state as soon as a box answers.
 ### The console
 
 The Console view's pages of controls are a part of the project, like the stage plan: the desk program keeps
-them (`VirtualConsole/ConsolePlan.cs`, `Core/Desk.Console.cs`) and checks them whole (the grid of 16 by 10
-squares, no control over another, numbers unique in the console, what each kind may drive), and the page
+them (`VirtualConsole/ConsolePlan.cs`, `Core/Desk.Console.cs`) and checks them whole (each page on its own
+grid, `ConsolePage.Columns` by `Rows`, 16 by 10 unless set, 1 to 32 across and 1 to 20 down; no control
+off its page or over another, numbers unique in the console, what each kind may drive), and the page
 sends them whole (`SetConsole`, one step of the history for changes in quick succession, as while a control is
 dragged). In a project file they are "console" (version 12; 13 with a Sound to light, kind "music", a button of
-the mode "beat", or a clock without its "click" or "hold"); a light or a group is named by its place in the
+the mode "beat", or a clock without its "click" or "hold"; 20 with a page of its own grid, its "columns" and
+"rows", written only when not 16 and 10); a light or a group is named by its place in the
 plan's lists, as in the steps. The groups of buttons are a list of the plan (`Groups`: those made in the
 Groups window, then every group a control names), so that a group can be made before a button is in it. What the controls do is the page's (`desk/store/desk-store-console.ts`): a
 button switches the desk's own memory fader, channel, group, effect or sound as their keys do, so its lamp is
@@ -1801,7 +1816,7 @@ the bands as 8, 16 or 32 bars, and the lamp of its key; a button of the beat lit
 program, and its settings; a clock clicked, paused and held back to its start, and clocks without their click
 or hold; the Console view (a first page laid out, a group of
 buttons with its clock, a flash held by a finger, a MIDI key and a shortcut, a matrix, a slider and a clock,
-moving and setting up a control while laid out, a matrix of moving heads with a color wheel and its key
+moving and setting up a control while laid out, the grid of a page (no smaller than its controls reach, a new page with the grid of the one shown), a matrix of moving heads with a color wheel and its key
 pressed again, a light switched off with its shutter closed, a key of the desk chosen, Del of a page that asks,
 the groups with + and the Groups window, Learn and Shortcut in a control's settings, a fader of a group moved
 by MIDI) and its grid, scales, colors and groups; the RDM tab (the lights read one after the other, address,
@@ -1813,7 +1828,7 @@ file; OSC on the MIDI tab with its addresses; the window of a cue's moment, Lear
 the cards and on the cue sheet, the cue sheet itself, the setups of the first start and the usual shortcuts
 with their reset; for the sounds the SOUND section with LISTEN and its
 volume in decibels (-20 dB at first), every sound in one color, the row on Main with
-Copy and Del, the Sounds view with a file added, Add files… with several into the empty sounds only (in the
+Copy and Del, the Sounds view with a file added, Choose files… with several into the empty sounds only (in the
 order of their names, those left out when none is empty) and Another file… with the name of the new file, its
 editor with sliders that send while they move, the wave,
 the device and Listen on, Export and Import of a ZIP; Copy and Del of the Memories, Sequences and Effects
@@ -2085,7 +2100,9 @@ receivers listen at 5568 and the desk sends from a port of its own.
   Another file… gives a sound the name of its new file too. The page's 417 tests pass, with lint. On a test
   copy (port 5081) in Edge, with example 8 and sound 1 chosen, three files became sounds 9, 10 and 11 in the
   order of their names ("Track 1", "Track 2", "Track 10"), the notice said so, and the editor stayed on sound
-  1; Another file… on sound 10 named it after the new file, and the desk program kept it so.
+  1; Another file… on sound 10 named it after the new file, and the desk program kept it so. On 2026-12-11 the
+  owner had the key Add files… taken away again: Choose files… of an empty sound (and a drop onto the view)
+  takes several files the same way, from that number on, in the order of their names.
 * **Guides (2026-12-09):** the owner's idea: a guide for every view, a picture with numbers and what each is
   for, opened by the **?** in the corner or H; then H closes it too, each tab of Settings has its own, and
   Settings, General can hide the **?**. The page's 415 tests pass, with lint. On a test copy (port 5081) in

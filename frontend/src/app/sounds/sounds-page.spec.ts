@@ -227,10 +227,10 @@ describe('the desk page: sounds', () => {
     return () => (globalThis.fetch = realFetch);
   }
 
-  // Files chosen in the window of Add files… of the Sounds view.
+  // Files chosen in the window of files of Choose files… (of an empty sound) of the Sounds view.
   async function addFiles(names: string[]): Promise<void> {
     const picker = page.querySelector<HTMLInputElement>('lm-sounds-view header input[type="file"]');
-    if (!picker) throw new Error('no window of files for Add files…');
+    if (!picker) throw new Error('no window of files for Choose files…');
     expect(picker.multiple).toBe(true);
     Object.defineProperty(picker, 'files', {
       value: names.map((name) => new File(['x'], name)),
@@ -240,14 +240,14 @@ describe('the desk page: sounds', () => {
     await fixture.whenStable();
   }
 
-  it('Add files… puts several files into the empty sounds, from the chosen one on, in the order of their names; no sound is replaced', async () => {
+  it('Choose files… of an empty sound puts several files into it and the next empty sounds, in the order of their names; no sound is replaced', async () => {
     connection.emit('SoundsChanged', [aSound(2, { name: 'Rain' }), aSound(4, { name: 'Bell' })]);
     await show('/sounds');
-    store.chosenSound.set(2);
+    store.chosenSound.set(3);
     await fixture.whenStable();
-    const add = buttonIn('lm-sounds-view header', 'Add files…');
-    expect(add.disabled).toBe(false);
-    expect(add.title).toContain('each becomes the next empty sound');
+    expect(page.querySelector('lm-sounds-view header button')).toBeNull(); // no key for files in the title's line
+    const choose = buttonIn('lm-sounds-view .make', 'Choose files…');
+    expect(choose.disabled).toBe(false);
 
     const sent: string[] = [];
     const restore = takeFiles(sent);
@@ -257,7 +257,7 @@ describe('the desk page: sounds', () => {
     } finally {
       restore();
     }
-    // 2 had a file: the files went to 3, 5 and 6, past 4, in the order of their names (2 before 10)
+    // 3 first, then 5 and 6, past 4, in the order of their names (2 before 10)
     expect(sent.filter((url) => !url.endsWith('/wave'))).toEqual([
       '/api/sounds?name=a.wav',
       '/api/sounds?name=b%202.mp3',
@@ -272,8 +272,7 @@ describe('the desk page: sounds', () => {
       [6, 'b 10'],
     ]);
     expect(store.notice()).toBe('The 3 files are sounds 3, 5 and 6 now.');
-    expect(store.chosenSound()).toBe(2); // the editor stays where it was
-    expect(add.textContent?.trim()).toBe('Add files…');
+    expect(store.chosenSound()).toBe(3); // the editor stays where it was, with the first file
 
     // the device shows 8 sounds: what does not fit any more is left out, and the page says so
     TestBed.inject(DeskSettings).setSoundCount(8);
@@ -282,7 +281,7 @@ describe('the desk page: sounds', () => {
       [1, 2, 3, 4, 5, 6, 7].map((number) => aSound(number)),
     );
     await fixture.whenStable();
-    store.chosenSound.set(1);
+    store.chosenSound.set(8);
     sent.length = 0;
     const again = takeFiles(sent);
     try {
@@ -296,7 +295,8 @@ describe('the desk page: sounds', () => {
       'The file is sound 8 now. Every sound shown has a file now: 2 files were left out.',
     );
 
-    // every sound shown has a file: nothing is sent
+    // the number got a sound meanwhile (from another device, while the window of files was open), and every
+    // sound shown has a file: nothing is sent, nothing is replaced
     sent.length = 0;
     const full = takeFiles(sent);
     try {
@@ -310,6 +310,11 @@ describe('the desk page: sounds', () => {
     );
 
     // while the stack is live nothing can be added
+    TestBed.inject(DeskSettings).setSoundCount(16);
+    store.chosenSound.set(9);
+    await fixture.whenStable();
+    const empty = buttonIn('lm-sounds-view .make', 'Choose files…');
+    expect(empty.disabled).toBe(false);
     await stackStands({
       currentId: null,
       nextId: 11,
@@ -318,7 +323,8 @@ describe('the desk page: sounds', () => {
       remaining: 0,
       live: true,
     });
-    expect(add.disabled).toBe(true);
+    expect(empty.disabled).toBe(true);
+    expect(textOf('lm-sounds-view .make .hint')).toContain('The stack is live');
   });
 
   it('Another file… gives a sound the name of its new file too', async () => {

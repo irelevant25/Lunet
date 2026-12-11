@@ -1,20 +1,8 @@
 <header>
   <h2>Sounds</h2>
   <p class="summary" role="status">{{ summary() }}</p>
-  <!-- several files at once, whatever sound is chosen: each becomes an empty sound, none is replaced -->
-  <button
-    type="button"
-    class="add-files"
-    [disabled]="store.live() || sending() !== ''"
-    [title]="
-      store.live()
-        ? 'The stack is live: switch Stack off to add sounds'
-        : 'Several files at once: each becomes the next empty sound, from the one chosen on; no sound is replaced'
-    "
-    (click)="pick()"
-  >
-    {{ addLabel() }}
-  </button>
+  <!-- the window of files of Choose files… of an empty sound; here, so that the files still come when
+       the number got a sound meanwhile (they go to the next empty numbers then) -->
   <input #picker type="file" multiple hidden [attr.accept]="accept" (change)="onFiles($event)" />
 </header>
 
@@ -79,7 +67,7 @@
     } @else {
       <div class="make" role="group" [attr.aria-label]="'Add a file to sound ' + chosen()">
         <p>Add a file to sound {{ chosen() }}</p>
-        <!-- the window of the files of the header's Add files…: the same files, from this number on -->
+        <!-- one file, or several: this number and the next empty ones, in the order of their names -->
         <button
           type="button"
           class="make-file"

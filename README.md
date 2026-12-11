@@ -39,7 +39,7 @@ desk sends over USB to the DMX512 cable of the lights.
   the box, **Art-Net** nodes, **sACN** and DMX USB interfaces, the **Enttec DMX USB Pro** and the cheap
   **Open DMX USB** cables, play the universes as well.
 * **A console for playing live:** pages of buttons, button matrices, sliders, knobs, a pad for moving heads
-  and clocks, laid out on a grid by yourself. Looks one at a time in a group, colors for the groups at a touch,
+  and clocks, laid out by yourself on a grid of the size each page needs. Looks one at a time in a group, colors for the groups at a touch,
   flashes while held, the tempo, a clock of the song; on a tablet too.
 * **Sequences**, made by hand or from a template (chase, wave, strobe, fire, storm), and a **stack**: the cues
   of a show with their fades and waits, played one after the other with GO, at moments of the music, or at times of a timecode (MIDI or Art-Net);
@@ -214,8 +214,8 @@ At the side the stack with its cues, the master, the rate, the volume of the sou
 
 ![The Console view: the page Busk of example 11, with colors for the groups, looks, effects, flashes, the tempo and clocks](docs/screenshots/console.png)
 
-Pages of your own for playing live, laid out on a grid: buttons, button matrices for colors, sliders, knobs, a
-pad for moving heads and clocks. Looks in a group are on one at a time; on a tablet too.
+Pages of your own for playing live, laid out on a grid (16 by 10 squares, or the size you give a page):
+buttons, button matrices for colors, sliders, knobs, a pad for moving heads and clocks. Looks in a group are on one at a time; on a tablet too.
 
 ### Memories
 
@@ -253,7 +253,8 @@ with the window.
 
 The plan of the rig, every light in the color it gives right now, with the beams of the moving heads. The stack
 runs from here too, and a light chosen on the plan shows at the side as on Fixtures: its color to pick, where a
-moving head points, its settings and its faders.
+moving head points, its settings and its faders. Several lights chosen with a frame or Ctrl and a click take one
+color together, and in Edit one shape, size and turn, a copy each, or a move.
 
 ### Fixtures
 

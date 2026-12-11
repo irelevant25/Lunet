@@ -236,6 +236,16 @@ h2 {
   pointer-events: none;
 }
 
+/* the frame drawn over the plan from beside the lights, to choose those in it */
+.frame {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  border: 1px dashed var(--system);
+  background: color-mix(in srgb, var(--system) 12%, transparent);
+  pointer-events: none;
+}
+
 /* the chosen light; while Edit is lit the lights can be dragged */
 .light.selected .body {
   border-color: var(--system);

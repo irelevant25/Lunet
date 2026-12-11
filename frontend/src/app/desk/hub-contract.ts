@@ -311,11 +311,15 @@ export interface ConsoleControlSent {
 export interface ConsolePage {
   readonly name: string;
   readonly controls: ConsoleControl[];
+  readonly columns: number;
+  readonly rows: number;
 }
 
 export interface ConsolePageSent {
   readonly name: string;
   readonly controls: readonly ConsoleControlSent[];
+  readonly columns?: number;
+  readonly rows?: number;
 }
 
 export interface ConsolePlan {

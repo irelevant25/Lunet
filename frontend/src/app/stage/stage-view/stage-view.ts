@@ -9,6 +9,7 @@ import {
   SNAP,
   channelRange,
   cursorOf,
+  hasPlace,
   keptOn,
   lightChannels,
   lookOf,
@@ -20,6 +21,7 @@ import {
   withPlace,
   withPlaceAdded,
   withoutPlace,
+  withoutPlaces,
   zoneAt,
 } from '../stage-lights';
 import { StageChoice, lightOfDragType } from '../stage-panel/stage-panel';
@@ -45,6 +47,9 @@ const SQUARE_INSET = 0.08;
 
 /** How near to the edge of a light the pointer resizes it instead of moving it, in pixels (at most a quarter of the light). */
 const EDGE_PIXELS = 9;
+
+/** How far a pointer goes before a press beside the lights draws a frame, or a press on one of several chosen moves them, in pixels. */
+const DRAG_PIXELS = 4;
 
 /**
  * A light in a running effect changes its look on the screen at most this often (6 times a second),
@@ -125,8 +130,11 @@ interface Dragged extends PlaceRef {
  * Clear puts the faders of every light on the plan to zero. Edit places the lights: the panel
  * lists the lights of the patch, to drag onto the plan as often as there are of them; on the plan
  * a place is dragged by its middle to move it, by an edge or a corner to make it bigger or smaller
- * (the arrow keys move the chosen one, Delete takes it off the plan). The plan belongs to the
- * project; like everything stored, it cannot change while the stack is live.
+ * (the arrow keys move the chosen one, Delete takes it off the plan). Several lights are chosen
+ * together by Ctrl (⌘ on a Mac) and a click, which adds a light or takes it out again, or by a frame
+ * drawn over the plan from beside the lights: the panel then sets a color for all of them, or in Edit
+ * their shape, size and turn; a drag of one of them moves all of them, and so do the arrow keys. The
+ * plan belongs to the project; like everything stored, it cannot change while the stack is live.
  */
 @Component({
   host: {
@@ -165,8 +173,24 @@ export class StageView {
   /** The light panel at the right: as the key Light says, and always while Edit is lit (Edit works in it). */
   protected readonly panelShown = computed(() => this.settings.stagePanel() || this.editing());
 
-  /** The light that is chosen, and the place of it chosen on the plan; null for none. */
+  /** The light that is chosen, and the place of it chosen on the plan; null for none (and while several are). */
   protected readonly chosen = signal<StageChoice | null>(null);
+
+  /** The places chosen together, by Ctrl and a click or by a frame: two or more; empty while one or none is. */
+  protected readonly many = signal<readonly PlaceRef[]>([]);
+
+  /** The places chosen together that the plan still has: two or more, else none. */
+  protected readonly manyNow = computed(() => {
+    const lights = this.store.stage().lights;
+    const kept = this.many().filter((ref) => (lights.find((light) => light.id === ref.id)?.places.length ?? 0) > ref.index);
+    return kept.length > 1 ? kept : [];
+  });
+
+  /** The frame being drawn over the plan, in per cent of the plan; null while none is. */
+  protected readonly frame = signal<{ left: number; top: number; width: number; height: number } | null>(null);
+  /** The places in the frame while it is drawn (with those chosen before, when Ctrl was held); null while none is. */
+  private readonly framed = signal<readonly PlaceRef[] | null>(null);
+  private framing: { pointer: number; startX: number; startY: number; keep: readonly PlaceRef[]; moved: boolean } | null = null;
 
   /** The light chosen, out of Edit shown in the panel of the Fixtures view; null for none. */
   protected readonly chosenLight = computed(() => {
@@ -182,9 +206,20 @@ export class StageView {
   /** What a change on the plan says, in the sentence under the title, until the next one. */
   private readonly told = signal('');
 
-  // A place being dragged, by its middle or by an edge or a corner: the plan gets it once it is let go.
-  private readonly dragged = signal<Dragged | null>(null);
-  private drag: { pointer: number; startX: number; startY: number; light: StageLight; index: number; zone: LightZone } | null = null;
+  // The places being dragged (one by its middle, an edge or a corner; several chosen together by the middle
+  // of one of them): the plan gets them once they are let go.
+  private readonly dragged = signal<readonly Dragged[]>([]);
+  private drag: {
+    pointer: number;
+    startX: number;
+    startY: number;
+    light: StageLight;
+    index: number;
+    zone: LightZone;
+    /** The places that move with it, it among them; empty when it moves or is sized alone. */
+    group: readonly PlaceRef[];
+    moved: boolean;
+  } | null = null;
 
   /** Where a light dragged from the panel would come: the outline of its new place; null while none is dragged over the plan. */
   protected readonly landing = signal<{ left: number; top: number; width: number; depth: number } | null>(null);
@@ -260,7 +295,8 @@ export class StageView {
         (strobe ? `; ${strobe.label.toLowerCase()}${hertz === null ? '' : `, ${hertz} Hz`}` : '');
 
       return light.places.map((own, index): ShownLight => {
-        const at: StagePlace = dragged?.id === light.id && dragged.index === index ? { ...own, ...dragged } : own;
+        const moved = dragged.find((each) => each.id === light.id && each.index === index);
+        const at: StagePlace = moved ? { ...own, ...moved } : own;
         const square = at.shape === 'square';
         const width = at.width - (square ? SQUARE_INSET : ROUND_INSET);
         const depth = at.depth - (square ? SQUARE_INSET : ROUND_INSET);
@@ -328,8 +364,9 @@ export class StageView {
     const parts = ['Every light shows what its channels give it now, after the master.'];
     if (this.store.blackout()) parts.push('Blackout is on: the rig is dark.');
     if (this.store.live()) parts.push('The stack is live, so the plan cannot be changed.');
-    else if (this.editing()) parts.push('Drag the lights of the patch onto the plan; drag one there to move it, an edge or a corner to size it.');
-    else parts.push('Click a light for its faders, double click for all of them up or down.');
+    else if (this.editing())
+      parts.push('Drag the lights of the patch onto the plan; drag one there to move it, an edge or a corner to size it; Ctrl and a click, or a frame, chooses several.');
+    else parts.push('Click a light for its faders, double click for all of them up or down; Ctrl and a click, or a frame, chooses several.');
     return parts.join(' ');
   });
 
@@ -340,8 +377,12 @@ export class StageView {
     return hover?.key === item.key ? hover.cursor : 'move';
   }
 
-  /** True when the place is the chosen one; while no place is chosen, every place of the chosen light. */
+  /** True when the place is the chosen one, or one of several chosen; while no place is chosen, every place of the chosen light. */
   protected isChosen(item: ShownLight): boolean {
+    const at = { id: item.light.id, index: item.index };
+    const framed = this.framed();
+    if (framed) return hasPlace(framed, at);
+    if (hasPlace(this.manyNow(), at)) return true;
     const chosen = this.chosen();
     return chosen?.id === item.light.id && (chosen.index === null || chosen.index === item.index);
   }
@@ -357,9 +398,77 @@ export class StageView {
     this.told.set(sentence);
   }
 
-  /** A press on the plan outside every light: no light is chosen any more. */
+  /**
+   * A press on the plan beside the lights: no light is chosen any more (with Ctrl, those chosen stay), and a
+   * drag from there draws a frame, which chooses the lights whose middle is in it.
+   */
   protected onPlanDown(event: PointerEvent): void {
-    if (!(event.target as Element).closest('.light')) this.chosen.set(null);
+    if (event.button !== 0 || (event.target as Element).closest('.light')) return;
+    const adding = event.ctrlKey || event.metaKey;
+    if (!adding) this.select([]);
+    this.framing = { pointer: event.pointerId, startX: event.clientX, startY: event.clientY, keep: adding ? this.current() : [], moved: false };
+    (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
+  }
+
+  protected onPlanMove(event: PointerEvent): void {
+    const framing = this.framing;
+    if (!framing || event.pointerId !== framing.pointer) return;
+    if (!framing.moved && Math.hypot(event.clientX - framing.startX, event.clientY - framing.startY) < DRAG_PIXELS) return;
+    framing.moved = true;
+    const box = this.planBox().nativeElement.getBoundingClientRect();
+    if (!(box.width > 0 && box.height > 0)) return;
+    const across = (x: number) => Math.min(box.width, Math.max(0, x - box.left));
+    const down = (y: number) => Math.min(box.height, Math.max(0, y - box.top));
+    const left = across(Math.min(framing.startX, event.clientX));
+    const right = across(Math.max(framing.startX, event.clientX));
+    const top = down(Math.min(framing.startY, event.clientY));
+    const bottom = down(Math.max(framing.startY, event.clientY));
+    this.frame.set({
+      left: (left / box.width) * 100,
+      top: (top / box.height) * 100,
+      width: ((right - left) / box.width) * 100,
+      height: ((bottom - top) / box.height) * 100,
+    });
+    const square = box.width / this.totalWidth();
+    const inside = this.store.stage().lights.flatMap((light) =>
+      light.places.flatMap((place, index) => {
+        const x = (place.x + STAGE_SIDE_ROOM) * square;
+        const y = (place.y + STAGE_BACK_ROOM) * square;
+        return x >= left && x <= right && y >= top && y <= bottom ? [{ id: light.id, index }] : [];
+      }),
+    );
+    this.framed.set([...framing.keep, ...inside.filter((place) => !hasPlace(framing.keep, place))]);
+  }
+
+  /** The frame let go: the lights in it are chosen (with those chosen before, when Ctrl was held). */
+  protected onPlanUp(event: PointerEvent): void {
+    const framing = this.framing;
+    if (!framing || event.pointerId !== framing.pointer) return;
+    this.framing = null;
+    const framed = this.framed();
+    this.frame.set(null);
+    this.framed.set(null);
+    if (framing.moved && framed && event.type !== 'pointercancel') this.select(framed);
+  }
+
+  /** The panel's choice of several places, or none: kept as the plan's. */
+  protected onMany(places: readonly PlaceRef[]): void {
+    this.select(places);
+  }
+
+  // These places chosen: one is the chosen light, two or more are chosen together, none is nothing chosen.
+  private select(places: readonly PlaceRef[]): void {
+    const unique = places.filter((place, at) => places.findIndex((other) => other.id === place.id && other.index === place.index) === at);
+    this.many.set(unique.length > 1 ? unique : []);
+    this.chosen.set(unique.length === 1 ? { id: unique[0].id, index: unique[0].index } : null);
+  }
+
+  // The places chosen now: those chosen together, or the place of the light chosen.
+  private current(): readonly PlaceRef[] {
+    const many = this.manyNow();
+    if (many.length > 0) return many;
+    const chosen = this.chosen();
+    return chosen && chosen.index !== null ? [{ id: chosen.id, index: chosen.index }] : [];
   }
 
   // ---------------------------------------------------------------- a light from the panel, dropped on the plan
@@ -432,23 +541,42 @@ export class StageView {
 
   // ---------------------------------------------------------------- a place on the plan
 
-  /** A light is chosen by a press on it; while Edit is lit, the place is dragged by its middle, or sized by an edge. */
+  /**
+   * A light is chosen by a press on it; with Ctrl (⌘) it joins those chosen, or leaves them. While Edit is lit,
+   * the place is dragged by its middle, or sized by an edge; one of several chosen together moves all of them
+   * by its middle (a click without a drag chooses it alone).
+   */
   protected onLightDown(event: PointerEvent, item: ShownLight): void {
     if (event.button !== 0) return;
-    this.chosen.set({ id: item.light.id, index: item.index });
-    if (!this.editing()) return;
+    const at = { id: item.light.id, index: item.index };
+    if (event.ctrlKey || event.metaKey) {
+      event.preventDefault();
+      this.toggle(at);
+      return;
+    }
+    const group = hasPlace(this.manyNow(), at) ? this.manyNow() : [];
+    if (!this.editing() || group.length === 0) {
+      this.select([at]);
+      if (!this.editing()) return;
+    }
 
     event.preventDefault();
     const element = event.currentTarget as HTMLElement;
     element.setPointerCapture?.(event.pointerId);
     element.focus({ preventScroll: true });
+    const zone = this.zoneOf(event, item.light.places[item.index]);
+    // by an edge or a corner one place is sized: it alone is chosen then
+    const moving = zone.x === 0 && zone.y === 0 ? group : [];
+    if (group.length > 0 && moving.length === 0) this.select([at]);
     this.drag = {
       pointer: event.pointerId,
       startX: event.clientX,
       startY: event.clientY,
       light: item.light,
       index: item.index,
-      zone: this.zoneOf(event, item.light.places[item.index]),
+      zone,
+      group: moving,
+      moved: false,
     };
   }
 
@@ -461,21 +589,31 @@ export class StageView {
       return;
     }
     if (event.pointerId !== drag.pointer) return;
+    if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < DRAG_PIXELS) return;
+    drag.moved = true;
 
     const square = this.square();
     if (!(square > 0)) return;
     const dx = (event.clientX - drag.startX) / square;
     const dy = (event.clientY - drag.startY) / square;
-    const from = drag.light.places[drag.index];
-    if (!from) return;
-    const moved =
-      drag.zone.x === 0 && drag.zone.y === 0
-        ? { ...keptOn(this.store.stage(), from.x + dx, from.y + dy, from), width: from.width, depth: from.depth }
-        : this.sized(from, resizedPlace(from, drag.zone, dx, dy));
-    const now = this.dragged();
-    if (now?.x !== moved.x || now?.y !== moved.y || now?.width !== moved.width || now?.depth !== moved.depth) {
-      this.dragged.set({ id: drag.light.id, index: drag.index, ...moved });
+    const plan = this.store.stage();
+    let next: Dragged[];
+    if (drag.group.length > 0) {
+      // several chosen together: each moves as far, kept on the grid of its own shape
+      next = drag.group.flatMap((ref) => {
+        const from = plan.lights.find((light) => light.id === ref.id)?.places[ref.index];
+        return from ? [{ ...ref, ...keptOn(plan, from.x + dx, from.y + dy, from), width: from.width, depth: from.depth }] : [];
+      });
+    } else {
+      const from = drag.light.places[drag.index];
+      if (!from) return;
+      const moved =
+        drag.zone.x === 0 && drag.zone.y === 0
+          ? { ...keptOn(plan, from.x + dx, from.y + dy, from), width: from.width, depth: from.depth }
+          : this.sized(from, resizedPlace(from, drag.zone, dx, dy));
+      next = [{ id: drag.light.id, index: drag.index, ...moved }];
     }
+    if (!sameDragged(this.dragged(), next)) this.dragged.set(next);
   }
 
   protected onLightUp(event: PointerEvent): void {
@@ -483,11 +621,33 @@ export class StageView {
     if (!drag || event.pointerId !== drag.pointer) return;
     this.drag = null;
     const done = this.dragged();
-    this.dragged.set(null);
-    const from = drag.light.places[drag.index];
-    if (from && done && (done.x !== from.x || done.y !== from.y || done.width !== from.width || done.depth !== from.depth)) {
-      this.store.setStage(withPlace(this.store.stage(), done, { x: done.x, y: done.y, width: done.width, depth: done.depth }));
+    this.dragged.set([]);
+    // one of several chosen, clicked without a drag: it alone is chosen
+    if (drag.group.length > 0 && !drag.moved) {
+      this.select([{ id: drag.light.id, index: drag.index }]);
+      return;
     }
+    const plan = this.store.stage();
+    const changed = done.filter((each) => {
+      const from = plan.lights.find((light) => light.id === each.id)?.places[each.index];
+      return from && (each.x !== from.x || each.y !== from.y || each.width !== from.width || each.depth !== from.depth);
+    });
+    if (changed.length === 0) return;
+    // all of them in one change of the plan: one step of Undo
+    this.store.setStage({
+      ...plan,
+      lights: plan.lights.map((light) =>
+        changed.some((each) => each.id === light.id)
+          ? {
+              ...light,
+              places: light.places.map((place, index) => {
+                const each = changed.find((one) => one.id === light.id && one.index === index);
+                return each ? { ...place, x: each.x, y: each.y, width: each.width, depth: each.depth } : place;
+              }),
+            }
+          : light,
+      ),
+    });
   }
 
   /** A double click on a light: its faders to full; when they are at full already, back to zero. */
@@ -499,21 +659,28 @@ export class StageView {
   }
 
   /**
-   * Enter or Space chooses the light, Esc lets it go. While Edit is lit the arrow keys move the place
-   * by half a square (with Shift two), and Delete takes it off the plan (the light stays in the patch).
+   * Enter or Space chooses the light (with Ctrl it joins those chosen, or leaves them), Esc lets them go. While
+   * Edit is lit the arrow keys move the place by half a square (with Shift two), and Delete takes it off the
+   * plan (the light stays in the patch); one of several chosen together moves and goes with all of them.
    */
   protected onLightKey(event: KeyboardEvent, item: ShownLight): void {
     const at = { id: item.light.id, index: item.index };
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      this.chosen.set(at);
+      if (event.ctrlKey || event.metaKey) this.toggle(at);
+      else this.select([at]);
       return;
     }
     if (event.key === 'Escape') {
-      this.chosen.set(null);
+      this.select([]);
       return;
     }
     if (!this.editing()) return;
+    const group = hasPlace(this.manyNow(), at) ? this.manyNow() : [];
+    if (group.length > 0) {
+      this.onGroupKey(event, group);
+      return;
+    }
     if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault();
       this.store.setStage(withoutPlace(this.store.stage(), at));
@@ -533,11 +700,54 @@ export class StageView {
     const move = moves[event.key];
     if (!move || !place) return;
     event.preventDefault();
-    this.chosen.set(at);
+    this.select([at]);
     // a square light moves by whole squares, staying on the lines of the grid
     const grid = place.shape === 'square' && place.angle % 90 === 0 ? 2 : 1;
     const spot = keptOn(this.store.stage(), place.x + move[0] * grid, place.y + move[1] * grid, place);
     this.store.setStage(withPlace(this.store.stage(), at, spot));
+  }
+
+  // The arrow keys and Delete for several places chosen together: all of them move as far, or go off the plan.
+  private onGroupKey(event: KeyboardEvent, group: readonly PlaceRef[]): void {
+    const plan = this.store.stage();
+    if (event.key === 'Delete' || event.key === 'Backspace') {
+      event.preventDefault();
+      this.store.setStage(withoutPlaces(plan, group));
+      this.select([]);
+      this.told.set(`${group.length} places are off the plan; their lights stay in the patch.`);
+      return;
+    }
+    const places = group.flatMap((ref) => {
+      const place = plan.lights.find((light) => light.id === ref.id)?.places[ref.index];
+      return place ? [{ ref, place }] : [];
+    });
+    // a square light moves by whole squares, staying on the lines of the grid: with one among them, all go so far
+    const grid = places.some(({ place }) => place.shape === 'square' && place.angle % 90 === 0) ? 2 : 1;
+    const step = (event.shiftKey ? 4 * SNAP : SNAP) * grid;
+    const move = ({ ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] } as Record<string, [number, number]>)[
+      event.key
+    ];
+    if (!move) return;
+    event.preventDefault();
+    this.store.setStage({
+      ...plan,
+      lights: plan.lights.map((light) =>
+        group.some((ref) => ref.id === light.id)
+          ? {
+              ...light,
+              places: light.places.map((place, index) =>
+                hasPlace(group, { id: light.id, index }) ? { ...place, ...keptOn(plan, place.x + move[0], place.y + move[1], place) } : place,
+              ),
+            }
+          : light,
+      ),
+    });
+  }
+
+  // Ctrl and a click on a place: it joins those chosen, or leaves them.
+  private toggle(at: PlaceRef): void {
+    const now = this.current();
+    this.select(hasPlace(now, at) ? now.filter((ref) => ref.id !== at.id || ref.index !== at.index) : [...now, at]);
   }
 
   /** One square of the plan, in pixels as it is drawn now. */
@@ -566,6 +776,17 @@ export class StageView {
   private sized(place: StagePlace, size: Pick<StagePlace, 'x' | 'y' | 'width' | 'depth'>): Omit<Dragged, 'id' | 'index'> {
     return { ...keptOn(this.store.stage(), size.x, size.y, { ...place, ...size }), width: size.width, depth: size.depth };
   }
+}
+
+/** True when two drags stand where the other stands, at the same size. */
+function sameDragged(a: readonly Dragged[], b: readonly Dragged[]): boolean {
+  return (
+    a.length === b.length &&
+    a.every((one, index) => {
+      const other = b[index];
+      return one.id === other.id && one.index === other.index && one.x === other.x && one.y === other.y && one.width === other.width && one.depth === other.depth;
+    })
+  );
 }
 
 /** True when two looks of a light show the same on the plan. */

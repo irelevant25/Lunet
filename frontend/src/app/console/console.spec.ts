@@ -10,6 +10,7 @@ import {
   matrixPlace,
   newControl,
   nextControlId,
+  reachOf,
   noClockText,
   parseConsoleFader,
   parseConsoleKey,
@@ -29,6 +30,8 @@ describe('the console', () => {
   const page = (...controls: ConsolePage['controls']): ConsolePage => ({
     name: 'Opener',
     controls,
+    columns: 16,
+    rows: 10,
   });
   const button = (id: number, x: number, y: number, width = 1, height = 1) =>
     newControl('button', id, { x, y, width, height }, { groups: [] });
@@ -45,6 +48,15 @@ describe('the console', () => {
     expect(freeSpot(opener, 2, 2)).toEqual({ x: 3, y: 1 });
     expect(freeSpot(page(button(1, 1, 1, 16, 9)), 1, 1)).toEqual({ x: 1, y: 10 });
     expect(freeSpot(page(button(1, 1, 1, 16, 10)), 1, 1)).toBeNull();
+
+    // a page of its own size: 24 across and 4 down
+    const wide = { ...page(button(1, 1, 1, 20, 4)), columns: 24, rows: 4 };
+    expect(fits(wide, { x: 24, y: 4, width: 1, height: 1 })).toBe(true);
+    expect(fits(wide, { x: 21, y: 5, width: 1, height: 1 })).toBe(false);
+    expect(freeSpot(wide, 2, 2)).toEqual({ x: 21, y: 1 });
+    expect(freeSpot(wide, 1, 5)).toBeNull();
+    expect(reachOf(wide)).toEqual({ columns: 20, rows: 4 });
+    expect(reachOf(page())).toEqual({ columns: 1, rows: 1 });
     expect(nextControlId({ pages: [opener, page(button(7, 1, 1))], groups: [] })).toBe(8);
     expect(
       withoutControl({ pages: [opener], groups: [] }, 1).pages[0].controls.map((control) => control.id),

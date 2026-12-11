@@ -43,7 +43,7 @@ describe('the desk page: the Console view', () => {
   /** The desk program sends a console, as after another page laid it out. */
   async function consoleWith(...controls: ConsoleControl[]): Promise<void> {
     connection.emit('ConsoleChanged', {
-      pages: [{ name: 'Opener', controls }],
+      pages: [{ name: 'Opener', controls, columns: 16, rows: 10 }],
       groups: [],
     } satisfies ConsolePlan);
     await fixture.whenStable();
@@ -74,7 +74,9 @@ describe('the desk page: the Console view', () => {
 
     await press(button('Edit the console'));
     await press(button('+ Page'));
-    expect(connection.last('SetConsole')).toEqual([{ pages: [{ name: '', controls: [] }], groups: [] }]);
+    expect(connection.last('SetConsole')).toEqual([
+      { pages: [{ name: '', controls: [], columns: 16, rows: 10 }], groups: [] },
+    ]);
     expect(button('Page 1').getAttribute('aria-pressed')).toBe('true');
 
     await press(button('Button'));
@@ -599,6 +601,42 @@ describe('the desk page: the Console view', () => {
     ticks[0].querySelector('input')!.click();
     await fixture.whenStable();
     expect(store.consolePlan().pages[0].controls[0].click).toBe(true);
+  });
+
+  it('a page has its own grid: no smaller than its controls reach, and a new page takes the size of the one shown', async () => {
+    await consoleWith(control('button', 1, 12, 3, 1, 1, { label: 'Intro' }));
+    await show('/console');
+    await press(button('Edit the console'));
+    const across = page.querySelector<HTMLInputElement>('#console-page-columns')!;
+    const down = page.querySelector<HTMLInputElement>('#console-page-rows')!;
+    expect([across.value, down.value, across.min, down.min]).toEqual(['16', '10', '12', '3']);
+
+    /** A number typed into a field of the grid, and Enter. */
+    async function type(field: HTMLInputElement, value: string): Promise<void> {
+      field.value = value;
+      field.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    }
+
+    await type(across, '24');
+    await type(down, '6');
+    expect(store.consolePlan().pages[0]).toMatchObject({ columns: 24, rows: 6 });
+    expect(page.querySelectorAll('lm-console-view .square').length).toBe(144);
+    const grid = page.querySelector<HTMLElement>('lm-console-view .grid')!;
+    expect([grid.style.getPropertyValue('--columns'), grid.style.getPropertyValue('--rows')]).toEqual(['24', '6']);
+
+    // narrower than the button at 12 across: as narrow as it allows, and the panel says why
+    await type(across, '8');
+    expect(store.consolePlan().pages[0].columns).toBe(12);
+    expect(across.value).toBe('12');
+    expect(textOf('lm-page-panel .message')).toContain('reach square 12 across');
+    // more than a page can have
+    await type(down, '40');
+    expect(store.consolePlan().pages[0].rows).toBe(20);
+    expect(textOf('lm-page-panel .message')).toContain('32 squares across and 20 down at most');
+
+    await press(button('+ Page'));
+    expect(store.consolePlan().pages[1]).toMatchObject({ name: '', columns: 12, rows: 20 });
   });
 
   it('while laid out, a control moves with the arrow keys, never over another, and its settings change it', async () => {

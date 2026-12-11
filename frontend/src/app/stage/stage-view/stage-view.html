@@ -73,6 +73,9 @@
     [style.--td]="totalDepth()"
     [attr.aria-label]="planLabel()"
     (pointerdown)="onPlanDown($event)"
+    (pointermove)="onPlanMove($event)"
+    (pointerup)="onPlanUp($event)"
+    (pointercancel)="onPlanUp($event)"
     (dragover)="onPlanDragOver($event)"
     (dragleave)="onPlanDragLeave($event)"
     (drop)="onPlanDrop($event)"
@@ -178,6 +181,18 @@
       </div>
     }
 
+    @if (frame(); as frame) {
+      <!-- the frame drawn from beside the lights: the lights whose middle is in it are chosen -->
+      <div
+        class="frame"
+        aria-hidden="true"
+        [style.left.%]="frame.left"
+        [style.top.%]="frame.top"
+        [style.width.%]="frame.width"
+        [style.height.%]="frame.height"
+      ></div>
+    }
+
     @if (landing(); as landing) {
       <!-- where a light dragged from the panel comes -->
       <div
@@ -215,6 +230,12 @@
          settings and its faders -->
     <lm-fixture-panel [choice]="{ kind: 'light', id: light.id }" (choiceChange)="onFixtureChoice($event)" />
   } @else {
-    <lm-stage-panel [(chosen)]="chosen" [editing]="editing()" (told)="onTold($event)" />
+    <lm-stage-panel
+      [(chosen)]="chosen"
+      [many]="manyNow()"
+      [editing]="editing()"
+      (manyChange)="onMany($event)"
+      (told)="onTold($event)"
+    />
   }
 }

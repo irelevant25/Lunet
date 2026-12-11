@@ -35,7 +35,10 @@
     }
   </section>
 
-  @if (light(); as light) {
+  @if (manyCount() > 1) {
+    <!-- several places chosen together: their shape, size and turn, set for all of them -->
+    <lm-stage-many [(places)]="many" [editing]="true" (told)="told.emit($event)" />
+  } @else if (light(); as light) {
     <section class="chosen" aria-labelledby="chosen-title">
       <div class="head">
         <h3 id="chosen-title">
@@ -134,19 +137,27 @@
       </div>
       <p class="hint">
         Lights can also hang beside the stage, behind it and over the audience. Click a light to change
-        its place there. Undo takes back changes of the plan.
+        its place there; Ctrl and a click, or a frame drawn over the plan, chooses several to change
+        together. Undo takes back changes of the plan.
       </p>
       <button type="button" [disabled]="!anyPlaced()" (click)="clearPlan()">Take every light off the plan</button>
 
       <lm-stage-picture-form />
     </section>
   }
+} @else if (manyCount() > 1) {
+  <!-- several lights chosen together: a color for all of them -->
+  <lm-stage-many [(places)]="many" />
 } @else {
   <h3>Light</h3>
   <p class="hint">
     Click a light on the plan to see it here, as on the Fixtures view: its color, where a moving head
     points, its settings and a fader for each of its channels. A double click puts its faders to full,
     the next one back to zero; Clear puts the faders of every light on the plan to zero.
+  </p>
+  <p class="hint">
+    Ctrl and a click chooses several lights, and so does a frame drawn over the plan with the mouse:
+    then a color for all of them.
   </p>
   <p class="hint">Edit brings the lights of the patch onto the plan, sets the size of the stage and puts a picture under it.</p>
 }

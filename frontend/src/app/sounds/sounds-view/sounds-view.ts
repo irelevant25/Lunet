@@ -21,9 +21,8 @@ import { SoundWaveStrip } from '../sound-wave/sound-wave';
  * The Sounds view: the sounds with their faders and keys at the top, as on the main view, with Copy
  * and Del beside them and the sound section (MUTE and the volume of all sounds); under them the sound
  * chosen by its name: Play and Pause in one key and Stop, where it is, and its editor (the device the
- * sounds play on is in Settings). Add files… in the title's line takes several files whatever sound is
- * chosen: each becomes an empty sound, from the chosen one on, and none is replaced. An empty number
- * takes files too: chosen, or dropped onto it. While a
+ * sounds play on is in Settings). An empty number takes files: Choose files…, or files dropped onto the
+ * view. Several fill it and the next empty numbers, in the order of their names; none is replaced. While a
  * Soundcraft Ui mixer answers, it takes a track of the mixer's USB stick too: of the playlist chosen in
  * Settings, or any of its tracks.
  */
@@ -53,14 +52,6 @@ export class SoundsView {
 
   /** The file that goes to the desk program now, as the page says it; empty while none does. */
   protected readonly sending = signal('');
-  /** Of several files, which one goes now: "2 of 5"; empty for one, and while none goes. */
-  protected readonly sendingCount = signal('');
-  /** What Add files… says: what it does, or how far the files are. */
-  protected readonly addLabel = computed(() => {
-    if (!this.sending()) return 'Add files…';
-    const count = this.sendingCount();
-    return count ? `Sending ${count}…` : 'Sending…';
-  });
 
   private readonly picker = viewChild<ElementRef<HTMLInputElement>>('picker');
 
@@ -185,7 +176,6 @@ export class SoundsView {
         this.sending.set(
           files.length > 1 ? `${file.name} (${index + 1} of ${files.length})` : file.name,
         );
-        this.sendingCount.set(files.length > 1 ? `${index + 1} of ${files.length}` : '');
         const info = await uploadSoundFile(file);
         if (typeof info === 'string') {
           this.store.tell(info);
@@ -207,7 +197,6 @@ export class SoundsView {
       if (added.length > 1 || added[0] !== start) this.store.tell(addedText(added));
     } finally {
       this.sending.set('');
-      this.sendingCount.set('');
     }
   }
 

@@ -5,7 +5,8 @@ namespace DmxBox.Server.VirtualConsole;
 
 /// <summary>
 /// The console of a project (the Console view): pages of controls that the owner lays out on a grid of
-/// <see cref="Columns"/> by <see cref="Rows"/> squares, for playing a show live. A control drives what
+/// squares, <see cref="DefaultColumns"/> by <see cref="DefaultRows"/> unless the page has its own size
+/// (<see cref="ConsolePage.Columns"/>, <see cref="ConsolePage.Rows"/>), for playing a show live. A control drives what
 /// the desk has already (a memory, a channel, a group of lights, an effect, a sound, a key of the desk),
 /// and the page plays it; the plan only says where each control is and what it drives.
 /// </summary>
@@ -13,11 +14,17 @@ namespace DmxBox.Server.VirtualConsole;
 /// <param name="Pages">The pages, in the order of their keys.</param>
 public sealed partial record ConsolePlan(ConsolePage[] Pages)
 {
-    /// <summary>The squares of a page across.</summary>
-    public const int Columns = 16;
+    /// <summary>The squares of a page across, unless it has its own size.</summary>
+    public const int DefaultColumns = 16;
 
-    /// <summary>The squares of a page from top to bottom.</summary>
-    public const int Rows = 10;
+    /// <summary>The squares of a page from top to bottom, unless it has its own size.</summary>
+    public const int DefaultRows = 10;
+
+    /// <summary>The most squares a page can have across.</summary>
+    public const int MaxColumns = 32;
+
+    /// <summary>The most squares a page can have from top to bottom.</summary>
+    public const int MaxRows = 20;
 
     /// <summary>The most pages a console can have.</summary>
     public const int MaxPages = 32;
@@ -120,6 +127,9 @@ public sealed partial record ConsolePlan(ConsolePage[] Pages)
         return Find(button.Music) is ({ Kind: ConsoleControl.MusicKind } named, _) ? named : SoundToLights.FirstOrDefault();
     }
 
+    /// <summary>True when the plan has what came with version 20 of the project files: a page of its own size.</summary>
+    internal bool HasVersion20Parts => Pages.Any(page => page.Columns != DefaultColumns || page.Rows != DefaultRows);
+
     /// <summary>
     /// True when the plan has what came with version 13 of the project files: a Sound to light, a button of
     /// the beat, or a clock whose click or hold is switched off.
@@ -138,13 +148,19 @@ public sealed partial record ConsolePlan(ConsolePage[] Pages)
     internal static partial Regex ColorText();
 }
 
-/// <summary>A page of the console: its name on its key, and its controls.</summary>
+/// <summary>A page of the console: its name on its key, its grid and its controls.</summary>
 /// <param name="Name">The name on its key, like "Opener"; empty for none (the page then shows its number).</param>
 /// <param name="Controls">The controls, in no particular order.</param>
 public sealed record ConsolePage(string Name, ConsoleControl[] Controls)
 {
     /// <summary>The longest name a page can have.</summary>
     public const int MaxNameLength = 24;
+
+    /// <summary>Its squares across, 1 to <see cref="ConsolePlan.MaxColumns"/>.</summary>
+    public int Columns { get; init; } = ConsolePlan.DefaultColumns;
+
+    /// <summary>Its squares from top to bottom, 1 to <see cref="ConsolePlan.MaxRows"/>.</summary>
+    public int Rows { get; init; } = ConsolePlan.DefaultRows;
 
     internal ConsolePage Checked(int number, HashSet<int> ids)
     {
@@ -153,9 +169,15 @@ public sealed record ConsolePage(string Name, ConsoleControl[] Controls)
         if (name.Length > MaxNameLength)
             throw new DeskException($"{where} has a name of {name.Length} characters; it can have {MaxNameLength}.");
 
+        if (Columns < 1 || Columns > ConsolePlan.MaxColumns || Rows < 1 || Rows > ConsolePlan.MaxRows)
+        {
+            throw new DeskException(
+                $"{where} is {Columns} squares across and {Rows} down; a page can be 1 to {ConsolePlan.MaxColumns} across and 1 to {ConsolePlan.MaxRows} down.");
+        }
+
         ConsoleControl?[] controls = Controls ?? throw new DeskException($"{where} has no list of controls.");
-        if (controls.Length > ConsolePlan.Columns * ConsolePlan.Rows)
-            throw new DeskException($"{where} has {controls.Length} controls; it has room for {ConsolePlan.Columns * ConsolePlan.Rows}.");
+        if (controls.Length > Columns * Rows)
+            throw new DeskException($"{where} has {controls.Length} controls; it has room for {Columns * Rows}.");
 
         var kept = new ConsoleControl[controls.Length];
         for (int index = 0; index < controls.Length; index++)
@@ -166,7 +188,7 @@ public sealed record ConsolePage(string Name, ConsoleControl[] Controls)
             if (!ids.Add(control.Id))
                 throw new DeskException($"Two controls of the console have the same number, {control.Id}.");
 
-            kept[index] = control.Checked($"{control.What()} {DescribedBy(control)} on {where.ToLowerInvariant()}");
+            kept[index] = control.Checked($"{control.What()} {DescribedBy(control)} on {where.ToLowerInvariant()}", Columns, Rows);
         }
 
         for (int first = 0; first < kept.Length; first++)
@@ -182,7 +204,7 @@ public sealed record ConsolePage(string Name, ConsoleControl[] Controls)
             }
         }
 
-        return new ConsolePage(name, kept);
+        return new ConsolePage(name, kept) { Columns = Columns, Rows = Rows };
     }
 
     // "\"Chorus red\"" for a control with a label, "at 3, 2" for one without.
@@ -206,8 +228,8 @@ public sealed record ConsolePage(string Name, ConsoleControl[] Controls)
 /// <see cref="PadKind"/> (pan and tilt of moving heads), <see cref="ClockKind"/>, <see cref="LabelKind"/> or
 /// <see cref="MusicKind"/> (Sound to light).
 /// </param>
-/// <param name="X">Its leftmost square, 1 to <see cref="ConsolePlan.Columns"/>.</param>
-/// <param name="Y">Its top square, 1 to <see cref="ConsolePlan.Rows"/>.</param>
+/// <param name="X">Its leftmost square, 1 to the squares of its page across (<see cref="ConsolePage.Columns"/>).</param>
+/// <param name="Y">Its top square, 1 to the squares of its page down (<see cref="ConsolePage.Rows"/>).</param>
 /// <param name="Width">How many squares it takes across.</param>
 /// <param name="Height">How many squares it takes down.</param>
 public sealed record ConsoleControl(int Id, string Kind, int X, int Y, int Width, int Height)
@@ -288,10 +310,10 @@ public sealed record ConsoleControl(int Id, string Kind, int X, int Y, int Width
     public const int MaxLabelLength = 24;
 
     /// <summary>The most faders one slider can have side by side, and the most rows of a matrix.</summary>
-    public const int MaxFaders = ConsolePlan.Columns;
+    public const int MaxFaders = 16;
 
     /// <summary>The most colors a matrix can have: one square is its row's name.</summary>
-    public const int MaxColors = ConsolePlan.Columns - 1;
+    public const int MaxColors = 15;
 
     /// <summary>How long a new countdown runs: 45 minutes, a set.</summary>
     public const int DefaultSeconds = 45 * 60;
@@ -404,17 +426,17 @@ public sealed record ConsoleControl(int Id, string Kind, int X, int Y, int Width
         return X < other.X + other.Width && other.X < X + Width && Y < other.Y + other.Height && other.Y < Y + Height;
     }
 
-    internal ConsoleControl Checked(string where)
+    internal ConsoleControl Checked(string where, int columns = ConsolePlan.DefaultColumns, int rows = ConsolePlan.DefaultRows)
     {
         string kind = (Kind ?? "").Trim().ToLowerInvariant();
         if (!Kinds.Contains(kind))
             throw new DeskException($"The console has a control of a kind it does not know, \"{Kind}\".");
 
         string Of(string text) => $"{text} of {where}";
-        if (Width < 1 || Height < 1 || X < 1 || Y < 1 || X + Width - 1 > ConsolePlan.Columns || Y + Height - 1 > ConsolePlan.Rows)
+        if (Width < 1 || Height < 1 || X < 1 || Y < 1 || X + Width - 1 > columns || Y + Height - 1 > rows)
         {
             throw new DeskException(
-                $"{Capital(where)} does not lie on its page: a page is {ConsolePlan.Columns} squares across and {ConsolePlan.Rows} down.");
+                $"{Capital(where)} does not lie on its page: the page is {columns} squares across and {rows} down.");
         }
 
         string label = (Label ?? "").Trim();

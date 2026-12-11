@@ -404,11 +404,11 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     why ("Not at 20 (U1): Front 1 has channels 19 to 23 (U1)."). A light of a library gets the channels of its
     mode, with their names and what they do at their values (wheel slots with their colors, a shutter that
     is open or closed); the project keeps all of it, so the lists are needed only while lights are added.
-  * **The map** shows a universe (in a project of several universes the U keys over it choose which, the
-    same choice as on Main and Memories: lit for the one shown, half lit for one that has lights) as 512
-    boxes, 32 to a
-    row, each light a block in its color over the channels it covers, with its name and what each channel
-    does in a word (Pan, R, Dim). A light that runs past the end of a row goes on in the next. A click
+  * **The map**, as high as the list of lights beside it, shows a universe (in a project of several universes
+    the U keys over it choose which, the same choice as on Main and Memories: lit for the one shown, half lit
+    for one that has lights) as 512 boxes, 32 to a row, each light a block in its color over the channels it
+    covers, with its name and what each channel does in a word (Pan, R, Dim). A light that runs past the end
+    of a row goes on in the next. A click
     chooses a light; a drag moves it, from where it was taken; the arrow keys move the chosen light by a
     channel, up and down by a row. While something is dragged over the map, where it would go shows green,
     or red where it cannot.
@@ -472,6 +472,19 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     moving one there moves it on Main, and a memory that holds a channel up holds its fader up there too.
     A press beside the lights, Close or Esc lets the light go, and the panel says again what a click does.
     In Edit the panel shows the place of the light chosen instead (see Edit).
+  * **Several lights at once:** Ctrl and a click (⌘ and a click on a Mac; Ctrl with Enter or Space on a light
+    that has the focus) adds a light to those chosen, or takes it out again. A frame drawn with the mouse from
+    beside the lights chooses every light whose middle is in it; with Ctrl held, they join those chosen
+    before. The panel then says how many are chosen and names them, and sets **a color for all of them**:
+    the lights that mix their color take it, and a light with a color wheel turns it to the slot nearest it.
+    In Edit it changes **all of them at once**: round or square, their size (a field left empty says they
+    differ; a number typed in it is for all of them), and their turn (each 45° further from where it
+    stands). **Put one more of each on the plan** puts one more place of each beside them, as big and as
+    turned, in the same order (under them toward the audience while there is room, else over them), and
+    chooses those new places; **Take them off the plan** (or Delete) takes all of them off, and the lights
+    stay in the patch. A drag of one of them by its middle moves all of them as far, and so do the arrow
+    keys; one Undo takes the whole move back. A click on one of them without a drag chooses it alone; a
+    press beside the lights, the ✕ or Esc lets all of them go.
   * **A double click on a light** puts its faders to full, and the next one back to zero: those of its
     dimmer and its colors, not a strobe or a mode (of a device that gives no light: all its channels).
     **Clear** (top right) is the Clear of Main, with the same shortcut: it cancels an unfinished function,
@@ -1477,14 +1490,13 @@ Soundcraft Ui mixer, played by the mixer's own player beside the files (see
     quiet one, fully lit while it plays, and blinks while it moves the fader.
   * **The name** under a key chooses the sound for the editor; the chosen one is framed. A number without a
     sound shows a dash.
-* **To add sounds,** press **Add files…** at the right of the view's title, whatever sound is chosen, and
-  choose one file or several. Each file goes to the desk program and becomes a sound named after the file, in
-  an empty number only: the chosen one if it has no sound, then the next empty numbers after it (after the
-  last number shown, from 1 again); no sound is replaced. Several files go in the order of their names (2
-  before 10), and a notice at the bottom of the page says which numbers they took; those that find no empty
-  number shown are left out, and the notice says so too. A number without a sound (its key or its dash)
-  also has **Choose files…**, which does the same, and takes files dropped onto the view. While the stack is
-  live nothing can be added. While a Soundcraft Ui mixer answers, an empty number also takes a **track of
+* **To add sounds,** choose a number without a sound (its key or its dash), press **Choose files…** and
+  choose one file or several, or drop files onto the view. Each file goes to the desk program and becomes a
+  sound named after the file, in an empty number only: the chosen one, then the next empty numbers after it
+  (after the last number shown, from 1 again); no sound is replaced. Several files go in the order of their
+  names (2 before 10), and a notice at the bottom of the page says which numbers they took; those that find
+  no empty number shown are left out, and the notice says so too. While the stack is live nothing can be
+  added. While a Soundcraft Ui mixer answers, an empty number also takes a **track of
   the mixer's USB stick** (see
   [Tracks of a Soundcraft Ui mixer](#tracks-of-a-soundcraft-ui-mixer)); without the mixer there is no such
   field.
@@ -1648,7 +1660,7 @@ them. Its faders can move the sound faders (fader.sound.1 to 512) and the volume
 ## The console
 
 The Console view is for playing a show live, as at a concert: pages of controls that you lay out yourself on
-a grid of 16 by 10 squares, which drive what the desk has already. A button of memory 3 is the key of memory 3:
+a grid of squares, 16 by 10 unless you give a page another size, which drive what the desk has already. A button of memory 3 is the key of memory 3:
 it lights with the one on Main, and the same holds for a channel, a group, an effect or a sound. The console
 belongs to the project and is saved with it; a project with a console says version 12 in its file, which an
 older Lunet does not open. Example 11 is a concert played from the console alone, on six pages, and example
@@ -1746,8 +1758,13 @@ output: + and - change its tempo, S gives silence.
 ### Laying it out
 
 **Edit** shows the squares of the grid and a panel at the right. With no control chosen, the panel has the
-page shown: its name, **←** and **→** to move it among the pages, **Del** to take it away (one with controls
-after a question), **+ Page** for a new one, and under **Add** the kinds of controls; a new one comes to the first place with room. A drag moves a
+page shown: its name, its **Grid** (squares across and down, 1 to 32 across and 1 to 20 down), **←** and
+**→** to move it among the pages, **Del** to take it away (one with controls after a question), **+ Page** for
+a new one, and under **Add** the kinds of controls; a new one comes to the first place with room. A page is
+no smaller than its controls reach: to make it narrower or lower, move them first (the panel says how far they
+reach). More squares make each of them smaller, fewer make them bigger; a new page has the grid of the page
+shown. A project with a page of another grid than 16 by 10 says version 20 in its file, which an older Lunet
+does not open. A drag moves a
 control (only where there is room), the corner of the chosen one makes it bigger or smaller, and a click shows
 its settings in the panel: label, color, what it drives and what its kind has besides. **Copy** makes another
 like it, **Del** takes it away, and Undo brings back what was changed. The arrow keys move the chosen control
@@ -1757,7 +1774,7 @@ always be played.
 ### On a tablet and a phone
 
 A page fits the window on a PC and on a tablet held sideways. On a phone the squares stay big enough for a
-finger, and the page scrolls sideways. Several fingers work at once: hold the blinders and move a slider.
+finger, and the page scrolls sideways; a page of fewer squares across scrolls less, or not at all. Several fingers work at once: hold the blinders and move a slider.
 
 ### Keys, MIDI and OSC
 

@@ -24,16 +24,19 @@ import { GroupsDialog } from '../groups-dialog/groups-dialog';
 import { NewGroupDialog } from '../new-group-dialog/new-group-dialog';
 import { PagePanel } from '../page-panel/page-panel';
 import {
-  COLUMNS,
   CONTROL_KINDS,
+  DEFAULT_COLUMNS,
+  DEFAULT_ROWS,
+  MAX_COLUMNS,
   MAX_PAGES,
-  ROWS,
+  MAX_ROWS,
   fits,
   freeSpot,
   groupNameProblem,
   groupsOf,
   newControl,
   nextControlId,
+  reachOf,
   withAdded,
   withControl,
   withGroup,
@@ -59,8 +62,8 @@ interface Drag {
 }
 
 /**
- * The Console view: pages of controls on a grid of 16 by 10 squares, laid out by the owner for playing
- * a show live (see console.ts and DeskStore's console layer). The page keys show the pages. Clear is
+ * The Console view: pages of controls on a grid of squares (16 by 10 unless the page has its own size,
+ * set in the panel of the page), laid out by the owner for playing a show live (see console.ts and DeskStore's console layer). The page keys show the pages. Clear is
  * the desk's Clear; Groups names the groups of buttons, makes them and takes them away. EDIT lays
  * the console out: the grid shows its squares, a control is dragged to another place or by its corner
  * to another size, a click shows its settings in the panel at the right, and with no control chosen
@@ -131,11 +134,15 @@ export class ConsoleView {
     ),
   );
   protected readonly canEdit = computed(() => this.store.consoleKnown() && !this.store.live());
-  /** The squares of the grid, each in its place: the controls lie over them. */
-  protected readonly squares = Array.from({ length: COLUMNS * ROWS }, (_, index) => ({
-    row: Math.floor(index / COLUMNS) + 1,
-    column: (index % COLUMNS) + 1,
-  }));
+  /** The squares of the page's grid, each in its place: the controls lie over them. */
+  protected readonly squares = computed(() => {
+    const page = this.page();
+    if (!page) return [];
+    return Array.from({ length: page.columns * page.rows }, (_, index) => ({
+      row: Math.floor(index / page.columns) + 1,
+      column: (index % page.columns) + 1,
+    }));
+  });
   protected readonly maxPages = MAX_PAGES;
 
   protected readonly groupsDialog = viewChild.required(GroupsDialog);
@@ -190,10 +197,14 @@ export class ConsoleView {
 
   // ---------------------------------------------------------------- the pages
 
+  /** A new page at the end, with the grid of the page shown (16 by 10 for the first). */
   protected addPage(): void {
     const plan = this.plan();
     if (plan.pages.length >= MAX_PAGES) return;
-    this.put({ ...plan, pages: [...plan.pages, { name: '', controls: [] }] });
+    const shown = this.page();
+    const columns = shown?.columns ?? DEFAULT_COLUMNS;
+    const rows = shown?.rows ?? DEFAULT_ROWS;
+    this.put({ ...plan, pages: [...plan.pages, { name: '', controls: [], columns, rows }] });
     this.showPage(plan.pages.length);
   }
 
@@ -203,6 +214,38 @@ export class ConsoleView {
     this.put({
       ...plan,
       pages: plan.pages.map((page, at) => (at === index ? { ...page, name } : page)),
+    });
+  }
+
+  /**
+   * The grid of the page shown, from its panel: no smaller than its controls reach (they would be off the
+   * page), and no bigger than a page can be. A size the page cannot have says why.
+   */
+  protected sizePage(size: { columns: number; rows: number }): void {
+    const page = this.page();
+    if (!page) return;
+    const reach = reachOf(page);
+    const wanted = {
+      columns: Number.isFinite(size.columns) ? Math.round(size.columns) : page.columns,
+      rows: Number.isFinite(size.rows) ? Math.round(size.rows) : page.rows,
+    };
+    const columns = Math.min(MAX_COLUMNS, Math.max(reach.columns, wanted.columns));
+    const rows = Math.min(MAX_ROWS, Math.max(reach.rows, wanted.rows));
+    this.message.set(
+      wanted.columns < reach.columns
+        ? `The controls reach square ${reach.columns} across: move them to the left first to make the page narrower.`
+        : wanted.rows < reach.rows
+          ? `The controls reach square ${reach.rows} down: move them up first to make the page lower.`
+          : wanted.columns > MAX_COLUMNS || wanted.rows > MAX_ROWS
+            ? `A page can be ${MAX_COLUMNS} squares across and ${MAX_ROWS} down at most.`
+            : '',
+    );
+    if (columns === page.columns && rows === page.rows) return;
+    const index = this.pageIndex();
+    const plan = this.plan();
+    this.put({
+      ...plan,
+      pages: plan.pages.map((item, at) => (at === index ? { ...item, columns, rows } : item)),
     });
   }
 
@@ -362,12 +405,12 @@ export class ConsoleView {
       ? {
           x: control.x,
           y: control.y,
-          width: Math.min(COLUMNS - control.x + 1, Math.max(1, square.x - control.x + 1)),
-          height: Math.min(ROWS - control.y + 1, Math.max(1, square.y - control.y + 1)),
+          width: Math.min(page.columns - control.x + 1, Math.max(1, square.x - control.x + 1)),
+          height: Math.min(page.rows - control.y + 1, Math.max(1, square.y - control.y + 1)),
         }
       : {
-          x: Math.min(COLUMNS - control.width + 1, Math.max(1, square.x - drag.within.x)),
-          y: Math.min(ROWS - control.height + 1, Math.max(1, square.y - drag.within.y)),
+          x: Math.min(page.columns - control.width + 1, Math.max(1, square.x - drag.within.x)),
+          y: Math.min(page.rows - control.height + 1, Math.max(1, square.y - drag.within.y)),
           width: control.width,
           height: control.height,
         };
@@ -421,13 +464,15 @@ export class ConsoleView {
   // The square of the grid under a point of the window, from 1, kept on the page.
   private squareAt(clientX: number, clientY: number): { x: number; y: number } {
     const box = this.grid()?.nativeElement.getBoundingClientRect();
-    if (!box || box.width <= 0 || box.height <= 0) return { x: 1, y: 1 };
+    const page = this.page();
+    if (!box || !page || box.width <= 0 || box.height <= 0) return { x: 1, y: 1 };
+    const { columns, rows } = page;
     return {
       x: Math.min(
-        COLUMNS,
-        Math.max(1, Math.floor(((clientX - box.left) / box.width) * COLUMNS) + 1),
+        columns,
+        Math.max(1, Math.floor(((clientX - box.left) / box.width) * columns) + 1),
       ),
-      y: Math.min(ROWS, Math.max(1, Math.floor(((clientY - box.top) / box.height) * ROWS) + 1)),
+      y: Math.min(rows, Math.max(1, Math.floor(((clientY - box.top) / box.height) * rows) + 1)),
     };
   }
 

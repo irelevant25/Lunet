@@ -1,0 +1,79 @@
+<div class="head">
+  <h3 id="many-title">{{ title() }}</h3>
+  <button type="button" class="close" aria-label="Close" title="Close" (click)="places.set([])">
+    ✕
+  </button>
+</div>
+<p class="facts">{{ names() }}</p>
+
+@if (editing()) {
+  <!-- the same for all of them: a field that is empty says that they differ -->
+  <div class="form" role="group" aria-labelledby="many-title">
+    <span class="label" id="many-shape">Shape</span>
+    <span class="pair" role="group" aria-labelledby="many-shape">
+      <button type="button" [attr.aria-pressed]="shape() === 'round'" (click)="setShape('round')">
+        Round
+      </button>
+      <button type="button" [attr.aria-pressed]="shape() === 'square'" (click)="setShape('square')">
+        Square
+      </button>
+    </span>
+
+    <label for="many-width">Size</label>
+    <span class="pair">
+      <input
+        id="many-width"
+        class="number"
+        type="number"
+        min="1"
+        [max]="maxLightSize"
+        step="1"
+        aria-label="Width of all of them in squares"
+        [value]="width() ?? ''"
+        [placeholder]="width() === null ? '–' : ''"
+        (change)="setSize('width', $event)"
+      />
+      <span aria-hidden="true">×</span>
+      <input
+        id="many-depth"
+        class="number"
+        type="number"
+        min="1"
+        [max]="maxLightSize"
+        step="1"
+        aria-label="Depth of all of them in squares"
+        [value]="depth() ?? ''"
+        [placeholder]="depth() === null ? '–' : ''"
+        (change)="setSize('depth', $event)"
+      />
+      <span class="unit" aria-hidden="true">squares</span>
+    </span>
+
+    <span class="label">Turned</span>
+    <span class="pair">
+      <button type="button" aria-label="Turn each left by 45°" (click)="turn(-45)">⟲</button>
+      <button type="button" aria-label="Turn each right by 45°" (click)="turn(45)">⟳</button>
+      <span>{{ angle() === null ? 'each its own way' : angle() + '°' }}</span>
+    </span>
+  </div>
+  <p class="hint">
+    A drag of one of them moves them all, and so do the arrow keys (with Shift by two squares);
+    Delete takes them off the plan. Ctrl and a click adds a light or takes it out again.
+  </p>
+  <div class="keys">
+    <button type="button" (click)="putOneMore()">Put one more of each on the plan</button>
+    <button type="button" class="remove" (click)="takeOff()">Take them off the plan</button>
+  </div>
+} @else {
+  @if (canColor()) {
+    <h4>Color</h4>
+    <lm-color-picker [mixes]="true" (pick)="onPick($event)" />
+    <p class="hint">A light with a color wheel turns it to the slot nearest the color.</p>
+  } @else {
+    <p class="hint">None of them has a color of its own to set.</p>
+  }
+  <p class="hint">
+    Ctrl and a click adds a light or takes it out again; a frame drawn over the plan chooses the
+    lights in it.
+  </p>
+}

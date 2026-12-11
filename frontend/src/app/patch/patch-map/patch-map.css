@@ -1,28 +1,8 @@
-/* The keys of the universes, and the map: 512 boxes in 16 rows of 32, the lights over them. */
+/* The map: 512 boxes in 16 rows of 32, the lights over them, as high as the view gives it. */
 :host {
   display: flex;
   flex-direction: column;
-  gap: 6px;
   min-width: 0;
-}
-
-.bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-
-.universes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--strip-gap);
-}
-
-.hint {
-  margin-left: auto;
-  color: var(--legend-dim);
-  font-size: 12px;
 }
 
 /* on a narrow screen the map keeps boxes big enough to read, and scrolls sideways */

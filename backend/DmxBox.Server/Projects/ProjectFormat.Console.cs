@@ -17,6 +17,8 @@ internal static partial class ProjectFormat
             Pages = [.. console.Pages.Select(page => new ProjectFileConsolePage
             {
                 Name = page.Name,
+                Columns = page.Columns != ConsolePlan.DefaultColumns ? page.Columns : null,
+                Rows = page.Rows != ConsolePlan.DefaultRows ? page.Rows : null,
                 Controls = [.. page.Controls.Select(control => FileControl(control, places))],
             })],
             Groups = console.Groups.Length > 0 ? [.. console.Groups] : null,
@@ -123,7 +125,11 @@ internal static partial class ProjectFormat
                         Input = control.Input ?? defaults.Input,
                         Tempo = control.Tempo ?? defaults.Tempo,
                         Bars = control.Bars ?? defaults.Bars,
-                    })]))];
+                    })])
+                {
+                    Columns = page.Columns ?? ConsolePlan.DefaultColumns,
+                    Rows = page.Rows ?? ConsolePlan.DefaultRows,
+                })];
             return new ConsolePlan(pages) { Groups = [.. (console.Groups ?? []).Select(group => group ?? "")] }.Checked();
         }
         catch (DeskException e)
@@ -149,6 +155,14 @@ internal sealed class ProjectFileConsolePage
 {
     /// <summary>The name on its key.</summary>
     public string? Name { get; set; }
+
+    /// <summary>Its squares across; none for 16 (version 20).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Columns { get; set; }
+
+    /// <summary>Its squares from top to bottom; none for 10 (version 20).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Rows { get; set; }
 
     /// <summary>Its controls.</summary>
     public List<ProjectFileControl?>? Controls { get; set; }

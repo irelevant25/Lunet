@@ -352,6 +352,29 @@ export function withoutPlace(plan: StagePlan, at: PlaceRef): StagePlan {
   };
 }
 
+/** True when the list names this place of a light. */
+export function hasPlace(places: readonly PlaceRef[], at: PlaceRef): boolean {
+  return places.some((place) => place.id === at.id && place.index === at.index);
+}
+
+/** The plan without some places of its lights: the lights stay in the patch, at their other places or at none. */
+export function withoutPlaces(plan: StagePlan, places: readonly PlaceRef[]): StagePlan {
+  return {
+    ...plan,
+    lights: plan.lights.map((light) =>
+      places.some((place) => place.id === light.id)
+        ? { ...light, places: light.places.filter((_, index) => !hasPlace(places, { id: light.id, index })) }
+        : light,
+    ),
+  };
+}
+
+/** How far a place reaches from its middle toward the back and toward the front, in squares, as it is turned. */
+export function halfDepthOf(place: Pick<StagePlace, 'width' | 'depth' | 'angle'>): number {
+  const turn = (place.angle * Math.PI) / 180;
+  return (Math.abs(Math.sin(turn)) * place.width + Math.abs(Math.cos(turn)) * place.depth) / 2;
+}
+
 /** How many places of the plan the lights stand at, all together. */
 export function placeCount(plan: StagePlan): number {
   return plan.lights.reduce((count, light) => count + light.places.length, 0);

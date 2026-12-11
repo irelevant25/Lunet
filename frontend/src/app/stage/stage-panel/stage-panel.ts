@@ -3,7 +3,8 @@ import { RouterLink } from '@angular/router';
 import { DeskStore } from '../../desk/desk-store';
 import { LIGHT_MAX_PLACES, LIGHT_MAX_SIZE, LightShape, STAGE_MAX_SIZE, STAGE_MIN_SIZE, StageLight, StagePlace } from '../../desk/desk-types';
 import { kindSaid, markColor } from '../../patch/patch';
-import { channelRange, freeSpot, keptOn, newPlace, offSentence, placedSentence, resized, withPlace, withPlaceAdded, withoutPlace } from '../stage-lights';
+import { PlaceRef, channelRange, freeSpot, hasPlace, keptOn, newPlace, offSentence, placedSentence, resized, withPlace, withPlaceAdded, withoutPlace } from '../stage-lights';
+import { StageMany } from '../stage-many/stage-many';
 import { StagePictureForm } from '../stage-picture-form/stage-picture-form';
 
 /** The light chosen on the Stage view: its id, and which of its places (null: the light, no place of it). */
@@ -46,11 +47,12 @@ interface PatchRow {
  * lit: the lights of the patch, to drag onto the plan as often as there are of them (lights come
  * from the Patch view, where their names, kinds and channels are set); the place chosen on the
  * plan, with its shape, size and turn; with no light chosen, the stage itself (its size) and the
- * picture under it. Every change goes to the plan at once, see DeskStore.setStage.
+ * picture under it. With several places chosen together (`many`), what they can do together, see
+ * StageMany. Every change goes to the plan at once, see DeskStore.setStage.
  */
 @Component({
   host: { role: 'complementary', '[attr.aria-label]': 'title()' },
-  imports: [RouterLink, StagePictureForm],
+  imports: [RouterLink, StageMany, StagePictureForm],
   selector: 'lm-stage-panel',
   styleUrl: './stage-panel.css',
   templateUrl: './stage-panel.html',
@@ -60,6 +62,8 @@ export class StagePanel {
 
   /** The light chosen on the plan, and the place of it; null: none, the panel shows the stage. */
   readonly chosen = model<StageChoice | null>(null);
+  /** The places chosen together (two or more), by Ctrl and a click or a frame over the plan; empty otherwise. */
+  readonly many = model<readonly PlaceRef[]>([]);
   /** True while Edit is lit: lights come onto the plan, and places and the stage can be changed. */
   readonly editing = input(false);
   /** What a change of the plan did, for the sentence under the Stage view's title. */
@@ -69,6 +73,15 @@ export class StagePanel {
   protected readonly maxSize = STAGE_MAX_SIZE;
   protected readonly maxLightSize = LIGHT_MAX_SIZE;
   protected readonly maxPlaces = LIGHT_MAX_PLACES;
+
+  /** How many of the places chosen together the plan still has. */
+  protected readonly manyCount = computed(() => {
+    const many = this.many();
+    return this.store.stage().lights.reduce(
+      (count, light) => count + light.places.filter((_, index) => hasPlace(many, { id: light.id, index })).length,
+      0,
+    );
+  });
 
   protected readonly light = computed(() => this.store.stage().lights.find((light) => light.id === this.chosen()?.id) ?? null);
 
@@ -129,6 +142,7 @@ export class StagePanel {
 
   /** A row of the list chosen: the light, at its first place when it has one. */
   protected choose(light: StageLight): void {
+    if (this.many().length > 0) this.many.set([]);
     this.chosen.set({ id: light.id, index: light.places.length > 0 ? 0 : null });
   }
 

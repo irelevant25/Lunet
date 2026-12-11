@@ -17,8 +17,29 @@
   </div>
 </header>
 
-<!-- the lights Lunet knows at the left, the map of the universe at the right -->
-<div class="top">
+<!-- the lights Lunet knows at the left, the map of the universe at the right, as high as each other;
+     in a project of several universes the U keys stand over the map -->
+<div class="top" [class.several]="universeKeys().length > 0">
+  @if (universeKeys().length > 0) {
+    <nav class="universes" aria-label="Universe of the map">
+      @for (item of universeKeys(); track item.universe) {
+        <button
+          lmLamp
+          type="button"
+          class="notranslate"
+          translate="no"
+          tone="channel"
+          [level]="item.lamp"
+          [title]="item.said"
+          [attr.aria-pressed]="item.shown"
+          [attr.aria-label]="'Universe ' + item.universe"
+          (click)="state.showUniverse(item.universe)"
+        >
+          U{{ item.universe }}
+        </button>
+      }
+    </nav>
+  }
   <lm-patch-library />
   <lm-patch-map />
 </div>

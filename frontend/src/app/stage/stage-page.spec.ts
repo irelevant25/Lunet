@@ -200,6 +200,147 @@ describe('the desk page: the Stage view', () => {
     );
   });
 
+  it('several lights are chosen by Ctrl and a click or by a frame: a color for all of them, and in Edit their shape, size and turn, one more of each, a move, and off the plan', async () => {
+    await planWith(
+      stageLight(1, 'Par 1', 1, 'DRGB', null, 2, 2),
+      stageLight(2, 'Par 2', 5, 'DRGB', null, 6, 2),
+      stageLight(3, 'House', 9, 'D', null, 10, 6),
+    );
+    await show('/stage');
+    const plan = page.querySelector<HTMLElement>('lm-stage-view .plan')!;
+    const chosen = () =>
+      [...page.querySelectorAll('lm-stage-view .light.selected')].map(
+        (light) => `${light.getAttribute('data-light')}.${light.getAttribute('data-place')}`,
+      );
+    /** A press with Ctrl on a place of a light. */
+    async function ctrlPress(id: number, place = 0): Promise<void> {
+      page
+        .querySelector(`[data-light="${id}"][data-place="${place}"]`)!
+        .dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0, ctrlKey: true }));
+      await fixture.whenStable();
+    }
+    /** A frame drawn over the plan, from one point to another, in pixels of the plan. */
+    async function frameFrom(
+      x1: number,
+      y1: number,
+      x2: number,
+      y2: number,
+      ctrlKey = false,
+    ): Promise<void> {
+      for (const [type, x, y] of [
+        ['pointerdown', x1, y1],
+        ['pointermove', x2, y2],
+        ['pointerup', x2, y2],
+      ] as const) {
+        plan.dispatchEvent(
+          new MouseEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y, ctrlKey }),
+        );
+        await fixture.whenStable();
+      }
+    }
+
+    // Ctrl and a click: both pars chosen together, and a color for both of them in the panel.
+    await ctrlPress(1);
+    await ctrlPress(2);
+    expect(chosen()).toEqual(['1.0', '2.0']);
+    expect(page.querySelector('lm-fixture-panel')).toBeNull();
+    expect(textOf('lm-stage-many h3')).toBe('2 lights chosen');
+    expect(textOf('lm-stage-many .facts')).toBe('Par 1, Par 2');
+    await press(button('Red'));
+    expect(store.channels().slice(0, 8)).toEqual([255, 255, 0, 0, 255, 255, 0, 0]);
+    // Ctrl and a click again takes one out: the other is chosen alone, in the panel of the Fixtures view.
+    await ctrlPress(2);
+    expect(chosen()).toEqual(['1.0']);
+    expect(textOf('lm-fixture-panel h3')).toBe('Par 1');
+
+    // A frame from beside the lights chooses those whose middle is in it: a square is 10 pixels here.
+    plan.getBoundingClientRect = () => new DOMRect(0, 0, 200, 160);
+    await frameFrom(30, 30, 90, 50);
+    expect(chosen()).toEqual(['1.0', '2.0']);
+    // with Ctrl the lights of the next frame join them; a press beside the lights lets all of them go
+    await frameFrom(110, 70, 130, 90, true);
+    expect(chosen()).toEqual(['1.0', '2.0', '3.0']);
+    expect(textOf('lm-stage-many h3')).toBe('3 lights chosen');
+    expect(textOf('lm-stage-many .hint')).toContain('A light with a color wheel');
+    plan.dispatchEvent(
+      new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 5, clientY: 5 }),
+    );
+    plan.dispatchEvent(
+      new MouseEvent('pointerup', { bubbles: true, button: 0, clientX: 5, clientY: 5 }),
+    );
+    await fixture.whenStable();
+    expect(chosen()).toEqual([]);
+
+    // In Edit: the shape, size and turn of all of them at once.
+    await press(button('Edit the plan'));
+    await frameFrom(30, 30, 90, 50);
+    expect(chosen()).toEqual(['1.0', '2.0']);
+    expect(page.querySelector('lm-stage-panel .patch')).not.toBeNull(); // the lights of the patch stay above
+    await press(button('Square'));
+    const width = page.querySelector<HTMLInputElement>('#many-width')!;
+    width.value = '2';
+    width.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    await press(button('Turn each right by 45°'));
+    const placeOf = (id: number, index = 0) =>
+      store.stage().lights.find((light) => light.id === id)!.places[index];
+    for (const id of [1, 2])
+      expect(placeOf(id)).toMatchObject({ shape: 'square', width: 2, depth: 1, angle: 45 });
+    expect(placeOf(3)).toMatchObject({ shape: 'round', width: 1, angle: 0 });
+    expect(textOf('lm-stage-many .pair:last-child span:last-child')).toBe('45°');
+
+    // The arrow keys move all of them as far.
+    const before = [placeOf(1), placeOf(2)];
+    page
+      .querySelector('[data-light="2"][data-place="0"]')!
+      .dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }),
+      );
+    await fixture.whenStable();
+    expect([placeOf(1).y - before[0].y, placeOf(2).y - before[1].y]).toEqual([0.5, 0.5]);
+    expect(placeOf(1).x).toBe(before[0].x);
+
+    // One more of each: the copies stand beside them in the same order, and are chosen now.
+    await press(button('Put one more of each on the plan'));
+    expect(store.stage().lights.map((light) => light.places.length)).toEqual([2, 2, 1]);
+    expect(chosen()).toEqual(['1.1', '2.1']);
+    expect(placeOf(1, 1).x).toBe(placeOf(1).x);
+    expect(placeOf(2, 1).x - placeOf(1, 1).x).toBe(placeOf(2).x - placeOf(1).x);
+    expect(placeOf(1, 1).y).toBeGreaterThan(placeOf(1).y);
+    expect(placeOf(1, 1)).toMatchObject({ shape: 'square', width: 2, angle: 45 });
+    expect(textOf('lm-stage-view .summary')).toContain('2 more places are on the plan');
+
+    // Off the plan: the copies go, the lights stay in the patch at their first places.
+    await press(button('Take them off the plan'));
+    expect(store.stage().lights.map((light) => light.places.length)).toEqual([1, 1, 1]);
+    expect(chosen()).toEqual([]);
+    expect(textOf('lm-stage-view .summary')).toBe(
+      '2 places are off the plan; their lights stay in the patch.',
+    );
+    // Ctrl with Enter on a light chooses it with the others, as Ctrl and a click does.
+    await pressLight(1);
+    page
+      .querySelector('[data-light="3"][data-place="0"]')!
+      .dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Enter',
+          ctrlKey: true,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    await fixture.whenStable();
+    expect(chosen()).toEqual(['1.0', '3.0']);
+    // Delete takes all of them off the plan
+    page
+      .querySelector('[data-light="3"][data-place="0"]')!
+      .dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }),
+      );
+    await fixture.whenStable();
+    expect(store.stage().lights.map((light) => light.places.length)).toEqual([0, 1, 0]);
+  });
+
   it('a double click puts the faders of a light to full and back; Clear does what Clear on Main does', async () => {
     await planWith(
       stageLight(1, 'Par', 11, 'DRGBS', null, 2, 8),

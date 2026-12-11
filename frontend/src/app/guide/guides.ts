@@ -811,7 +811,7 @@ export const GUIDES: readonly Guide[] = [
       {
         target: 'lm-console-view [aria-label="Edit the console"]',
         title: 'Edit',
-        text: 'Lays the page out: adds, moves and sets up the controls.',
+        text: 'Lays the page out: its grid of squares, and adds, moves and sets up the controls.',
       },
       {
         // its box is as wide as the part it heads: the number before its words
@@ -1165,7 +1165,7 @@ export const GUIDES: readonly Guide[] = [
         text: 'Its mode; Add puts it on the first free channels.',
       },
       {
-        target: 'lm-patch-map .universes',
+        target: 'lm-patch-view .universes',
         frame: true,
         title: 'Universes',
         text: 'Each universe of the project; half lit when it has lights.',
@@ -1248,7 +1248,7 @@ export const GUIDES: readonly Guide[] = [
         target: 'lm-stage-view div.plan',
         frame: true,
         title: 'Plan',
-        text: 'The lights in their colors now; a double click: up or down.',
+        text: 'The lights in their colors now; a double click: up or down. A frame or Ctrl and a click chooses several.',
       },
       {
         target: 'lm-stage-view .plan .light.selected .fixture',
@@ -1449,11 +1449,6 @@ export const GUIDES: readonly Guide[] = [
       'Sounds play from the desk through the PC: each has a fader, a key, and settings of its own.',
     setup: { example: '8 Playing sounds' },
     items: [
-      {
-        target: 'lm-sounds-view header button.add-files',
-        title: 'Add files…',
-        text: 'Several files at once, each into an empty sound; none is replaced.',
-      },
       {
         target: 'lm-sound-section lm-fader-strip lm-fader',
         title: 'Sound fader',

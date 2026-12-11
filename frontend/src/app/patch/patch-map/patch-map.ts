@@ -1,9 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
-import { LampLevel } from '../../desk/lamps';
-import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { DeskStore } from '../../desk/desk-store';
 import { StageLight, UNIVERSE_SIZE } from '../../desk/desk-types';
-import { channelSpan, universeOf, universeStart } from '../../desk/universes';
+import { universeOf, universeStart } from '../../desk/universes';
 import { channelName, typeOf } from '../../fixtures/fixtures';
 import { channelRange } from '../../stage/stage-lights';
 import { blockerAt, inUniverse, markColor, overlapping } from '../patch';
@@ -37,14 +35,13 @@ interface Preview {
 }
 
 /**
- * The map of the Patch view: a key for each universe of the project, and the universe shown as 512
+ * The map of the Patch view: the universe shown (its U keys are the view's, over the map) as 512
  * boxes, 32 to a row, each light a block in its color over the channels it covers. A light of the
  * list is dragged onto an address to put it there, a light of the map to move it; where it would
  * cover another light or run past the end of the universe, it shows red and does not go. A click
  * chooses a light; the arrow keys move the chosen one by a channel (up and down by a row).
  */
 @Component({
-  imports: [LampButton],
   selector: 'lm-patch-map',
   styleUrl: './patch-map.css',
   templateUrl: './patch-map.html',
@@ -53,29 +50,6 @@ export class PatchMap {
   protected readonly state = inject(PatchState);
   protected readonly store = inject(DeskStore);
   protected readonly columns = MAP_COLUMNS;
-
-  /**
-   * The U keys, in a project of more than one universe, as on Main and Memories: full for the universe
-   * shown, half for one that has lights; each says how many.
-   */
-  protected readonly universeKeys = computed(() => {
-    const universes = this.store.universes();
-    if (universes < 2) return [];
-    const shown = this.state.universe();
-    return Array.from({ length: universes }, (_, index) => {
-      const universe = index + 1;
-      const count = this.state
-        .lights()
-        .filter((light) => universeOf(light.address) === universe).length;
-      const lights = count === 0 ? 'no lights' : count === 1 ? '1 light' : `${count} lights`;
-      return {
-        universe,
-        shown: universe === shown,
-        lamp: (universe === shown ? 3 : count > 0 ? 2 : 1) as LampLevel,
-        said: `Universe ${universe}, channels ${this.universeLabel(universe)}: ${lights}`,
-      };
-    });
-  });
 
   /** The 512 boxes, each with its address in the universe. */
   protected readonly boxes = Array.from({ length: UNIVERSE_SIZE }, (_, index) => ({
@@ -237,10 +211,6 @@ export class PatchMap {
   /** "113" for the boxes' numbers: their address in the universe. */
   protected numberOf(address: number): number {
     return inUniverse(address);
-  }
-
-  protected universeLabel(universe: number): string {
-    return channelSpan(universeStart(universe), universeStart(universe) + UNIVERSE_SIZE - 1);
   }
 }
 

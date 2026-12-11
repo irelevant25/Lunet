@@ -9,6 +9,33 @@
     [placeholder]="'Page ' + (index() + 1)"
     (input)="onName($event)"
   />
+  <span class="label" id="console-page-grid">Grid</span>
+  <div class="size" role="group" aria-labelledby="console-page-grid">
+    <input
+      id="console-page-columns"
+      type="number"
+      inputmode="numeric"
+      [min]="reach().columns"
+      [max]="maxColumns"
+      [value]="page.columns"
+      [title]="
+        '1 to ' + maxColumns + ', no fewer than its controls reach (' + reach().columns + ')'
+      "
+      (change)="onSize($event, 'columns')"
+    />
+    <label for="console-page-columns">across</label>
+    <input
+      id="console-page-rows"
+      type="number"
+      inputmode="numeric"
+      [min]="reach().rows"
+      [max]="maxRows"
+      [value]="page.rows"
+      [title]="'1 to ' + maxRows + ', no fewer than its controls reach (' + reach().rows + ')'"
+      (change)="onSize($event, 'rows')"
+    />
+    <label for="console-page-rows">down</label>
+  </div>
   <div class="keys">
     <button
       lmLamp
@@ -69,6 +96,7 @@
 </button>
 @if (!page()) {
   <p class="hint">
-    A page is a grid of 16 by 10 squares. Pages along the top: one for each song, for example.
+    A page is a grid of squares, 16 by 10 unless you give it another size. Pages along the top: one
+    for each song, for example.
   </p>
 }

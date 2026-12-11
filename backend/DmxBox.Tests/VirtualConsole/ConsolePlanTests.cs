@@ -87,16 +87,67 @@ public sealed class ConsolePlanTests
     }
 
     [Theory]
-    [InlineData(17, 1, 1, 1, "The button \"Intro\" on page 1 of the console does not lie on its page: a page is 16 squares across and 10 down.")]
-    [InlineData(15, 1, 3, 1, "The button \"Intro\" on page 1 of the console does not lie on its page: a page is 16 squares across and 10 down.")]
-    [InlineData(1, 10, 1, 2, "The button \"Intro\" on page 1 of the console does not lie on its page: a page is 16 squares across and 10 down.")]
-    [InlineData(0, 1, 1, 1, "The button \"Intro\" on page 1 of the console does not lie on its page: a page is 16 squares across and 10 down.")]
-    [InlineData(1, 1, 0, 1, "The button \"Intro\" on page 1 of the console does not lie on its page: a page is 16 squares across and 10 down.")]
+    [InlineData(17, 1, 1, 1, "The button \"Intro\" on page 1 of the console does not lie on its page: the page is 16 squares across and 10 down.")]
+    [InlineData(15, 1, 3, 1, "The button \"Intro\" on page 1 of the console does not lie on its page: the page is 16 squares across and 10 down.")]
+    [InlineData(1, 10, 1, 2, "The button \"Intro\" on page 1 of the console does not lie on its page: the page is 16 squares across and 10 down.")]
+    [InlineData(0, 1, 1, 1, "The button \"Intro\" on page 1 of the console does not lie on its page: the page is 16 squares across and 10 down.")]
+    [InlineData(1, 1, 0, 1, "The button \"Intro\" on page 1 of the console does not lie on its page: the page is 16 squares across and 10 down.")]
     public void AControlMustLieOnItsPage(int x, int y, int width, int height, string message)
     {
         ConsoleControl button = Button(1, x, y, "Intro") with { Width = width, Height = height };
         Assert.Equal(message, Assert.Throws<DeskException>(() => Plan(button).Checked()).Message);
         Assert.NotNull(Plan(Button(1, 16, 10)).Checked());
+    }
+
+    [Fact]
+    public void APageCanHaveItsOwnSize()
+    {
+        // 24 across and 4 down: a button at 24, 4 lies on it, one at 1, 5 does not.
+        ConsolePlan wide = new ConsolePlan([new ConsolePage("Wide", [Button(1, 24, 4)]) { Columns = 24, Rows = 4 }]).Checked();
+        Assert.Equal((24, 4), (wide.Pages[0].Columns, wide.Pages[0].Rows));
+        Assert.Equal(
+            "The button \"Intro\" on page 1 of the console does not lie on its page: the page is 24 squares across and 4 down.",
+            Assert.Throws<DeskException>(() => new ConsolePlan([new ConsolePage("Wide", [Button(1, 1, 5, "Intro")]) { Columns = 24, Rows = 4 }]).Checked()).Message);
+
+        // 1 by 1 up to 32 by 20.
+        Assert.NotNull(new ConsolePlan([new ConsolePage("", [Button(1, 1, 1)]) { Columns = 1, Rows = 1 }]).Checked());
+        Assert.NotNull(new ConsolePlan([new ConsolePage("", []) { Columns = 32, Rows = 20 }]).Checked());
+        Assert.Equal(
+            "Page 1 of the console is 33 squares across and 10 down; a page can be 1 to 32 across and 1 to 20 down.",
+            Assert.Throws<DeskException>(() => new ConsolePlan([new ConsolePage("", []) { Columns = 33 }]).Checked()).Message);
+        Assert.Equal(
+            "Page 1 of the console is 16 squares across and 0 down; a page can be 1 to 32 across and 1 to 20 down.",
+            Assert.Throws<DeskException>(() => new ConsolePlan([new ConsolePage("", []) { Rows = 0 }]).Checked()).Message);
+
+        // A page of 2 by 1 has room for two controls.
+        Assert.Equal(
+            "Page 1 of the console has 3 controls; it has room for 2.",
+            Assert.Throws<DeskException>(() => new ConsolePlan([new ConsolePage("", [Button(1, 1, 1), Button(2, 2, 1), Button(3, 1, 1)]) { Columns = 2, Rows = 1 }]).Checked()).Message);
+    }
+
+    [Fact]
+    public void APageOfItsOwnSizeMakesTheFileVersion20()
+    {
+        ConsolePlan console = new ConsolePlan(
+        [
+            new ConsolePage("Opener", [Button(1, 20, 12)]) { Columns = 20, Rows = 12 },
+            new ConsolePage("Songs", [Button(2, 1, 1)]),
+        ]).Checked();
+        ProjectContent project = _desk.GetProject().Content with { Console = console };
+
+        string text = ProjectFormat.WriteText(project);
+        Assert.Contains("\"version\": 20", text);
+        Assert.Contains("\"columns\": 20", text);
+        Assert.Contains("\"rows\": 12", text);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(text, "\"columns\""));   // the page of 16 by 10 says nothing
+
+        ConsolePlan read = ProjectFormat.ReadText(text).Console!;
+        Assert.Equal([(20, 12), (16, 10)], read.Pages.Select(page => (page.Columns, page.Rows)));
+
+        // Every page 16 by 10 again: the version a console had before.
+        string again = ProjectFormat.WriteText(project with { Console = new ConsolePlan([read.Pages[1]]) });
+        Assert.Contains("\"version\": 12", again);
+        Assert.DoesNotContain("\"columns\"", again);
     }
 
     [Fact]

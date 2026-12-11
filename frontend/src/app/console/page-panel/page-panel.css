@@ -23,9 +23,26 @@ h3 {
   text-transform: uppercase;
 }
 
-label {
+label,
+.label {
   color: var(--legend-dim);
   font-size: 12px;
+}
+
+/* the grid: "16 across 10 down" on one line */
+.size {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.size input {
+  width: 64px;
+}
+
+.size label {
+  margin-right: 6px;
 }
 
 input {

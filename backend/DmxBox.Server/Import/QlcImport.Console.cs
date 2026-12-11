@@ -182,7 +182,7 @@ internal static partial class QlcImport
             }
 
             // No more than the pages of the console can hold; what is beyond waits for no page.
-            int most = ConsolePlan.MaxPages * ConsolePlan.Columns * ConsolePlan.Rows;
+            int most = ConsolePlan.MaxPages * ConsolePlan.DefaultColumns * ConsolePlan.DefaultRows;
             if (items.Count > most)
             {
                 _pagesBeyond++;
@@ -191,7 +191,7 @@ internal static partial class QlcImport
 
             items = Squeezed(items);
             var tiles = items
-                .GroupBy(item => (item.Row / ConsolePlan.Rows, item.Column / ConsolePlan.Columns))
+                .GroupBy(item => (item.Row / ConsolePlan.DefaultRows, item.Column / ConsolePlan.DefaultColumns))
                 .OrderBy(tile => tile.Key.Item1)
                 .ThenBy(tile => tile.Key.Item2)
                 .ToList();
@@ -203,7 +203,7 @@ internal static partial class QlcImport
                 waiting.AddRange(tile
                     .OrderBy(item => item.Row)
                     .ThenBy(item => item.Column)
-                    .Select(item => (item.Widget, item.Group, item.Column % ConsolePlan.Columns, item.Row % ConsolePlan.Rows)));
+                    .Select(item => (item.Widget, item.Group, item.Column % ConsolePlan.DefaultColumns, item.Row % ConsolePlan.DefaultRows)));
                 if (LayPage(PageName(panel, part + 1), waiting))
                     part++;
             }
@@ -224,8 +224,8 @@ internal static partial class QlcImport
         // widget covers, more than one in a row, become one.
         private static List<(QlcWidget Widget, string Group, int Column, int Row)> Squeezed(List<(QlcWidget Widget, string Group, int Column, int Row)> items)
         {
-            int[] columns = Shrunk(items.Select(item => (item.Column, Math.Min(Squares(item.Widget.Width), ConsolePlan.Columns))));
-            int[] rows = Shrunk(items.Select(item => (item.Row, Math.Min(Squares(item.Widget.Height), ConsolePlan.Rows))));
+            int[] columns = Shrunk(items.Select(item => (item.Column, Math.Min(Squares(item.Widget.Width), ConsolePlan.DefaultColumns))));
+            int[] rows = Shrunk(items.Select(item => (item.Row, Math.Min(Squares(item.Widget.Height), ConsolePlan.DefaultRows))));
             int left = items.Min(item => item.Column);
             int top = items.Min(item => item.Row);
             return [.. items.Select(item => (item.Widget, item.Group, columns[item.Column - left], rows[item.Row - top]))];
@@ -277,7 +277,7 @@ internal static partial class QlcImport
                 return false;
             }
 
-            var taken = new bool[ConsolePlan.Columns, ConsolePlan.Rows];
+            var taken = new bool[ConsolePlan.DefaultColumns, ConsolePlan.DefaultRows];
             var controls = new List<ConsoleControl>();
             var left = new List<(QlcWidget, string, int, int)>();
             foreach ((QlcWidget widget, string group, int column, int row) in waiting)
@@ -321,14 +321,14 @@ internal static partial class QlcImport
         // The free place nearest to where a control would lie (a row away counts as two columns): its top left square; null for none.
         private static (int Column, int Row)? FreeSpot(bool[,] taken, int column, int row, int width, int height)
         {
-            if (width > ConsolePlan.Columns || height > ConsolePlan.Rows)
+            if (width > ConsolePlan.DefaultColumns || height > ConsolePlan.DefaultRows)
                 return null;
 
             (int, int)? best = null;
             int nearest = int.MaxValue;
-            for (int y = 0; y + height <= ConsolePlan.Rows; y++)
+            for (int y = 0; y + height <= ConsolePlan.DefaultRows; y++)
             {
-                for (int x = 0; x + width <= ConsolePlan.Columns; x++)
+                for (int x = 0; x + width <= ConsolePlan.DefaultColumns; x++)
                 {
                     int distance = ((x - column) * (x - column)) + ((y - row) * (y - row) * 2);
                     if (distance >= nearest || !Free(taken, x, y, width, height))
@@ -400,7 +400,7 @@ internal static partial class QlcImport
                             0,
                             0,
                             knob ? 2 : 1,
-                            knob ? 2 : Math.Clamp(down, 2, ConsolePlan.Rows))
+                            knob ? 2 : Math.Clamp(down, 2, ConsolePlan.DefaultRows))
                         {
                             Label = label,
                             Targets = [fader],
