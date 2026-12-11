@@ -6,7 +6,9 @@ import {
   STAGE_MAX_SIZE,
   STAGE_MIN_SIZE,
   STAGE_SIDE_ROOM,
+  LIGHT_MAX_PLACES,
   StageLight,
+  StagePlace,
   StagePlan,
   UNIVERSE_SIZE,
 } from '../desk/desk-types';
@@ -267,6 +269,19 @@ export function nameFor(address: number, note: string): string {
 /** A light moves in half squares. */
 export const SNAP = 0.5;
 
+/** A place of a light on the plan: the light by its id, and which of its places (0 is its first). */
+export interface PlaceRef {
+  readonly id: number;
+  readonly index: number;
+}
+
+/** A new place on the plan: round and one square big, not turned; a light of several cells as wide as its cells, square. */
+export function newPlace(light: Pick<StageLight, 'channels'>, x: number, y: number): StagePlace {
+  const cells = partsOf(light.channels).cells.length;
+  const width = Math.min(LIGHT_MAX_SIZE, Math.max(1, cells));
+  return { x, y, angle: 0, shape: width > 1 ? 'square' : 'round', width, depth: 1 };
+}
+
 /**
  * A place on a plan for a light: a square light that is not turned askew lies with its edges on
  * the lines of the grid, over whole squares; any other light stands on the grid of half
@@ -276,13 +291,13 @@ export function keptOn(
   plan: Pick<StagePlan, 'width' | 'depth'>,
   x: number,
   y: number,
-  light?: Pick<StageLight, 'shape' | 'width' | 'depth' | 'angle'>,
+  place?: Pick<StagePlace, 'shape' | 'width' | 'depth' | 'angle'>,
 ): { x: number; y: number } {
   let snapX = (value: number) => Math.round(value / SNAP) * SNAP;
   let snapY = snapX;
-  if (light?.shape === 'square' && light.angle % 90 === 0) {
-    const across = light.angle % 180 === 0 ? light.width : light.depth;
-    const deep = light.angle % 180 === 0 ? light.depth : light.width;
+  if (place?.shape === 'square' && place.angle % 90 === 0) {
+    const across = place.angle % 180 === 0 ? place.width : place.depth;
+    const deep = place.angle % 180 === 0 ? place.depth : place.width;
     snapX = (value) => Math.round(value - across / 2) + across / 2;
     snapY = (value) => Math.round(value - deep / 2) + deep / 2;
   }
@@ -309,6 +324,39 @@ export function withLight(plan: StagePlan, id: number, changes: Partial<StageLig
   return { ...plan, lights: plan.lights.map((light) => (light.id === id ? { ...light, ...changes } : light)) };
 }
 
+/** The plan with one place of a light changed. */
+export function withPlace(plan: StagePlan, at: PlaceRef, changes: Partial<StagePlace>): StagePlan {
+  return {
+    ...plan,
+    lights: plan.lights.map((light) =>
+      light.id === at.id ? { ...light, places: light.places.map((place, index) => (index === at.index ? { ...place, ...changes } : place)) } : light,
+    ),
+  };
+}
+
+/** The plan with a light at one more place, at its end; as it was when the light stands at as many places as it can. */
+export function withPlaceAdded(plan: StagePlan, id: number, place: StagePlace): StagePlan {
+  return {
+    ...plan,
+    lights: plan.lights.map((light) =>
+      light.id === id && light.places.length < LIGHT_MAX_PLACES ? { ...light, places: [...light.places, place] } : light,
+    ),
+  };
+}
+
+/** The plan without one place of a light: the light stays in the patch, at its other places or at none. */
+export function withoutPlace(plan: StagePlan, at: PlaceRef): StagePlan {
+  return {
+    ...plan,
+    lights: plan.lights.map((light) => (light.id === at.id ? { ...light, places: light.places.filter((_, index) => index !== at.index) } : light)),
+  };
+}
+
+/** How many places of the plan the lights stand at, all together. */
+export function placeCount(plan: StagePlan): number {
+  return plan.lights.reduce((count, light) => count + light.places.length, 0);
+}
+
 /** The plan without one light; its groups go on without it. */
 export function withoutLight(plan: StagePlan, id: number): StagePlan {
   return {
@@ -318,29 +366,14 @@ export function withoutLight(plan: StagePlan, id: number): StagePlan {
   };
 }
 
-/**
- * A copy of a light for the next one of the same kind: on the channels after the last light (of
- * the `count` channels of the project), beside the light on the plan, with the next number in its
- * name ("Spot 1" gives "Spot 2").
- */
-export function copiedLight(
-  plan: StagePlan,
-  light: StageLight,
-  count: number,
-  id = plan.lights.reduce((highest, other) => Math.max(highest, other.id), 0) + 1,
-): StageLight {
-  const numbered = /^(.*?)(\d+)$/.exec(light.name);
-  const name = (numbered ? `${numbered[1]}${Number(numbered[2]) + 1}` : `${light.name || 'Light'} 2`).slice(0, 24);
-  const place = keptOn(plan, light.x + Math.max(light.width, 1) + 0.5, light.y, light);
-  const channels = light.channels.length;
-  return { ...light, id, name, address: fittingAddress(nextAddress(plan.lights, channels, count), channels, count), ...place };
-}
-
 /** The plan with a stage of another width or depth (4 to 64 squares); lights beyond its new edge come to the edge. */
 export function resized(plan: StagePlan, side: 'width' | 'depth', size: number): StagePlan {
   const kept = Math.min(STAGE_MAX_SIZE, Math.max(STAGE_MIN_SIZE, Math.round(size) || plan[side]));
   const stage = { ...plan, [side]: kept };
-  return { ...stage, lights: plan.lights.map((light) => ({ ...light, ...keptOn(stage, light.x, light.y, light) })) };
+  return {
+    ...stage,
+    lights: plan.lights.map((light) => ({ ...light, places: light.places.map((place) => ({ ...place, ...keptOn(stage, place.x, place.y, place) })) })),
+  };
 }
 
 // ---------------------------------------------------------------- on the plan: resizing, faders
@@ -377,17 +410,17 @@ export function cursorOf(zone: LightZone, angle: number): string {
 }
 
 /**
- * A light resized by dragging an edge or a corner by `dx` and `dy` squares, in the plan's
- * directions: whole squares from 1 to 32, the opposite edge staying where it is.
+ * A place of a light resized by dragging an edge or a corner by `dx` and `dy` squares, in the
+ * plan's directions: whole squares from 1 to 32, the opposite edge staying where it is.
  */
-export function resizedLight(light: StageLight, zone: LightZone, dx: number, dy: number): Pick<StageLight, 'x' | 'y' | 'width' | 'depth'> {
-  const [x, y] = toLocal(light.angle, dx, dy);
+export function resizedPlace(place: StagePlace, zone: LightZone, dx: number, dy: number): Pick<StagePlace, 'x' | 'y' | 'width' | 'depth'> {
+  const [x, y] = toLocal(place.angle, dx, dy);
   const size = (from: number, by: number) => Math.min(LIGHT_MAX_SIZE, Math.max(1, Math.round(from + by)));
-  const width = zone.x === 0 ? light.width : size(light.width, zone.x * x);
-  const depth = zone.y === 0 ? light.depth : size(light.depth, zone.y * y);
-  const [moveX, moveY] = toPlan(light.angle, (zone.x * (width - light.width)) / 2, (zone.y * (depth - light.depth)) / 2);
+  const width = zone.x === 0 ? place.width : size(place.width, zone.x * x);
+  const depth = zone.y === 0 ? place.depth : size(place.depth, zone.y * y);
+  const [moveX, moveY] = toPlan(place.angle, (zone.x * (width - place.width)) / 2, (zone.y * (depth - place.depth)) / 2);
   const tidy = (value: number) => Math.round(value * 1000) / 1000;
-  return { x: tidy(light.x + moveX), y: tidy(light.y + moveY), width, depth };
+  return { x: tidy(place.x + moveX), y: tidy(place.y + moveY), width, depth };
 }
 
 /**
@@ -435,13 +468,30 @@ export const LETTER_COLORS: Readonly<Record<string, string>> = {
   U: '#9b5cff',
 };
 
-/** A place for a new light on the plan: the first free one, going along the rows from the front. */
+/** A spot for a new place on the plan: the first free one, going along the rows from the front. */
 export function freeSpot(plan: StagePlan): { x: number; y: number } {
-  const taken = (x: number, y: number) => plan.lights.some((light) => Math.hypot(light.x - x, light.y - y) < 1.4);
+  const taken = (x: number, y: number) => plan.lights.some((light) => light.places.some((place) => Math.hypot(place.x - x, place.y - y) < 1.4));
   for (let y = plan.depth - 1.5; y >= 1; y -= 2) {
     for (let x = 1.5; x <= plan.width - 1; x += 2) {
       if (!taken(x, y)) return { x, y };
     }
   }
   return { x: plan.width / 2, y: plan.depth / 2 };
+}
+
+/** What the plan says once a light stands at one more place: how often it stands there now. */
+export function placedSentence(light: StageLight, count: number): string {
+  const name = light.name || 'The light';
+  return count === 1
+    ? `${name} is on the plan.`
+    : `${name} is on the plan ${count} times now: all of them on ${light.channels.length === 1 ? 'channel' : 'channels'} ${channelRange(light)}.`;
+}
+
+/** What the plan says once a place of a light is taken off it: the light stays in the patch. */
+export function offSentence(light: StageLight, left: number): string {
+  const name = light.name || 'The light';
+  const where = `${light.channels.length === 1 ? 'channel' : 'channels'} ${channelRange(light)}`;
+  return left === 0
+    ? `${name} is off the plan; it stays in the patch, on ${where}.`
+    : `One ${name} is off the plan; it stays at ${left} ${left === 1 ? 'place' : 'places'}, on ${where}.`;
 }

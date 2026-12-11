@@ -74,6 +74,11 @@
               @for (cell of row; track cell.channel) {
                 <td
                   [class.up]="cell.level > 0"
+                  [class.patched]="cell.mark !== null"
+                  [class.from]="cell.mark?.first"
+                  [class.to]="cell.mark?.last"
+                  [class.shared]="cell.mark?.shared"
+                  [style.--mark]="cell.mark?.color ?? null"
                   [style.--part]="cell.level > 0 ? cell.level / 255 : null"
                   [attr.data-channel]="cell.number"
                   [attr.data-note]="cell.note"

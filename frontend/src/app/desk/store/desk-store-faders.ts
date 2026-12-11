@@ -30,10 +30,19 @@ export abstract class DeskStoreFaders extends DeskStoreState {
     this.wantedChannel.set(first);
   }
 
-  /** Shows the first page of a universe's channels (its U key). */
+  /** Shows the first page of a universe's channels (its U key on Main). */
   showUniverse(universe: number): void {
     if (universe >= 1 && universe <= this.universes())
       this.wantedChannel.set(universeStart(universe));
+  }
+
+  /**
+   * Chooses the universe the desk shows, for every view that shows one universe at a time (Main, Memories,
+   * Patch): one choice for all of them, which stays as the views change. Main keeps its page of channels
+   * when it shows that universe already, and shows its first page otherwise.
+   */
+  chooseUniverse(universe: number): void {
+    if (universe !== this.shownUniverse()) this.showUniverse(universe);
   }
 
   /** Shows the page of memories that starts at `first`. */

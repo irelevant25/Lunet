@@ -1,0 +1,103 @@
+<div class="head">
+  <h3 id="patch-lights-title">Lights</h3>
+  <button
+    type="button"
+    class="look"
+    title="Asks the internet for the newest lists of the Open Fixture Library and of QLC+; Lunet keeps them"
+    [disabled]="state.updating() !== null"
+    (click)="state.lookForNewerLists()"
+  >
+    {{ state.updating() ?? 'Look for newer lists' }}
+  </button>
+</div>
+
+<label class="find">
+  Find a light
+  <input
+    type="search"
+    autocomplete="off"
+    placeholder="Maker, model or mode"
+    [value]="search()"
+    (input)="search.set($any($event.target).value)"
+  />
+</label>
+
+@if (state.libraryError(); as error) {
+  <p class="hint bad">{{ error }}</p>
+}
+
+<div class="list" role="region" aria-labelledby="patch-lights-title" tabindex="-1">
+  @for (section of sections(); track section.key) {
+    <div class="section">
+      <button
+        type="button"
+        class="section-head"
+        [attr.aria-expanded]="section.open"
+        (click)="toggle(section)"
+      >
+        <span class="arrow" aria-hidden="true">{{ section.open ? '▾' : '▸' }}</span>
+        <span class="title">{{ section.title }}</span>
+        <span class="count">{{ section.count }}</span>
+      </button>
+      @if (section.open) {
+        <ul>
+          @for (item of section.items; track item.key) {
+            <li>
+              <button
+                type="button"
+                class="item"
+                draggable="true"
+                title="Drag it onto an address of the map, or choose it for Add"
+                [class.picked]="isPicked(item)"
+                [attr.aria-pressed]="isPicked(item)"
+                (click)="pick(item)"
+                (dragstart)="onDragStart($event, item)"
+                (dragend)="onDragEnd()"
+              >
+                <span class="name">{{ nameOf(item) }}</span>
+                <span class="size">{{ sizeOf(item) }}</span>
+                <span class="line">{{ lineOf(item) }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  }
+  @if (makersLeft() > 0) {
+    <p class="hint">{{ makersLeft() }} more makers: find them by their name.</p>
+  }
+  @if (search().trim() !== '' && sections().length === 0) {
+    <p class="hint">No light of the lists has all of these words.</p>
+  }
+</div>
+
+<!-- the light chosen for Add, and its mode -->
+<div class="pick">
+  <p class="picked">
+    <strong>{{ nameOf(state.picked()) }}</strong> <span>{{ lineOf(state.picked()) }}</span>
+  </p>
+  @if (pickedModes().length > 0) {
+    <label class="row">
+      Mode
+      <select (change)="setMode($event)">
+        @for (mode of pickedModes(); track mode.name) {
+          <option [value]="mode.name" [selected]="mode.name === state.pickedMode()">
+            {{ mode.name }} ({{ mode.channels === 1 ? '1 channel' : mode.channels + ' channels' }})
+          </option>
+        }
+      </select>
+    </label>
+  }
+  <div class="row">
+    <button
+      type="button"
+      class="add"
+      title="Puts it on the first free channels; or drag it onto an address"
+      [disabled]="state.locked()"
+      (click)="add()"
+    >
+      Add
+    </button>
+  </div>
+</div>

@@ -321,11 +321,10 @@ internal static partial class QlcImport
         {
             int first = _firstChannel[fixture.Id] + (fixture.IsDimmers ? head : 0);
             string lightName = Fit(name.Length > 0 ? name : $"{fixture.Manufacturer} {fixture.Model}", StageLight.MaxNameLength);
-            var light = new StageLight(_lights.Count + 1, lightName, first + 1, codes, null, 0, 0, 0)
+            var light = new StageLight(_lights.Count + 1, lightName, first + 1, codes, null)
             {
                 Type = type,
-                Width = width,
-                Shape = width > 1 ? StageLight.Square : StageLight.Round,
+                Places = [new StagePlace(0, 0, 0) { Width = width, Shape = width > 1 ? StageLight.Square : StageLight.Round }],
             };
             _lights.Add(light);
             if (!_lightsOf.TryGetValue(fixture.Id, out List<int>? lights))
@@ -383,7 +382,7 @@ internal static partial class QlcImport
             double spanX = points.Max(point => point.X) - left, spanY = points.Max(point => point.Y) - top;
             double span = Math.Max(Math.Max(spanX, spanY), 0.1);
             double scale = Math.Min(Math.Max(1.2 / MedianNearest(points), 12 / span), 60 / span);
-            int widest = _lights.Max(light => light.Width);
+            int widest = _lights.Max(light => light.Places[0].Width);
             _stageWidth = Math.Clamp((int)Math.Ceiling((spanX * scale) + widest + 1), StagePlan.DefaultWidth, StagePlan.MaxSize);
             _stageDepth = Math.Clamp((int)Math.Ceiling((spanY * scale) + 2), StagePlan.DefaultDepth, StagePlan.MaxSize);
             double marginX = (_stageWidth - (spanX * scale)) / 2;
@@ -399,10 +398,12 @@ internal static partial class QlcImport
                 StageLight light = _lights[index];
                 (double x, double y) = Scaled(wanted[index]!.Value);
                 bool colorless = !light.Channels.Any("RGBWAU".Contains);
-                light = light with
+                int across = light.Places[0].Width;
+                light = Moved(
+                    light,
+                    Math.Clamp(x, -StagePlan.SideRoom + (across / 2.0), _stageWidth + StagePlan.SideRoom - (across / 2.0)),
+                    Math.Clamp(y, -StagePlan.BackRoom + 0.5, _stageDepth + StagePlan.FrontRoom - 0.5)) with
                 {
-                    X = Math.Clamp(x, -StagePlan.SideRoom + (light.Width / 2.0), _stageWidth + StagePlan.SideRoom - (light.Width / 2.0)),
-                    Y = Math.Clamp(y, -StagePlan.BackRoom + 0.5, _stageDepth + StagePlan.FrontRoom - 0.5),
                     Color = colorless && gels[index] is { } gel && PlanText.IsColor(gel) ? gel : null,
                 };
                 _lights[index] = light;
@@ -415,10 +416,16 @@ internal static partial class QlcImport
                     continue;
 
                 (double X, double Y) near = wanted[index] is { } fixture ? Scaled(fixture) : (_stageWidth / 2.0, _stageDepth / 2.0);
-                (double x, double y) = room.Nearest(near, _lights[index].Width, _lights[index].Depth);
-                _lights[index] = _lights[index] with { X = x, Y = y };
+                (double x, double y) = room.Nearest(near, _lights[index].Places[0].Width, _lights[index].Places[0].Depth);
+                _lights[index] = Moved(_lights[index], x, y);
                 room.Take(_lights[index]);
             }
+        }
+
+        // The light at another spot: an imported light has one place on the plan.
+        private static StageLight Moved(StageLight light, double x, double y)
+        {
+            return light with { Places = [light.Places[0] with { X = x, Y = y }] };
         }
 
         // The middle of the distances from each point to its nearest other point, in meters; a meter for fewer than two points.
@@ -440,7 +447,7 @@ internal static partial class QlcImport
             if (_lights.Count == 0)
                 return;
 
-            int widest = _lights.Max(light => light.Width);
+            int widest = _lights.Max(light => light.Places[0].Width);
             for (int width = Math.Max(StagePlan.DefaultWidth, widest + 2); ; width += 4)
             {
                 width = Math.Min(width, StagePlan.MaxSize);
@@ -448,14 +455,15 @@ internal static partial class QlcImport
                 var places = new List<(double X, double Y)>();
                 foreach (StageLight light in _lights)
                 {
-                    if (x + light.Width > width - 1 && x > 1)
+                    int across = light.Places[0].Width;
+                    if (x + across > width - 1 && x > 1)
                     {
                         x = 1;
                         y += 2;
                     }
 
-                    places.Add((x + (light.Width / 2.0), y + 0.5));
-                    x += light.Width + 1;
+                    places.Add((x + (across / 2.0), y + 0.5));
+                    x += across + 1;
                 }
 
                 double depth = y + 2;
@@ -466,7 +474,7 @@ internal static partial class QlcImport
                     for (int index = 0; index < _lights.Count; index++)
                     {
                         double kept = Math.Min(places[index].Y, _stageDepth + StagePlan.FrontRoom - 0.5);
-                        _lights[index] = _lights[index] with { X = places[index].X, Y = kept };
+                        _lights[index] = Moved(_lights[index], places[index].X, kept);
                     }
 
                     return;
@@ -481,10 +489,11 @@ internal static partial class QlcImport
 
             public void Take(StageLight light)
             {
-                (int left, int top) = Cell(light.X - (light.Width / 2.0), light.Y - (light.Depth / 2.0));
-                for (int x = Math.Max(left, 0); x < Math.Min(left + (light.Width * 2), _taken.GetLength(0)); x++)
+                StagePlace place = light.Places[0];
+                (int left, int top) = Cell(place.X - (place.Width / 2.0), place.Y - (place.Depth / 2.0));
+                for (int x = Math.Max(left, 0); x < Math.Min(left + (place.Width * 2), _taken.GetLength(0)); x++)
                 {
-                    for (int y = Math.Max(top, 0); y < Math.Min(top + (light.Depth * 2), _taken.GetLength(1)); y++)
+                    for (int y = Math.Max(top, 0); y < Math.Min(top + (place.Depth * 2), _taken.GetLength(1)); y++)
                         _taken[x, y] = true;
                 }
             }

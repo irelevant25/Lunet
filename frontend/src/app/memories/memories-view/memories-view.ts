@@ -1,4 +1,5 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { ChannelMark } from '../../patch/patch';
 import { CellEdit, CellEditor } from '../cell-editor/cell-editor';
 import { DeskStore } from '../../desk/desk-store';
 import { STRIPS_PER_LINE_PHONE, UNIVERSE_SIZE, stripNumbers } from '../../desk/desk-types';
@@ -24,6 +25,8 @@ interface Cell {
   note: string | null;
   /** What a screen reader says: "Channel 5 (U1) (Front left): 255". */
   name: string;
+  /** The light of the patch that covers it, in its color; null for a free channel. */
+  mark: ChannelMark | null;
 }
 
 /** A cell that is being changed: which, what it held, and where its fields lie over the table. */
@@ -70,8 +73,8 @@ export class MemoriesView {
   protected readonly editing = signal<Editing | null>(null);
 
   /** The universe chosen with the U keys; the last one there is when the project has fewer. */
-  private readonly chosenUniverse = signal(1);
-  protected readonly universe = computed(() => Math.min(this.chosenUniverse(), this.store.universes()));
+  /** The universe the table shows: the desk's, which the U keys of Main and Patch choose too. */
+  protected readonly universe = this.store.shownUniverse;
 
   /** The U keys, in a project of more than one universe: full for the one shown, half for one the memory gives a level. */
   protected readonly universeKeys = computed(() => {
@@ -86,7 +89,7 @@ export class MemoriesView {
   });
 
   protected showUniverse(universe: number): void {
-    this.chosenUniverse.set(universe);
+    this.store.chooseUniverse(universe);
   }
 
   /**
@@ -126,6 +129,7 @@ export class MemoriesView {
   protected readonly rows = computed(() => {
     const look = this.look();
     const notes = this.store.channelNames();
+    const marks = this.store.channelMarks();
     const perRow = this.store.phone() ? STRIPS_PER_LINE_PHONE : this.store.windowStripsPerRow();
     const start = universeStart(this.universe());
     const rows: Cell[][] = [];
@@ -143,6 +147,7 @@ export class MemoriesView {
             level,
             note: lines.length ? lines.join('\n') : null,
             name: `Channel ${channelLabel(channel)}${said}: ${level}`,
+            mark: marks[channel - 1] ?? null,
           };
         }),
       );

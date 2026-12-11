@@ -8,6 +8,10 @@ public sealed class StagePlanTests
     private static StageLight Light(int id, int address, string channels, double x = 1, double y = 1) =>
         new(id, $"Light {id}", address, channels, null, x, y, 0);
 
+    // The light with its one place changed.
+    private static StageLight At(StageLight light, Func<StagePlace, StagePlace> change) =>
+        light with { Places = [change(light.Places[0])] };
+
     [Fact]
     public void ACheckedPlanKeepsItsLightsTidy()
     {
@@ -60,20 +64,20 @@ public sealed class StagePlanTests
     [Fact]
     public void ALightIsRoundOrSquareAndOneTo32SquaresBig()
     {
-        StagePlan plan = new(16, 10, [Light(1, 1, "RGB") with { Shape = "SQUARE", Width = 4, Depth = 1 }]);
+        StagePlan plan = new(16, 10, [At(Light(1, 1, "RGB"), place => place with { Shape = "SQUARE", Width = 4, Depth = 1 })]);
         StageLight bar = plan.Checked().Lights[0];
-        Assert.Equal(("square", 4, 1), (bar.Shape, bar.Width, bar.Depth));
-        Assert.Equal(("round", 1, 1), (Light(1, 1, "D").Shape, Light(1, 1, "D").Width, Light(1, 1, "D").Depth));
+        Assert.Equal(("square", 4, 1), (bar.Places[0].Shape, bar.Places[0].Width, bar.Places[0].Depth));
+        Assert.Equal(("round", 1, 1), (Light(1, 1, "D").Places[0].Shape, Light(1, 1, "D").Places[0].Width, Light(1, 1, "D").Places[0].Depth));
 
         Assert.Equal(
             "Light 1 of the plan can be round or square, not \"triangle\".",
-            Assert.Throws<DeskException>(() => (plan with { Lights = [Light(1, 1, "D") with { Shape = "triangle" }] }).Checked()).Message);
+            Assert.Throws<DeskException>(() => (plan with { Lights = [At(Light(1, 1, "D"), place => place with { Shape = "triangle" })] }).Checked()).Message);
         Assert.Equal(
             "Light 1 of the plan can be 1 to 32 squares wide and deep, not 0 by 1.",
-            Assert.Throws<DeskException>(() => (plan with { Lights = [Light(1, 1, "D") with { Width = 0 }] }).Checked()).Message);
+            Assert.Throws<DeskException>(() => (plan with { Lights = [At(Light(1, 1, "D"), place => place with { Width = 0 })] }).Checked()).Message);
         Assert.Equal(
             "Light 1 of the plan can be 1 to 32 squares wide and deep, not 1 by 33.",
-            Assert.Throws<DeskException>(() => (plan with { Lights = [Light(1, 1, "D") with { Depth = 33 }] }).Checked()).Message);
+            Assert.Throws<DeskException>(() => (plan with { Lights = [At(Light(1, 1, "D"), place => place with { Depth = 33 })] }).Checked()).Message);
     }
 
     [Fact]
@@ -119,14 +123,14 @@ public sealed class StagePlanTests
     public void ThePictureAndTheShapesOfTheLightsGoIntoTheProjectFile()
     {
         const string picture = "data:image/jpeg;base64,/9j/4AA=";
-        _desk.SetStage(new StagePlan(16, 10, [Light(1, 1, "RGB") with { Shape = "square", Width = 4 }]) { PictureOpacity = 0.4 });
+        _desk.SetStage(new StagePlan(16, 10, [At(Light(1, 1, "RGB"), place => place with { Shape = "square", Width = 4 })]) { PictureOpacity = 0.4 });
         _desk.SetStagePicture(picture);
 
         ProjectContent back = Read(Write(_desk.GetProject().Content));
         Assert.Equal(picture, back.StagePicture);
         Assert.Equal(StagePicture.IdOf(picture), back.Stage!.PictureId);
         Assert.Equal((0.4, "stage"), (back.Stage.PictureOpacity, back.Stage.PictureOver));
-        Assert.Equal(("square", 4, 1), (back.Stage.Lights[0].Shape, back.Stage.Lights[0].Width, back.Stage.Lights[0].Depth));
+        Assert.Equal(("square", 4, 1), (back.Stage.Lights[0].Places[0].Shape, back.Stage.Lights[0].Places[0].Width, back.Stage.Lights[0].Places[0].Depth));
 
         // A plan without a picture writes nothing about one.
         _desk.SetStagePicture(null);

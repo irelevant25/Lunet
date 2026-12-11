@@ -27,7 +27,7 @@ public sealed class EffectRuleTests
     internal static StageLight Head(int id = 3, int address = 31) => new(id, "Head", address, "PTD", null, 6, 2, 0);
 
     // A bar of four cells of red, green and blue at 41-52, four squares wide.
-    internal static StageLight Bar(int id = 4, int address = 41) => new(id, "Bar", address, "RGBRGBRGBRGB", null, 8, 1, 0) { Shape = StageLight.Square, Width = 4 };
+    internal static StageLight Bar(int id = 4, int address = 41) => new(id, "Bar", address, "RGBRGBRGBRGB", null) { Places = [new StagePlace(8, 1, 0) { Shape = StageLight.Square, Width = 4 }] };
 
     // A moving head from the library at 61-67: pan, its fine part, tilt, its fine part, dimmer, a
     // shutter (closed at 0-7, open at 8-15, strobe above) and a color wheel.

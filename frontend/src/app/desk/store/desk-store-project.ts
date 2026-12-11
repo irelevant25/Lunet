@@ -427,15 +427,18 @@ export abstract class DeskStoreProject extends DeskStoreStack {
 
   // The plan as the desk program keeps it, with the picture it names: fetched when that is another one.
   protected takeStage(plan: StagePlan): void {
-    // A desk program from before pictures and shapes leaves them out: a light is then round and one square big.
+    // Every light with its list of places, each with its shape and size.
     const filled: StagePlan = {
       ...EMPTY_STAGE,
       ...plan,
       lights: (plan.lights ?? []).map((light) => ({
         ...light,
-        shape: light.shape ?? 'round',
-        width: light.width ?? 1,
-        depth: light.depth ?? 1,
+        places: (light.places ?? []).map((place) => ({
+          ...place,
+          shape: place.shape ?? 'round',
+          width: place.width ?? 1,
+          depth: place.depth ?? 1,
+        })),
       })),
       types: plan.types ?? [],
       groups: plan.groups ?? [],

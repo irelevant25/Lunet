@@ -26,8 +26,8 @@ export const SETUPS: readonly Setup[] = [
     id: 'theatre',
     name: 'Theatre',
     about:
-      'Light and sound in one stack of cues, played with GO: the stack on Main, a row of sounds under the faders, and the views for the stack, the stage and the sounds.',
-    views: ['main', 'stack', 'stage', 'sounds', 'settings'],
+      'Light and sound in one stack of cues, played with GO: the stack on Main, a row of sounds under the faders, and the views for the stack, the patch, the stage and the sounds.',
+    views: ['main', 'stack', 'patch', 'stage', 'sounds', 'settings'],
     effectRows: 0,
     soundRows: 1,
   },
@@ -41,6 +41,7 @@ export const SETUPS: readonly Setup[] = [
       'memories',
       'sequences',
       'stack',
+      'patch',
       'stage',
       'fixtures',
       'effects',
@@ -55,7 +56,7 @@ export const SETUPS: readonly Setup[] = [
     name: 'Concert',
     about:
       "Lights played live to the music: the console with its buttons and sliders, the faders, effects with the tempo, fixtures, sequences (chases) and a MIDI controller. The band's sound is the mixer's, so no sounds.",
-    views: ['main', 'console', 'sequences', 'stage', 'fixtures', 'effects', 'settings'],
+    views: ['main', 'console', 'sequences', 'patch', 'stage', 'fixtures', 'effects', 'settings'],
     effectRows: 1,
     soundRows: 0,
   },

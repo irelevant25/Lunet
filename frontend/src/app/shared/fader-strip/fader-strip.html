@@ -1,3 +1,14 @@
+@if (kind() === 'channel') {
+  <!-- the light of the patch on this channel: a band in its color, ending where the light ends -->
+  <span
+    class="band"
+    aria-hidden="true"
+    [class.from]="mark()?.first"
+    [class.to]="mark()?.last"
+    [class.shared]="mark()?.shared"
+    [style.--mark]="mark()?.color ?? 'transparent'"
+  ></span>
+}
 <span class="readout" aria-hidden="true">{{ value() }}</span>
 
 <!-- data-fader: its name for MIDI ("fader.channel.12"), for Listen of the MIDI panel -->
@@ -6,6 +17,7 @@
   [value]="value()"
   [ownLevel]="ownLevel()"
   [label]="name()"
+  [valueText]="valueText()"
   [tone]="faderTone()"
   (valueChange)="valueChange.emit($event)"
 />

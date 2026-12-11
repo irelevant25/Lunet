@@ -1,41 +1,20 @@
-/* The faders side by side, in as many lines as they need. */
+/* The channel faders of Main side by side, in as many lines as they need; each as high as on a desk of one
+   row of channel faders. */
 .faders {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px 4px;
+  gap: 12px var(--strip-gap);
 }
 
-/* a fader: its level above it, under it the letter of its channel and the channel's number */
-.strip {
-  display: grid;
-  grid-template-rows: auto 150px auto auto;
-  justify-items: center;
-  gap: 3px;
-  width: 34px;
+.faders > lm-fader-strip {
+  flex: none;
+  height: 270px;
+  /* the band of the light reaches over the gap to its next fader */
+  --band-reach: var(--strip-gap);
 }
 
-lm-fader {
-  width: 26px;
-}
-
-.level,
-.number {
-  color: var(--legend-dim);
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-}
-
-.level.up {
-  color: #fff;
-}
-
-.letter {
-  color: var(--legend);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
-  cursor: help;
+.faders > lm-fader-strip:last-child {
+  --band-reach: 0px;
 }
 
 /* what the fader moved last does at its value; before that, how to see it */

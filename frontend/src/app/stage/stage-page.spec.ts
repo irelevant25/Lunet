@@ -62,50 +62,71 @@ describe('the desk page: the Stage view', () => {
     expect(textOf('lm-stage-view .summary')).toContain('Blackout is on');
   });
 
-  it('Edit puts a light on the next free channel, named after its note; it is moved, changed and taken away', async () => {
-    await planWith(stageLight(1, 'Par', 1, 'DRGBS', null, 2, 8));
+  it('Edit lists the lights of the patch, to put on the plan as often as there are of them; a place moves and comes off, the light stays', async () => {
+    await planWith(stageLight(1, 'Par', 1, 'DRGBS', null, 2, 8), {
+      ...stageLight(2, 'House', 6, 'D', null, 0, 0),
+      places: [],
+    });
     await show('/stage');
-    expect(button('Add light').disabled).toBe(true); // only while editing
+    expect(page.querySelector('[data-light="2"]')).toBeNull(); // in the patch, not on the plan
+    expect(page.querySelector('[data-action="stage.add"]')).toBeNull(); // lights come from Patch now
     await press(button('Edit the plan'));
     expect(button('Edit the plan').getAttribute('aria-pressed')).toBe('true');
 
-    // channels 1 to 5 are the par's: the new light is on 6, which has the note "Front / left"
-    await press(button('Add light'));
-    const added = (connection.last('SetStage')?.[0] as StagePlan).lights[1];
-    expect(added).toMatchObject({ id: 2, name: 'Front left', address: 6, channels: 'D' });
-    expect(page.querySelector<HTMLInputElement>('#light-name')?.value).toBe('Front left'); // chosen, in the panel
+    // The lights of the patch, by their channels, with how often each stands on the plan.
+    const rows = () =>
+      [...page.querySelectorAll('lm-stage-panel .row')].map((row) =>
+        [...row.querySelectorAll('.name, .line, .count')]
+          .map((part) => part.textContent?.trim())
+          .join(' / '),
+      );
+    expect(rows()).toEqual([
+      'Par / 1 to 5 (U1) · Channels DRGBS / on the plan',
+      'House / 6 (U1) · Dimmer, one color / not on the plan',
+    ]);
 
-    // An RGB bar of four cells, without a dimmer.
-    const kind = page.querySelector<HTMLSelectElement>('#light-type')!;
-    kind.value = 'rgb';
-    kind.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-    const cells = page.querySelector<HTMLInputElement>('#light-cells')!;
-    cells.value = '4';
-    cells.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-    expect(store.stage().lights[1].channels).toBe('RGBRGBRGBRGB');
-    expect(page.querySelectorAll('[data-light="2"] .lens').length).toBe(4);
+    // Chosen in the list, it comes onto the plan with a key (or by a drag): twice, two lamps on one channel.
+    await press(page.querySelectorAll<HTMLButtonElement>('lm-stage-panel .row')[1]);
+    await press(button('Put it on the plan'));
+    await press(button('Put one more on the plan'));
+    expect(store.stage().lights[1].places.length).toBe(2);
+    expect(page.querySelectorAll('[data-light="2"]').length).toBe(2);
+    expect(textOf('lm-stage-panel .which')).toBe('2 of 2 on the plan');
+    expect(textOf('lm-stage-view .summary')).toBe(
+      'House is on the plan 2 times now: all of them on channel 6 (U1).',
+    );
+    expect(connection.last('SetStage')?.[0]).toEqual(store.stage());
 
-    // The arrow keys move it by half a square; Delete takes it away.
-    const element = page.querySelector<HTMLElement>('[data-light="2"]')!;
-    const before = store.stage().lights[1];
-    element.dispatchEvent(
+    // The arrow keys move the chosen place by half a square; the other stays.
+    const second = page.querySelector<HTMLElement>('[data-light="2"][data-place="1"]')!;
+    const before = store.stage().lights[1].places;
+    second.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true, cancelable: true }),
     );
     await fixture.whenStable();
-    expect(store.stage().lights[1].x).toBe(before.x + 0.5);
-    expect(connection.last('SetStage')?.[0]).toEqual(store.stage());
+    expect(store.stage().lights[1].places[1].x).toBe(before[1].x + 0.5);
+    expect(store.stage().lights[1].places[0]).toEqual(before[0]);
 
-    element.dispatchEvent(
+    // Delete takes that place off the plan: the light stays in the patch, at its other place.
+    second.dispatchEvent(
       new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }),
     );
     await fixture.whenStable();
-    expect(store.stage().lights.map((light) => light.id)).toEqual([1]);
-    expect(page.querySelector('#stage-width')).toBeTruthy(); // nothing chosen: the panel shows the stage
+    expect(store.stage().lights.map((light) => light.places.length)).toEqual([1, 1]);
+    expect(textOf('lm-stage-view .summary')).toBe(
+      'One House is off the plan; it stays at 1 place, on channel 6 (U1).',
+    );
+
+    // Take every light off the plan: the patch stays as it is.
+    await press(button('Close'));
+    await press(button('Take every light off the plan'));
+    expect(store.stage().lights.map((light) => [light.name, light.places.length])).toEqual([
+      ['Par', 0],
+      ['House', 0],
+    ]);
   });
 
-  it('a click on a light shows it at the right with the faders of its channels, which work as those of Main', async () => {
+  it('a click on a light shows it at the right as on Fixtures: its color, and the faders of its channels, which are those of Main', async () => {
     await planWith(
       stageLight(1, 'Par', 11, 'DRGB', null, 2, 8),
       stageLight(2, 'Spot', 5, 'D', null, 8, 5),
@@ -113,13 +134,17 @@ describe('the desk page: the Stage view', () => {
     await show('/stage');
     // The panel is always there, so that the plan keeps its size: with nothing chosen, what a click does.
     const nothingChosen = () =>
-      textOf('lm-stage-panel h3') === 'Light' && page.querySelector('lm-light-faders') === null;
+      textOf('lm-stage-panel h3') === 'Light' && page.querySelector('lm-fixture-panel') === null;
     expect(nothingChosen()).toBe(true);
 
+    // The panel of the Fixtures view: the light's color to pick, and Main's faders of its channels.
     await pressLight(1);
-    expect(textOf('lm-stage-panel h3')).toBe('Par');
-    expect(textOf('lm-stage-panel .facts')).toBe('RGB, dimmer first, on channels 11 to 14 (U1)');
-    expect(page.querySelector('#light-name')).toBeNull(); // out of Edit nothing about it can be changed...
+    expect(page.querySelector('lm-stage-panel')).toBeNull();
+    expect(textOf('lm-fixture-panel h3')).toBe('Par');
+    expect(textOf('lm-fixture-panel .facts')).toBe('RGB, dimmer first; channels 11 to 14 (U1)');
+    expect(page.querySelector('lm-fixture-panel lm-color-picker')).toBeTruthy();
+    expect(page.querySelector('#place-width')).toBeNull(); // out of Edit its place cannot be changed...
+    expect(page.querySelectorAll('lm-fixture-panel lm-light-faders lm-fader-strip').length).toBe(4);
     const faders = [...page.querySelectorAll<HTMLElement>('lm-light-faders lm-fader')];
     expect(faders.map((fader) => fader.getAttribute('aria-label'))).toEqual([
       'Channel 11 (U1), dimmer',
@@ -155,11 +180,13 @@ describe('the desk page: the Stage view', () => {
     await press(button('Close'));
     expect(nothingChosen()).toBe(true);
 
-    // In Edit the faders stand under what can be changed.
+    // In Edit the panel shows its place on the plan, and says where its name and channels are set.
     await press(button('Edit the plan'));
     await pressLight(1);
-    expect(page.querySelector('#light-name')).toBeTruthy();
-    expect(page.querySelectorAll('lm-light-faders lm-fader').length).toBe(4);
+    expect(page.querySelector('#place-width')).toBeTruthy();
+    expect(textOf('lm-stage-panel .facts')).toBe(
+      'RGB, dimmer first, on channels 11 to 14 (U1) · name, kind and channels on Patch',
+    );
   });
 
   it('a double click puts the faders of a light to full and back; Clear does what Clear on Main does', async () => {
@@ -274,28 +301,28 @@ describe('the desk page: the Stage view', () => {
     expect(fields.map((field) => field.value)).toEqual(['', '']);
   });
 
-  it('a light is round or square and as big as some squares; one cell lights all of it, cells divide it', async () => {
+  it('a place of a light is round or square and as big as some squares; one cell lights all of it, cells divide it', async () => {
     await planWith(stageLight(1, 'Bar', 11, 'RGB', null, 3, 2));
     await show('/stage');
     await press(button('Edit the plan'));
     await pressLight(1);
 
-    const shape = page.querySelector<HTMLSelectElement>('#light-shape')!;
-    shape.value = 'square';
-    shape.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-    const width = page.querySelector<HTMLInputElement>('#light-width')!;
+    await press(button('Square'));
+    const width = page.querySelector<HTMLInputElement>('#place-width')!;
     width.value = '4';
     width.dispatchEvent(new Event('change'));
     await fixture.whenStable();
     // four squares wide and one deep, lying on the lines of the grid (from 2 to 6 across, 2 to 3 deep)
-    expect(store.stage().lights[0]).toMatchObject({
+    expect(store.stage().lights[0].places[0]).toMatchObject({
       shape: 'square',
       width: 4,
       depth: 1,
       x: 4,
       y: 2.5,
     });
+    await press(button('Turn right by 45°'));
+    expect(store.stage().lights[0].places[0].angle).toBe(45);
+    await press(button('Turn left by 45°'));
     const fixtureOf = () => page.querySelector<HTMLElement>('[data-light="1"] .fixture')!;
     expect(fixtureOf().classList).toContain('square');
     expect(fixtureOf().style.getPropertyValue('--w')).toBe('3.92');
@@ -305,10 +332,11 @@ describe('the desk page: the Stage view', () => {
     await fixture.whenStable();
     expect(lenses(1)).toEqual(['255 0 0']);
 
-    // Four cells: they divide it, and only the first is red.
-    const cells = page.querySelector<HTMLInputElement>('#light-cells')!;
-    cells.value = '4';
-    cells.dispatchEvent(new Event('change'));
+    // Four cells (the Patch view makes it so): they divide it, and only the first is red.
+    store.setStage({
+      ...store.stage(),
+      lights: [{ ...store.stage().lights[0], channels: 'RGBRGBRGBRGB' }],
+    });
     await fixture.whenStable();
     expect(lenses(1)).toEqual(['255 0 0', '0 0 0', '0 0 0', '0 0 0']);
   });
@@ -358,7 +386,9 @@ describe('the desk page: the Stage view', () => {
     expect(page.querySelector('#stage-width')).toBeNull(); // Edit is over: the panel says what a click does
     expect(button('Edit the plan').disabled).toBe(true);
     expect(textOf('lm-stage-view .summary')).toContain('The stack is live');
-    expect(textOf('lm-stage-view .nothing')).toBe('No lights yet. Edit, then Add light.');
+    expect(textOf('lm-stage-view .nothing')).toBe(
+      'No lights yet: Patch puts them on their channels, then they come onto the plan here.',
+    );
   });
 
   it('the Stage view hides the stack with its key Left panel, and the plan takes its room', async () => {

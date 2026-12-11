@@ -60,6 +60,13 @@ internal static class Program
             return;
         }
 
+        // "--make-lights <file>": the lists of lights Lunet carries, made anew from the libraries (LightsCommand)
+        if (LightsCommand.Is(args))
+        {
+            Environment.ExitCode = LightsCommand.Run(args[1]);
+            return;
+        }
+
         WebApplication app = Build(args);
         app.Start();
 
@@ -134,6 +141,7 @@ internal static class Program
         AddOsc(builder.Services, builder.Configuration, passwordFile);
         AddTimecode(builder.Services, builder.Configuration, passwordFile);
         AddBackups(builder.Services, passwordFile);
+        AddLights(builder.Services, passwordFile);
         AddUpdate(builder.Services, builder.Configuration);
         AddHub(builder.Services, origins);
         AddLan(builder, pc, passwordFile);
@@ -175,8 +183,34 @@ internal static class Program
         app.MapGet("/api/health", () => new HealthAnswer(AppInfo.Name, AppInfo.Version));
         app.MapGet("/api/alive", Alive);
         MapSoundFiles(app);
+        MapLights(app);
         app.MapHub<DeskHub>(DeskHubPath);
         return app;
+    }
+
+    // The lists of lights of the fixture libraries that Lunet carries in itself, and the newer ones Look for
+    // newer lists brings, kept beside the LAN password (a test desk with a password file of its own has its
+    // own); the tests put in their own first.
+    private static void AddLights(IServiceCollection services, string passwordFile)
+    {
+        string file = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(passwordFile)) ?? "", FixtureLibrary.DownloadedName);
+        services.TryAddSingleton(provider => new FixtureLibrary(file, log: provider.GetRequiredService<ILoggerFactory>().CreateLogger<FixtureLibrary>()));
+        services.TryAddSingleton(provider =>
+        {
+            var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
+            http.DefaultRequestHeaders.UserAgent.Add(new System.Net.Http.Headers.ProductInfoHeaderValue(AppInfo.Name, AppInfo.Version));
+            return new LightsUpdate(http, provider.GetRequiredService<ILoggerFactory>().CreateLogger<LightsUpdate>());
+        });
+    }
+
+    // GET /api/library: every light of the lists (about 2,500, a few hundred KB), with how they stand, for the
+    // list of the Patch page; GET /api/library/light?source=...: one light with its channels in every mode.
+    // Over HTTP, not the hub: they are big, and a page asks for them once.
+    private static void MapLights(WebApplication app)
+    {
+        app.MapGet("/api/library", (FixtureLibrary lights) => Results.Json(new { info = lights.Info, lights = lights.Index }, FixtureLibrary.Json));
+        app.MapGet("/api/library/light", (string? source, FixtureLibrary lights) =>
+            lights.Find(source ?? "") is { } light ? Results.Json(light, FixtureLibrary.Json) : Results.NotFound(new { message = "The lists have no such light." }));
     }
 
     // The sound files: their store (by default %LOCALAPPDATA%\Lunet\sounds, beside the LAN password,

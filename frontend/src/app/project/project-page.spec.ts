@@ -154,15 +154,29 @@ describe('the desk page: the project', () => {
   });
 
   it('import: a workspace of QLC+ finds its kinds of fixtures in the library and in files added, then becomes the project', async () => {
-    const library = 'https://raw.githubusercontent.com/mcallegari/qlcplus/master/resources/fixtures';
-    const answers: Record<string, string> = {
-      [`${library}/FixturesMap.xml`]: '<FixturesMap><M n="Maker"><F n="Maker-Spot" m="Spot"/></M></FixturesMap>',
-      [`${library}/Maker/Maker-Spot.qxf`]: `<FixtureDefinition xmlns="http://www.qlcplus.org/FixtureDefinition">
-          <Manufacturer>Maker</Manufacturer><Model>Spot</Model><Type>Moving Head</Type>
-          <Channel Name="Pan" Preset="PositionPan"/><Channel Name="Tilt" Preset="PositionTilt"/>
-          <Channel Name="Dimmer" Preset="IntensityDimmer"/>
-          <Mode Name="3 Channel"><Channel Number="0">Pan</Channel><Channel Number="1">Tilt</Channel><Channel Number="2">Dimmer</Channel></Mode>
-        </FixtureDefinition>`,
+    // QLC+'s library as the desk program carries it (here a pretend one): the list, and a light with its channels
+    const answers: Record<string, unknown> = {
+      '/api/library': {
+        info: { listed: 1765400000000, ofl: 0, qlc: 1, downloaded: false },
+        lights: [{ library: 'qlcplus', source: 'qlcplus:Maker/Maker-Spot.qxf', maker: 'Maker', model: 'Spot', category: 'Moving Head', modes: [{ name: '3 Channel', channels: 3 }] }],
+      },
+      '/api/library/light?source=qlcplus%3AMaker%2FMaker-Spot.qxf': {
+        library: 'qlcplus',
+        source: 'qlcplus:Maker/Maker-Spot.qxf',
+        maker: 'Maker',
+        model: 'Spot',
+        categories: ['Moving Head'],
+        modes: [
+          {
+            name: '3 Channel',
+            channels: [
+              { name: 'Pan', code: 'P', ranges: [] },
+              { name: 'Tilt', code: 'T', ranges: [] },
+              { name: 'Dimmer', code: 'D', ranges: [] },
+            ],
+          },
+        ],
+      },
     };
     const workspace = `<?xml version="1.0" encoding="UTF-8"?>
       <!DOCTYPE Workspace>
@@ -180,7 +194,7 @@ describe('the desk page: the project', () => {
     vi.stubGlobal('fetch', async (url: string) => ({
       ok: url in answers,
       status: url in answers ? 200 : 404,
-      text: async () => answers[url],
+      json: async () => answers[url],
     }));
     try {
       await press(button('Import'));

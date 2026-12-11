@@ -10,8 +10,8 @@ import { qlcFixtureOf } from '../fixtures/qlc-library';
 /**
  * A workspace of QLC+ (.qxw) for Import. The desk program makes the project of it (QlcImport.cs
  * there); the page first finds the kinds of its fixtures, which the workspace names only by maker,
- * model and mode: in QLC+'s fixture library, which the page reads for the Stage view anyway (see
- * qlc-library.ts), or in fixture files (.qxf) that the user adds, as QLC+ keeps the lights it does not
+ * model and mode: in QLC+'s fixture library, which Lunet carries in itself (see
+ * fixture-library.ts), or in fixture files (.qxf) that the user adds, as QLC+ keeps the lights it does not
  * have in its library in a folder of the user's.
  */
 
@@ -124,7 +124,7 @@ export async function findQlcKinds(
     if (!reads.has(entry.source)) {
       reads.set(
         entry.source,
-        libraryFixture(entry.source, entry.maker, fetcher).catch((error: unknown) => {
+        libraryFixture(entry.source, fetcher).catch((error: unknown) => {
           problems.push(error instanceof Error ? error.message : String(error));
           return null;
         }),

@@ -38,7 +38,7 @@ public class QlcImportTests
 
         // The panel is as wide as its cells; the hazer, which gives no light, has the color of its gel.
         StageLight panel = stage.Lights.Single(light => light.Name == "Panel");
-        Assert.Equal((4, StageLight.Square), (panel.Width, panel.Shape));
+        Assert.Equal((4, StageLight.Square), (panel.Places[0].Width, panel.Places[0].Shape));
         Assert.Equal("#00ff00", stage.Lights.Single(light => light.Name == "Hazer").Color);
 
         // The groups of fixtures, the panel's cells as the panel.
@@ -65,17 +65,17 @@ public class QlcImportTests
         Assert.True(stage.Width >= StagePlan.DefaultWidth && stage.Depth >= StagePlan.DefaultDepth);
 
         // As on the monitor: the spots side by side, left before right, the hazer and the pars in front of them.
-        Assert.Equal(Light("Spot left").Y, Light("Spot right").Y);
-        Assert.True(Light("Spot left").X < Light("Spot right").X);
-        Assert.True(Light("Hazer").Y > Light("Spot left").Y && Light("Hazer").X < Light("Pars 1").X);
+        Assert.Equal(Light("Spot left").Places[0].Y, Light("Spot right").Places[0].Y);
+        Assert.True(Light("Spot left").Places[0].X < Light("Spot right").Places[0].X);
+        Assert.True(Light("Hazer").Places[0].Y > Light("Spot left").Places[0].Y && Light("Hazer").Places[0].X < Light("Pars 1").Places[0].X);
 
         // The heads of the pack that the monitor does not place stand by the first one, on squares of their own.
         foreach (string head in new[] { "Pars 2", "Pars 3" })
         {
-            Assert.True(Math.Abs(Light(head).X - Light("Pars 1").X) <= 1.5 && Math.Abs(Light(head).Y - Light("Pars 1").Y) <= 1.5, head);
+            Assert.True(Math.Abs(Light(head).Places[0].X - Light("Pars 1").Places[0].X) <= 1.5 && Math.Abs(Light(head).Places[0].Y - Light("Pars 1").Places[0].Y) <= 1.5, head);
         }
 
-        var places = stage.Lights.Select(light => (light.X, light.Y)).ToList();
+        var places = stage.Lights.Select(light => (light.Places[0].X, light.Places[0].Y)).ToList();
         Assert.Equal(places.Count, places.Distinct().Count());
     }
 
@@ -88,8 +88,8 @@ public class QlcImportTests
         StagePlan stage = show.Content.Stage!;
 
         Assert.Equal((StagePlan.DefaultWidth, StagePlan.DefaultDepth), (stage.Width, stage.Depth));
-        Assert.Equal([1.5, 3.5, 5.5, 7.5, 9.5, 13, 1.5], stage.Lights.Select(light => light.X));
-        Assert.Equal([1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 3.5], stage.Lights.Select(light => light.Y));
+        Assert.Equal([1.5, 3.5, 5.5, 7.5, 9.5, 13, 1.5], stage.Lights.Select(light => light.Places[0].X));
+        Assert.Equal([1.5, 1.5, 1.5, 1.5, 1.5, 1.5, 3.5], stage.Lights.Select(light => light.Places[0].Y));
         Assert.Contains("The stage has 7 lights at the addresses of the fixtures, in rows.", show.Report);
     }
 

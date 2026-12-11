@@ -76,6 +76,14 @@ h2 {
 
 .row > lm-fader-strip {
   width: auto; /* as wide as its column */
+  /* how far the band of a light's channel reaches over to the next fader: the room between two
+     faders, which grows on a wide window (space-between); not past the last fader of a row */
+  --band-reach: calc((var(--rows-w, 0px) - var(--line) * var(--strip)) / (var(--line) - 1) + 1px);
+}
+
+.row > lm-fader-strip:last-child,
+:host-context(.mobile) .row > lm-fader-strip {
+  --band-reach: 0px;
 }
 
 /* a thin line between the two rows */

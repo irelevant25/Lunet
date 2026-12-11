@@ -344,7 +344,7 @@ internal sealed partial class Desk
             foreach (EffectTarget target in rig.Targets)
             {
                 int light = target.Light.Id;
-                var item = new EffectPreviewItem(light, -1, target.Light.X, target.Light.Y);
+                var item = new EffectPreviewItem(light, -1, target.X, target.Y);
                 double PhaseAt(int frame) => EffectEngine.PhaseOf(CyclesAt(frame), target.Place, spread, shown.Backwards);
                 switch (shown.Kind)
                 {

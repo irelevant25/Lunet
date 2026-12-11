@@ -124,7 +124,7 @@ export class FixturesView {
 
   protected readonly summary = computed(() => {
     if (!this.store.stageKnown()) return 'The desk program is older than this page and keeps no stage plan.';
-    if (this.store.stage().lights.length === 0) return 'No fixtures yet: put lights on the plan in the Stage view (Edit, Add light).';
+    if (this.store.stage().lights.length === 0) return 'No fixtures yet: the Patch view puts lights on their channels.';
     const mode = this.store.mode();
     if (mode.kind === 'recording') {
       return `Recording the sequence of memory ${mode.memory}: a key of a fixture or a group puts in a step of it, in the color it shows now. Rec seq on the main view ends it.`;

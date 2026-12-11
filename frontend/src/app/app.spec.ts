@@ -402,6 +402,35 @@ describe('the desk page', () => {
     expect(store.channels()[39]).toBe(255);
   });
 
+  it('Main, Memories and Patch show one universe: a U key chosen on one of them is chosen on all, and stays', async () => {
+    connection.emit('DeskChanged', twoUniverses());
+    await fixture.whenStable();
+    const lit = () => [...page.querySelectorAll('button[aria-label^="Universe "][aria-pressed="true"]')].map((key) => key.textContent?.trim());
+
+    // U2 on Memories: Main shows it when it comes back, at its first page, and Patch too
+    await show('/memories');
+    await press(button('Universe 2'));
+    expect(lit()).toEqual(['U2']);
+    await show('/');
+    expect(lit()).toEqual(['U2']);
+    expect(button('Channels 1 to 64 (U2)').getAttribute('aria-pressed')).toBe('true');
+    await show('/patch');
+    expect(lit()).toEqual(['U2']);
+    expect(page.querySelector('lm-patch-faders h3')?.textContent?.trim()).toBe('Channels of U2');
+
+    // Main on a later page of U2: a press of U2 elsewhere keeps it there; U1 on Patch takes Main to U1
+    await show('/');
+    await press(button('Channels 65 to 128 (U2)'));
+    await show('/memories');
+    await press(button('Universe 2'));
+    await show('/');
+    expect(button('Channels 65 to 128 (U2)').getAttribute('aria-pressed')).toBe('true');
+    await show('/patch');
+    await press(button('Universe 1'));
+    await show('/');
+    expect(lit()).toEqual(['U1']);
+  });
+
   it('a project of two universes has a U key for each above the channel faders, and numbers the channels in each', async () => {
     expect(page.querySelector('nav[aria-label="Universes"]')).toBeNull(); // one universe: no U keys
 
@@ -793,6 +822,7 @@ describe('the desk page', () => {
       'Memories',
       'Sequences',
       'Stack',
+      'Patch',
       'Stage',
       'Fixtures',
       'Effects',

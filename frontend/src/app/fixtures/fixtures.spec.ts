@@ -23,7 +23,7 @@ import { NOTE_LINE_SEPARATOR } from '../desk/notes';
 
 /** A light at address 1 with these channels. */
 function light(channels: string, more: Partial<StageLight> = {}): StageLight {
-  return { id: 1, name: 'Spot', address: 1, channels, color: null, x: 0, y: 0, angle: 0, shape: 'round', width: 1, depth: 1, ...more };
+  return { id: 1, name: 'Spot', address: 1, channels, color: null, places: [{ x: 0, y: 0, angle: 0, shape: 'round', width: 1, depth: 1 }], ...more };
 }
 
 /** The levels the faders show: these from channel 1 on, the rest at 0. */

@@ -136,6 +136,28 @@ caption {
   font-weight: 600;
 }
 
+/* A channel of a light of the patch: framed in the light's color, the frame thicker at the light's
+   first channel and at its last, so that each light shows where it starts and where it ends; red,
+   dashed, where lights share channels (a project from before the patch). */
+.matrix td.patched {
+  border-color: var(--mark);
+  box-shadow: inset 0 3px 0 color-mix(in srgb, var(--mark) 70%, transparent);
+}
+
+.matrix td.patched.from {
+  border-left-width: 3px;
+}
+
+.matrix td.patched.to {
+  border-right-width: 3px;
+}
+
+.matrix td.patched.shared {
+  border-style: dashed;
+  border-color: #ff5247;
+  box-shadow: none;
+}
+
 /* The channel number, small in the corner. It is drawn from the cell's data-channel, so a
    cell is one element and not three. */
 .matrix td::before {

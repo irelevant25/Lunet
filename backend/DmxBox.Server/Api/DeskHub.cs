@@ -41,6 +41,8 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     private readonly ShowRecovery _recovery;
     private readonly LanReachCheck _reach;
     private readonly IProjectFileWindow _fileWindow;
+    private readonly FixtureLibrary _lights;
+    private readonly LightsUpdate _lightsUpdate;
 
     /// <summary>SignalR makes a hub for every call and fills in the parts of the server.</summary>
     /// <param name="desk">The desk.</param>
@@ -83,7 +85,9 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
         StartOptionsStore startOptions,
         ShowRecovery recovery,
         LanReachCheck reach,
-        IProjectFileWindow fileWindow)
+        IProjectFileWindow fileWindow,
+        FixtureLibrary lights,
+        LightsUpdate lightsUpdate)
     {
         _desk = desk;
         _projects = projects;
@@ -105,6 +109,8 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
         _recovery = recovery;
         _reach = reach;
         _fileWindow = fileWindow;
+        _lights = lights;
+        _lightsUpdate = lightsUpdate;
     }
 
     // True when the UI that calls runs on this PC, not on another device in the network.

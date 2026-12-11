@@ -2,6 +2,18 @@
   <h2>Fixtures</h2>
   <p class="summary">{{ summary() }}</p>
   <div class="keys">
+    <!-- Clear of the main view, the same key: every channel fader and memory fader to zero -->
+    <button
+      lmLamp
+      type="button"
+      tone="clear"
+      data-action="master.clear"
+      title="Every channel fader and memory fader to zero, as Clear on Main"
+      [level]="3"
+      (click)="store.clear()"
+    >
+      Clear
+    </button>
     <button
       lmLamp
       type="button"

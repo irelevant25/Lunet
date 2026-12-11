@@ -9,6 +9,7 @@ export const VIEWS = [
   { name: 'memories', label: 'Memories', url: '/memories' },
   { name: 'sequences', label: 'Sequences', url: '/sequences' },
   { name: 'stack', label: 'Stack', url: '/stack' },
+  { name: 'patch', label: 'Patch', url: '/patch' },
   { name: 'stage', label: 'Stage', url: '/stage' },
   { name: 'fixtures', label: 'Fixtures', url: '/fixtures' },
   { name: 'effects', label: 'Effects', url: '/effects' },
@@ -20,7 +21,7 @@ export const VIEWS = [
 // A kept order or a kept list of hidden views that names it is read without it. MIDI was a view from
 // 2026-11-25 to 2026-11-28, and is a tab of Settings now, read without it the same way. Sounds came on
 // 2026-11-25: a kept order gets it after Effects. Console came on 2026-11-28: a kept order gets it
-// after Main.)
+// after Main. Patch came on 2026-12-11: a kept order gets it after Stack, before Stage.)
 
 /**
  * The usual order of the views while Effects stood after Sequences (2026-11-24, for a day): a kept

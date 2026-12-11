@@ -45,14 +45,28 @@ internal static partial class ProjectFormat
             if (light.Address is not int address || light.Channels is null)
                 throw Bad($"Light {index + 1} of the stage plan in the file needs an address and its channels.");
 
-            lights[index] = new StageLight(
-                index + 1, light.Name ?? "", address, light.Channels, light.Color ?? light.EarlierColor, light.X ?? 0, light.Y ?? 0, light.Angle ?? 0)
+            // Its places (version 19), or the one place it has in itself.
+            StagePlace[] places = light.Places is { } listedPlaces
+                ? [.. listedPlaces.Select((place, number) => place is null
+                    ? throw Bad($"Place {number + 1} of light {index + 1} of the stage plan in the file is empty.")
+                    : new StagePlace(place.X ?? 0, place.Y ?? 0, place.Angle ?? 0)
+                    {
+                        Shape = place.Shape ?? StageLight.Round,
+                        Width = place.Width ?? 1,
+                        Depth = place.Depth ?? 1,
+                    })]
+                : [new StagePlace(light.X ?? 0, light.Y ?? 0, light.Angle ?? 0)
+                {
+                    Shape = light.Shape ?? StageLight.Round,
+                    Width = light.Width ?? 1,
+                    Depth = light.Depth ?? 1,
+                }];
+            lights[index] = new StageLight(index + 1, light.Name ?? "", address, light.Channels, light.Color ?? light.EarlierColor)
             {
-                Shape = light.Shape ?? StageLight.Round,
-                Width = light.Width ?? 1,
-                Depth = light.Depth ?? 1,
+                Places = places,
                 Type = light.Type,
                 Limit = light.Limit ?? StageLight.NoLimit,
+                Mark = light.Mark ?? 0,
                 Note = light.Note ?? "",
             };
         }
@@ -107,6 +121,9 @@ internal static partial class ProjectFormat
         Dictionary<int, int> typePlaces = stage.Types.Select((type, index) => (type.Id, Place: index + 1)).ToDictionary();
         Dictionary<int, int> lightPlaces = stage.Lights.Select((light, index) => (light.Id, Place: index + 1)).ToDictionary();
 
+        // A plan where every light stands at one place keeps it in the light, as before version 19.
+        bool listed = HasPlacesApart(stage);
+
         return new ProjectFileStage
         {
             Width = stage.Width,
@@ -118,14 +135,26 @@ internal static partial class ProjectFormat
                 Address = light.Address,
                 Channels = light.Channels,
                 Color = light.Color,
-                X = light.X,
-                Y = light.Y,
-                Angle = light.Angle,
-                Shape = light.Shape,
-                Width = light.Width,
-                Depth = light.Depth,
+                X = listed ? null : light.Places[0].X,
+                Y = listed ? null : light.Places[0].Y,
+                Angle = listed ? null : light.Places[0].Angle,
+                Shape = listed ? null : light.Places[0].Shape,
+                Width = listed ? null : light.Places[0].Width,
+                Depth = listed ? null : light.Places[0].Depth,
+                Places = listed
+                    ? light.Places.Select(place => new ProjectFilePlace
+                    {
+                        X = place.X,
+                        Y = place.Y,
+                        Angle = place.Angle == 0 ? null : place.Angle,
+                        Shape = place.Shape == StageLight.Round ? null : place.Shape,
+                        Width = place.Width == 1 ? null : place.Width,
+                        Depth = place.Depth == 1 ? null : place.Depth,
+                    }).ToList<ProjectFilePlace?>()
+                    : null,
                 Type = light.Type is int type && typePlaces.TryGetValue(type, out int place) ? place : null,
                 Limit = light.Limit < StageLight.NoLimit ? light.Limit : null,
+                Mark = light.Mark > 0 ? light.Mark : null,
             }).ToList<ProjectFileLight?>(),
             // the picture and how it shows only for a plan that has one
             Picture = picture,
@@ -160,5 +189,12 @@ internal static partial class ProjectFormat
                 Lights = [.. group.Lights.Where(lightPlaces.ContainsKey).Select(id => lightPlaces[id])],
             }).ToList<ProjectFileGroup?>(),
         };
+    }
+
+    // True when a light of the plan stands at no place or at several: the file lists the places of
+    // every light then, which only version 19 can read.
+    private static bool HasPlacesApart(StagePlan? stage)
+    {
+        return stage is not null && stage.Lights.Any(light => light.Places.Length != 1);
     }
 }

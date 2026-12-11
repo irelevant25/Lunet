@@ -26,7 +26,7 @@ describe('the desk page: the setups of a first start', () => {
     expect(button('Theatre').getAttribute('aria-pressed')).toBe('true'); // chosen at first
 
     await press(button('Use this setup'));
-    expect(links()).toEqual(['Main', 'Stack', 'Stage', 'Sounds', 'Settings']); // Notes only with a tick in Settings
+    expect(links()).toEqual(['Main', 'Stack', 'Patch', 'Stage', 'Sounds', 'Settings']); // Notes only with a tick in Settings
     const settings = TestBed.inject(DeskSettings);
     expect(settings.soundRows()).toBe(1);
     expect(settings.effectRows()).toBe(0);
@@ -60,6 +60,7 @@ describe('the desk page: the setups of a first start', () => {
       'Main',
       'Console',
       'Sequences',
+      'Patch',
       'Stage',
       'Fixtures',
       'Effects',

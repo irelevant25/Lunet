@@ -3,6 +3,7 @@ import { LampLevel } from '../../desk/lamps';
 import { NOTE_LINE_LENGTH, inTwoLines, joinNote, splitNote } from '../../desk/notes';
 import { Fader } from '../fader/fader';
 import { LampButton, LampTone } from '../lamp-button/lamp-button';
+import type { ChannelMark } from '../../patch/patch';
 
 /** A key that is used in no step. One shared list, so that the keys have nothing to redraw. */
 const NO_STEPS: readonly number[] = [];
@@ -17,6 +18,7 @@ const KIND_NAMES = { channel: 'Channel', memory: 'Memory', effect: 'Effect', sou
 @Component({
   host: {
     '[class.up]': 'value() > 0',
+    '[class.banded]': "kind() === 'channel'",
     '[style.--strip-lamp]': "'var(--key-' + faderTone() + ')'",
   },
   imports: [Fader, LampButton],
@@ -28,6 +30,13 @@ export class FaderStrip {
   readonly kind = input.required<'channel' | 'memory' | 'effect' | 'sound'>();
   /** The channel, memory, effect or sound number: the key's name for the shortcuts ("channel.625"), and what it prints unless `caption` says otherwise. */
   readonly number = input.required<number>();
+  /**
+   * For a channel: the light of the patch that covers it, which a band in the light's color over
+   * the fader shows, from the light's first channel to its last; null for a free channel.
+   */
+  readonly mark = input<ChannelMark | null>(null);
+  /** What a screen reader says for the level, when it says more than the number: "32, Open"; null for the number. */
+  readonly valueText = input<string | null>(null);
   /** What the key prints in place of the number: a channel's number in its universe, 113 for channel 625. */
   readonly caption = input<number | null>(null);
   /** What screen readers and the note's field call the fader in place of "Channel 625": "Channel 113 (U2)". */

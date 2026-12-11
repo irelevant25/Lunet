@@ -1,0 +1,171 @@
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { DeskStore } from '../../desk/desk-store';
+import { NO_LIMIT, StageLight } from '../../desk/desk-types';
+import { channelField, channelFromText, universeOf } from '../../desk/universes';
+import { typeOf } from '../../fixtures/fixtures';
+import {
+  DimmerPlace,
+  LIGHT_TYPES,
+  LightType,
+  MAX_CELLS,
+  MAX_LETTERS,
+  WARM_WHITE,
+  channelRange,
+  formOf,
+  hasCells,
+  lettersOf,
+  usesOwnColor,
+} from '../../stage/stage-lights';
+import { MARK_COLORS, markOf } from '../patch';
+import { PatchState } from '../patch-state';
+
+/**
+ * The light chosen on the map of the Patch view, in a bar as wide as the view: its name, what it is
+ * (the mode of a light of a library; the kind, dimmer and cells of a generic one), its address, its
+ * color on the map, its gel and its limit, how often it stands on the plan, a copy of it after it,
+ * and the key that takes it out of the patch. And what the last change did, or why it was not done.
+ */
+@Component({
+  imports: [RouterLink],
+  selector: 'lm-patch-light',
+  styleUrl: './patch-light.css',
+  templateUrl: './patch-light.html',
+})
+export class PatchLight {
+  protected readonly state = inject(PatchState);
+  protected readonly store = inject(DeskStore);
+
+  protected readonly marks = MARK_COLORS;
+  protected readonly kinds = LIGHT_TYPES;
+  protected readonly maxCells = MAX_CELLS;
+  protected readonly maxLetters = MAX_LETTERS;
+  protected readonly noLimit = NO_LIMIT;
+  protected readonly warmWhite = WARM_WHITE;
+  protected readonly hasCells = hasCells;
+
+  protected readonly light = this.state.chosen;
+  /** The kind of light of a library the chosen light is; undefined for a generic one. */
+  protected readonly libraryType = computed(() => {
+    const light = this.light();
+    return light ? typeOf(this.store.stage(), light) : undefined;
+  });
+  /** The chosen light as the form of a generic light shows it. */
+  protected readonly form = computed(() => {
+    const light = this.light();
+    return light ? formOf(light.channels) : null;
+  });
+  /** True when the chosen light takes its color from its gel: no color channels, but light. */
+  protected readonly ownColor = computed(() => {
+    const light = this.light();
+    return light ? usesOwnColor(light.channels) : false;
+  });
+
+  /** The modes of the chosen light of a library, read from the lists: empty until they have come. */
+  protected readonly modes = signal<
+    readonly { readonly name: string; readonly channels: number }[]
+  >([]);
+
+  constructor() {
+    // The modes of the chosen light of a library, read from the lists once it is chosen.
+    effect(() => {
+      const type = this.libraryType();
+      this.modes.set(type ? [{ name: type.mode, channels: type.channels.length }] : []);
+      if (!type) return;
+      this.state
+        .fixture(type.source)
+        .then((fixture) => {
+          if (this.libraryType()?.source !== type.source) return;
+          this.modes.set(
+            fixture.modes.map((mode) => ({ name: mode.name, channels: mode.channels.length })),
+          );
+        })
+        .catch(() => undefined); // a light no list has any more: it keeps the one mode it has
+    });
+  }
+
+  /** "30 to 41 (U1)": the channels it covers, after its address. */
+  protected range(light: StageLight): string {
+    return channelRange(light);
+  }
+
+  /** The address as its field shows it: "113 U2" in a project of several universes, "113" in one of one. */
+  protected addressField(light: StageLight): string {
+    return channelField(light.address, this.store.universes());
+  }
+
+  protected markOf(light: StageLight): number {
+    return markOf(light);
+  }
+
+  /** "On the plan 2×", or "Not on the plan". */
+  protected placed(light: StageLight): string {
+    const count = light.places.length;
+    return count === 0 ? 'Not on the plan' : count === 1 ? 'On the plan' : `On the plan ${count}×`;
+  }
+
+  protected rename(light: StageLight, event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const name = field.value.trim().slice(0, 24);
+    field.value = name;
+    this.state.change(light, { name });
+  }
+
+  /** A typed address: "113 U2", or "113" in the universe the light is in. One that names no channel, or where the light does not fit, leaves it where it is. */
+  protected setAddress(light: StageLight, event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const typed = channelFromText(
+      field.value,
+      this.store.channelCount(),
+      universeOf(light.address),
+    );
+    if (typed === null || !this.state.move(light, typed)) field.value = this.addressField(light);
+  }
+
+  protected setMode(light: StageLight, event: Event): void {
+    const type = this.libraryType();
+    if (type) void this.state.remode(light, type, (event.target as HTMLSelectElement).value);
+  }
+
+  protected setKind(light: StageLight, event: Event): void {
+    this.state.regeneric(light, (event.target as HTMLSelectElement).value as LightType);
+  }
+
+  protected setDimmer(light: StageLight, event: Event): void {
+    const form = formOf(light.channels);
+    this.state.regeneric(
+      light,
+      form.type,
+      (event.target as HTMLSelectElement).value as DimmerPlace,
+    );
+  }
+
+  protected setCells(light: StageLight, event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const cells = Math.min(MAX_CELLS, Math.max(1, Math.round(Number(field.value)) || 1));
+    field.value = String(cells);
+    this.state.regeneric(light, formOf(light.channels).type, undefined, cells);
+  }
+
+  protected setLetters(light: StageLight, event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const letters = lettersOf({ type: 'letters', dimmer: 'none', cells: 1 }, field.value);
+    field.value = letters || light.channels;
+    if (letters && letters !== light.channels) this.state.rechannel(light, letters, null);
+  }
+
+  protected setColor(light: StageLight, event: Event): void {
+    this.state.change(light, { color: (event.target as HTMLInputElement).value.toLowerCase() });
+  }
+
+  protected setLimit(light: StageLight, event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const limit = Math.min(NO_LIMIT, Math.max(1, Math.round(Number(field.value)) || NO_LIMIT));
+    field.value = String(limit);
+    this.state.change(light, { limit });
+  }
+
+  protected setMark(light: StageLight, mark: number): void {
+    this.state.change(light, { mark });
+  }
+}

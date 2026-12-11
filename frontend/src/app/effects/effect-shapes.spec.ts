@@ -24,12 +24,7 @@ const light = (id: number, channels: string, more: Partial<StageLight> = {}): St
   address: id * 10,
   channels,
   color: null,
-  x: id,
-  y: 2,
-  angle: 0,
-  shape: 'round',
-  width: 1,
-  depth: 1,
+  places: [{ x: id, y: 2, angle: 0, shape: 'round', width: 1, depth: 1 }],
   ...more,
 });
 

@@ -1125,15 +1125,86 @@ export const GUIDES: readonly Guide[] = [
     ],
   },
   {
+    path: 'patch',
+    title: 'Patch',
+    intro:
+      'The lights of the rig on their channels: each light a block in its color over the channels it covers, and ' +
+      'no light ever covers another. The Stage view then puts them on the plan.',
+    setup: {
+      example: '15 Patch and stage',
+      clicks: ['lm-patch-map .light[data-light="3"]'],
+    },
+    items: [
+      {
+        target: 'lm-patch-library .look',
+        title: 'Look for newer lists',
+        text: 'Asks the internet for newer lists of lights; Lunet keeps them.',
+      },
+      {
+        target: 'lm-patch-library .find input',
+        title: 'Find a light',
+        text: 'Its maker, model or mode, in both lists built into Lunet.',
+      },
+      {
+        target: 'lm-patch-library .list',
+        frame: true,
+        title: 'Lights',
+        text: "Generic ones, the project's, and every maker's: drag one onto an address.",
+      },
+      {
+        target: 'lm-patch-library .pick',
+        frame: true,
+        title: 'Add',
+        text: 'Its mode; Add puts it on the first free channels.',
+      },
+      {
+        target: 'lm-patch-map .universes',
+        frame: true,
+        title: 'Universes',
+        text: 'Each universe of the project; half lit when it has lights.',
+      },
+      {
+        target: 'lm-patch-map .map',
+        frame: true,
+        title: 'Map',
+        text: '512 channels, 32 to a row. A light never covers another, nor runs past 512.',
+      },
+      {
+        target: 'lm-patch-map .light.chosen',
+        title: 'A light',
+        text: 'A click chooses it, a drag moves it; red where lights share channels.',
+      },
+      {
+        target: 'lm-patch-light .fields',
+        frame: true,
+        title: 'The light chosen',
+        text: 'Its name, mode, address, color, gel and limit; Copy after it, Take out.',
+      },
+      {
+        target: 'lm-patch-light .placed',
+        side: 'below',
+        distance: 30,
+        title: 'On the plan',
+        text: "How often it stands on the Stage view's plan.",
+      },
+      {
+        target: 'lm-patch-faders .strip',
+        frame: true,
+        title: 'Faders',
+        text: 'The channel faders of Main, under the colors of their lights.',
+      },
+    ],
+  },
+  {
     path: 'stage',
     title: 'Stage',
     intro:
-      'The stage seen from above, every light in the color it gives now, with the stack beside it. A light ' +
-      'chosen on the plan shows its faders at the right.',
+      'The stage seen from above, every light in the color it gives now at each of its places, with the stack ' +
+      'beside it. A light chosen on the plan shows its faders at the right.',
     setup: {
-      example: '3 LED lights and groups',
+      example: '15 Patch and stage',
       calls: [['SetStackLive', true]],
-      presses: ['lm-stage-view .plan .light'],
+      presses: ['lm-stage-view .plan .light[data-light="9"]'],
     },
     items: [
       {
@@ -1173,9 +1244,9 @@ export const GUIDES: readonly Guide[] = [
         text: 'The lights in their colors now; a double click: up or down.',
       },
       {
-        target: 'lm-stage-view .plan .light .fixture',
+        target: 'lm-stage-view .plan .light.selected .fixture',
         title: 'A light',
-        text: 'A click shows its faders at the right.',
+        text: 'A click shows its faders at the right. A light at several places is one light: all do the same.',
       },
       {
         target: 'lm-stage-view [data-action="master.clear"]',
@@ -1187,14 +1258,7 @@ export const GUIDES: readonly Guide[] = [
         side: 'below',
         distance: 31,
         title: 'Edit',
-        text: 'Places the lights, sizes the stage, puts a picture under it.',
-      },
-      {
-        target: 'lm-stage-view [data-action="stage.add"]',
-        side: 'below',
-        distance: 31,
-        title: 'Add light',
-        text: 'A new light on the plan, while Edit is on.',
+        text: 'Brings the lights of the patch onto the plan, sizes the stage, puts a picture under it.',
       },
       {
         target: [
@@ -1206,10 +1270,10 @@ export const GUIDES: readonly Guide[] = [
         text: "Shows or hides the stack, and the light's faders.",
       },
       {
-        target: 'lm-stage-view lm-stage-panel',
+        target: 'lm-stage-view lm-fixture-panel',
         frame: true,
         title: 'The light',
-        text: 'A fader for each of its channels.',
+        text: 'As on Fixtures: its color, where it points, a fader for each channel.',
       },
     ],
   },
@@ -1253,6 +1317,13 @@ export const GUIDES: readonly Guide[] = [
         frame: true,
         title: 'Group',
         text: 'One fader for all its lights: G1, G2 and so on.',
+      },
+      {
+        target: 'lm-fixtures-view [data-action="master.clear"]',
+        side: 'left',
+        distance: 34,
+        title: 'Clear',
+        text: 'Every channel fader and memory fader to zero, as on Main.',
       },
       {
         target: 'lm-fixtures-view [data-action="fixtures.group"]',

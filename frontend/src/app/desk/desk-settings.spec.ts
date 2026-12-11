@@ -31,7 +31,7 @@ describe('the settings this browser keeps', () => {
       shortcuts: DEFAULT_SHORTCUTS,
       colors: {},
       hiddenViews: ['notes'], // Notes is shown with a tick in Settings, for a show whose notes are written there
-      viewOrder: ['main', 'console', 'memories', 'sequences', 'stack', 'stage', 'fixtures', 'effects', 'sounds', 'notes', 'settings'],
+      viewOrder: ['main', 'console', 'memories', 'sequences', 'stack', 'patch', 'stage', 'fixtures', 'effects', 'sounds', 'notes', 'settings'],
       stagePanel: true,
       stageStack: true,
       guideKey: true,
@@ -114,6 +114,7 @@ describe('the settings this browser keeps', () => {
       'memories',
       'sequences',
       'stack',
+      'patch',
     ]);
     expect(parseSettings(JSON.stringify({ viewOrder: 'stage' })).viewOrder).toEqual(
       DEFAULT_SETTINGS.viewOrder,
@@ -128,6 +129,7 @@ describe('the settings this browser keeps', () => {
       'memories',
       'sequences',
       'stack',
+      'patch',
       'stage',
       'fixtures',
       'effects',

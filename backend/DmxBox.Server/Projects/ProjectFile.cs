@@ -240,7 +240,11 @@ internal sealed class ProjectFileGroup
     public List<int>? Lights { get; set; }
 }
 
-/// <summary>A light of the stage plan, as it stands in a project file.</summary>
+/// <summary>
+/// A light of the stage plan, as it stands in a project file. A light at one place of the plan has
+/// that place in itself (<see cref="X"/> to <see cref="Depth"/>), as every light of a file before
+/// version 19 does; in a file of version 19 every light has <see cref="Places"/> instead.
+/// </summary>
 internal sealed class ProjectFileLight
 {
     /// <summary>What the owner calls it. A file that does not say means no name.</summary>
@@ -269,22 +273,36 @@ internal sealed class ProjectFileLight
     public string? EarlierColor { get; set; }
 
     /// <summary>Where it hangs: squares from the left edge of the stage.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? X { get; set; }
 
     /// <summary>Where it hangs: squares from the back edge of the stage.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Y { get; set; }
 
     /// <summary>How it is turned, in degrees clockwise. A file that does not say means 0.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Angle { get; set; }
 
     /// <summary>"round" or "square". A file that does not say means round.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Shape { get; set; }
 
     /// <summary>How wide it is, in squares. A file that does not say means 1.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Width { get; set; }
 
     /// <summary>How deep it is, in squares. A file that does not say means 1.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Depth { get; set; }
+
+    /// <summary>
+    /// Version 19: its places on the plan, each like a light's own (x, y, angle, shape, width,
+    /// depth); an empty list for a light that is patched but not on the plan. A file of version 19
+    /// writes them for every light.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<ProjectFilePlace?>? Places { get; set; }
 
     /// <summary>The kind of light from the fixture library it is, by its place in the file's list of kinds, counted from 1; none for a light of letters.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
@@ -293,6 +311,36 @@ internal sealed class ProjectFileLight
     /// <summary>The most it gives, in per cent. Written only for a light with a limit below 100.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Limit { get; set; }
+
+    /// <summary>Its color on the Patch view, 1 to 8. Written only for a light that has one; none means the one its place in the list gives.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Mark { get; set; }
+}
+
+/// <summary>A place of a light on the stage plan, as it stands in a project file of version 19.</summary>
+internal sealed class ProjectFilePlace
+{
+    /// <summary>Squares from the left edge of the stage.</summary>
+    public double? X { get; set; }
+
+    /// <summary>Squares from the back edge of the stage.</summary>
+    public double? Y { get; set; }
+
+    /// <summary>How it is turned, in degrees clockwise. A file that does not say means 0.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Angle { get; set; }
+
+    /// <summary>"round" or "square". A file that does not say means round.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Shape { get; set; }
+
+    /// <summary>How wide it is, in squares. A file that does not say means 1.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Width { get; set; }
+
+    /// <summary>How deep it is, in squares. A file that does not say means 1.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Depth { get; set; }
 }
 
 /// <summary>

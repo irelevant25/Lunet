@@ -33,6 +33,7 @@ export interface DeskHubMethods {
   GetHistory(): HistoryState;
   GetLanAccess(): LanState;
   GetLanReach(): LanReach;
+  GetLightsInfo(): LightsInfo;
   GetMemories(): Record<number, number[]>;
   GetMidi(): MidiState;
   GetMidiSetup(): MidiSetup;
@@ -155,6 +156,7 @@ export interface DeskHubStreams {
   CheckUpdate(): UpdateInfo;
   FindArtNetNodes(): FoundNode[];
   InstallUpdate(): UpdateStep;
+  UpdateLights(): LightsStep;
 }
 
 /** What the desk program sends to the pages on its own (IDeskClient). */
@@ -175,6 +177,7 @@ export interface DeskClientEvents {
   HistoryChanged(history: HistoryState): void;
   IndependentChanged(index: number, channel: number): void;
   LanAccessChanged(lan: LanState): void;
+  LightsChanged(info: LightsInfo): void;
   MasterChanged(value: number): void;
   MemoryIndependentChanged(index: number, memory: number): void;
   MemoryLevelChanged(memory: number, value: number): void;
@@ -617,6 +620,20 @@ export interface LightGroupSent {
   readonly name: string;
   readonly lights: readonly number[];
   readonly note?: string;
+}
+
+export interface LightsInfo {
+  readonly listed: number;
+  readonly ofl: number;
+  readonly qlc: number;
+  readonly downloaded: boolean;
+}
+
+export interface LightsStep {
+  readonly done: number;
+  readonly total: number;
+  readonly info: LightsInfo | null;
+  readonly said: string | null;
 }
 
 export interface ListenView {
@@ -1065,15 +1082,11 @@ export interface StageLight {
   readonly address: number;
   readonly channels: string;
   readonly color: string | null;
-  readonly x: number;
-  readonly y: number;
-  readonly angle: number;
-  readonly shape: 'round' | 'square';
-  readonly width: number;
-  readonly depth: number;
+  readonly places: StagePlace[];
   readonly type: number | null;
   readonly limit: number;
   readonly note: string;
+  readonly mark: number;
 }
 
 export interface StageLightSent {
@@ -1082,15 +1095,29 @@ export interface StageLightSent {
   readonly address: number;
   readonly channels: string;
   readonly color: string | null;
+  readonly places?: readonly StagePlaceSent[];
+  readonly type?: number | null;
+  readonly limit?: number;
+  readonly note?: string;
+  readonly mark?: number;
+}
+
+export interface StagePlace {
+  readonly x: number;
+  readonly y: number;
+  readonly angle: number;
+  readonly shape: 'round' | 'square';
+  readonly width: number;
+  readonly depth: number;
+}
+
+export interface StagePlaceSent {
   readonly x: number;
   readonly y: number;
   readonly angle: number;
   readonly shape?: 'round' | 'square';
   readonly width?: number;
   readonly depth?: number;
-  readonly type?: number | null;
-  readonly limit?: number;
-  readonly note?: string;
 }
 
 export interface StagePlan {

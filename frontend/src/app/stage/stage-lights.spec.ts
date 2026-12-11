@@ -1,4 +1,4 @@
-import { UNIVERSE_SIZE, EMPTY_STAGE, StageLight } from '../desk/desk-types';
+import { UNIVERSE_SIZE, EMPTY_STAGE, StageLight, StagePlace } from '../desk/desk-types';
 import {
   cursorOf,
   formOf,
@@ -11,14 +11,19 @@ import {
   nextAddress,
   partsOf,
   resized,
-  resizedLight,
+  resizedPlace,
   zoneAt,
 } from './stage-lights';
 import { NOTE_LINE_SEPARATOR } from '../desk/notes';
 
 /** A round light of one square at address 1 with these channels. */
 function light(channels: string, color: string | null = null): StageLight {
-  return { id: 1, name: 'Test', address: 1, channels, color, x: 0, y: 0, angle: 0, shape: 'round', width: 1, depth: 1 };
+  return { id: 1, name: 'Test', address: 1, channels, color, places: [{ x: 0, y: 0, angle: 0, shape: 'round', width: 1, depth: 1 }] };
+}
+
+/** A light of these channels at one place of the plan. */
+function placed(channels: string, x: number, y: number): StageLight {
+  return { ...light(channels), places: [{ x, y, angle: 0, shape: 'round', width: 1, depth: 1 }] };
 }
 
 /** The levels that go out: these from channel 1 on, the rest at 0. */
@@ -109,17 +114,17 @@ describe('the lights of the stage plan', () => {
 
     const plan = { ...EMPTY_STAGE, width: 16, depth: 10 };
     expect(freeSpot(plan)).toEqual({ x: 1.5, y: 8.5 });
-    expect(freeSpot({ ...plan, lights: [{ ...light('D'), x: 1.5, y: 8.5 }] })).toEqual({ x: 3.5, y: 8.5 });
+    expect(freeSpot({ ...plan, lights: [placed('D', 1.5, 8.5)] })).toEqual({ x: 3.5, y: 8.5 });
   });
 
   it('stay on the plan, in half squares, also when the stage gets smaller', () => {
-    const plan = { ...EMPTY_STAGE, width: 16, depth: 10, lights: [{ ...light('D'), x: 15, y: 9 }] };
+    const plan = { ...EMPTY_STAGE, width: 16, depth: 10, lights: [placed('D', 15, 9)] };
     expect(keptOn(plan, 3.3, 4.8)).toEqual({ x: 3.5, y: 5 });
     expect(keptOn(plan, -9, 99)).toEqual({ x: -2, y: 14 }); // two squares beside, four in front
 
     const smaller = resized(plan, 'width', 8);
     expect(smaller.width).toBe(8);
-    expect(smaller.lights[0].x).toBe(10); // the edge of the room beside the smaller stage
+    expect(smaller.lights[0].places[0].x).toBe(10); // the edge of the room beside the smaller stage
     expect(resized(plan, 'depth', 2).depth).toBe(4); // at least 4 squares
   });
 
@@ -139,14 +144,14 @@ describe('the lights of the stage plan', () => {
     expect(cursorOf({ x: 0, y: 0 }, 0)).toBe('move');
 
     // The right edge dragged 2.4 squares out: 2 more squares, the left edge stays where it was.
-    const bar = { ...light('RGB'), shape: 'square' as const, x: 8, y: 2.5, width: 4, depth: 1 };
-    expect(resizedLight(bar, { x: 1, y: 0 }, 2.4, 0)).toEqual({ x: 9, y: 2.5, width: 6, depth: 1 });
+    const bar: StagePlace = { x: 8, y: 2.5, angle: 0, shape: 'square', width: 4, depth: 1 };
+    expect(resizedPlace(bar, { x: 1, y: 0 }, 2.4, 0)).toEqual({ x: 9, y: 2.5, width: 6, depth: 1 });
     // The front left corner: one square narrower, two deeper
-    expect(resizedLight(bar, { x: -1, y: 1 }, 1, 2)).toEqual({ x: 8.5, y: 3.5, width: 3, depth: 3 });
+    expect(resizedPlace(bar, { x: -1, y: 1 }, 1, 2)).toEqual({ x: 8.5, y: 3.5, width: 3, depth: 3 });
     // never smaller than one square
-    expect(resizedLight(bar, { x: 1, y: 0 }, -9, 0).width).toBe(1);
+    expect(resizedPlace(bar, { x: 1, y: 0 }, -9, 0).width).toBe(1);
     // turned by 90°: its right edge is at the front, so dragging to the front makes it wider
-    expect(resizedLight({ ...bar, angle: 90 }, { x: 1, y: 0 }, 0, 1)).toEqual({ x: 8, y: 3, width: 5, depth: 1 });
+    expect(resizedPlace({ ...bar, angle: 90 }, { x: 1, y: 0 }, 0, 1)).toEqual({ x: 8, y: 3, width: 5, depth: 1 });
   });
 
   it('go up and down by a double click with the channels that give light', () => {
@@ -156,7 +161,7 @@ describe('the lights of the stage plan', () => {
 
   it('lie on the lines of the grid when they are square and not turned askew', () => {
     const plan = { ...EMPTY_STAGE, width: 16, depth: 10 };
-    const bar = { ...light('RGB'), shape: 'square' as const, width: 4, depth: 1 };
+    const bar: StagePlace = { x: 0, y: 0, angle: 0, shape: 'square', width: 4, depth: 1 };
     // four squares wide: its edges on whole squares, so its middle too; one deep: its middle on a half
     expect(keptOn(plan, 7.3, 2.2, bar)).toEqual({ x: 7, y: 2.5 });
     expect(keptOn(plan, 7.6, 2.9, bar)).toEqual({ x: 8, y: 2.5 });

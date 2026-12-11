@@ -64,6 +64,7 @@ export class DeskStore extends DeskStoreConsole {
       if (!offer) connection.takeAllAgain();
     });
     connection.on('StageChanged', (plan) => this.takeStage(plan));
+    connection.on('LightsChanged', (info) => this.lightsInfo.set(info));
     connection.on('ConsoleChanged', (plan) => this.consolePlan.set(plan));
     connection.on('ConsoleClocksChanged', (clocks) => this.takeConsoleClocks(clocks ?? []));
     connection.on('ConsoleBeatsChanged', (lit) => this.takeConsoleBeats(lit ?? []));

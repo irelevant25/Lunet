@@ -663,7 +663,10 @@ state as soon as a box answers.
   version 14); the channels are numbered on through them inside, 1 to 8192, and the arrays are made for 8192
   once. The user never
   sees that number: the page and the desk's messages write a channel 1 to 512 in its universe, "113 (U2)"
-  for channel 625 (`frontend/src/app/desk/universes.ts`, `Desk.ChannelLabel`).
+  for channel 625 (`frontend/src/app/desk/universes.ts`, `Desk.ChannelLabel`). The page shows one universe at a
+  time on Main, Memories and Patch, and it is one choice for all three: `store.shownUniverse` (from the first
+  channel of Main's page). Their U keys and the Patch view call `chooseUniverse`, which keeps Main's page when
+  it shows that universe already; Main's own U keys call `showUniverse`, its first page.
 * **512 memories, effects and sounds** (`Desk.MemoryCount`, `Effect.MaxEffects`, `Sound.MaxSounds`): the desk
   program always has them all, and each device shows as many as its Settings say (`memoryCount`,
   `effectCount` and `soundCount` in `desk-settings.ts`: 8 to 512, at first 128, 64 and 64). `shownMemories`,
@@ -673,6 +676,49 @@ state as soon as a box answers.
   the project uses more than 8 universes, a memory above 128, an effect or a sound above 64, or a cue at a
   time of the timecode (`ProjectFormat.Limits.cs`, `BeyondVersion13`); otherwise it keeps the version it
   would have had, so an older desk refuses only what it cannot hold.
+* **The patch and the places of a light** (2026-12-11): a `StageLight` is a light of the patch, on the
+  channels from its address, and has `Places` (`StagePlace`: x, y, angle, shape, width, depth): none for a
+  light only in the patch, several for lamps on its channels (two pars on one dimmer), which the Stage view
+  draws at each place and moves, sizes and turns one by one. Effects take a light to be at its first place,
+  the middle of the stage without one (`StageLight.FirstPlace`, `EffectTarget.X`/`Y`). `Mark` is its color on
+  the Patch view, 1 to 8 (`MARK_COLORS` in `frontend/src/app/patch/patch.ts`), 0 for the one its number gives.
+  `StageLight` compares its places by value (its own `Equals`). The desk program does not refuse lights that
+  share channels: the Patch view never makes them and shows them red (`overlapping`), as a project from before
+  may have them. **Project file version 19:** when a light stands at no place or at several, every light of
+  the file has `places`; otherwise each keeps its one place in itself (x, y, ...) and the file keeps the
+  version it would have had. Reading a file of an older version, lights of the same kind on the same channels
+  with the same color and limit become the first of them at all their places, and whatever named the others
+  (groups, effects and their layers, fixture steps of the stack and of sequences, console targets) names it
+  instead (`ProjectFormat.Copies.cs`). Tests: `LightPlacesTests`.
+* **The lists of lights** (`backend/DmxBox.Server/Library/`): the Open Fixture Library and the fixtures of QLC+,
+  read by `OflReader` and `QlcReader` (C# ports of what the page did before), are carried in the program as the
+  resource `lunet-lights.json.gz` (`Library/lights.json.gz`, about 1.3 MB: 653 + 1,782 lights, 2026-12-11).
+  Made anew from GitHub with `dotnet run --project backend/DmxBox.Server -- --make-lights Library/lights.json.gz`
+  (the path is relative to the project's folder; about 80 s). `FixtureLibrary` gives the page the list
+  (`GET /api/library`: makers, models, modes and their channel counts) and one light with all its modes
+  (`GET /api/library/light?source=...`). `UpdateLights` (a stream of the hub, from the PC only; Look for newer
+  lists on the Patch view) asks GitHub for the commits and the git trees of both folders (four calls of the 60
+  an hour GitHub allows without a key) and fetches only the files whose git sha changed; the newer lists go to
+  `lights.json.gz` beside the LAN password, and the newer of that and the carried one is used.
+  `LightsChanged` tells every page. Tests: `FixtureLibraryTests`, `LibraryReaderTests`.
+* **The Patch view** (`frontend/src/app/patch/`): `PatchState` (provided by the view) holds the universe shown,
+  the light chosen, the light of the list for Add and what is dragged; `patch-library` the list, `patch-map`
+  the 32 by 16 boxes with the lights as blocks over them (`rowsOf`), `patch-light` the bar of the light chosen,
+  `patch-faders` the fader strips of Main (`lm-fader-strip`) of the universe. Of its 512 strips only those in sight
+  are drawn, and 8 more on each side (`BEYOND`): room as wide as the others stands in for them (`drawn`, from the
+  width of a drawn strip and the gap, measured again when the strip changes its size), and a scroll draws the next
+  ones once a frame. All 512 made the view about 7,900 elements and four times as slow to open as the others;
+  drawn so it is about 2,100 and as quick. The view shares the window's height between the list with the map
+  and the faders (3 to 2), each down to what it needs (the map's 16 rows at least 20 pixels each), and scrolls
+  below that. Drags are HTML drag and drop: what is dragged is in
+  `PatchState.dragging`, and while it is over the map the light blocks take no pointer, so that the box under
+  it is the target (`addressAt`). Every change is a whole plan sent with `setStage`, as on the Stage view.
+  The Stage view's panel lists the lights of the patch in Edit; a row dragged onto the plan carries the
+  light's id in the kind of its data (`application/x-lunet-light.12`), which the plan can read while the
+  drag is over it. Memories frames each light's channels and Main puts a band over its channel faders, from
+  `channelMarks` (patch.ts) through the store. Out of Edit, the Stage view shows a light chosen in the panel of the
+  Fixtures view (`lm-fixture-panel` in place of `lm-stage-panel`); its faders (`lm-light-faders`) are the strips of
+  Main (`lm-fader-strip`, with `valueText` for what a screen reader says of a value), on both views.
 * **Rows of faders on Main** (Settings: None, 1, 2 or 4 of each kind, `RowCount` in `desk-settings.ts`): the
   sections stand in a column of their own (`.faders` in main-view), whose rows main-view.ts writes as
   `--rows`, `minmax(auto, Nfr)` for a section of N rows. A section's `min-height` (main-view.css, from

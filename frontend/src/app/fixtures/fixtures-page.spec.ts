@@ -10,7 +10,7 @@ describe('the desk page: fixtures', () => {
   let fixture: ComponentFixture<App>;
   let page: HTMLElement;
   let store: DeskStore;
-  const { show, button, press, stackStands, textOf, stageLight, planWith, pressLight } =
+  const { show, button, press, stackStands, textOf, stageLight, planWith } =
     deskPageHelpers(() => ({ connection, fixture, page, store }));
 
   beforeEach(async () => {
@@ -114,7 +114,7 @@ describe('the desk page: fixtures', () => {
     expect(notes().every((field) => field.readOnly)).toBe(true);
   });
 
-  it('the panel of a fixture says what its channels do at their values: in its lists, under its faders and on its letters', async () => {
+  it('the panel of a fixture says what its channels do at their values: in its lists, under its faders and on them', async () => {
     const strobe = {
       name: 'Strobe',
       code: 'S',
@@ -162,7 +162,7 @@ describe('the desk page: fixtures', () => {
     const said = () =>
       page.querySelector('lm-fixture-panel lm-light-faders .said')?.textContent?.trim();
     expect(said()).toBe(
-      'Move a fader to see here what its value does; the pointer on its letter shows all its values.',
+      'Move a fader to see here what its value does; the pointer on a fader shows all its values.',
     );
     const fader = page.querySelectorAll<HTMLElement>(
       'lm-fixture-panel lm-light-faders lm-fader',
@@ -177,12 +177,62 @@ describe('the desk page: fixtures', () => {
     expect(fader.getAttribute('aria-valuetext')).toBe('32, Open');
     expect(list.selectedOptions[0].text.trim()).toBe('Open (32 to 63)');
 
-    // the pointer on the letter: all its values
-    const letters = page.querySelectorAll<HTMLElement>('lm-fixture-panel lm-light-faders .letter');
-    expect(letters[3].title).toBe(
+    // the pointer on a fader: all its values
+    const strips = page.querySelectorAll<HTMLElement>('lm-fixture-panel lm-light-faders lm-fader-strip');
+    expect(strips[3].title).toBe(
       'Strobe\n0 to 31: Closed\n32 to 63: Open\n64 to 95: Strobe, slow to fast\n96 to 255: Open',
     );
-    expect(letters[0].title).toBe('Red');
+    expect(strips[0].title).toBe('Red');
+  });
+
+  it('Clear on the Fixtures view does what Clear on Main does: every channel fader and memory fader to zero', async () => {
+    await planWith(stageLight(1, 'Par', 11, 'DRGB', null, 2, 8));
+    await show('/fixtures');
+    store.setChannel(11, 255);
+    store.setChannel(30, 99);
+    store.setMemoryLevel(2, 120);
+    await fixture.whenStable();
+    const clear = page.querySelector<HTMLButtonElement>('lm-fixtures-view [data-action="master.clear"]')!;
+    expect(clear.textContent?.trim()).toBe('Clear');
+    await press(clear);
+    expect(store.channels()[10]).toBe(0);
+    expect(store.channels()[29]).toBe(0);
+    expect(store.memoryLevels()[1]).toBe(0);
+    expect(connection.methods()).toContain('Clear');
+  });
+
+  it('a light that mixes its color shows the colors to mix, not the presets of its color macro; a head shows its wheel', async () => {
+    const plain = (name: string, code: string) => ({ name, code, fine: null, ranges: [] });
+    const presets = {
+      name: 'Color Macro',
+      code: 'X',
+      fine: null,
+      ranges: [
+        { from: 0, to: 4, label: 'No function', color: null },
+        { from: 5, to: 10, label: 'Red', color: '#ff0000' },
+        { from: 11, to: 15, label: 'Green', color: '#00ff00' },
+      ],
+    };
+    connection.emit('StageChanged', {
+      ...EMPTY_STAGE,
+      lights: [
+        { ...stageLight(1, 'Par', 1, 'RGBX', null, 2, 2), type: 1 },
+        { ...stageLight(2, 'Head', 5, 'PTXD', null, 6, 2), type: 2 },
+      ],
+      types: [
+        { id: 1, maker: 'Maker', model: 'Par', mode: '4-channel', source: 'maker/par', channels: [plain('Red', 'R'), plain('Green', 'G'), plain('Blue', 'B'), presets] },
+        { id: 2, maker: 'Maker', model: 'Head', mode: '4-channel', source: 'maker/head', channels: [plain('Pan', 'P'), plain('Tilt', 'T'), { ...presets, name: 'Color Wheel' }, plain('Dimmer', 'D')] },
+      ],
+    } satisfies StagePlan);
+    await show('/fixtures');
+    const groups = () => [...page.querySelectorAll('lm-fixture-panel lm-color-picker [role="group"]')].map((group) => group.getAttribute('aria-label'));
+
+    await press(button('Par: color and settings'));
+    expect(groups()).toEqual(['Colors']); // its macro stays in the list of Settings
+    expect(page.querySelector('lm-fixture-panel .form select')).toBeTruthy();
+
+    await press(button('Head: color and settings'));
+    expect(groups()).toEqual(['Color wheel']);
   });
 
   it('a moving head takes its place from the memory raised last; the master and blackout leave it where it is', async () => {
@@ -271,98 +321,6 @@ describe('the desk page: fixtures', () => {
     });
     await fixture.whenStable();
     expect(store.shownChannels().slice(0, 5)).toEqual([10, 20, 8, 8, 255]);
-  });
-
-  it('a light can be limited, copied, and made a light of the fixture library', async () => {
-    await planWith(stageLight(1, 'Spot 1', 11, 'D', null, 2, 2));
-    await show('/stage');
-    await press(button('Edit the plan'));
-    await pressLight(1);
-
-    const limit = page.querySelector<HTMLInputElement>('#light-limit')!;
-    limit.value = '60';
-    limit.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-    expect(connection.stagePlan.lights[0].limit).toBe(60);
-
-    await press(button('Copy the light'));
-    expect(connection.stagePlan.lights[1]).toMatchObject({
-      id: 2,
-      name: 'Spot 2',
-      address: 12,
-      limit: 60,
-    });
-    // the copy is chosen now
-
-    // the library: its list is fetched (here from a pretend library), searched, and a mode chosen
-    const files =
-      'https://raw.githubusercontent.com/OpenLightingProject/open-fixture-library/master/fixtures';
-    const answers: Record<string, unknown> = {
-      [`${files}/manufacturers.json`]: { maker: { name: 'Maker' } },
-      'https://api.github.com/repos/OpenLightingProject/open-fixture-library/git/trees/master:fixtures?recursive=1':
-        {
-          tree: [{ path: 'maker/head.json', type: 'blob' }],
-        },
-      [`${files}/maker/head.json`]: {
-        name: 'Head',
-        availableChannels: {
-          Pan: { capability: { type: 'Pan' } },
-          Tilt: { capability: { type: 'Tilt' } },
-          Dimmer: { capability: { type: 'Intensity' } },
-        },
-        modes: [{ name: '3-channel', channels: ['Pan', 'Tilt', 'Dimmer'] }],
-      },
-    };
-    vi.stubGlobal('fetch', async (url: string) => ({
-      ok: url in answers,
-      status: url in answers ? 200 : 404,
-      json: async () => answers[url],
-    }));
-    try {
-      const kind = page.querySelector<HTMLSelectElement>('#light-type')!;
-      kind.value = 'library-search';
-      kind.dispatchEvent(new Event('change'));
-      await fixture.whenStable();
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      await fixture.whenStable();
-      const search = page.querySelector<HTMLInputElement>(
-        'lm-library-dialog input[type="search"]',
-      )!;
-      search.value = 'maker head';
-      search.dispatchEvent(new Event('input'));
-      await fixture.whenStable();
-      await press(page.querySelector<HTMLButtonElement>('lm-library-dialog .found button'));
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      await fixture.whenStable();
-      await press(button('Use this mode'));
-    } finally {
-      vi.unstubAllGlobals();
-      localStorage.clear();
-    }
-    expect(connection.stagePlan.types).toEqual([
-      {
-        id: 1,
-        maker: 'Maker',
-        model: 'Head',
-        mode: '3-channel',
-        source: 'maker/head',
-        channels: [
-          { name: 'Pan', code: 'P', fine: null, ranges: [] },
-          { name: 'Tilt', code: 'T', fine: null, ranges: [] },
-          { name: 'Dimmer', code: 'D', fine: null, ranges: [] },
-        ],
-      },
-    ]);
-    expect(connection.stagePlan.lights[1]).toMatchObject({
-      type: 1,
-      channels: 'PTD',
-      name: 'Spot 2',
-      address: 12,
-    });
-    expect(connection.stagePlan.lights[0]).toMatchObject({ channels: 'D' });
-    expect(
-      page.querySelector<HTMLSelectElement>('#light-type')!.selectedOptions[0].textContent?.trim(),
-    ).toBe('Head, 3-channel');
   });
 
   it('a step of a sequence can be a fixture or a group, in a color', async () => {

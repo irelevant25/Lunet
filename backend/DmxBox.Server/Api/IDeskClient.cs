@@ -269,4 +269,8 @@ public interface IDeskClient
     /// <summary>The page is now the one that presses the keys of the controllers, or no more.</summary>
     /// <param name="role">Whether it is, and the keys whose lamps the desk needs from it.</param>
     Task MidiRole(MidiRole role);
+
+    /// <summary>Look for newer lists brought newer lists of lights (or found them up to date): the Patch page reads them again.</summary>
+    /// <param name="info">How the lists stand now.</param>
+    Task LightsChanged(LightsInfo info);
 }

@@ -122,7 +122,7 @@ public sealed class EffectEngineTests
     [Fact]
     public void TheCellsOfALightArePixelsAlongItsLongerSideTurnedWithIt()
     {
-        var bar = new StageLight(1, "Bar", 1, "RGBRGBRGBRGB", null, 8, 3, 90) { Shape = StageLight.Square, Width = 4 };
+        var bar = new StageLight(1, "Bar", 1, "RGBRGBRGBRGB", null) { Places = [new StagePlace(8, 3, 90) { Shape = StageLight.Square, Width = 4 }] };
         var plan = new StagePlan(16, 10, [bar]);
         EffectRig rig = EffectRig.Of(plan, new Effect(1, "Bars", Effect.PixelKind, "bars") { Lights = [1] });
 
@@ -135,7 +135,7 @@ public sealed class EffectEngineTests
     [Fact]
     public void APixelPatternRunsOverThePlanByWhereThePixelsAre()
     {
-        var bar = new StageLight(1, "Bar", 1, "RGBRGBRGBRGB", null, 8, 1, 0) { Shape = StageLight.Square, Width = 4 };
+        var bar = new StageLight(1, "Bar", 1, "RGBRGBRGBRGB", null) { Places = [new StagePlace(8, 1, 0) { Shape = StageLight.Square, Width = 4 }] };
         var plan = new StagePlan(16, 10, [bar]);
         var bars = new Effect(1, "Bars", Effect.PixelKind, "bars") { Lights = [1], Colors = ["#ff0000", "#0000ff"], Size = 50, Duty = 50 };
         EffectRig rig = EffectRig.Of(plan, bars);

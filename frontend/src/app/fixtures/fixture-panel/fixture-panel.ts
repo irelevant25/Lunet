@@ -16,6 +16,7 @@ import {
   wheelColors,
 } from '../fixtures';
 import { channelRange } from '../../stage/stage-lights';
+import { kindSaid } from '../../patch/patch';
 import { LightFaders } from '../light-faders/light-faders';
 import { PositionPad } from '../position-pad/position-pad';
 
@@ -72,10 +73,8 @@ export class FixturePanel {
   /** What the chosen fixture is, in words. */
   protected readonly kindSaid = computed(() => {
     const light = this.light();
-    const type = this.type();
     if (!light) return '';
-    const kind = type ? `${type.maker} ${type.model}, ${type.mode}` : `Channels ${light.channels}`;
-    return `${kind}; ${light.channels.length === 1 ? 'channel' : 'channels'} ${this.range(light)}`;
+    return `${kindSaid(this.store.stage(), light)}; ${light.channels.length === 1 ? 'channel' : 'channels'} ${this.range(light)}`;
   });
 
   protected readonly mixes = computed(() => {
@@ -83,9 +82,14 @@ export class FixturePanel {
     return light ? mixesColor(light) : false;
   });
 
+  /**
+   * The colors of its color wheel, for a light that cannot mix its color (a moving head). A light that mixes
+   * its own (a par of red, green and blue) shows no slots, even when a channel of it has colored presets (a
+   * color macro): they would only repeat the mix, and the list of Settings has them.
+   */
   protected readonly slots = computed<WheelSlot[]>(() => {
     const light = this.light();
-    return light ? wheelColors(light, this.type()) : [];
+    return light && !mixesColor(light) ? wheelColors(light, this.type()) : [];
   });
 
   /** The color the fixture shows now. */

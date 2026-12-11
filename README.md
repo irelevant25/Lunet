@@ -21,6 +21,7 @@ desk sends over USB to the DMX512 cable of the lights.
   - [Memories](#memories)
   - [Sequences](#sequences)
   - [Stack](#stack)
+  - [Patch](#patch)
   - [Stage](#stage)
   - [Fixtures](#fixtures)
   - [Effects](#effects)
@@ -55,10 +56,12 @@ desk sends over USB to the DMX512 cable of the lights.
 * **Sound to light:** music on a microphone or line in of the PC, or what the PC plays on one of its outputs
   (the desk's own sounds too), sets the tempo of the sequences and effects, and buttons of the console flash
   their lights on its beats; a control of the console hears it and shows what it hears.
-* **Fixtures:** lights by their kind, taken from the Open Fixture Library (666 lights) or the library of QLC+
-  (1,781), played by intensity and color, moving heads by pan and tilt too; groups with one fader for all their
-  lights.
-* **Stage:** a plan of the rig with every light in its live color, a strobe flashing too.
+* **Patch:** lights put on their channels by dragging them onto a map of the universe, where no light can cover
+  another; the lists of the Open Fixture Library (653 lights) and of QLC+ (1,782) are built in, no internet needed.
+* **Fixtures:** lights by their kind, played by intensity and color, moving heads by pan and tilt too; groups with
+  one fader for all their lights.
+* **Stage:** a plan of the rig with every light in its live color, a strobe flashing too; a light can stand at
+  several places, like two pars on one dimmer.
 * **Projects** in files, with notes for the show, undo and redo, an autosave, and backups into a folder that
   Google Drive, OneDrive or Dropbox syncs.
 * **A show that stops** (a crash, the PC switched off) starts again by itself, and continues where it stood:
@@ -98,7 +101,7 @@ lighting software such as QLC+ can use it.
 * **Sound:** music and sound files, also as cues; Soundcraft Ui mixers
 * **After a crash:** starts again by itself, and the show continues where it stood
 * **Opens shows from:** ETC, Strand and AVAB consoles (USITT ASCII), QLC+
-* **Lights to choose from:** 666 in the Open Fixture Library, 1,781 in the QLC+ library
+* **Lights to choose from:** 653 in the Open Fixture Library, 1,782 in the QLC+ library, built in
 
 **dmxbox**
 
@@ -235,19 +238,28 @@ sounds, each with its up, wait and down times, played once, in a loop or at rand
 The cues of a show, played with GO: the previous, current and next cue over the table of all of them, with what
 each plays, its value, its times and the moment of a sound it may wait for.
 
+### Patch
+
+![The Patch view: example 15 with its lights on the channels of U1, Par 2 chosen, and the faders of the universe in the colors of their lights](docs/screenshots/patch.png)
+
+The lights of the rig on their channels: dragged from the built-in lists onto a map of the universe, each a block
+in its color over the channels it covers, and never over another light. Under it are the channel faders of the
+universe, as on Main, each under the color of its light. The list, the map and the faders grow with the window.
+
 ### Stage
 
 ![The Stage view: example 13 with fire on its wall of LED bars, the side bars, the moving heads with their beams and the PARs in warm white](docs/screenshots/stage.png)
 
 The plan of the rig, every light in the color it gives right now, with the beams of the moving heads. The stack
-runs from here too, and a light chosen on the plan shows its faders at the side.
+runs from here too, and a light chosen on the plan shows at the side as on Fixtures: its color to pick, where a
+moving head points, its settings and its faders.
 
 ### Fixtures
 
 ![The Fixtures view: a fader for every light and group of example 13, and Spot 1 with its colors, where it points and its settings](docs/screenshots/fixtures.png)
 
-A fader for every light of the plan and every group. A light chosen shows its colors, where a moving head points
-and all its channels, with the wheels and settings of the fixture library.
+A fader for every light of the plan and every group, and Clear as on Main. A light chosen shows its colors, where a
+moving head points and all its channels on the faders of Main, with the wheels and settings of the fixture library.
 
 ### Effects
 

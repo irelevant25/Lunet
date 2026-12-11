@@ -90,7 +90,6 @@ export const KEY_COLORS: readonly KeyColor[] = [
 
   key('stage-clear', 'Stage view', 'Clear', WHITE),
   key('stage-edit', 'Stage view', 'Edit', AMBER),
-  key('stage-add', 'Stage view', 'Add light', AMBER),
   key('stage-stack', 'Stage view', 'Left panel (the stack)', AMBER),
   key('stage-panel', 'Stage view', 'Right panel (the light)', AMBER),
 

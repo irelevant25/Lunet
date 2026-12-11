@@ -8,8 +8,36 @@
   min-height: 0;
 }
 
+/* a channel: a band over it in the color of its light (see .band) */
+:host(.banded) {
+  grid-template-rows: 4px auto minmax(0, 1fr) auto auto;
+}
+
 lm-fader {
   justify-self: stretch;
+}
+
+/* The band of a channel's light: it runs on over the gap to the next channel of the light (as wide
+   as the row of faders says, --band-reach), and stops at the light's last channel, so that each
+   light shows where it starts and ends. */
+.band {
+  justify-self: stretch;
+  margin-right: calc(-1 * var(--band-reach, 0px));
+  background: var(--mark);
+}
+
+.band.from {
+  margin-left: 1px;
+  border-radius: 2px 0 0 2px;
+}
+
+.band.to {
+  margin-right: 1px;
+  border-radius: 0 2px 2px 0;
+}
+
+.band.shared {
+  background: repeating-linear-gradient(90deg, #ff5247 0 4px, transparent 4px 7px);
 }
 
 /* mobile: the page scrolls, so a fader has a height of its own instead of the room that is left */

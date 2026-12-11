@@ -430,14 +430,17 @@ internal static class StagePicture
     }
 }
 
-/// <summary>A light of the rig on the stage plan.</summary>
+/// <summary>
+/// A light of the rig: a device on the channels from its address, as the Patch view puts it there,
+/// and the places on the stage plan where it stands.
+/// </summary>
 /// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
 /// <param name="Id">
 /// Its number for the UI while the plan is edited: one no other light of the plan has. A project
 /// file does not keep it; the lights are numbered from 1 when the file is read.
 /// </param>
 /// <param name="Name">What the owner calls it, up to <see cref="MaxNameLength"/> characters.</param>
-/// <param name="Address">Its first channel, 1-512.</param>
+/// <param name="Address">Its first channel: 1 to 512 in the first universe, 513 to 1024 in the second and so on.</param>
 /// <param name="Channels">
 /// One letter for each of its channels, in their order from the address: D dimmer, R red, G green,
 /// B blue, W white, A amber, U ultraviolet. Any other letter is a channel that gives no light,
@@ -447,10 +450,7 @@ internal static class StagePicture
 /// hazer, gives no light at all. See <see cref="PlanRoles"/> for what the letters do to the output.
 /// </param>
 /// <param name="Color">The color of a light without color channels (a gel), like "#ff2000"; null: warm white.</param>
-/// <param name="X">Where it hangs, across: squares from the left edge of the stage.</param>
-/// <param name="Y">Where it hangs, from the back: squares from the back edge of the stage.</param>
-/// <param name="Angle">How it is turned on the plan, in degrees clockwise, 0 to 359.</param>
-public sealed record StageLight(int Id, string Name, int Address, string Channels, string? Color, double X, double Y, int Angle)
+public sealed record StageLight(int Id, string Name, int Address, string Channels, string? Color)
 {
     /// <summary>The longest name a light can have: about what fits under it on the plan.</summary>
     public const int MaxNameLength = 24;
@@ -461,8 +461,14 @@ public sealed record StageLight(int Id, string Name, int Address, string Channel
     /// <summary>A light without a limit: it can go to full.</summary>
     public const int NoLimit = 100;
 
-    /// <summary>The biggest a light can be, across and from back to front, in squares.</summary>
+    /// <summary>The biggest a light can be on the plan, across and from back to front, in squares.</summary>
     public const int MaxSize = 32;
+
+    /// <summary>The most places a light can have on the plan.</summary>
+    public const int MaxPlaces = 64;
+
+    /// <summary>How many colors a light can have on the Patch view, see <see cref="Mark"/>.</summary>
+    public const int Marks = 8;
 
     /// <summary>A round light: a circle, or an ellipse when it is wider than deep.</summary>
     public const string Round = "round";
@@ -470,17 +476,27 @@ public sealed record StageLight(int Id, string Name, int Address, string Channel
     /// <summary>A square light: a square, or an oblong over several squares of the grid.</summary>
     public const string Square = "square";
 
-    /// <summary><see cref="Round"/> or <see cref="Square"/>.</summary>
-    public string Shape { get; init; } = Round;
+    /// <summary>A light at one place of the plan, as most lights are; round and one square big there.</summary>
+    /// <param name="id">Its number, see <see cref="Id"/>.</param>
+    /// <param name="name">What the owner calls it.</param>
+    /// <param name="address">Its first channel.</param>
+    /// <param name="channels">One letter for each of its channels.</param>
+    /// <param name="color">The color of a light without color channels; null: warm white.</param>
+    /// <param name="x">Where it hangs, across: squares from the left edge of the stage.</param>
+    /// <param name="y">Where it hangs, from the back: squares from the back edge of the stage.</param>
+    /// <param name="angle">How it is turned on the plan, in degrees clockwise.</param>
+    internal StageLight(int id, string name, int address, string channels, string? color, double x, double y, int angle)
+        : this(id, name, address, channels, color)
+    {
+        Places = [new StagePlace(x, y, angle)];
+    }
 
     /// <summary>
-    /// How wide it is before it is turned, in whole squares (1 to 32). Its cells, if it has
-    /// several, lie along its longer side; one cell fills it all.
+    /// Where it stands on the plan: one place for most lights; none for a light that is patched but
+    /// not on the plan; several for lamps on the same channels, which always do the same, like two
+    /// pars on one dimmer. Effects that go across the stage take it to be at its first place.
     /// </summary>
-    public int Width { get; init; } = 1;
-
-    /// <summary>How deep it is before it is turned, in whole squares (1 to 32).</summary>
-    public int Depth { get; init; } = 1;
+    public StagePlace[] Places { get; init; } = [];
 
     /// <summary>
     /// The kind of light from the fixture library it is, by its <see cref="FixtureType.Id"/> in the
@@ -503,6 +519,39 @@ public sealed record StageLight(int Id, string Name, int Address, string Channel
     /// </summary>
     public string Note { get; init; } = "";
 
+    /// <summary>
+    /// Its color on the Patch view, on its channel faders there and in its frame on Memories and
+    /// Main, so that it can be told from its neighbours: one of eight, 1 to <see cref="Marks"/>, as
+    /// the page has them; 0 for the one its number gives.
+    /// </summary>
+    public int Mark { get; init; }
+
+    /// <summary>
+    /// Where effects that go across the stage take the light to be: its first place; the middle of
+    /// the stage for a light that is not on the plan.
+    /// </summary>
+    /// <param name="plan">The plan it is in.</param>
+    internal StagePlace FirstPlace(StagePlan plan)
+    {
+        return Places is [StagePlace first, ..] ? first : new StagePlace(plan.Width / 2.0, plan.Depth / 2.0, 0);
+    }
+
+    /// <summary>True when the other light is the same in every part, its places too, in the same order.</summary>
+    /// <param name="other">The other light.</param>
+    public bool Equals(StageLight? other)
+    {
+        return other is not null
+            && Id == other.Id && Name == other.Name && Address == other.Address && Channels == other.Channels && Color == other.Color
+            && Type == other.Type && Limit == other.Limit && Note == other.Note && Mark == other.Mark
+            && (Places ?? []).SequenceEqual(other.Places ?? []);
+    }
+
+    /// <inheritdoc/>
+    public override int GetHashCode()
+    {
+        return HashCode.Combine(Id, Name, Address, Channels, Color, Type, Limit, (Places ?? []).Length);
+    }
+
     /// <summary>The light as the desk keeps it, see <see cref="StagePlan.Checked"/>.</summary>
     /// <param name="plan">The plan it is on: its stage says how far the light can be from it.</param>
     /// <param name="types">The kinds of lights of the plan, by their number.</param>
@@ -521,6 +570,8 @@ public sealed record StageLight(int Id, string Name, int Address, string Channel
             throw new DeskException($"{where} is of a kind of light the plan does not have, or its channels do not match it.");
         if (Limit < 1 || Limit > NoLimit)
             throw new DeskException($"{where} can be limited to 1 to {NoLimit} per cent, not {Limit}.");
+        if (Mark < 0 || Mark > Marks)
+            throw new DeskException($"{where} can have color 1 to {Marks} on the Patch view, or 0 for the one its number gives, not {Mark}.");
         if (Address < 1 || Address > Desk.MaxChannels)
         {
             throw new DeskException(
@@ -540,11 +591,58 @@ public sealed record StageLight(int Id, string Name, int Address, string Channel
         if (color is not null && !PlanText.IsColor(color))
             throw new DeskException($"{where}: \"{Color}\" is no color like #ff2000.");
 
-        string shape = (Shape ?? Round).ToLowerInvariant();
-        if (shape is not (Round or Square))
+        StagePlace?[] places = Places ?? [];
+        if (places.Length > MaxPlaces)
+            throw new DeskException($"{where} stands at {places.Length} places of the plan; a light can stand at {MaxPlaces}.");
+
+        // A light at one place is named as before; one at several names the place too.
+        var keptPlaces = new StagePlace[places.Length];
+        for (int index = 0; index < places.Length; index++)
+        {
+            StagePlace place = places[index] ?? throw new DeskException($"{where}: place {index + 1} is missing.");
+            keptPlaces[index] = place.Checked(plan, places.Length == 1 ? where : $"{where}, at place {index + 1},");
+        }
+
+        return this with
+        {
+            Name = name,
+            Note = PlanText.CheckedNote(Note, where),
+            Channels = channels,
+            Color = color,
+            Places = keptPlaces,
+        };
+    }
+}
+
+/// <summary>A place of a light on the stage plan: where one of its lamps hangs, and how it is drawn there.</summary>
+/// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
+/// <param name="X">Where it hangs, across: squares from the left edge of the stage.</param>
+/// <param name="Y">Where it hangs, from the back: squares from the back edge of the stage.</param>
+/// <param name="Angle">How it is turned on the plan, in degrees clockwise, 0 to 359.</param>
+public sealed record StagePlace(double X, double Y, int Angle)
+{
+    /// <summary><see cref="StageLight.Round"/> or <see cref="StageLight.Square"/>.</summary>
+    public string Shape { get; init; } = StageLight.Round;
+
+    /// <summary>
+    /// How wide it is before it is turned, in whole squares (1 to 32). The light's cells, if it has
+    /// several, lie along its longer side; one cell fills it all.
+    /// </summary>
+    public int Width { get; init; } = 1;
+
+    /// <summary>How deep it is before it is turned, in whole squares (1 to 32).</summary>
+    public int Depth { get; init; } = 1;
+
+    /// <summary>The place as the desk keeps it: its shape in small letters, to two decimals, its angle from 0 to 359.</summary>
+    /// <param name="plan">The plan it is on: its stage says how far the place can be from it.</param>
+    /// <param name="where">Names the light in the messages, like "Light 3 of the plan".</param>
+    internal StagePlace Checked(StagePlan plan, string where)
+    {
+        string shape = (Shape ?? StageLight.Round).ToLowerInvariant();
+        if (shape is not (StageLight.Round or StageLight.Square))
             throw new DeskException($"{where} can be round or square, not \"{Shape}\".");
-        if (Width < 1 || Width > MaxSize || Depth < 1 || Depth > MaxSize)
-            throw new DeskException($"{where} can be 1 to {MaxSize} squares wide and deep, not {Width} by {Depth}.");
+        if (Width < 1 || Width > StageLight.MaxSize || Depth < 1 || Depth > StageLight.MaxSize)
+            throw new DeskException($"{where} can be 1 to {StageLight.MaxSize} squares wide and deep, not {Width} by {Depth}.");
 
         if (!double.IsFinite(X) || !double.IsFinite(Y)
             || X < -StagePlan.SideRoom || X > plan.Width + StagePlan.SideRoom
@@ -555,10 +653,6 @@ public sealed record StageLight(int Id, string Name, int Address, string Channel
 
         return this with
         {
-            Name = name,
-            Note = PlanText.CheckedNote(Note, where),
-            Channels = channels,
-            Color = color,
             Shape = shape,
             X = Math.Round(X, 2),
             Y = Math.Round(Y, 2),

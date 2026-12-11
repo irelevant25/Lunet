@@ -3,6 +3,8 @@ import { DeskConnection, HubArgs, HubMethod } from '../desk-connection';
 import { DeskSettings } from '../desk-settings';
 import { NO_SOUND_TO_LIGHT, SoundToLightView } from '../../sounds/sound-to-light';
 import { DEFAULT_BPM } from '../tempo';
+import type { LightsInfo } from '../hub-contract';
+import { channelMarks } from '../../patch/patch';
 import {
   AutosaveOptions,
   RecoveryView,
@@ -406,6 +408,10 @@ export abstract class DeskStoreState {
   readonly roles = computed(() => rolesOf(this.stage()));
   /** For each channel: the light it belongs to and what it does there, as a note of two lines; empty for none. */
   readonly fixtureLabels = computed(() => fixtureLabels(this.stage()));
+  /** For each channel: the light that covers it, in the light's color (see patch.ts); null for a free one. */
+  readonly channelMarks = computed(() => channelMarks(this.stage()));
+  /** How the lists of lights the desk program carries stand, once another page or this one looked for newer ones; null before. */
+  readonly lightsInfo = signal<LightsInfo | null>(null);
   /** For each channel: its note, or else what the plan says it is. The lists of steps name channels so. */
   readonly channelNames = computed(() => {
     const labels = this.fixtureLabels();
@@ -513,7 +519,10 @@ export abstract class DeskStoreState {
   readonly firstChannel = computed(() =>
     pageStart(Math.min(this.wantedChannel(), this.channelCount()), this.channelsPerPage()),
   );
-  /** The universe whose channels the channel faders show: its U key is lit, and its pages are offered. */
+  /**
+   * The universe the desk shows: the channel faders of Main, the table of Memories and the map of Patch.
+   * Its U key is lit on each of them, and its pages are offered on Main.
+   */
   readonly shownUniverse = computed(() => universeOf(this.firstChannel()));
   /** The first memory of the page that is shown on the main view. */
   readonly firstMemory = computed(() =>

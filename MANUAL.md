@@ -89,8 +89,8 @@ The first time the page opens on a device (the PC, a phone, a tablet), it asks w
 
 Settings is always there too, and Notes is in none of them: Settings shows it with a tick, for a show whose
 notes are written there. **Use this setup** sets them on this device, and then offers the first steps:
-**Outputs** (the Outputs tab of Settings, where the dmxbox or another output is set up), **Lights** (the Stage view, where the
-lights are put on the plan) and **Examples** (the Load window's tab of example shows). **Later** changes
+**Outputs** (the Outputs tab of Settings, where the dmxbox or another output is set up), **Lights** (the Patch view, where the
+lights are put on their channels; the Stage view then puts them on the plan) and **Examples** (the Load window's tab of example shows). **Later** changes
 nothing. Either way the device is not asked again; **Setup…** in Settings (General, beside Views in the top bar)
 offers the setups any time, and Settings changes each view and row on its own.
 
@@ -197,9 +197,9 @@ should be (Exit in the tray), it keeps nothing.
 
 ## What is on the page
 
-The top bar has a link for each view: **Main**, **Console**, **Memories**, **Sequences**, **Stack**, **Stage**, **Fixtures**,
+The top bar has a link for each view: **Main**, **Console**, **Memories**, **Sequences**, **Stack**, **Patch**, **Stage**, **Fixtures**,
 **Effects**, **Sounds** and **Settings**, and **Notes** once Settings shows it (in this order until Settings gives them another). Main is the desk itself. Console has the controls you lay out for playing a show live (see [The console](#the-console)). Memories shows what is stored, and changes it with a double click. Sequences, Effects and Stack
-are for the things that run by themselves (see below), Stage shows the lights of the rig in their colors,
+are for the things that run by themselves (see below), Patch puts the lights of the rig on their channels, Stage shows them in their colors,
 Fixtures plays them as fixtures, Notes holds the instructions for the show, MIDI sets up the MIDI controllers
 of the PC (see [MIDI controllers](#midi-controllers)), Settings is
 for how this device shows the desk and for its keyboard shortcuts (see [Settings](#settings) and
@@ -364,10 +364,14 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   the 512 channels of a universe (the channel's number small in the corner of its cell), with each channel's
   note under its level, in rows of 32 (16 in a narrower window, 8 on a phone, with 8 memory keys on a
   page); in a project of several universes, U keys
-  beside the title choose the universe (half lit where the memory gives a channel a level). All cells have
+  beside the title choose the universe (half lit where the memory gives a channel a level): the same
+  choice as on Main and Patch. All cells have
   the same size: when channels have notes, every cell keeps room for two lines of one. The page keys at the
   right choose which memories the keys show. This view and the Sequences view go by the window only: what
-  Settings says about Main does not change them. Choosing a memory changes nothing.
+  Settings says about Main does not change them. Choosing a memory changes nothing. The channels of each light
+  of the patch are framed in the light's color (its color on the Patch view), the frame thicker at its first
+  channel and at its last, so that each light shows where it starts and ends; lights that share channels
+  (a project from before the patch) are framed in red, dashed.
   * **Record** under the page keys has **Copy** and **Del** for looks: Copy, the memory to copy, then the memory
     for the copy (one with a look, or an empty one), which the view then shows; Del, then the memory to
     empty. A memory that holds a sequence belongs to the Sequences view: its key says so here.
@@ -379,10 +383,59 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     is changed on the Sequences view, so only the note can change here. Each change is a step of Undo, and
     while the stack is live nothing changes.
 
+![The Patch view: example 15 with its lights on the channels of U1, Par 2 chosen, and the faders of the universe in the colors of their lights](docs/screenshots/patch.png)
+
+* **The Patch view** puts the lights of the rig on their channels. A light covers its address and the
+  channels after it, one for each of its channels, all in one universe, and no light ever covers another:
+  the view does not put a light where it would, nor past the end of its universe (512).
+  * **The lights Lunet knows** are at the left: **Generic** ones (a dimmer of one color, RGB, RGBW, RGBA,
+    RGBWA, RGBW + UV, RGBWA + UV, and a hazer or mirror ball that gives no light), those **In this project**,
+    and the lights of two open libraries by their makers: the Open Fixture Library (open-fixture-library.org,
+    MIT license, about 650 lights) and the lights of QLC+ (qlcplus.org, Apache 2.0 license, about 1,800).
+    Both lists are built into Lunet, so no internet is needed. **Find a light** finds every word in the maker, the model or its file: ADJ finds American DJ, as
+    the libraries still call it (HES and Claypaky work the same way), and a word may leave out spaces and
+    dashes ("flatpro" finds Flat Pro). Each light says its library (OFL or QLC+); a model in both is there
+    twice. **Look for newer lists** asks GitHub for the lists as they are now, on the PC the desk program runs
+    on: only the files that changed are fetched, and Lunet keeps the newer lists beside its LAN password.
+  * **Adding:** drag a light from the list onto an address of the map, or choose it (and its mode) and press
+    **Add**: it goes on the first free channels of the universe shown, named after the model or the kind and
+    numbered ("RGB 1", "RGB 2"), in the next of eight colors.
+    Where a light would cover another or run past 512, the drop is refused, and the line under the map says
+    why ("Not at 20 (U1): Front 1 has channels 19 to 23 (U1)."). A light of a library gets the channels of its
+    mode, with their names and what they do at their values (wheel slots with their colors, a shutter that
+    is open or closed); the project keeps all of it, so the lists are needed only while lights are added.
+  * **The map** shows a universe (in a project of several universes the U keys over it choose which, the
+    same choice as on Main and Memories: lit for the one shown, half lit for one that has lights) as 512
+    boxes, 32 to a
+    row, each light a block in its color over the channels it covers, with its name and what each channel
+    does in a word (Pan, R, Dim). A light that runs past the end of a row goes on in the next. A click
+    chooses a light; a drag moves it, from where it was taken; the arrow keys move the chosen light by a
+    channel, up and down by a row. While something is dragged over the map, where it would go shows green,
+    or red where it cannot.
+  * **The light chosen** is in the bar under the map: its **Name**, its maker and model with its **Mode** (or,
+    for a generic light, its **Kind**, its **Dimmer** channel and its **Cells**; Channels as letters for any
+    other fixture mode: D dimmer, R red, G green, B blue, W white, A amber, U UV, P pan, T tilt, and any other
+    letter for a channel that gives no light), its **Address** ("113", or "113 U2" in a project of several
+    universes), the channels it covers, its **Gel** (the color of a light without color channels; warm white
+    until then), its **Limit** (1 to 100 per cent, like a hazer at 60: its dimmers stop there), its color on
+    the map, and how often it stands on the plan (a link to the Stage view). Another mode or more cells that
+    do not fit at its address move it to the first free channels after it, and the line says so. **Copy after
+    it** puts a copy on the first free channels after it, not on the plan yet; **Take out** takes it out of
+    the patch, off the plan and out of its groups (Undo brings it back).
+  * **The faders** of the universe are under it all, as wide as the view and scrolling sideways: the channel
+    faders of Main, with their keys and notes, each under the band of its light's color. A light chosen on
+    the map comes into sight there, in its color. The list and the map, and the faders, share the height of
+    the window; a window lower than they need scrolls.
+  * Lights that share channels (a project from before the patch could have them) are red on the map, and the
+    line under the title says how many. Lights of the same kind on the same channels with the same color
+    and limit were copies of one light: an older project brings them as one light at all their places.
+  * The patch is the stage plan's: it is saved with the project, its changes are steps of Undo, and like
+    everything stored it cannot change while the stack is live.
+
 ![The Stage view with its side panels hidden: example 13 with fire on its wall of LED bars, the side bars, the moving heads with their beams and the PARs in warm white](docs/screenshots/stage.png)
 
 * **The Stage view** is a plan of the stage seen from above, for programming without the rig: a grid of
-  squares (16 by 10 at first), the audience below it, and the lights of the rig on it, each in the color
+  squares (16 by 10 at first), the audience below it, and the lights of the patch on it, each in the color
   its channels give it at this moment, as it goes out: memories, sequences and the stack included, after
   the master, and dark during blackout. A light glows around itself, and where lights meet their light adds
   up. Every window shows the same desk, so the plan can stay open in a second window, on a second screen or
@@ -409,26 +462,34 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     Hz, or ⚡ alone when the light does not say it. When the system asks for less motion, the mark alone
     shows it.
   * **The panel** at the right (under the plan on a phone) is there unless Light hides it, so the plan keeps
-    its place and size until Light is pressed. **A click on a light** shows it there: its name, its kind and its channels, and a fader
-    for each of its channels (R red, D dimmer, ... under it, then the channel's number), colored as its
-    channel is. They are the channel faders of Main: moving one there moves it here, and a memory that
-    holds a channel up holds its fader up here too. A press beside the lights, Close or Esc lets the light
-    go, and the panel says again what a click does. Its fields stand one in a row, the label at the left.
+    its place and size until Light is pressed. **A click on a light** shows it there as on the Fixtures view
+    (see its panel below): its name, its kind and its channels, its color to pick (the colors it mixes, or
+    the slots of its color wheel), where a moving head points, its settings, and the faders of its channels.
+    They are the channel faders of Main, with their keys and notes, under the band of the light's color:
+    moving one there moves it on Main, and a memory that holds a channel up holds its fader up there too.
+    A press beside the lights, Close or Esc lets the light go, and the panel says again what a click does.
+    In Edit the panel shows the place of the light chosen instead (see Edit).
   * **A double click on a light** puts its faders to full, and the next one back to zero: those of its
     dimmer and its colors, not a strobe or a mode (of a device that gives no light: all its channels).
     **Clear** (top right) is the Clear of Main, with the same shortcut: it cancels an unfinished function,
     brings every channel fader and memory fader to zero and takes the stack off its cue (a live stack stays
     live, and GO starts it at its first cue again).
-  * **Edit** (top right) places the lights: **Add light** puts one on the plan, on the channel after the
-    last light, named after the note of that channel. Drag a light by its middle to move it (in half
-    squares; the arrow keys move it too, with Shift by two squares; Delete takes it away), and by an edge
-    or a corner to size it, in whole squares, with the edge across from it staying where it is; the cursor
-    shows what a press does there. Click a light to change it in the panel, over its faders: its name, its
-    address (first channel), its kind, its shape and size, and how it is turned (45° a step). While no light
-    is chosen the panel sets the size of the stage and the picture under it. Lights can also hang beside
-    the stage, behind it and over the audience.
-  * **Shape and size:** a light is round (a circle, or an ellipse when it is wider than deep) or square (a
-    square, or an oblong over several squares of the grid), 1 to 32 whole squares wide and deep. A square
+  * **Edit** (top right) places the lights. The panel lists the **lights of the patch**, by their channels,
+    each with how often it stands on the plan (not yet, once, or 2× and more). Drag one onto the plan, as
+    often as there are of it: every copy is the same light on the same channels, like two pars on one dimmer,
+    so they always do the same. A light chosen in the list comes onto the plan with **Put it on the plan**
+    (**Put one more on the plan**) too, at the first free spot. On the plan, drag a light by its middle to
+    move it (in half squares; the arrow keys move it too, with Shift by two squares), and by an edge or a
+    corner to size it, in whole squares, with the edge across from it staying where it is; the cursor shows
+    what a press does there. Click a light to change that place of it in the panel: round or square, its
+    size, and how it is turned (45° a step); **Take this one off the plan** (or Delete) takes it off the
+    plan, and the light stays in the patch, at its other places or at none. Its name, kind and channels are
+    set on the Patch view. While no light is chosen the panel sets the size of the stage and the picture
+    under it, and **Take every light off the plan** empties the plan but not the patch. Lights can also hang
+    beside the stage, behind it and over the audience. Effects that go across the stage take a light at
+    several places to be at its first.
+  * **Shape and size:** each place of a light is round (a circle, or an ellipse when it is wider than deep)
+    or square (a square, or an oblong over several squares of the grid), 1 to 32 whole squares wide and deep. A square
     light lies with its edges on the lines of the grid (unless it is turned askew) and moves by whole squares.
     The size is not the cells: a bar four squares wide with one RGB cell turns all red with its red channel;
     with four cells, each quarter has its own color. Cells lie along the longer side.
@@ -437,15 +498,12 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     and the stage takes its proportions: its depth changes so that the picture fits. It lies under the stage
     or under the whole plan, shows through from 10 to 100 % (60 % at first), and Fit the stage to it and
     Remove the picture do what they say. It is saved with the project.
-  * **Kinds of lights:** a dimmer of one color (you pick its color, like a gel; warm white until then),
-    RGB, RGBW, RGBA, RGBWA, RGBW + UV and RGBWA + UV, each with or without a dimmer channel (first or last)
-    and in 1 to 16 cells (a bar of four RGB cells is 12 channels from its address; each cell shows its own
-    color), a device that gives no light (a hazer, a mirror ball: it shows the level of its channel), the
-    channels typed as letters for any other fixture mode (D dimmer, R red, G green, B blue, W white,
-    A amber, U UV, P pan, T tilt, and any other letter for a channel that gives no light, such as S for a
-    strobe; a D dims the cell it stands in; one D in a light of several cells dims all of them), or a
-    light **from the fixture library** (see the Fixtures view). **Limit** (1 to 100 per cent) and **Copy the
-    light** are there too.
+  * **Kinds of lights** (set on the Patch view): a dimmer of one color (with its gel), RGB, RGBW, RGBA,
+    RGBWA, RGBW + UV and RGBWA + UV, each with or without a dimmer channel (first or last) and in 1 to 16
+    cells (a bar of four RGB cells is 12 channels from its address; each cell shows its own color), a device
+    that gives no light (a hazer, a mirror ball: it shows the level of its channel), channels as letters (a
+    D dims the cell it stands in; one D in a light of several cells dims all of them), or a light of one of
+    the libraries.
   * The plan belongs to the project: it is saved with it, and a project that is loaded brings its own. A
     new project, one from before plans and an imported show have an empty stage (no lights, no picture,
     16 by 10 squares). Changes of the plan are steps of Undo, and like everything stored the plan cannot be
@@ -466,21 +524,25 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   and its lights are ticked in the panel. Everything here moves the channel faders, so a memory saved
   afterwards holds it, and a memory that holds a light up holds its strip up too. As on Main, the lines of
   strips share the height of the window, their faders as tall as that lets them; the strips scroll only when
-  the window is too low for faders of 50 pixels.
+  the window is too low for faders of 50 pixels. **Clear** (top right) is the Clear of Main, with the same
+  shortcut: every channel fader and memory fader to zero.
   * **The panel** at the right (under the strips on a phone) is always there; a press on the color on top
     of a strip shows that fixture or group in it. For a fixture: twelve colors and a field of every hue
     (white at the bottom) for a light that mixes its color, a white channel taking the white part of it; the
-    colors of a moving head's color wheel; a pad for where a moving head points (pan across, tilt down; in
+    colors of a moving head's color wheel (a light that mixes its color shows no presets of a color macro
+    channel, which would only repeat the mix: its list in Settings has them); a pad for where a moving head
+    points (pan across, tilt down; in
     16 bits with fine channels), with a slider for each that the keyboard moves too; a list for each channel
     that does several things (a gobo wheel, a shutter, a mode), each choice with its values, like "Open (32
-    to 63)"; and the faders of all its channels. What the library says a channel does is there too, so its
-    manual is seldom needed: the pointer on a fader's letter lists all its values ("0 to 31: Closed",
+    to 63)"; and the faders of all its channels: the channel faders of Main, with their keys and notes. What
+    the library says a channel does is there too, so its manual is seldom needed: the pointer on a fader lists
+    all its values ("0 to 31: Closed",
     "32 to 63: Open"), and under the faders a line says what the fader moved last does at its value
     ("S (8) at 32: Open (32 to 63)"); a screen reader hears it with the fader's value. A choice that comes
     more than once, like the four Opens of an ADJ strobe, is the same at other values: makers put steady
     light between the effects of a strobe channel. When a fixture gets a color, its shutter is opened at
     the first value of its first Open. For a group: its name, its lights and a color for all of them. The
-    faders of a light, with their letters and the line under them, are the same in the Stage view.
+    Stage view shows a light chosen on its plan in this same panel.
   * **Moving heads:** a pan, a tilt, a wheel, a shutter and every other channel of a light that is not a
     dimmer or a color is an attribute. Latest takes precedence for it: the fader or the memory that took
     it last gives it, at the value it holds, not scaled by any fader. It goes by three parts of a light,
@@ -491,26 +553,20 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     gives any level, a sequence those its steps give something; the stack does it through the faders it
     moves); when it goes back to zero, the one that took them before gives them again. The master, Black
     out and a solo act on the light only, so a head stays where it points. Dimmers and colors still add up.
-  * **The fixture libraries:** in Edit on the Stage view, the kind **From the fixture library…** searches two
-    open libraries at once, each read from its copy on GitHub (the browser keeps their lists for a week):
-    the Open Fixture Library (open-fixture-library.org, MIT license, about 670 lights) and the library of
-    QLC+ (qlcplus.org, Apache 2.0 license, about 1,800 lights; its list is FixturesMap.xml). Each light of
-    the list says which library it is from (OFL or QLC+); a model that is in both is there twice. The
-    search finds every word in the maker and the model: ADJ finds American DJ, as the libraries still call
-    it (HES and Claypaky work the same way), and a word may leave out spaces and dashes ("flatpro" finds
-    Flat Pro). When a library cannot be reached, the list has the lights of the other and says so. The
-    window shows the modes of the model chosen with their channels. The light gets the channels of the mode
-    chosen, with their names and what they do at their values (wheel slots with their colors, a shutter
-    that is open or closed: QLC+'s "shutter open" becomes a range called Open, which a step opens; a strobe
-    keeps how fast and whether at random, like "Strobe, slow to fast" and "Random strobe"). The
-    project keeps all of it, with the maker, the model, the mode and where the light is in its library,
-    so the library is needed only while lights are set up. A light that is in neither is set up with
-    letters, as before. **Copy the light** puts the next one of the same kind on the next free channels.
+  * **The fixture libraries:** the lights of the Open Fixture Library and of QLC+ are built into Lunet and
+    added on the Patch view (see there). A light of a library has the channels of its mode, with their names
+    and what they do at their values (wheel slots with their colors, a shutter that is open or closed:
+    QLC+'s "shutter open" becomes a range called Open, which a step opens; a strobe keeps how fast and
+    whether at random, like "Strobe, slow to fast" and "Random strobe"). The project keeps all of it, with
+    the maker, the model, the mode and where the light is in its library. A light that is in neither is set
+    up with letters.
   * **Limit:** a light limited to, say, 60 per cent (a hazer) gives at most that: its dimmers and the
     channels of a device stop there, and the colors of a cell without a dimmer are dimmed together, so
     that the color stays.
   * On Main the note fields of a fixture's channels show, dimmed, what the plan says each channel is
-    ("Spot 1", "Pan") where no note was typed; the lists of steps name the channels so too.
+    ("Spot 1", "Pan") where no note was typed; the lists of steps name the channels so too. A band in the
+    light's color stands over the channel faders of each light of the patch, from its first channel to its
+    last.
 
 ![The Notes view with the notes of the example concert](docs/screenshots/notes.png)
 
@@ -631,6 +687,13 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     goes through all of it with GO, and two pages of the console, **The bar** and **Layers, timing, music**,
     with a button for every effect (one at a time), Tempo and RATE. For a bar of your own, set it to address
     5 in its mode of 12 channels.
+  * **15 Patch and stage:** the patch and the plan: thirteen lights on the channels of two universes, most
+    of them from the lists built into Lunet (two American DJ Inno Pocket Spots from the Open Fixture Library,
+    four Cameo Flat Pro 18 pars, a Chauvet hazer, and two American DJ Dotz Bars of four cells from the lights
+    of QLC+ in U2), and generic dimmers. Front left and Front right stand at two places each, two pars on
+    one dimmer; the house light at four, over the audience; a spare par is in the patch but not on the plan.
+    With six looks, a rainbow on both bars, and a stack of eight cues from the house light before the show
+    to the end.
 
   They are the files in `examples/`; the desk program takes them along when it is built, and the setting
   `Projects:Examples` names another folder for them.
@@ -748,7 +811,10 @@ to 512, as on the cable.
 
 * **U keys:** in a project of several universes, a key for each stands above the channel faders: U2 shows the
   channels of the second universe, and the page keys are then its pages. The key of the universe shown is
-  lit; another is half lit while a channel of it is above zero. The Memories view has U keys of its own.
+  lit; another is half lit while a channel of it is above zero. Main, Memories and Patch show one universe:
+  one chosen on any of them (by its U key or its shortcut) is shown on all of them, and stays as the views
+  change. Main keeps its page of channels when it shows that universe already, and shows its first page
+  otherwise.
 * **Channel numbers:** every channel says its universe, "113 (U2)": in the lists of steps, on the Stage and
   Fixtures views, in the Memories view, in the messages of the desk and in what screen readers hear. The
   keys under the faders and the page keys print the number alone; the lit U key above them says the

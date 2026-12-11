@@ -1,19 +1,28 @@
 <div class="faders" role="group" aria-label="Faders of the light">
   @for (fader of faders(); track fader.channel) {
-    <div class="strip" (focusin)="touch(fader.channel)">
-      <span class="level" aria-hidden="true" [class.up]="fader.level > 0">{{ fader.level }}</span>
-      <lm-fader
-        [label]="fader.label"
-        [attr.data-fader]="'fader.channel.' + fader.channel"
-        [value]="fader.level"
-        [ownLevel]="fader.own"
-        [valueText]="fader.valueText"
-        [style.--lamp]="fader.color"
-        (valueChange)="move(fader.channel, $event)"
-      />
-      <span class="letter" aria-hidden="true" [title]="fader.about">{{ fader.letter }}</span>
-      <span class="number" aria-hidden="true">{{ fader.number }}</span>
-    </div>
+    <lm-fader-strip
+      kind="channel"
+      [attr.data-channel]="fader.channel"
+      [title]="fader.about"
+      [blink]="armed()"
+      [steps]="steps(fader.channel)"
+      [number]="fader.channel"
+      [caption]="fader.number"
+      [called]="fader.label"
+      [value]="fader.level"
+      [ownLevel]="store.channels()[fader.channel - 1]"
+      [valueText]="fader.valueText"
+      [lampLevel]="lamp(fader.channel)"
+      [note]="store.channelNotes()[fader.channel - 1]"
+      [fixture]="store.fixtureLabels()[fader.channel - 1]"
+      [mark]="store.channelMarks()[fader.channel - 1]"
+      [locked]="store.live()"
+      (focusin)="touch(fader.channel)"
+      (valueChange)="move(fader.channel, $event)"
+      (noteChange)="store.setChannelNote(fader.channel, $event)"
+      (keyPress)="store.pressChannel(fader.channel)"
+      (keyHold)="store.holdKey('channel', fader.channel, $event)"
+    />
   }
 </div>
 <!-- what the fader moved last does at its value, so the light's manual is seldom needed -->
@@ -21,7 +30,7 @@
   {{
     said() ??
       (hasBands()
-        ? 'Move a fader to see here what its value does; the pointer on its letter shows all its values.'
+        ? 'Move a fader to see here what its value does; the pointer on a fader shows all its values.'
         : 'Move a fader to see here what its value does.')
   }}
 </p>

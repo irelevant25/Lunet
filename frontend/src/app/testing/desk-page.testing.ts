@@ -803,12 +803,7 @@ export function deskPageHelpers(get: () => DeskPage) {
       address,
       channels,
       color,
-      x,
-      y,
-      angle: 0,
-      shape: 'round',
-      width: 1,
-      depth: 1,
+      places: [{ x, y, angle: 0, shape: 'round', width: 1, depth: 1 }],
     };
   }
 

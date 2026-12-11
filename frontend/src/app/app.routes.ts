@@ -49,6 +49,11 @@ export const routes: Routes = [
     title: 'Lunet: cue sheet',
   },
   {
+    path: 'patch',
+    loadComponent: () => import('./patch/patch-view/patch-view').then((file) => file.PatchView),
+    title: 'Lunet: patch',
+  },
+  {
     path: 'stage',
     loadComponent: () => import('./stage/stage-view/stage-view').then((file) => file.StageView),
     title: 'Lunet: stage',

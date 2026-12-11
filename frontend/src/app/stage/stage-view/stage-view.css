@@ -1,4 +1,4 @@
-/* The title with Clear, Edit and Add light; under it the stack at the left (lm-stage-stack), the
+/* The title with Clear, Edit and the keys of the panels; under it the stack at the left (lm-stage-stack), the
    plan as big as the window allows, and the panel at the right, always there: the plan keeps its
    size whatever the panel shows. The stack is as wide as its row of keys (stack-keys.css: 7.9
    keys and the gaps, then MUTE, one key more after a gap), and the panel as wide as the stack, so
@@ -47,6 +47,11 @@ h2 {
 .keys {
   display: flex;
   gap: var(--strip-gap);
+}
+
+/* a light chosen out of Edit: the panel of the Fixtures view, where the stage panel stands */
+:host-context(.mobile) lm-fixture-panel {
+  order: 2;
 }
 
 :host(.no-panel) {
@@ -219,6 +224,15 @@ h2 {
   margin: 0;
   color: var(--legend-dim);
   font-size: 14px;
+  pointer-events: none;
+}
+
+/* where a light dragged from the panel comes: its outline, dashed */
+.landing {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px dashed var(--system);
+  border-radius: 4px;
   pointer-events: none;
 }
 

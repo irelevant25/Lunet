@@ -1,0 +1,157 @@
+@if (light(); as light) {
+  <div class="fields" role="group" [attr.aria-label]="'The light ' + (light.name || range(light))">
+    <span class="dot" aria-hidden="true" [style.background]="marks[markOf(light) - 1].color"></span>
+    <label>
+      Name
+      <input
+        class="name"
+        type="text"
+        maxlength="24"
+        autocomplete="off"
+        [value]="light.name"
+        [disabled]="state.locked()"
+        (change)="rename(light, $event)"
+      />
+    </label>
+
+    @if (libraryType(); as type) {
+      <span class="kind">{{ type.maker }} {{ type.model }}</span>
+      <label>
+        Mode
+        <select [disabled]="state.locked()" (change)="setMode(light, $event)">
+          @for (mode of modes(); track mode.name) {
+            <option [value]="mode.name" [selected]="mode.name === type.mode">
+              {{ mode.name }} ({{ mode.channels }} ch)
+            </option>
+          }
+        </select>
+      </label>
+    } @else if (form(); as form) {
+      <label>
+        Kind
+        <select [disabled]="state.locked()" (change)="setKind(light, $event)">
+          @for (kind of kinds; track kind.type) {
+            <option [value]="kind.type" [selected]="form.type === kind.type">
+              {{ kind.label }}
+            </option>
+          }
+        </select>
+      </label>
+      @if (hasCells(form.type)) {
+        <label>
+          Dimmer
+          <select [disabled]="state.locked()" (change)="setDimmer(light, $event)">
+            <option value="none" [selected]="form.dimmer === 'none'">None</option>
+            <option value="first" [selected]="form.dimmer === 'first'">First</option>
+            <option value="last" [selected]="form.dimmer === 'last'">Last</option>
+          </select>
+        </label>
+        <label>
+          Cells
+          <input
+            class="number"
+            type="number"
+            min="1"
+            [max]="maxCells"
+            step="1"
+            [value]="form.cells"
+            [disabled]="state.locked()"
+            (change)="setCells(light, $event)"
+          />
+        </label>
+      }
+      @if (form.type === 'letters') {
+        <label>
+          Channels
+          <input
+            class="letters"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            title="One letter per channel: D dimmer, R red, G green, B blue, W white, A amber, U UV, P pan, T tilt; any other letter (S strobe, M mode) gives no light. RGBRGB is two cells."
+            [attr.maxlength]="maxLetters"
+            [value]="light.channels"
+            [disabled]="state.locked()"
+            (change)="setLetters(light, $event)"
+          />
+        </label>
+      }
+    }
+
+    <label>
+      Address
+      <!-- "30", or "113 U2" in a project of several universes (letters as well as digits then) -->
+      <input
+        class="number address"
+        type="text"
+        maxlength="9"
+        autocomplete="off"
+        [attr.inputmode]="store.universes() > 1 ? 'text' : 'numeric'"
+        [value]="addressField(light)"
+        [disabled]="state.locked()"
+        (change)="setAddress(light, $event)"
+      />
+    </label>
+    <span class="range">{{ range(light) }}</span>
+
+    @if (ownColor()) {
+      <label>
+        Gel
+        <input
+          type="color"
+          [value]="light.color ?? warmWhite"
+          [disabled]="state.locked()"
+          (change)="setColor(light, $event)"
+        />
+      </label>
+    }
+    <label title="The most the light gives, like a hazer at 60">
+      Limit
+      <input
+        class="number"
+        type="number"
+        min="1"
+        [max]="noLimit"
+        step="1"
+        [value]="light.limit ?? noLimit"
+        [disabled]="state.locked()"
+        (change)="setLimit(light, $event)"
+      />
+      <span class="unit" aria-hidden="true">%</span>
+    </label>
+
+    <div class="marks" role="group" aria-label="Its color on the map and the faders">
+      @for (mark of marks; track mark.color; let index = $index) {
+        <button
+          type="button"
+          class="mark"
+          [style.background]="mark.color"
+          [attr.aria-label]="mark.name"
+          [title]="mark.name"
+          [attr.aria-pressed]="markOf(light) === index + 1"
+          [disabled]="state.locked()"
+          (click)="setMark(light, index + 1)"
+        ></button>
+      }
+    </div>
+
+    <a
+      class="placed"
+      routerLink="/stage"
+      title="The Stage view puts the lights of the patch on the plan"
+      >{{ placed(light) }}</a
+    >
+    <button type="button" [disabled]="state.locked()" (click)="state.copyAfter(light)">
+      Copy after it
+    </button>
+    <button type="button" class="remove" [disabled]="state.locked()" (click)="state.takeOut(light)">
+      Take out
+    </button>
+  </div>
+} @else {
+  <p class="none">No light chosen: a click on one in the map chooses it.</p>
+}
+
+@if (state.message(); as message) {
+  <p class="message" role="status" [class.bad]="message.bad">{{ message.text }}</p>
+}

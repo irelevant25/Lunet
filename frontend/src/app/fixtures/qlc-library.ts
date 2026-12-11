@@ -1,57 +1,18 @@
 import type { FixtureChannel, FixtureRange } from '../desk/desk-types';
-import type { LibraryEntry, LibraryFixture } from './fixture-library';
+import type { LibraryFixture } from './fixture-library';
 
 /**
- * The fixture library of QLC+ (qlcplus.org), the open lighting desk, which the page reads besides
- * the Open Fixture Library: about 1,800 lights, each in a file of its own (.qxf, XML) in its
- * repository on GitHub, under the Apache 2.0 license. Its list of makers and models is one small
- * file (FixturesMap.xml); a light's file is read when it is chosen. The desk makes of it what it
- * makes of a light of the other library: its modes, each a list of channels with the desk's
- * letters and what they do at their values.
+ * A fixture file of QLC+ (.qxf, XML) that the user adds to the import of a workspace of QLC+: QLC+
+ * keeps the lights it does not have in its library in a folder of the user's. The page makes of it
+ * what the desk program makes of a light of the libraries it carries (QlcReader.cs there, which
+ * reads the same files the same way): its modes, each a list of channels with the desk's letters
+ * and what they do at their values.
  */
-
-const FILES = 'https://raw.githubusercontent.com/mcallegari/qlcplus/master/resources/fixtures';
-
-/** The list of the library: every maker, with the file and the model of each of its lights. */
-export const QLC_MAP = `${FILES}/FixturesMap.xml`;
-
-/** How a light of this library names its file, in front of it: "qlcplus:American_DJ/American-DJ-Dotz-Bar-1.4.qxf". */
-export const QLC_PREFIX = 'qlcplus:';
-
-/** A file of this library: a folder (the maker) and a name, with only the signs the library uses, each starting with a letter or digit. */
-const SOURCE = /^qlcplus:([A-Za-z0-9][A-Za-z0-9_.()+&,-]*)\/([A-Za-z0-9][A-Za-z0-9_.()+&,-]*\.qxf)$/;
 
 /** The most channels, ranges and characters the desk program keeps (FixtureType there). */
 const MAX_RANGES = 128;
 const MAX_NAME = 40;
 const MAX_TEXT = 80;
-
-/**
- * The lights of the list (FixturesMap.xml). It names each maker as its folder ("American_DJ"): the
- * page shows the name with spaces.
- */
-export function qlcEntries(mapXml: string): LibraryEntry[] {
-  const map = parseXml(mapXml, 'The list of the QLC+ library');
-  const entries: LibraryEntry[] = [];
-  for (const maker of elements(map.documentElement, 'M')) {
-    const folder = (maker.getAttribute('n') ?? '').trim();
-    for (const light of elements(maker, 'F')) {
-      const file = light.getAttribute('n');
-      const model = light.getAttribute('m');
-      const source = `${QLC_PREFIX}${folder}/${file}.qxf`;
-      if (!file || !model || !SOURCE.test(source)) continue;
-      entries.push({ library: 'qlcplus', source, maker: folder.replaceAll('_', ' '), model: model.trim() });
-    }
-  }
-  return entries;
-}
-
-/** Where the file of a light of this library is; throws for anything that is no such light. */
-export function qlcFileAddress(source: string): string {
-  const parts = SOURCE.exec(source);
-  if (!parts) throw new Error(`"${source}" is no light of the library.`);
-  return `${FILES}/${encodeURIComponent(parts[1])}/${encodeURIComponent(parts[2])}`;
-}
 
 // ---------------------------------------------------------------- the file of a light
 
@@ -117,7 +78,7 @@ export function qlcFixtureOf(xml: string, source: string): LibraryFixture {
   return {
     library: 'qlcplus',
     source,
-    maker: clip(textOf(root, 'Manufacturer') || source.slice(QLC_PREFIX.length).split('/')[0].replaceAll('_', ' '), MAX_TEXT),
+    maker: clip(textOf(root, 'Manufacturer') || source.replace(/^(qlcplus|qxf):/, '').split('/')[0].replaceAll('_', ' '), MAX_TEXT),
     model: clip(textOf(root, 'Model') || 'Light', MAX_TEXT),
     categories: type ? [type] : [],
     modes: modes.filter((mode) => mode.channels.length > 0),

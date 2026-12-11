@@ -56,7 +56,7 @@ public sealed class ExampleProjectTests : IDisposable
     public void TheExamplesGoFromOneThingToAllOfIt()
     {
         Assert.Equal(
-            ["1 Looks and cues", "2 Chases and sequences", "3 LED lights and groups", "4 Moving heads", "5 A whole theatre show", "6 A whole concert", "7 Effects", "8 Playing sounds", "9 Light and sound cues", "10 Cues on the music", "11 A concert on the console", "12 Sound to light", "13 Layered effects", "14 One LED bar"],
+            ["1 Looks and cues", "2 Chases and sequences", "3 LED lights and groups", "4 Moving heads", "5 A whole theatre show", "6 A whole concert", "7 Effects", "8 Playing sounds", "9 Light and sound cues", "10 Cues on the music", "11 A concert on the console", "12 Sound to light", "13 Layered effects", "14 One LED bar", "15 Patch and stage"],
             _store.List().Examples);
     }
 
@@ -345,6 +345,36 @@ public sealed class ExampleProjectTests : IDisposable
     }
 
     [Fact]
+    public void ThePatchExamplePutsLightsOfBothListsOnTwoUniversesAndSomeAtSeveralPlacesOfThePlan()
+    {
+        _store.OpenExample("15 Patch and stage");
+        StagePlan stage = _desk.Stage;
+        StageLight Light(string name) => stage.Lights.Single(light => light.Name == name);
+
+        // Two universes, the LED bars in the second; no light covers another's channels.
+        Assert.Equal(2, _desk.GetProject().Content.Universes);
+        Assert.Equal([513, 525], new[] { Light("Bar left").Address, Light("Bar right").Address });
+        var taken = new HashSet<int>();
+        foreach (StageLight light in stage.Lights)
+        {
+            for (int channel = light.Address; channel < light.Address + light.Channels.Length; channel++)
+                Assert.True(taken.Add(channel), $"channel {channel} is covered twice");
+        }
+
+        // Lights of both lists built into Lunet: the Open Fixture Library and QLC+.
+        Assert.Contains(stage.Types, type => !type.Source.StartsWith("qlcplus:", StringComparison.Ordinal));
+        Assert.Contains(stage.Types, type => type.Source.StartsWith("qlcplus:", StringComparison.Ordinal));
+        Assert.All(stage.Types, type => Assert.Contains(stage.Lights, light => light.Type == type.Id));
+
+        // Two pars on one dimmer each, four lamps of the house light on one, and a spare par in the patch only.
+        Assert.Equal(2, Light("Front left").Places.Length);
+        Assert.Equal(2, Light("Front right").Places.Length);
+        Assert.Equal(4, Light("House light").Places.Length);
+        Assert.Empty(Light("Spare par").Places);
+        Assert.Equal(8, stage.Lights.Select(light => light.Mark).Distinct().Count()); // all eight colors
+    }
+
+    [Fact]
     public void TheOneLedBarExampleShowsWhatEffectsDoOnOneLightOfFourCells()
     {
         _store.OpenExample("14 One LED bar");
@@ -355,7 +385,7 @@ public sealed class ExampleProjectTests : IDisposable
 
         // An RGB bar of four cells at address 5, one square wide on the plan: a pattern of full size then runs
         // once across its four cells (on a wider light the first and the last cell would show the same).
-        Assert.Equal((5, "RGBRGBRGBRGB", 1), (bar.Address, bar.Channels, bar.Width));
+        Assert.Equal((5, "RGBRGBRGBRGB", 1), (bar.Address, bar.Channels, bar.Places[0].Width));
 
         // Every kind but a movement (the bar has no pan or tilt), every color and every pattern but the spiral,
         // every way of mixing, a run there and back, a number of times, and three things of the sound.

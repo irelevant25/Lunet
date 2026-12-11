@@ -37,7 +37,7 @@ internal static class TypeScriptContract
         [(typeof(StackStep), nameof(StackStep.Target))] = Targets,
         [(typeof(SoloKey), nameof(SoloKey.Target))] = [Step.Channel, Step.Memory],
         [(typeof(StackPlayback), nameof(StackPlayback.State))] = [Desk.Idle, Desk.Fading, Desk.Waiting, Desk.Holding],
-        [(typeof(StageLight), nameof(StageLight.Shape))] = [StageLight.Round, StageLight.Square],
+        [(typeof(StagePlace), nameof(StagePlace.Shape))] = [StageLight.Round, StageLight.Square],
         [(typeof(StagePlan), nameof(StagePlan.PictureOver))] = [StagePlan.PictureOverStage, StagePlan.PictureOverPlan],
         [(typeof(EffectPreview), nameof(EffectPreview.Kind))] = [Effect.MovementKind, Effect.IntensityKind, Effect.ColorKind, Effect.PixelKind],
         [(typeof(Effect), nameof(Effect.Kind))] = [Effect.MovementKind, Effect.IntensityKind, Effect.ColorKind, Effect.PixelKind],

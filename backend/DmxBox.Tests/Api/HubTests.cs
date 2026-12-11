@@ -1026,15 +1026,17 @@ public sealed class HubTests
             depth = 12,
             lights = new object[]
             {
-                new { id = 1, name = " LED bar ", address = 30, channels = "rgbrgb", color = (string?)null, x = 8.0, y = 1.0, angle = 450, shape = "Square", width = 4, depth = 1 },
-                new { id = 2, name = "Back blue 1", address = 6, channels = "D", color = (string?)"#2060FF", x = 2.0, y = 1.5, angle = 0 },
+                new { id = 1, name = " LED bar ", address = 30, channels = "rgbrgb", color = (string?)null, places = new object[] { new { x = 8.0, y = 1.0, angle = 450, shape = "Square", width = 4, depth = 1 } } },
+                new { id = 2, name = "Back blue 1", address = 6, channels = "D", color = (string?)"#2060FF", places = new object[] { new { x = 2.0, y = 1.5, angle = 0 }, new { x = 5.0, y = 1.5, angle = 0 } } },
+                new { id = 3, name = "Hazer", address = 40, channels = "X", color = (string?)null, places = Array.Empty<object>() },
             },
         };
         await ui.InvokeAsync("SetStage", plan);
         const string kept =
             """{"width":20,"depth":12,"lights":[""" +
-            """{"id":1,"name":"LED bar","address":30,"channels":"RGBRGB","color":null,"x":8,"y":1,"angle":90,"shape":"square","width":4,"depth":1,"type":null,"limit":100,"note":""},""" +
-            """{"id":2,"name":"Back blue 1","address":6,"channels":"D","color":"#2060ff","x":2,"y":1.5,"angle":0,"shape":"round","width":1,"depth":1,"type":null,"limit":100,"note":""}]""" +
+            """{"id":1,"name":"LED bar","address":30,"channels":"RGBRGB","color":null,"places":[{"x":8,"y":1,"angle":90,"shape":"square","width":4,"depth":1}],"type":null,"limit":100,"note":"","mark":0},""" +
+            """{"id":2,"name":"Back blue 1","address":6,"channels":"D","color":"#2060ff","places":[{"x":2,"y":1.5,"angle":0,"shape":"round","width":1,"depth":1},{"x":5,"y":1.5,"angle":0,"shape":"round","width":1,"depth":1}],"type":null,"limit":100,"note":"","mark":0},""" +
+            """{"id":3,"name":"Hazer","address":40,"channels":"X","color":null,"places":[],"type":null,"limit":100,"note":"","mark":0}]""" +
             ""","pictureId":null,"pictureOpacity":0.6,"pictureOver":"stage","types":[],"groups":[]}""";
         await AssertNextAsync(other, "StageChanged", $"[{kept}]");
         await AssertNextAsync(other, "ProjectChanged", """[{"name":"Untitled","path":null,"unsaved":true}]""");
@@ -1044,12 +1046,12 @@ public sealed class HubTests
             "Light 1 of the plan at address 510 (U1) with 6 channels reaches past channel 512 (U1), the end of its universe: all channels of a light must be in one universe.",
             ui,
             "SetStage",
-            new { width = 20, depth = 12, lights = new[] { new { id = 1, name = "", address = 510, channels = "RGBRGB", x = 0.0, y = 0.0, angle = 0 } } });
+            new { width = 20, depth = 12, lights = new[] { new { id = 1, name = "", address = 510, channels = "RGBRGB" } } });
         await AssertRefusedAsync(
             "The light \"Wash\" ends on channel 3 (U2), and the project has 1 universe. Add universes in Settings first.",
             ui,
             "SetStage",
-            new { width = 20, depth = 12, lights = new[] { new { id = 1, name = "Wash", address = 513, channels = "RGB", x = 0.0, y = 0.0, angle = 0 } } });
+            new { width = 20, depth = 12, lights = new[] { new { id = 1, name = "Wash", address = 513, channels = "RGB" } } });
 
         // Undo takes it back, redo brings it again.
         Assert.Equal("the stage plan", (await ui.InvokeAsync("Undo")).GetString());

@@ -1,0 +1,47 @@
+<div class="head">
+  <h3>Channels of U{{ state.universe() }}</h3>
+  <span class="hint"
+    >The channel faders of Main, each under the color of its light: a light chosen on the map comes
+    into sight here. They scroll sideways.</span
+  >
+</div>
+
+<!-- only the strips in sight are drawn: room as wide as the others stands in for them -->
+<div
+  #strip
+  class="strip big-scrollbar"
+  role="group"
+  [attr.aria-label]="'The faders of universe ' + state.universe()"
+  [style.--chosen]="chosen()?.color ?? null"
+  (scroll)="onScroll()"
+>
+  @if (drawn().before > 0) {
+    <span class="room" aria-hidden="true" [style.width.px]="drawn().before"></span>
+  }
+  @for (channel of drawn().channels; track channel) {
+    <lm-fader-strip
+      kind="channel"
+      [attr.data-channel]="channel"
+      [class.chosen]="isChosen(channel)"
+      [blink]="armed()"
+      [steps]="steps(channel)"
+      [number]="channel"
+      [caption]="caption(channel)"
+      [called]="called(channel)"
+      [value]="store.shownChannels()[channel - 1]"
+      [ownLevel]="store.channels()[channel - 1]"
+      [lampLevel]="lamp(channel)"
+      [note]="store.channelNotes()[channel - 1]"
+      [fixture]="store.fixtureLabels()[channel - 1]"
+      [mark]="store.channelMarks()[channel - 1]"
+      [locked]="store.live()"
+      (valueChange)="store.setChannel(channel, $event)"
+      (noteChange)="store.setChannelNote(channel, $event)"
+      (keyPress)="store.pressChannel(channel)"
+      (keyHold)="store.holdKey('channel', channel, $event)"
+    />
+  }
+  @if (drawn().after > 0) {
+    <span class="room" aria-hidden="true" [style.width.px]="drawn().after"></span>
+  }
+</div>

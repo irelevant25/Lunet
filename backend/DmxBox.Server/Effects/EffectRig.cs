@@ -59,7 +59,7 @@ internal sealed class EffectRig
         EffectPixel[] pixels = effect.IsPixel ? PixelsOf(ordered) : [];
         (double centerX, double centerY, double span) = Extent(pixels.Length > 0
             ? pixels.Select(pixel => (pixel.X, pixel.Y))
-            : ordered.Select(target => (target.Light.X, target.Light.Y)));
+            : ordered.Select(target => (target.X, target.Y)));
         return new EffectRig(ordered, pixels, centerX, centerY, span);
     }
 
@@ -71,19 +71,21 @@ internal sealed class EffectRig
         (List<(List<int> Colors, List<int> Dimmers)> cells, List<int> masters) = PlanRoles.PartsOf(letters);
         FixtureType? type = light.Type is int kind ? plan.Types.FirstOrDefault(candidate => candidate.Id == kind) : null;
 
-        // Cells lie along the light's longer side, as the Stage view draws them, and turn with it.
+        // Cells lie along the light's longer side, as the Stage view draws them, and turn with it. A
+        // light at several places of the plan is where its first place is.
+        StagePlace spot = light.FirstPlace(plan);
         var targetCells = new EffectCell[cells.Count];
-        bool deep = light.Depth > light.Width;
-        double turn = light.Angle * Math.PI / 180;
+        bool deep = spot.Depth > spot.Width;
+        double turn = spot.Angle * Math.PI / 180;
         for (int index = 0; index < cells.Count; index++)
         {
             double along = ((index + 0.5) / cells.Count) - 0.5;
-            double localX = deep ? 0 : along * light.Width;
-            double localY = deep ? along * light.Depth : 0;
+            double localX = deep ? 0 : along * spot.Width;
+            double localY = deep ? along * spot.Depth : 0;
 
             // Clockwise on the plan, where the y axis points to the front.
-            double x = light.X + (localX * Math.Cos(turn)) - (localY * Math.Sin(turn));
-            double y = light.Y + (localX * Math.Sin(turn)) + (localY * Math.Cos(turn));
+            double x = spot.X + (localX * Math.Cos(turn)) - (localY * Math.Sin(turn));
+            double y = spot.Y + (localX * Math.Sin(turn)) + (localY * Math.Cos(turn));
             targetCells[index] = new EffectCell(
                 [.. cells[index].Colors],
                 [.. cells[index].Colors.Select(offset => first + offset)],
@@ -92,7 +94,7 @@ internal sealed class EffectRig
                 y);
         }
 
-        var target = new EffectTarget(light, first, targetCells, [.. masters.Select(offset => first + offset)]);
+        var target = new EffectTarget(light, first, targetCells, [.. masters.Select(offset => first + offset)]) { X = spot.X, Y = spot.Y };
 
         int pan = letters.IndexOf('P');
         int tilt = letters.IndexOf('T');
@@ -167,13 +169,13 @@ internal sealed class EffectRig
         switch (effect.Order)
         {
             case Effect.LeftToRight:
-                return [.. byAddress.OrderBy(target => target.Light.X).ThenBy(target => target.Light.Y)];
+                return [.. byAddress.OrderBy(target => target.X).ThenBy(target => target.Y)];
             case Effect.FromCenter:
                 {
-                    double x = byAddress.Length == 0 ? 0 : byAddress.Average(target => target.Light.X);
-                    double y = byAddress.Length == 0 ? 0 : byAddress.Average(target => target.Light.Y);
+                    double x = byAddress.Length == 0 ? 0 : byAddress.Average(target => target.X);
+                    double y = byAddress.Length == 0 ? 0 : byAddress.Average(target => target.Y);
                     foreach (EffectTarget target in byAddress)
-                        target.Distance = Math.Round(Math.Sqrt(Math.Pow(target.Light.X - x, 2) + Math.Pow(target.Light.Y - y, 2)), 2);
+                        target.Distance = Math.Round(Math.Sqrt(Math.Pow(target.X - x, 2) + Math.Pow(target.Y - y, 2)), 2);
                     return [.. byAddress.OrderBy(target => target.Distance)];
                 }
 
@@ -232,7 +234,7 @@ internal sealed class EffectRig
             EffectTarget target = targets[index];
             if (target.Cells.Length == 0)
             {
-                pixels.Add(new EffectPixel(target, -1, target.Light.X, target.Light.Y, pixels.Count));
+                pixels.Add(new EffectPixel(target, -1, target.X, target.Y, pixels.Count));
                 continue;
             }
 
@@ -274,6 +276,12 @@ internal sealed class EffectRig
 /// <param name="Masters">Its dimmers that dim all its cells, or the dimmers of a light without colors.</param>
 internal sealed record EffectTarget(StageLight Light, int First, EffectCell[] Cells, int[] Masters)
 {
+    /// <summary>Where the light is on the plan, across: at its first place, see <see cref="StageLight.FirstPlace"/>.</summary>
+    public double X { get; init; }
+
+    /// <summary>Where the light is on the plan, from the back.</summary>
+    public double Y { get; init; }
+
     public int Pan { get; set; } = -1;
 
     public int PanFine { get; set; } = -1;

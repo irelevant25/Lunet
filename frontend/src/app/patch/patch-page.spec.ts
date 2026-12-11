@@ -1,0 +1,312 @@
+import { ComponentFixture } from '@angular/core/testing';
+import { App } from '../app';
+import { DeskStore } from '../desk/desk-store';
+import { EMPTY_STAGE, StageLight, StagePlan } from '../desk/desk-types';
+import { deskPageHelpers, FakeConnection, LIVE, startDeskPage } from '../testing/desk-page.testing';
+
+/** The desk program's lists of lights, as a pretend one answers: one moving head of two modes. */
+const LISTS: Record<string, unknown> = {
+  '/api/library': {
+    info: { listed: 1765400000000, ofl: 1, qlc: 0, downloaded: false },
+    lights: [
+      {
+        library: 'ofl',
+        source: 'maker/head',
+        maker: 'Maker',
+        model: 'Head',
+        category: 'Moving Head',
+        modes: [
+          { name: '3-channel', channels: 3 },
+          { name: '5-channel', channels: 5 },
+        ],
+      },
+    ],
+  },
+  '/api/library/light?source=maker%2Fhead': {
+    library: 'ofl',
+    source: 'maker/head',
+    maker: 'Maker',
+    model: 'Head',
+    categories: ['Moving Head'],
+    modes: [
+      {
+        name: '3-channel',
+        channels: [
+          { name: 'Pan', code: 'P', ranges: [] },
+          { name: 'Tilt', code: 'T', ranges: [] },
+          { name: 'Dimmer', code: 'D', ranges: [] },
+        ],
+      },
+      {
+        name: '5-channel',
+        channels: [
+          { name: 'Pan', code: 'P', ranges: [] },
+          { name: 'Pan fine', code: 'F', fine: 0, ranges: [] },
+          { name: 'Tilt', code: 'T', ranges: [] },
+          { name: 'Tilt fine', code: 'F', fine: 2, ranges: [] },
+          { name: 'Dimmer', code: 'D', ranges: [] },
+        ],
+      },
+    ],
+  },
+};
+
+describe('the desk page: the Patch view', () => {
+  let connection: FakeConnection;
+  let fixture: ComponentFixture<App>;
+  let page: HTMLElement;
+  let store: DeskStore;
+  const { show, button, press, stackStands, until, textOf, stageLight } = deskPageHelpers(() => ({
+    connection,
+    fixture,
+    page,
+    store,
+  }));
+
+  beforeEach(async () => {
+    ({ connection, fixture, page, store } = await startDeskPage());
+    vi.stubGlobal('fetch', async (url: string) => ({
+      ok: url in LISTS,
+      status: url in LISTS ? 200 : 404,
+      json: async () => LISTS[url],
+    }));
+  });
+
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** The lights of the plan, without places: lights of the patch. */
+  async function patchWith(...lights: StageLight[]): Promise<void> {
+    connection.emit('StageChanged', { ...EMPTY_STAGE, lights } satisfies StagePlan);
+    await fixture.whenStable();
+  }
+
+  const blocks = () =>
+    [...page.querySelectorAll<HTMLElement>('lm-patch-map .light.first')].map(
+      (block) =>
+        `${block.querySelector('.name')?.textContent?.trim()}@${block.style.gridRow}/${block.style.gridColumn}`,
+    );
+  const said = () => textOf('lm-patch-light .message');
+
+  /** Types into a field of the bar of the chosen light, as a person does. */
+  async function type(selector: string, text: string): Promise<void> {
+    const field = page.querySelector<HTMLInputElement>(selector)!;
+    field.value = text;
+    field.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+  }
+
+  it('shows each light of the patch as a block in its color over its channels, and the faders of the universe', async () => {
+    await patchWith(
+      stageLight(1, 'Spot', 1, 'PTD', null, 2, 2),
+      stageLight(2, 'LED bar', 31, 'RGBRGB', null, 4, 1),
+    );
+    await show('/patch');
+    expect(
+      [...page.querySelectorAll('nav[aria-label="Views"] a')].map((link) =>
+        link.textContent?.trim(),
+      ),
+    ).toContain('Patch');
+    expect(textOf('lm-patch-view .summary')).toBe('2 lights, on 9 channels.');
+
+    // The bar runs past the end of the first row (32 boxes): it goes on in the next.
+    expect(blocks()).toEqual(['Spot@1/1 / span 3', 'LED bar@1/31 / span 2']);
+    expect(page.querySelectorAll('lm-patch-map .light[data-light="2"]').length).toBe(2);
+    expect(
+      [...page.querySelectorAll('lm-patch-map .light[data-light="1"] .codes span')].map((code) =>
+        code.textContent?.trim(),
+      ),
+    ).toEqual(['Pan', 'Tilt', 'Dim']);
+    expect(page.querySelectorAll('lm-patch-map .box').length).toBe(512);
+
+    // The faders of U1: the 512 strips of Main, each under the band of its light's color, its note
+    // saying the light and what the channel does there.
+    // Only those in sight are drawn (and a few beside them), room standing in for the rest, so that the
+    // view opens fast: jsdom sees no window, so as many as a window of 1600 pixels shows.
+    const drawn = [...page.querySelectorAll<HTMLElement>('lm-patch-faders lm-fader-strip')];
+    expect(drawn.length).toBeLessThan(60);
+    expect(drawn[0].dataset['channel']).toBe('1');
+    expect(page.querySelector<HTMLElement>('lm-patch-faders .room')?.style.width).toBe(
+      `${(512 - drawn.length) * 64 - 4}px`,
+    );
+    expect(page.querySelector('lm-patch-faders [data-channel="1"] .band')?.classList).toContain(
+      'from',
+    );
+    expect(
+      [
+        ...page.querySelectorAll<HTMLInputElement>(
+          'lm-patch-faders [data-channel="2"] .note input',
+        ),
+      ].map((field) => field.placeholder),
+    ).toEqual(['Spot', 'Tilt']);
+    expect(
+      page
+        .querySelector('lm-patch-faders [data-channel="31"] lm-fader')
+        ?.getAttribute('aria-label'),
+    ).toBe('Channel 31 (U1)');
+
+    // A click chooses a light: its bar under the map, and its faders are lit.
+    expect(textOf('lm-patch-light .none')).toBe(
+      'No light chosen: a click on one in the map chooses it.',
+    );
+    await press(page.querySelector<HTMLButtonElement>('lm-patch-map .light[data-light="2"]'));
+    expect(page.querySelector<HTMLInputElement>('lm-patch-light input.name')?.value).toBe(
+      'LED bar',
+    );
+    expect(textOf('lm-patch-light .range')).toBe('31 to 36 (U1)');
+    expect(textOf('lm-patch-light .placed')).toBe('On the plan');
+    // (of its channels 31 to 36, those drawn: jsdom does not scroll to the rest)
+    const lit = [...page.querySelectorAll<HTMLElement>('lm-patch-faders lm-fader-strip')]
+      .filter((strip) => strip.classList.contains('chosen'))
+      .map((strip) => Number(strip.dataset['channel']));
+    expect(lit.length).toBeGreaterThan(0);
+    expect(lit.every((channel) => channel >= 31 && channel <= 36)).toBe(true);
+    expect(page.querySelector('lm-patch-faders [data-channel="30"]')?.classList).not.toContain(
+      'chosen',
+    );
+
+    // Its faders work as those of Main.
+    page
+      .querySelector('lm-patch-faders [data-channel="31"] lm-fader')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    await fixture.whenStable();
+    expect(store.channels()[30]).toBe(255);
+  });
+
+  it('Add puts a light of the list on the first free channels; a light never covers another', async () => {
+    await patchWith(stageLight(1, 'Spot', 1, 'PTD', null, 2, 2));
+    await show('/patch');
+
+    // RGB, three of them: after the spot, one after another, numbered, not on the plan yet.
+    await press(
+      [...page.querySelectorAll<HTMLButtonElement>('lm-patch-library .item')].find(
+        (item) => item.querySelector('.name')?.textContent?.trim() === 'RGB',
+      )!,
+    );
+    await press(button('Add'));
+    expect(said()).toBe('RGB 1 is on channels 4 to 6 (U1).');
+    await press(button('Add'));
+    await press(button('Add'));
+    expect(
+      store
+        .stage()
+        .lights.slice(1)
+        .map((light) => [light.name, light.address, light.channels, light.places.length]),
+    ).toEqual([
+      ['RGB 1', 4, 'RGB', 0],
+      ['RGB 2', 7, 'RGB', 0],
+      ['RGB 3', 10, 'RGB', 0],
+    ]);
+    expect(page.querySelector<HTMLInputElement>('lm-patch-light input.name')?.value).toBe('RGB 3'); // the new one is chosen
+    expect(new Set(store.stage().lights.map((light) => light.mark)).size).toBe(4); // each its own color
+    await press(page.querySelector<HTMLButtonElement>('lm-patch-map .light[data-light="2"]'));
+
+    // The address field moves the chosen light where it fits, and says why not where another light is.
+    await type('lm-patch-light input.address', '2');
+    expect(said()).toBe('RGB 1 cannot go to 2 (U1): Spot has channels 1 to 3 (U1).');
+    expect(page.querySelector<HTMLInputElement>('lm-patch-light input.address')?.value).toBe('4');
+    await type('lm-patch-light input.address', '511');
+    expect(said()).toBe(
+      'RGB 1 cannot go to 511 (U1): it needs 3 channels, and the universe ends at 512 (U1).',
+    );
+    await type('lm-patch-light input.address', '100');
+    expect(store.stage().lights[1].address).toBe(100);
+    expect(said()).toBe('RGB 1 is on channels 100 to 102 (U1).');
+
+    // More cells: where they do not fit, the light moves on to free channels.
+    await press(page.querySelector<HTMLButtonElement>('lm-patch-map .light[data-light="3"]'));
+    await type('lm-patch-light input.number[max="16"]', '4');
+    expect(store.stage().lights[2]).toMatchObject({
+      name: 'RGB 2',
+      channels: 'RGBRGBRGBRGB',
+      address: 13,
+    });
+    expect(said()).toBe(
+      'RGB 2 moved to channels 13 to 24 (U1): its 12 channels did not fit at 7 (U1).',
+    );
+  });
+
+  it('a light of the library is added in its mode, and changes mode; copied after itself; taken out', async () => {
+    await show('/patch');
+    await until(() =>
+      [...page.querySelectorAll('lm-patch-library .section .title')].some(
+        (title) => title.textContent?.trim() === 'Maker',
+      ),
+    );
+
+    // Found by searching, chosen, its second mode, added.
+    const search = page.querySelector<HTMLInputElement>('lm-patch-library input[type="search"]')!;
+    search.value = 'maker head';
+    search.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    await press(page.querySelector<HTMLButtonElement>('lm-patch-library .item'));
+    const mode = page.querySelector<HTMLSelectElement>('lm-patch-library select')!;
+    mode.value = '5-channel';
+    mode.dispatchEvent(new Event('change'));
+    await press(button('Add'));
+    await until(() => store.stage().lights.length === 1);
+    expect(store.stage().types).toEqual([
+      expect.objectContaining({ id: 1, model: 'Head', mode: '5-channel', source: 'maker/head' }),
+    ]);
+    expect(store.stage().lights[0]).toMatchObject({
+      name: 'Head 1',
+      address: 1,
+      channels: 'PFTFD',
+      type: 1,
+    });
+    expect(said()).toBe('Head 1 is on channels 1 to 5 (U1).');
+
+    // Its modes in the bar; the 3-channel one makes it shorter.
+    await until(() => page.querySelectorAll('lm-patch-light select option').length === 2);
+    const own = page.querySelector<HTMLSelectElement>('lm-patch-light select')!;
+    own.value = '3-channel';
+    own.dispatchEvent(new Event('change'));
+    await until(() => store.stage().lights[0].channels === 'PTD');
+    expect(store.stage().types.map((type) => type.mode)).toEqual(['3-channel']); // a kind no light is goes
+
+    // A copy after it, and its color.
+    await press(button('Copy after it'));
+    expect(store.stage().lights[1]).toMatchObject({
+      name: 'Head 2',
+      address: 4,
+      channels: 'PTD',
+      type: store.stage().lights[0].type,
+      places: [],
+    });
+    await press(button('Violet'));
+    expect(store.stage().lights[1].mark).toBe(4);
+
+    // Taken out of the patch: Undo brings it back.
+    await press(button('Take out'));
+    expect(store.stage().lights.map((light) => light.name)).toEqual(['Head 1']);
+    expect(said()).toBe('Head 2 is out of the patch; Undo brings it back.');
+  });
+
+  it('lights that share channels (a project from before the patch) are red, and the view says so', async () => {
+    await patchWith(
+      stageLight(1, 'Par left', 1, 'RGB', null, 2, 2),
+      stageLight(2, 'Wash', 3, 'RGBW', null, 4, 2),
+      stageLight(3, 'Front', 20, 'D', null, 6, 2),
+    );
+    await show('/patch');
+    expect(
+      [...page.querySelectorAll('lm-patch-map .light.shared')].map((block) =>
+        block.getAttribute('data-light'),
+      ),
+    ).toEqual(['1', '2']);
+    expect(textOf('lm-patch-view .summary')).toBe(
+      '3 lights, on 8 channels. 2 lights share channels: they are red. Move one of them to free channels.',
+    );
+  });
+
+  it('the patch cannot be changed while the stack is live', async () => {
+    await patchWith(stageLight(1, 'Spot', 1, 'PTD', null, 2, 2));
+    await show('/patch');
+    await stackStands(LIVE);
+    expect(textOf('lm-patch-view .summary')).toContain(
+      'The stack is live, so the patch cannot be changed.',
+    );
+    expect(button('Add').disabled).toBe(true);
+    await press(page.querySelector<HTMLButtonElement>('lm-patch-map .light[data-light="1"]'));
+    expect(button('Take out').disabled).toBe(true);
+  });
+});

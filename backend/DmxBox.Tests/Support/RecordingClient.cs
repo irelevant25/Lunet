@@ -175,6 +175,8 @@ internal sealed class RecordingClient : IDeskClient
     /// <inheritdoc />
     public Task MidiRole(MidiRole role) => Task.CompletedTask;
 
+    public Task LightsChanged(DmxBox.Server.Library.LightsInfo info) => Task.CompletedTask;
+
     /// <inheritdoc />
     public Task SoundsChanged(Sound[] sounds) => throw new NotSupportedException();
 

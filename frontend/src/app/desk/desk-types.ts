@@ -158,9 +158,10 @@ export interface RecoveryView {
 }
 
 /**
- * A light of the rig on the stage plan: a fixture. Its channels are one letter each, from its
- * address on: D dimmer, R red, G green, B blue, W white, A amber, U ultraviolet; any other letter
- * is a channel that gives no light (P pan, T tilt, S strobe, a mode). See stage-lights.ts.
+ * A light of the rig: a fixture on the channels from its address (the Patch view puts it there),
+ * standing at its places on the stage plan. Its channels are one letter each, from its address on:
+ * D dimmer, R red, G green, B blue, W white, A amber, U ultraviolet; any other letter is a channel
+ * that gives no light (P pan, T tilt, S strobe, a mode). See stage-lights.ts.
  */
 export interface StageLight {
   /** Its number while the plan is edited; no other light of the plan has it. */
@@ -172,6 +173,27 @@ export interface StageLight {
   channels: string;
   /** The color of a light without color channels (a gel), like "#ff2000"; null: warm white. */
   color: string | null;
+  /**
+   * Where it stands on the plan: one place for most lights; none for a light that is patched but
+   * not on the plan; several for lamps on its channels that always do the same, like two pars on
+   * one dimmer. Effects that go across the stage take it to be at its first place.
+   */
+  places: StagePlace[];
+  /** The kind of light from the fixture library it is, by its id in the plan's types; null (or missing) for one of letters. */
+  type?: number | null;
+  /** The most it gives, in per cent, 1 to 100 (missing: 100), like a hazer at most 60. */
+  limit?: number;
+  /**
+   * The note under its key on the Fixtures page, two lines as the notes under the faders; empty
+   * (or missing, from an older desk program) for none: then the page shows the name there, dimmed.
+   */
+  note?: string;
+  /** Its color on the Patch view, its faders there and its frame on Memories and Main: 1 to 8 (see patch.ts); 0 or missing for the one its number gives. */
+  mark?: number;
+}
+
+/** A place of a light on the stage plan: where one of its lamps hangs, and how it is drawn there. */
+export interface StagePlace {
   /** Where it hangs, in squares: across from the left edge of the stage, and from its back edge. */
   x: number;
   y: number;
@@ -182,18 +204,12 @@ export interface StageLight {
   /** How big it is before it is turned, in whole squares, 1 to 32: across and from back to front. */
   width: number;
   depth: number;
-  /** The kind of light from the fixture library it is, by its id in the plan's types; null (or missing) for one of letters. */
-  type?: number | null;
-  /** The most it gives, in per cent, 1 to 100 (missing: 100), like a hazer at most 60. */
-  limit?: number;
-  /**
-   * The note under its key on the Fixtures page, two lines as the notes under the faders; empty
-   * (or missing, from an older desk program) for none: then the page shows the name there, dimmed.
-   */
-  note?: string;
 }
 
 export type LightShape = 'round' | 'square';
+
+/** The most places a light can have on the plan. */
+export const LIGHT_MAX_PLACES = 64;
 
 /** The biggest a light can be, across and from back to front, in squares. */
 export const LIGHT_MAX_SIZE = 32;

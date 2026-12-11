@@ -1,0 +1,70 @@
+/* The faders of the universe, as wide as the view, scrolling sideways: the strips of Main, as wide as
+   Main's, and as high as the room the view gives them (on a phone, as high as Main's there). */
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  min-height: 0;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 10px;
+}
+
+h3 {
+  margin: 0;
+  color: var(--legend-dim);
+  font-size: 12px;
+  font-stretch: 75%;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.hint {
+  color: var(--legend-dim);
+  font-size: 12px;
+}
+
+.strip {
+  position: relative; /* the strips' offsets, for scrolling to the light chosen */
+  display: flex;
+  flex: 1;
+  align-items: stretch;
+  gap: var(--strip-gap);
+  min-height: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 6px 6px 2px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--well);
+}
+
+/* what stands in for the strips not drawn, out of sight */
+.room {
+  flex: none;
+}
+
+.strip > lm-fader-strip {
+  flex: none;
+  border-radius: 4px;
+  /* the band of a light's channel reaches over the gap to the next fader of the light */
+  --band-reach: var(--strip-gap);
+}
+
+/* the last channel of the universe: its band does not reach on */
+.strip > lm-fader-strip[data-channel]:last-child {
+  --band-reach: 0px;
+}
+
+/* the channels of the light chosen on the map, in its color */
+.strip > lm-fader-strip.chosen {
+  background: color-mix(in srgb, var(--chosen) 14%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--chosen) 14%, transparent);
+}

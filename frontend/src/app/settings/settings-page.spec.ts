@@ -42,6 +42,7 @@ describe('the desk page: Settings', () => {
       'Memories',
       'Sequences',
       'Stack',
+      'Patch',
       'Stage',
       'Fixtures',
       'Effects',
@@ -60,6 +61,7 @@ describe('the desk page: Settings', () => {
       'Memories',
       'Sequences',
       'Stack',
+      'Patch',
       'Fixtures',
       'Effects',
       'Sounds',
@@ -75,13 +77,14 @@ describe('the desk page: Settings', () => {
     expect(links()).toContain('Stage');
 
     // Stage to the front
-    for (let place = 0; place < 5; place++) await press(button('Move Stage up'));
+    for (let place = 0; place < 6; place++) await press(button('Move Stage up'));
     expect(links()).toEqual([
       'Stage',
       'Console',
       'Memories',
       'Sequences',
       'Stack',
+      'Patch',
       'Fixtures',
       'Effects',
       'Sounds',
@@ -104,6 +107,7 @@ describe('the desk page: Settings', () => {
       'Memories',
       'Sequences',
       'Stack',
+      'Patch',
       'Stage',
       'Fixtures',
       'Effects',
@@ -133,6 +137,7 @@ describe('the desk page: Settings', () => {
       'Memories',
       'Sequences',
       'Stack',
+      'Patch',
       'Stage',
       'Fixtures',
       'Effects',

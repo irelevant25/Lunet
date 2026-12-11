@@ -119,19 +119,25 @@ namespace DmxBox.Server.Projects;
 /// them, so a project with one says version 17.
 /// Version 18 has effects that run on the beat of the tempo ("beats": the beats a cycle lasts). An older
 /// program would run them at their speed, so a project with one says version 18.
+/// Version 19 has lights at no place or at several places of the stage plan: every light of its plan has
+/// "places", a list of places like the one a light had in itself before. An older program cannot read
+/// them, so a project with such a light says version 19; when it reads an older file, lights of the same
+/// kind on the same channels, with the same color and limit, become one light at all their places (see
+/// ProjectFormat.Copies.cs).
 /// </remarks>
 internal static partial class ProjectFormat
 {
     private const string FormatName = "lumenet-project";
 
-    // The newest version this program reads, and the one it writes for a project with an effect on the beat (see
-    // the remarks). Version 17 has a sound louder than its file; version 16 has a layer of an effect that is switched off; version 15 an effect of Effects 2; version 14 more than 8 universes
+    // The newest version this program reads, and the one it writes for a project with a light at no place or at
+    // several of the plan (see the remarks). Version 18 has an effect on the beat; version 17 has a sound louder than its file; version 16 has a layer of an effect that is switched off; version 15 an effect of Effects 2; version 14 more than 8 universes
     // or a memory, an effect or a sound numbered beyond 128, 64 and 64; version 13 an Open DMX USB, a console's
     // Sound to light, a button of the beat or a clock without its click or hold; version 12 a console; version 11
     // muted cues; version 10 cues at moments of sounds; version 9 sounds; version 8 sequences that add, release
     // or play effects; version 7 effects; version 6 a stack with steps that add or release; version 5 the
     // universes and the boxes.
-    private const int CurrentVersion = 18;
+    private const int CurrentVersion = 19;
+    private const int VersionOnTheBeat = 18;
     private const int VersionWithLouderSounds = 17;
     private const int VersionWithLayersOff = 16;
     private const int VersionWithEffects2 = 15;
@@ -186,7 +192,9 @@ internal static partial class ProjectFormat
         bool layersOff = project.Effects.Any(effect => effect is { HasLayerOff: true });
         bool louder = project.Sounds.Any(sound => sound is { Decibels: > 0 });
         bool onTheBeat = project.Effects.Any(effect => effect is { OnTheBeat: true });
-        int version = onTheBeat ? CurrentVersion
+        bool placesApart = HasPlacesApart(project.Stage);
+        int version = placesApart ? CurrentVersion
+            : onTheBeat ? VersionOnTheBeat
             : louder ? VersionWithLouderSounds
             : layersOff ? VersionWithLayersOff
             : newerEffects ? VersionWithEffects2
@@ -294,6 +302,10 @@ internal static partial class ProjectFormat
             Console = ConsoleOf(file.Console),
             Notes = ProjectNotesOf(file.Notes),
         };
+
+        // Before version 19 a light stood at one place: copies of one stood on the same channels.
+        if (version < CurrentVersion)
+            content = WithCopiesJoined(content);
 
         // A step or a light beyond the project's universes: a file edited by hand.
         if (Desk.UseAbove(channels, content.Sequences, content.Stack.Select(step => (step.Cue, step.Step)), stage ?? StagePlan.Empty, content.Independents)

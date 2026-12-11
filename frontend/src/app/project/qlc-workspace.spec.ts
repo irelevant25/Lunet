@@ -47,7 +47,7 @@ describe('a workspace of QLC+ for Import', () => {
 
     const result = await findQlcKinds(kinds, [file], offline as unknown as typeof fetch);
 
-    // "Mode 2" has no mode of that name in the file: it is looked for in the library, which cannot be reached.
+    // "Mode 2" has no mode of that name in the file: it is looked for in the library, which the desk program, not answering, cannot give.
     expect(result.found).toEqual([
       {
         manufacturer: 'Eurolite',
@@ -67,9 +67,7 @@ describe('a workspace of QLC+ for Import', () => {
       },
     ]);
     expect(result.missing.map(qlcKindName)).toEqual(['Eurolite LED PAR56 (Mode 2)']);
-    expect(result.problems).toEqual([
-      'The library of QLC+ could not be reached. Is this computer on the internet?',
-    ]);
+    expect(result.problems).toEqual(['The desk program does not answer.']);
   });
 
   it('does not take a mode with another number of channels, and says which file it could not read', async () => {

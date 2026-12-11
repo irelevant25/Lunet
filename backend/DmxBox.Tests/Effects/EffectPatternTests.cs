@@ -13,7 +13,7 @@ public sealed class EffectPatternTests
     // A wall of four bars of four cells, one behind the other on the plan: 16 pixels in a grid of 4 by 4,
     // a square apart, the bar at the back first.
     private static StagePlan Wall() => new(16, 10, [.. Enumerable.Range(1, 4).Select(row =>
-        new StageLight(row, $"Bar {row}", 1 + ((row - 1) * 12), "RGBRGBRGBRGB", null, 8, row, 0) { Shape = StageLight.Square, Width = 4 })]);
+        new StageLight(row, $"Bar {row}", 1 + ((row - 1) * 12), "RGBRGBRGBRGB", null) { Places = [new StagePlace(8, row, 0) { Shape = StageLight.Square, Width = 4 }] })]);
 
     private static Effect Pattern(string shape, params string[] colors) =>
         new Effect(1, shape, Effect.PixelKind, shape) { Lights = [1, 2, 3, 4], Colors = colors }.Checked();

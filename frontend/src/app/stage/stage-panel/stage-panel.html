@@ -1,168 +1,145 @@
-@if (light(); as light) {
-  <div class="head">
-    <h3>{{ light.name || 'A light' }}</h3>
-    <button type="button" class="close" aria-label="Close" title="Close" (click)="lightId.set(null)">✕</button>
-  </div>
-  <p class="facts">
-    {{ kindSaid() }}, on {{ light.channels.length === 1 ? 'channel' : 'channels' }} {{ range(light) }}
-  </p>
-
-  @if (editing()) {
-    <!-- one row for each: the label at the left, its field at the right -->
-    <div class="form">
-      <label for="light-name">Name</label>
-      <input id="light-name" type="text" maxlength="24" autocomplete="off" [value]="light.name" (change)="rename(light, $event)" />
-
-      <label for="light-address">Address</label>
-      <!-- "30", or "113 U2" in a project of several universes (letters as well as digits then) -->
-      <input
-        id="light-address"
-        class="number"
-        type="text"
-        maxlength="9"
-        autocomplete="off"
-        [attr.inputmode]="store.universes() > 1 ? 'text' : 'numeric'"
-        [value]="addressField(light)"
-        (change)="setAddress(light, $event)"
-      />
-
-      <label for="light-type">Kind</label>
-      <select id="light-type" (change)="setType(light, $event)">
-        @if (libraryType(); as type) {
-          <option value="library" selected>{{ type.model }}, {{ type.mode }}</option>
-        }
-        @for (type of types; track type.type) {
-          <option [value]="type.type" [selected]="!libraryType() && form()?.type === type.type">{{ type.label }}</option>
-        }
-        <option value="library-search">From the fixture library…</option>
-      </select>
-
-      @if (!libraryType() && form(); as form) {
-        @if (hasCells(form.type)) {
-          <label for="light-dimmer">Dimmer channel</label>
-          <select id="light-dimmer" (change)="setDimmer(light, $event)">
-            <option value="none" [selected]="form.dimmer === 'none'">None</option>
-            <option value="first" [selected]="form.dimmer === 'first'">First</option>
-            <option value="last" [selected]="form.dimmer === 'last'">Last</option>
-          </select>
-
-          <label for="light-cells">Cells</label>
-          <input id="light-cells" class="number" type="number" min="1" [max]="maxCells" step="1" [value]="form.cells" (change)="setCells(light, $event)" />
-        }
-        @if (form.type === 'letters') {
-          <label for="light-letters">Channels</label>
-          <input
-            id="light-letters"
-            class="letters"
-            type="text"
-            autocomplete="off"
-            spellcheck="false"
-            [attr.maxlength]="maxLetters"
-            [value]="light.channels"
-            (change)="onLetters(light, $event)"
-          />
-          <p class="hint wide">
-            One letter per channel: D dimmer, R red, G green, B blue, W white, A amber, U UV; any
-            other letter (S strobe, M mode) gives no light. RGBRGB is two cells. A D dims the cell
-            it stands in; one D in a light of several cells dims them all.
-          </p>
-        }
-      }
-
-      @if (ownColor()) {
-        <label for="light-color">Color</label>
-        <input id="light-color" type="color" [value]="light.color ?? warmWhite" (change)="setColor(light, $event)" />
-      }
-
-      <label for="light-shape">Shape</label>
-      <select id="light-shape" (change)="setShape(light, $event)">
-        <option value="round" [selected]="light.shape === 'round'">Round</option>
-        <option value="square" [selected]="light.shape === 'square'">Square</option>
-      </select>
-
-      <label for="light-width">Size</label>
-      <span class="pair">
-        <input
-          id="light-width"
-          class="number"
-          type="number"
-          min="1"
-          [max]="maxLightSize"
-          step="1"
-          aria-label="Width in squares"
-          [value]="light.width"
-          (change)="setSize(light, 'width', $event)"
-        />
-        <span aria-hidden="true">×</span>
-        <input
-          id="light-depth"
-          class="number"
-          type="number"
-          min="1"
-          [max]="maxLightSize"
-          step="1"
-          aria-label="Depth in squares"
-          [value]="light.depth"
-          (change)="setSize(light, 'depth', $event)"
-        />
-        <span class="unit" aria-hidden="true">squares</span>
-      </span>
-
-      <span class="label">Turned</span>
-      <span class="pair">
-        <button type="button" aria-label="Turn left by 45°" (click)="turn(light, -45)">⟲</button>
-        <button type="button" aria-label="Turn right by 45°" (click)="turn(light, 45)">⟳</button>
-        <span>{{ light.angle }}°</span>
-      </span>
-
-      <label for="light-limit">Limit</label>
-      <span class="pair">
-        <input id="light-limit" class="number" type="number" min="1" [max]="noLimit" step="1" [value]="light.limit ?? noLimit" (change)="setLimit(light, $event)" />
-        <span class="unit" aria-hidden="true">per cent</span>
-      </span>
-    </div>
+@if (editing()) {
+  <!-- the lights of the patch, to drag onto the plan as often as there are of them -->
+  <section class="patch" aria-labelledby="patch-lights-title">
+    <h3 id="patch-lights-title">Lights of the patch</h3>
     <p class="hint">
-      Cells divide the light along its longer side; a light of one cell shines in one color, however
-      big it is. On the plan, drag it by an edge or a corner to size it. The arrow keys move it, with
-      Shift by two squares; Delete takes it away. A limit is the most the light gives, like a hazer at 60.
+      Drag one onto the plan, as often as there are of it: every copy is the same light, on its
+      channels. New lights come from <a routerLink="/patch">Patch</a>.
     </p>
-    <div class="keys">
-      <button type="button" (click)="copy(light)">Copy the light</button>
-      <button type="button" class="remove" (click)="remove(light)">Remove the light</button>
-    </div>
-    <lm-library-dialog />
+    @if (rows().length === 0) {
+      <p class="hint">No lights yet: <a routerLink="/patch">Patch</a> puts them on their channels.</p>
+    } @else {
+      <ul class="rows">
+        @for (row of rows(); track row.light.id) {
+          <li>
+            <button
+              type="button"
+              class="row"
+              draggable="true"
+              title="Drag it onto the plan"
+              [class.chosen]="light()?.id === row.light.id"
+              [attr.aria-pressed]="light()?.id === row.light.id"
+              (click)="choose(row.light)"
+              (dragstart)="onRowDrag($event, row.light)"
+            >
+              <span class="dot" aria-hidden="true" [style.background]="row.color"></span>
+              <span class="words">
+                <span class="name">{{ row.light.name || 'A light' }}</span>
+                <span class="line">{{ row.line }}</span>
+              </span>
+              <span class="count" [class.none]="row.placed === 0" [class.more]="row.placed > 1">{{ row.count }}</span>
+            </button>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  @if (light(); as light) {
+    <section class="chosen" aria-labelledby="chosen-title">
+      <div class="head">
+        <h3 id="chosen-title">
+          <span class="dot" aria-hidden="true" [style.background]="colorOf(light)"></span>{{ light.name || 'A light' }}
+          @if (which()) {
+            <span class="which">{{ which() }}</span>
+          }
+        </h3>
+        <button type="button" class="close" aria-label="Close" title="Close" (click)="chosen.set(null)">✕</button>
+      </div>
+      <p class="facts">{{ facts() }} · name, kind and channels on <a routerLink="/patch">Patch</a></p>
+
+      @if (chosen()?.index !== null && place(); as place) {
+        @let index = chosen()!.index!;
+        <div class="form">
+          <span class="label" id="place-shape">Shape</span>
+          <span class="pair" role="group" aria-labelledby="place-shape">
+            <button type="button" [attr.aria-pressed]="place.shape === 'round'" (click)="setShape(light, index, 'round')">Round</button>
+            <button type="button" [attr.aria-pressed]="place.shape === 'square'" (click)="setShape(light, index, 'square')">Square</button>
+          </span>
+
+          <label for="place-width">Size</label>
+          <span class="pair">
+            <input
+              id="place-width"
+              class="number"
+              type="number"
+              min="1"
+              [max]="maxLightSize"
+              step="1"
+              aria-label="Width in squares"
+              [value]="place.width"
+              (change)="setSize(light, index, 'width', $event)"
+            />
+            <span aria-hidden="true">×</span>
+            <input
+              id="place-depth"
+              class="number"
+              type="number"
+              min="1"
+              [max]="maxLightSize"
+              step="1"
+              aria-label="Depth in squares"
+              [value]="place.depth"
+              (change)="setSize(light, index, 'depth', $event)"
+            />
+            <span class="unit" aria-hidden="true">squares</span>
+          </span>
+
+          <span class="label">Turned</span>
+          <span class="pair">
+            <button type="button" aria-label="Turn left by 45°" (click)="turn(light, index, -45)">⟲</button>
+            <button type="button" aria-label="Turn right by 45°" (click)="turn(light, index, 45)">⟳</button>
+            <span>{{ place.angle }}°</span>
+          </span>
+        </div>
+        <p class="hint">
+          Cells divide the light along its longer side. On the plan, drag it by an edge or a corner to
+          size it; the arrow keys move it, with Shift by two squares; Delete takes it off the plan.
+        </p>
+      } @else if (light.places.length === 0) {
+        <p class="hint">Not on the plan yet: drag it there from the list, or put one there with the key below.</p>
+      }
+
+      <div class="keys">
+        <button type="button" [disabled]="light.places.length >= maxPlaces" (click)="putOn(light)">
+          {{ light.places.length === 0 ? 'Put it on the plan' : 'Put one more on the plan' }}
+        </button>
+        @if (chosen()?.index !== null && place()) {
+          <button type="button" class="remove" (click)="takeOff(light, chosen()!.index!)">Take this one off the plan</button>
+        }
+      </div>
+    </section>
+  } @else {
+    <section class="stage-form" aria-labelledby="stage-title">
+      <h3 id="stage-title">Stage</h3>
+      <div class="form">
+        <label for="stage-width">Width</label>
+        <span class="pair">
+          <input id="stage-width" class="number" type="number" [min]="minSize" [max]="maxSize" step="1" [value]="store.stage().width" (change)="setStageSize('width', $event)" />
+          <span class="unit" aria-hidden="true">squares</span>
+        </span>
+
+        <label for="stage-depth">Depth</label>
+        <span class="pair">
+          <input id="stage-depth" class="number" type="number" [min]="minSize" [max]="maxSize" step="1" [value]="store.stage().depth" (change)="setStageSize('depth', $event)" />
+          <span class="unit" aria-hidden="true">squares</span>
+        </span>
+      </div>
+      <p class="hint">
+        Lights can also hang beside the stage, behind it and over the audience. Click a light to change
+        its place there. Undo takes back changes of the plan.
+      </p>
+      <button type="button" [disabled]="!anyPlaced()" (click)="clearPlan()">Take every light off the plan</button>
+
+      <lm-stage-picture-form />
+    </section>
   }
-
-  <lm-light-faders [light]="light" />
-} @else if (editing()) {
-  <h3>Stage</h3>
-  <div class="form">
-    <label for="stage-width">Width</label>
-    <span class="pair">
-      <input id="stage-width" class="number" type="number" [min]="minSize" [max]="maxSize" step="1" [value]="store.stage().width" (change)="setStageSize('width', $event)" />
-      <span class="unit" aria-hidden="true">squares</span>
-    </span>
-
-    <label for="stage-depth">Depth</label>
-    <span class="pair">
-      <input id="stage-depth" class="number" type="number" [min]="minSize" [max]="maxSize" step="1" [value]="store.stage().depth" (change)="setStageSize('depth', $event)" />
-      <span class="unit" aria-hidden="true">squares</span>
-    </span>
-  </div>
-  <p class="hint">
-    Lights can also hang beside the stage, behind it and over the audience. Click a light to change
-    it; Add light puts a new one on the next free channel, named after the note of that channel.
-    Undo takes back changes of the plan.
-  </p>
-  <button type="button" [disabled]="store.stage().lights.length === 0" (click)="removeAll()">Remove all lights</button>
-
-  <lm-stage-picture-form />
 } @else {
   <h3>Light</h3>
   <p class="hint">
-    Click a light on the plan to see it here, with a fader for each of its channels. A double click
-    puts its faders to full, the next one back to zero; Clear puts the faders of every light on the
-    plan to zero.
+    Click a light on the plan to see it here, as on the Fixtures view: its color, where a moving head
+    points, its settings and a fader for each of its channels. A double click puts its faders to full,
+    the next one back to zero; Clear puts the faders of every light on the plan to zero.
   </p>
-  <p class="hint">Edit places the lights, sets the size of the stage and puts a picture under it.</p>
+  <p class="hint">Edit brings the lights of the patch onto the plan, sets the size of the stage and puts a picture under it.</p>
 }

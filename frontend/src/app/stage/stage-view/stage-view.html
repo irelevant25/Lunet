@@ -27,18 +27,6 @@
     >
       Edit
     </button>
-    <button
-      lmLamp
-      type="button"
-      tone="stage-add"
-      aria-label="Add light"
-      data-action="stage.add"
-      [level]="1"
-      [disabled]="!editing() || full()"
-      (click)="addLight()"
-    >
-      Add<br />light
-    </button>
     <!-- the stack at the left and the panel of the light at the right: hidden, the plan gets their
          room (Edit shows the panel of the light all the same) -->
     <button
@@ -85,6 +73,9 @@
     [style.--td]="totalDepth()"
     [attr.aria-label]="planLabel()"
     (pointerdown)="onPlanDown($event)"
+    (dragover)="onPlanDragOver($event)"
+    (dragleave)="onPlanDragLeave($event)"
+    (drop)="onPlanDrop($event)"
   >
     <div
       class="stage"
@@ -113,24 +104,25 @@
       [style.height.%]="stageBox().height"
     ></div>
 
-    @for (item of shown(); track item.light.id) {
+    @for (item of shown(); track item.key) {
       <div
         class="light"
         role="button"
         tabindex="0"
-        [class.selected]="selectedId() === item.light.id"
+        [class.selected]="isChosen(item)"
         [style.left.%]="item.left"
         [style.top.%]="item.top"
         [attr.aria-label]="item.title"
-        [attr.aria-pressed]="selectedId() === item.light.id"
+        [attr.aria-pressed]="isChosen(item)"
         [attr.data-light]="item.light.id"
+        [attr.data-place]="item.index"
         [title]="item.title"
-        (pointerdown)="onLightDown($event, item.light)"
-        (pointermove)="onLightMove($event, item.light)"
+        (pointerdown)="onLightDown($event, item)"
+        (pointermove)="onLightMove($event, item)"
         (pointerup)="onLightUp($event)"
         (pointercancel)="onLightUp($event)"
         (dblclick)="onLightDouble(item.light)"
-        (keydown)="onLightKey($event, item.light)"
+        (keydown)="onLightKey($event, item)"
       >
         @if (item.beam; as beam) {
           <!-- where a moving head points: a sketch, turned by its pan, longer the more it tilts -->
@@ -145,7 +137,7 @@
         }
         <div
           class="fixture"
-          [style.cursor]="cursorOver(item.light)"
+          [style.cursor]="cursorOver(item)"
           [class.square]="item.square"
           [class.device]="item.device"
           [class.vertical]="item.vertical"
@@ -153,7 +145,7 @@
           [style.--d]="item.depth"
           [style.--gw]="item.glowWidth"
           [style.--gd]="item.glowDepth"
-          [style.rotate]="item.light.angle + 'deg'"
+          [style.rotate]="item.angle + 'deg'"
           [class.strobe]="item.strobe !== null"
           [attr.data-strobe]="item.strobe?.kind ?? null"
           [style.--strobe-period]="item.strobe?.period ?? null"
@@ -186,12 +178,26 @@
       </div>
     }
 
-    @if (store.stageKnown() && store.stage().lights.length === 0) {
+    @if (landing(); as landing) {
+      <!-- where a light dragged from the panel comes -->
+      <div
+        class="landing"
+        aria-hidden="true"
+        [style.left.%]="landing.left"
+        [style.top.%]="landing.top"
+        [style.width.%]="landing.width"
+        [style.height.%]="landing.depth"
+      ></div>
+    }
+
+    @if (store.stageKnown() && shown().length === 0) {
       <p class="nothing">
-        @if (editing()) {
-          Add light puts a light on the plan.
+        @if (store.stage().lights.length === 0) {
+          No lights yet: Patch puts them on their channels, then they come onto the plan here.
+        } @else if (editing()) {
+          Drag the lights of the patch from the panel onto the plan.
         } @else {
-          No lights yet. Edit, then Add light.
+          No lights on the plan yet. Edit, then drag them from the panel.
         }
       </p>
     }
@@ -204,5 +210,11 @@
      with its faders; while Edit is lit, what can be changed of it or of the stage; otherwise what a
      click does. Shown or hidden, the plan keeps its size until that key is pressed. -->
 @if (panelShown()) {
-  <lm-stage-panel [(lightId)]="selectedId" [editing]="editing()" />
+  @if (!editing() && chosenLight(); as light) {
+    <!-- a light chosen out of Edit: the panel of the Fixtures view, with its color, where it points, its
+         settings and its faders -->
+    <lm-fixture-panel [choice]="{ kind: 'light', id: light.id }" (choiceChange)="onFixtureChoice($event)" />
+  } @else {
+    <lm-stage-panel [(chosen)]="chosen" [editing]="editing()" (told)="onTold($event)" />
+  }
 }
