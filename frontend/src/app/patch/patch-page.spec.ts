@@ -1,4 +1,5 @@
-import { ComponentFixture } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { App } from '../app';
 import { DeskStore } from '../desk/desk-store';
 import { EMPTY_STAGE, StageLight, StagePlan } from '../desk/desk-types';
@@ -154,6 +155,9 @@ describe('the desk page: the Patch view', () => {
     );
     expect(textOf('lm-patch-light .range')).toBe('31 to 36 (U1)');
     expect(textOf('lm-patch-light .placed')).toBe('On the plan');
+    expect(page.querySelector('lm-patch-light .placed')?.getAttribute('href')).toBe(
+      '/stage?light=2',
+    );
     // (of its channels 31 to 36, those drawn: jsdom does not scroll to the rest)
     const lit = [...page.querySelectorAll<HTMLElement>('lm-patch-faders lm-fader-strip')]
       .filter((strip) => strip.classList.contains('chosen'))
@@ -296,6 +300,49 @@ describe('the desk page: the Patch view', () => {
     expect(textOf('lm-patch-view .summary')).toBe(
       '3 lights, on 8 channels. 2 lights share channels: they are red. Move one of them to free channels.',
     );
+  });
+
+  it('Clear on the Patch view does what Clear on Main does: every channel fader and memory fader to zero', async () => {
+    await patchWith(stageLight(1, 'Spot', 1, 'PTD', null, 2, 2));
+    await show('/patch');
+    store.setChannel(3, 255);
+    store.setChannel(40, 99);
+    store.setMemoryLevel(2, 120);
+    await fixture.whenStable();
+    const clear = page.querySelector<HTMLButtonElement>(
+      'lm-patch-view [data-action="master.clear"]',
+    )!;
+    expect(clear.textContent?.trim()).toBe('Clear');
+    await press(clear);
+    expect(store.channels()[2]).toBe(0);
+    expect(store.channels()[39]).toBe(0);
+    expect(store.memoryLevels()[1]).toBe(0);
+    expect(connection.methods()).toContain('Clear');
+  });
+
+  it('On the plan opens the Stage view with the light chosen; a light not on the plan opens it in Edit, to put it there', async () => {
+    await patchWith(stageLight(1, 'Spot', 1, 'PTD', null, 2, 2), {
+      ...stageLight(2, 'Spare', 10, 'D', null, 0, 0),
+      places: [],
+    });
+    await show('/patch');
+
+    await press(page.querySelector<HTMLButtonElement>('lm-patch-map .light[data-light="1"]'));
+    await press(page.querySelector<HTMLAnchorElement>('lm-patch-light .placed'));
+    await until(() => page.querySelector('lm-stage-view') !== null);
+    expect(textOf('lm-fixture-panel h3')).toBe('Spot');
+    expect(page.querySelector('lm-stage-view [data-light="1"]')?.classList).toContain('selected');
+    await until(() => !TestBed.inject(Router).url.includes('?')); // the address loses what it asked for
+
+    await show('/patch');
+    await press(page.querySelector<HTMLButtonElement>('lm-patch-map .light[data-light="2"]'));
+    expect(textOf('lm-patch-light .placed')).toBe('Not on the plan');
+    await press(page.querySelector<HTMLAnchorElement>('lm-patch-light .placed'));
+    await until(() => page.querySelector('lm-stage-view') !== null);
+    expect(button('Edit the plan').getAttribute('aria-pressed')).toBe('true');
+    expect(textOf('lm-stage-panel .chosen h3')).toBe('Spare');
+    await press(button('Put it on the plan'));
+    expect(store.stage().lights[1].places.length).toBe(1);
   });
 
   it('the patch cannot be changed while the stack is live', async () => {

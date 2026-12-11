@@ -1,6 +1,20 @@
 <header>
   <h2>Patch</h2>
   <p class="summary" role="status">{{ summary() }}</p>
+  <div class="keys">
+    <!-- Clear of the main view, the same key: every channel fader and memory fader to zero -->
+    <button
+      lmLamp
+      type="button"
+      tone="clear"
+      data-action="master.clear"
+      title="Every channel fader and memory fader to zero, as Clear on Main"
+      [level]="3"
+      (click)="store.clear()"
+    >
+      Clear
+    </button>
+  </div>
 </header>
 
 <!-- the lights Lunet knows at the left, the map of the universe at the right -->

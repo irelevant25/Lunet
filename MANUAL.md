@@ -418,7 +418,8 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     letter for a channel that gives no light), its **Address** ("113", or "113 U2" in a project of several
     universes), the channels it covers, its **Gel** (the color of a light without color channels; warm white
     until then), its **Limit** (1 to 100 per cent, like a hazer at 60: its dimmers stop there), its color on
-    the map, and how often it stands on the plan (a link to the Stage view). Another mode or more cells that
+    the map, and how often it stands on the plan: a link to the Stage view, which opens with the light chosen
+    (a light not on the plan yet opens it in Edit, ready for Put it on the plan). Another mode or more cells that
     do not fit at its address move it to the first free channels after it, and the line says so. **Copy after
     it** puts a copy on the first free channels after it, not on the plan yet; **Take out** takes it out of
     the patch, off the plan and out of its groups (Undo brings it back).
@@ -429,6 +430,8 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   * Lights that share channels (a project from before the patch could have them) are red on the map, and the
     line under the title says how many. Lights of the same kind on the same channels with the same color
     and limit were copies of one light: an older project brings them as one light at all their places.
+  * **Clear** (top right) is the Clear of Main, with the same shortcut: every channel fader and memory fader
+    to zero.
   * The patch is the stage plan's: it is saved with the project, its changes are steps of Undo, and like
     everything stored it cannot change while the stack is live.
 
@@ -482,7 +485,8 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     move it (in half squares; the arrow keys move it too, with Shift by two squares), and by an edge or a
     corner to size it, in whole squares, with the edge across from it staying where it is; the cursor shows
     what a press does there. Click a light to change that place of it in the panel: round or square, its
-    size, and how it is turned (45° a step); **Take this one off the plan** (or Delete) takes it off the
+    size, and how it is turned (45° a step); for a light at several places, **‹** and **›** beside "2 of 3 on the
+    plan" choose its other places one after the other, the plan marking the one chosen; **Take this one off the plan** (or Delete) takes it off the
     plan, and the light stays in the patch, at its other places or at none. Its name, kind and channels are
     set on the Patch view. While no light is chosen the panel sets the size of the stage and the picture
     under it, and **Take every light off the plan** empties the plan but not the patch. Lights can also hang

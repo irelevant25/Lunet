@@ -18,8 +18,13 @@
 
 header {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 16px;
+}
+
+.keys {
+  display: flex;
+  gap: var(--strip-gap);
 }
 
 h2 {

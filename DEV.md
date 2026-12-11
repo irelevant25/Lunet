@@ -716,7 +716,9 @@ state as soon as a box answers.
   The Stage view's panel lists the lights of the patch in Edit; a row dragged onto the plan carries the
   light's id in the kind of its data (`application/x-lunet-light.12`), which the plan can read while the
   drag is over it. Memories frames each light's channels and Main puts a band over its channel faders, from
-  `channelMarks` (patch.ts) through the store. Out of Edit, the Stage view shows a light chosen in the panel of the
+  `channelMarks` (patch.ts) through the store. On the plan on Patch opens `/stage?light=12` (and `&edit=1` for a
+  light at no place): the Stage view chooses it as it opens and takes the parameters out of the address again.
+  Out of Edit, the Stage view shows a light chosen in the panel of the
   Fixtures view (`lm-fixture-panel` in place of `lm-stage-panel`); its faders (`lm-light-faders`) are the strips of
   Main (`lm-fader-strip`, with `valueText` for what a screen reader says of a value), on both views.
 * **Rows of faders on Main** (Settings: None, 1, 2 or 4 of each kind, `RowCount` in `desk-settings.ts`): the

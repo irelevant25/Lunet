@@ -92,6 +92,17 @@ describe('the desk page: the Stage view', () => {
     expect(store.stage().lights[1].places.length).toBe(2);
     expect(page.querySelectorAll('[data-light="2"]').length).toBe(2);
     expect(textOf('lm-stage-panel .which')).toBe('2 of 2 on the plan');
+    // ‹ › choose its other places, one after the other, and the plan marks the one chosen
+    await press(button('Its place before'));
+    expect(textOf('lm-stage-panel .which')).toBe('1 of 2 on the plan');
+    expect(page.querySelector('[data-light="2"][data-place="0"]')?.classList).toContain('selected');
+    expect(page.querySelector('[data-light="2"][data-place="1"]')?.classList).not.toContain(
+      'selected',
+    );
+    await press(button('Its next place'));
+    await press(button('Its next place'));
+    expect(textOf('lm-stage-panel .which')).toBe('1 of 2 on the plan'); // round from the last to the first
+    await press(button('Its next place'));
     expect(textOf('lm-stage-view .summary')).toBe(
       'House is on the plan 2 times now: all of them on channel 6 (U1).',
     );

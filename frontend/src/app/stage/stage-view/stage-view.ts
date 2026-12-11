@@ -1,4 +1,5 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 import { DeskSettings } from '../../desk/desk-settings';
 import { DeskStore } from '../../desk/desk-store';
 import { FixtureType, LIGHT_MAX_PLACES, MAX_LEVEL, STAGE_BACK_ROOM, STAGE_FRONT_ROOM, STAGE_SIDE_ROOM, StageLight, StagePlace } from '../../desk/desk-types';
@@ -144,6 +145,18 @@ export class StageView {
   private readonly planBox = viewChild.required<ElementRef<HTMLElement>>('plan');
 
   private readonly editMode = signal(false);
+
+  constructor() {
+    // Opened from Patch (On the plan): the light it names is chosen, at its first place; Edit is on when it is
+    // asked for, to put a light there that is not on the plan yet. The address loses them again.
+    const asked = inject(ActivatedRoute).snapshot.queryParamMap;
+    const id = Number(asked.get('light'));
+    const light = this.store.stage().lights.find((each) => each.id === id);
+    if (light) this.chosen.set({ id, index: light.places.length > 0 ? 0 : null });
+    if (asked.has('edit') && this.canEdit()) this.editMode.set(true);
+    if (asked.has('light') || asked.has('edit')) void inject(Router).navigate([], { queryParams: {}, replaceUrl: true });
+  }
+
   /** True while the plan is edited: never while the stack is live. */
   protected readonly editing = computed(() => this.editMode() && !this.store.live());
   /** True when the plan can be edited now. */

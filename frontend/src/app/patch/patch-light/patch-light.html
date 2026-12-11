@@ -138,7 +138,12 @@
     <a
       class="placed"
       routerLink="/stage"
-      title="The Stage view puts the lights of the patch on the plan"
+      [queryParams]="light.places.length > 0 ? { light: light.id } : { light: light.id, edit: 1 }"
+      [title]="
+        light.places.length > 0
+          ? 'Shows it on the Stage view, chosen'
+          : 'Opens the Stage view in Edit with it chosen, to put it on the plan'
+      "
       >{{ placed(light) }}</a
     >
     <button type="button" [disabled]="state.locked()" (click)="state.copyAfter(light)">

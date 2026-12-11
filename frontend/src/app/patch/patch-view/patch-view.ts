@@ -1,5 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
+import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { overlapping } from '../patch';
 import { PatchFaders } from '../patch-faders/patch-faders';
 import { PatchLibrary } from '../patch-library/patch-library';
@@ -17,7 +18,7 @@ import { PatchState } from '../patch-state';
  * scroll to the light chosen. The Stage view then puts the lights of the patch on the plan.
  */
 @Component({
-  imports: [PatchFaders, PatchLibrary, PatchLight, PatchMap],
+  imports: [LampButton, PatchFaders, PatchLibrary, PatchLight, PatchMap],
   providers: [PatchState],
   selector: 'lm-patch-view',
   styleUrl: './patch-view.css',

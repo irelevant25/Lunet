@@ -244,6 +244,21 @@ button:hover:not(:disabled) {
   height: 10px;
 }
 
+/* ‹ › for the other places of a light at several */
+.steps {
+  display: flex;
+  flex: none;
+  gap: 4px;
+  margin-left: auto;
+}
+
+.steps button {
+  width: 30px;
+  padding: 0;
+  font-size: 18px;
+  line-height: 1;
+}
+
 .which {
   color: var(--legend-dim);
   font-size: 12px;

@@ -100,6 +100,15 @@ export class StagePanel {
     return `${index + 1} of ${light.places.length} on the plan`;
   });
 
+  /** The place before or after the one chosen, of a light at several places: round from the last to the first. */
+  protected stepPlace(light: StageLight, by: number): void {
+    const count = light.places.length;
+    if (count === 0) return;
+    const index = this.chosen()?.index;
+    const from = index === null || index === undefined ? (by > 0 ? -1 : 0) : index;
+    this.chosen.set({ id: light.id, index: (((from + by) % count) + count) % count });
+  }
+
   /** The lights of the patch, as Edit lists them: by their channels. */
   protected readonly rows = computed<readonly PatchRow[]>(() => {
     const plan = this.store.stage();

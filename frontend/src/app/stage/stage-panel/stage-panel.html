@@ -44,6 +44,13 @@
             <span class="which">{{ which() }}</span>
           }
         </h3>
+        @if (light.places.length > 1) {
+          <!-- its other places on the plan, one after the other -->
+          <span class="steps">
+            <button type="button" aria-label="Its place before" title="Its place before" (click)="stepPlace(light, -1)">‹</button>
+            <button type="button" aria-label="Its next place" title="Its next place" (click)="stepPlace(light, 1)">›</button>
+          </span>
+        }
         <button type="button" class="close" aria-label="Close" title="Close" (click)="chosen.set(null)">✕</button>
       </div>
       <p class="facts">{{ facts() }} · name, kind and channels on <a routerLink="/patch">Patch</a></p>

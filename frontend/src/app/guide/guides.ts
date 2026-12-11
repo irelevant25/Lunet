@@ -1136,6 +1136,13 @@ export const GUIDES: readonly Guide[] = [
     },
     items: [
       {
+        target: 'lm-patch-view [data-action="master.clear"]',
+        side: 'left',
+        distance: 34,
+        title: 'Clear',
+        text: 'Every channel fader and memory fader to zero, as on Main.',
+      },
+      {
         target: 'lm-patch-library .look',
         title: 'Look for newer lists',
         text: 'Asks the internet for newer lists of lights; Lunet keeps them.',
@@ -1185,7 +1192,7 @@ export const GUIDES: readonly Guide[] = [
         side: 'below',
         distance: 30,
         title: 'On the plan',
-        text: "How often it stands on the Stage view's plan.",
+        text: 'How often it stands on the plan; a press shows it there, chosen.',
       },
       {
         target: 'lm-patch-faders .strip',

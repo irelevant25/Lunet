@@ -244,7 +244,8 @@ each plays, its value, its times and the moment of a sound it may wait for.
 
 The lights of the rig on their channels: dragged from the built-in lists onto a map of the universe, each a block
 in its color over the channels it covers, and never over another light. Under it are the channel faders of the
-universe, as on Main, each under the color of its light. The list, the map and the faders grow with the window.
+universe, as on Main, each under the color of its light, and Clear as on Main. The list, the map and the faders grow
+with the window.
 
 ### Stage
 
