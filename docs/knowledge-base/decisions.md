@@ -1,0 +1,223 @@
+# The owner's decisions
+
+What the owner chose, asked for or accepted, by date, with the release that brought it where there was one. The
+newest is last. Old entries stay as they were; a later entry says what changed. A decision here is theirs: change it
+only after asking them.
+
+The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-dates).
+
+## 2026-11-18: a fader desk
+
+- "Old school with faders": two rows of 32 channel faders with 8 page keys (512 channels), 32 memory faders with
+  4 page keys. Channel keys green, memory keys red, Clear white, Blackout blue and blinking; keys lit at three
+  levels.
+- Keys all one size and nearly square; the desk spans the whole width and only the gaps grow. A note under every
+  key, two one-line fields. A NEW key; capitals on keys; INDEPENDENTS with RECORD under them; 16 keys a row below
+  1850 px; each group of keys in one column.
+- An Angular page and a .NET desk program, two projects in `frontend/` and `backend/`, started together by
+  `run.cmd`; every component with its own `.html`, `.css` and `.ts`. Their words on changes to their design:
+  "whatever change you want to my idea, please, consult it with me".
+
+## 2026-11-19
+
+- A long word splits over two lines rather than widening a key ("temp late"). Phones and tablets work too.
+- A raised memory moves the channel faders. CLEAR, BLACK OUT and the master in a column at the far right; the value
+  above every fader, "like every other fader". A MEMORIES view.
+- SEQUENCES and the STACK: steps are channels or memories, a wait of 0 goes on once up, the stack moves the real
+  faders; cues numbered 1.0, 2.0, and a drag between them gives 2.1. Going live locks everything stored (their pick
+  over locking the stack alone).
+- LAN with a password of 5 characters, off at first, shown only while lit.
+- Templates for sequences, RANDOM, a speed per sequence; shows of theatre consoles imported (USITT ASCII, then
+  the SmartFade dialect).
+- Commit and push straight to main, without branches.
+
+## 2026-11-20
+
+- Settings with a shortcut for every key (LISTEN learns one), and the LAN address picked from the PC's own.
+- Autosave; Undo of stored changes only; SOLO; RATE; colors of keys; a Stage of two dimensions.
+
+## 2026-11-21
+
+- A GENERAL section. On the Stage a light's size apart from its cells, and a click on a light shows its faders.
+- SOLO UP and SOLO DOWN. With no stage plan, the Stage is empty.
+- The Stage's panel always stays ("the sudden move or size change is not good"); lights resized by their edges.
+- Fixtures as a layer over the channels: attributes by latest takes precedence, the Open Fixture Library, steps
+  of fixtures and groups with a color.
+- Listen picks a key on a double press (250 ms); the top bar's views can be hidden and ordered; "color", never the
+  British spelling; a red X deletes.
+- "Settings and keyboard per device and stage per project"; EXPORT; NOTES; the examples in Load, which never touch
+  a device's colors or the autosave.
+
+## 2026-11-22
+
+- The QLC+ light list; what a channel's range means, shown where it is used; strobe on the Stage; left and right
+  Ctrl and Alt apart.
+- One Lunet.exe with a tray icon; the workflow makes a release on every commit, at first with the exe as its only
+  file (the first release, v0.1.28).
+- The README general only, a MANUAL.md of its own with a picture per section.
+
+## 2026-11-23
+
+- Universes: a channel is "112 (U1)" everywhere; a Boxes window; then every universe always 1 to 512.
+- Clear on the Stage view as on Main; crossfades without a dip; steps that Add and Release (their PUSH idea)
+  (v0.1.31).
+
+## 2026-11-24
+
+- Memories edited cell by cell; full screen while live (v0.1.32).
+- RATE as a BPM: one step per beat, with a tap key. The keyboard is set in Settings only.
+- Art-Net, sACN and the Enttec DMX USB Pro; the box's button is the desk's blackout; simulated devices, "like if I
+  connected that device" (v0.1.33).
+- EFFECTS: they mix highest-wins; their live values last for that run only; color effects: "Light it by its
+  fader".
+- Narrow windows: a tablet layout below 1200 px, a phone's below 800; zoom; Outputs in Settings; windows close by
+  a press outside them or their X; no sideways scrolling (v0.1.34).
+
+## 2026-11-25
+
+- MIDI controllers, with simulators, on Windows and macOS (v0.1.37).
+- "Sequences as a stack which play itself" (v0.1.38). Every text can be selected, but not the keys.
+- SOUNDS: MUTE, a volume, Continue ("Its end or a release"). "Use dB everywhere": the sounds at -20 dB together,
+  each at 0 dB. No categories. No player mode: the mixer's tracks are offered while it is connected (v0.1.39).
+
+## 2026-11-26
+
+- Folders by feature; a linter, files split, the hub's types generated, the usual shortcuts (Space is GO); Play is
+  GO and Prev is Back; a first-run setup; a cue sheet; cues at moments of sounds; OSC. Not now: translation
+  (v0.1.42).
+- Backups into a folder a cloud drive syncs, always one ZIP; Settings as centred tabs; Pause holds the stack's
+  sounds; a MUTE column (v0.1.43, v0.1.44).
+
+## 2026-11-27
+
+- RDM as a tab of Settings.
+
+## 2026-11-28: the Console view
+
+- A view for concerts: pages of controls laid out on a grid by the owner (button, button matrix, slider, slider
+  matrix, knob, XY pad, clock, label), 16 by 10 at first, not scrolled except on phones.
+- Second round: a matrix on moving heads turns the color wheel to the nearest slot; a lit matrix key pressed again
+  takes its row down; the groups of buttons are a list of the plan; Clear and Groups beside Edit; MIDI Learn and a
+  shortcut for each control. MIDI moved into Settings as a tab (no view of its own in the top bar).
+- Third round: clock units; latest takes precedence part by part ("Parts apart": where a light points, its color
+  wheel and the rest each on their own); shortcuts are kept per device, with an importable file for an example's
+  console.
+
+## 2026-11-29
+
+- Open DMX interfaces and SOUND TO LIGHT now; then clocks, an input per control, outputs heard too, 3 to 32 bars
+  (v0.1.53). Linux files, and an install on the Raspberry Pi with one command, as a service (v0.1.54).
+- A page that stops reading must not hold up the others (fixed: sends without waiting, a silent page let go
+  after 10 seconds).
+- **The LAN password is the gate.** Any device with it may make Sound to light listen and see the PC's sound
+  devices; a review that flags this is answered with this decision, not a new switch ("Leave it as it is").
+  Something that widens it (sending sound itself, listening without a Sound to light) goes to the owner first.
+
+## 2026-11-30
+
+- Workspaces of QLC+ imported, not exported. Views shrink to a minimum, then scroll (v0.1.57).
+- "0.1.54 was the last smooth version": the lag found and fixed (v0.1.62).
+- After comparing other desks: 16 universes; memories, effects and sounds are always 512 in the desk program, and
+  how many each device shows is a setting of that device ("only show/hide, at background it will still have
+  512"); memory rows can be None; MIDI timecode and Art-Net timecode (LTC later). For later, not to build now:
+  LTC, plugins and scripts (an outside API, then sandboxed scripts in the desk), a 3D stage.
+- **A crash during a show**, all five of the owner's choices, built the same day (v0.1.60):
+  1. Continue the show: the live state is kept every second; after a restart every page asks "Continue at cue N" or
+     "Start clean", and the look holds until someone answers (a setting: ask, continue by itself, start clean).
+  2. Sounds on Continue pick up where they stopped with a 1 second fade-in (a setting).
+  3. Reopen the last project at start when there is no autosave (a setting, on at first).
+  4. Go to cue (a Go key per row of the stack, a double click on the wheel). Sounds of earlier cues that would
+     still play: one playing goes on; one not playing starts where it was the last time the show reached that cue,
+     or at the cue's own moment, from its beginning only when neither is known.
+  5. Restart by itself: a guard restarts a crashed desk. A desk that hangs: after about 3 seconds the page shows
+     that it is not answering, counts down 7 seconds and restarts it; Keep waiting adds 10 seconds, Restart now
+     does it at once.
+
+## 2026-12-02: Effects 2
+
+- Steps 1.0 to 4.0 approved ("I like 1.0, 2.0, 3.0 and 4.0") and built (v0.1.65): more pixel patterns with any
+  number of colors and add, mask and subtract; movements with their own width, height and turn, square, triangle,
+  Lissajous and a shape drawn point by point, there and back, backwards, a set number of times; waves on any
+  attribute (zoom, focus, iris, gobo rotation, prism, strobe, color temperature); up to four layers, and following
+  the bass, the beat, a MIDI fader or a console slider.
+- Step 5.0, the tempo from a MIDI clock as an option of Sound to light: approved, waits for the owner's word.
+- Ruled out: pictures, GIFs and video, own patterns as scripts, text and sound bars ("not needed at all").
+- 2026-12-02 and 03: a layer can be switched off; the editors of effects and sounds redesigned ("you are free to
+  redesign it completely"); a sound up to +10 dB; GENERAL on the Effects view, without SOLO (v0.1.67).
+
+## 2026-12-03: the README
+
+- The order of its sections: What it does, At a glance, Download, Installation, A look at the desk, What it runs
+  on, More. At a glance holds only short, measured or documented facts; an overview picture of four views under the
+  opening sentence; every view's screenshot from its richest example.
+
+## 2026-12-07
+
+- **Renamed from Lumenet to Lunet**: every visible name. The hidden `lumenet-` markers stay, so old files and
+  devices keep working. The boxes keep the name dmxbox (0 to 4) and are black, with white labels.
+- **Effects on the beat** (the owner's idea, on trial: "you can add it and I will try it"): an effect's speed can be
+  set in beats of the tempo, and taps put its cycles in step (v0.1.71). Wait for their verdict before changing it.
+
+## 2026-12-08: from the owner's testing (v0.1.72)
+
+- Settings, LAN shows how phones reach the PC: the network and whether Windows Firewall lets them in, with Allow.
+- The Fixtures view fills the window as Main does, without scrolling.
+- The Load window has tabs Recent, Lunet folder and Examples, and opens a file through **Windows' Open window**
+  (their pick over a browser of files in the page). 2026-12-09: no line of explanation while it is open ("Just open
+  the popup window"); Check again on the LAN tab says what it does. Whether the Open window takes the keys only
+  their screen can show: waits for their verdict.
+
+## 2026-12-09: guides (v0.1.73)
+
+- A guide for every view: "a screenshot of it on one side with numbers and arrows pointing to the features and
+  then on side explaining the numbers", opened by a ? in the bottom-right corner and bound to H. Then: H closes it
+  again, each tab of Settings has its own guide, and the ? can be hidden (H still works).
+- Add step at the bottom of a sequence's steps; contents lists at the top of README, MANUAL and DEV.
+- Releases carry Lunet.exe alone ("just stop releasing Lumenet.exe").
+
+## 2026-12-10 and 11: Sounds and the Patch view
+
+- Sounds: several files at once, into empty sounds only, never replacing one; a sound takes the name of its new file
+  (v0.1.74). 2026-12-11: the separate Add files… key is gone; Choose files… of an empty sound does it.
+- **The Patch view** (their idea): lights put on DMX addresses, each covering its channels, none on another's;
+  Stage lists only patched lights and puts copies of them on the plan; Memories and Main show where each light
+  starts and ends; the light lists need no internet. Their answers: the name Patch; no Add light on Stage; the key
+  that looks for newer lists sits on Patch; both lists (Open Fixture Library and QLC+) built in; the faders across
+  the whole width; an example for it (v0.1.75).
+- Then: Clear on Patch; "On the plan" opens Stage with that light chosen; ‹ › go through a light's places
+  (v0.1.76). Their changes: no "How many"; the U keys look like Main's; Main's own fader strips; the parts share the
+  window's height; one universe chosen for Main, Memories and Patch alike; Stage shows the Fixtures panel for a
+  light; Clear on Fixtures.
+- Stage: several lights chosen at once by a frame or Ctrl and a click; each console page a grid of its own size;
+  on Patch the map as high as the list (v0.1.77).
+
+## 2026-12-12: after a concert the owner saw (v0.1.78)
+
+- **PULSE** as in myDMX: a lamp that flashes on the peaks of the music above the level of its slider, not on the
+  tempo ("Pulse only": TEMPO does not blink). What it hears is a setting of the PC ("the pulse should be
+  configurable, I meant the source").
+- **Presets** of colors, positions and effects, saved with the project, given live to the lights chosen on a
+  Stage control of the console ("maybe a new component to console as a stage?"); Clear takes them away and the
+  project stays as it was. A color or a position takes its time (positions 1 second at first).
+- The latest given counts: a color takes the chosen lights out of the color effects running on them, a position
+  out of the movements, without pressing Stop first ("I do not like this one" about having to).
+- From the same talk: a bar that fills once per cycle on a running effect's key; pan and tilt limits for each
+  moving head (a movement that would go past them is cut at the edge).
+- The examples cut from fifteen to nine, each with a line in the Load window; the LED bar example taken out.
+- Patch: the title, the U keys and Clear on one line; an empty patch says only "No lights yet."
+
+## Waiting for the owner
+
+Offered or half done, each waiting for their word; ask before building.
+
+- Effects 2, step 5.0: the tempo from a MIDI clock as an option of Sound to light (approved, not started).
+- Effects on the beat are on trial: their verdict.
+- Whether Windows' Open window of the Load window takes the keys at once (only their screen can show it).
+- The Patch view's last step: lights found over RDM added with one press, and a new address sent to a light over RDM.
+- A hang timeout for the release workflow's tests (the Linux tests hung once).
+- Sound to light setting the beat count of effects on the beat (offered as an option).
+- A hint for memories hidden above the number a device shows (after the import of a big show).
+- Renaming the SETTINGS heading of a light's panel (it is not the Settings view), for example "Modes and presets".
+- Each device remembering its chosen universe across a reload of the page.
+- Open on 2026-12-03 and not looked at since: whether SAVE stores what the faders show; a crossfade that holds;
+  black in color effects; names of lights cut at the edge of the plan.

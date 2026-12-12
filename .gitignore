@@ -37,3 +37,7 @@ FUTURE_PLANS.md
 
 # saved shop pages: they contain the customer number of the person who saved them
 *.mhtml
+# Claude Code: personal settings, the worktrees of agents, and the private words of the privacy scan (this PC only)
+.claude/settings.local.json
+.claude/worktrees/
+.claude/*.local.*

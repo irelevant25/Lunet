@@ -1,0 +1,111 @@
+# Architecture
+
+The map of Lunet and the ideas a change has to respect. The details are in [DEV.md](../../DEV.md): "What is
+where" for every folder, section 4 for the desk, sections 1 to 3 for the boxes, their firmware and the .NET
+library.
+
+## The parts
+
+- **The desk program**, `backend/DmxBox.Server` (ASP.NET Core, .NET 10): it owns the whole state of the desk,
+  sends DMX, plays sounds, and serves the page. The page talks to it over a SignalR hub (`/hub/desk`) and a few
+  REST routes (`/api/...`). One state for every device: a phone, a tablet and the PC see the same desk.
+- **The page**, `frontend/` (Angular, zoneless, signals): every view in a folder of `src/app/` (main, console,
+  memories, sequences, stack, patch, stage, fixtures, effects, sounds, notes, settings, ...). The rules for its code
+  are in [frontend/CLAUDE.md](../../frontend/CLAUDE.md); every component has its own `.html`, `.css` and `.ts`
+  files, even a small one.
+- **Lunet.exe**, `backend/Lunet`: the desk program and the page in one file, with a tray icon that opens the page.
+  The same file started with `--guard` watches the desk and restarts it after a crash (`Guard/`). On Linux and the
+  Raspberry Pi a systemd service runs it (`linux/`).
+- **The dmxbox**: a USB box that turns the desk's frames into DMX; see [hardware.md](hardware.md). The desk also
+  sends Art-Net, sACN and to Enttec DMX USB Pro and Open DMX interfaces (`Outputs/`).
+- `run.cmd` / `run.mjs` start the owner's development desk: the desk program (Release, port 5080) and the page
+  (served from `frontend/dist/lunet/browser`, or `ng serve` on 4200). Checks never use it: see
+  [testing-and-checking.md](testing-and-checking.md).
+
+## The desk program
+
+- `Core/Desk.cs` and its partial files (`Desk.Faders.cs`, `Desk.Attributes.cs`, `Desk.Effects.cs`,
+  `Desk.EffectFrames.cs`, `Desk.LiveEffects.cs`, `Desk.Fades.cs`, `Desk.Stack*.cs`, `Desk.Sequences.cs`,
+  `Desk.Sounds.cs`, `Desk.Pulse.cs`, `Desk.ShowState.cs`, ...). Everything that changes state runs under one lock.
+- **The clock** (`Core/DeskClock.cs`) ticks about 30 times a second: `Desk.Tick()` moves what moves (the stack,
+  sequences, fades) and returns the faders that moved; the clock sends them to every page, and while anything
+  moves (`Desk.Animating`) it sends the playback, with the levels the effects give, so the pages show effects as
+  they run.
+- **The output** (`Desk.GetOutput`), in this order: the faders (channels, memories, the stack's crossfade,
+  sequences; highest wins), the effects' light, each light held to its limit, the master and blackout, then the
+  attributes of the lights (latest takes precedence), the effects' attributes, the way back into a show after a
+  restart, and last the pan and tilt limits of each light.
+- **Two ways of mixing.** Channels that give light mix highest-wins. The attributes of a light (where it points,
+  its color wheel, the rest, each part on its own: `PlanRoles.AttributePartsOf`) go to the fader that took them
+  last (`Desk.Attributes.cs`): a channel fader when it moves, a memory fader when it leaves zero.
+- **Effects** (`Effects/`, `Desk.Effects.cs`, `Desk.EffectFrames.cs`): movements, intensity waves, colors and
+  pixel patterns, up to four layers each, on top of the faders; the one started last has the last word. A run
+  gets a number when it starts (`EffectRun.Claim`).
+- **Presets of the console** (`VirtualConsole/ConsolePreset.cs`) go to the lights chosen on a Stage control of the
+  console, live: an effect runs a copy on them (`Desk.LiveEffects.cs`); a color or a position takes them out of the
+  effects of that part that ran before, copies and effects started by their keys alike, until such an effect
+  starts again (`Desk.GiveLights`, `EffectRun.ColorGiven` / `PositionGiven`), and moves their faders in its time
+  (`Desk.Fades.cs`: a pan or a tilt with its fine channel as one 16-bit value, wheels and shutters at once).
+- **Projects** (`Projects/`): `ProjectFile` and `ProjectFormat*.cs` read and write the file. A file is written in
+  the lowest version that holds it; an older desk refuses a newer file. What raises it: 9 sounds, 10 cues at
+  moments of sounds, 11 muted cues, 12 a console, 13 a console's Sound to light, a beat button, Open DMX,
+  14 more than 8 universes or numbers beyond 128 memories, 64 effects, 64 sounds, 15 Effects 2, 16 a layer switched
+  off, 17 a sound louder than its file, 18 an effect on the beat, 19 a light at no place or at several, 20 a console
+  page of its own size, 21 pan and tilt limits, presets, a Stage control, a button of a preset.
+- **Hidden `lumenet-` markers** (the file formats `lumenet-project` and `lumenet-export`, localStorage
+  `lumenet-settings`, the LAN cookie, the simulators' pipes) keep their old name on purpose, so that files and
+  devices from before the rename keep working.
+- **The hub** (`Api/DeskHub*.cs`, the events in `Api/IDeskClient.cs`): the page's copy of every method, event
+  and type is `frontend/src/app/desk/hub-contract.ts`, written by a test (see the preflight skill).
+  `Api/DeskHubLifetimeManager.cs` sends without waiting and lets a page go that stops reading for 10 seconds, so
+  one slow tablet never holds up the others.
+- **The light lists** of the Patch view are built in (`Library/`: the Open Fixture Library and the lights of
+  QLC+, `lights.json.gz`); a key on Patch looks for newer lists.
+- **Sounds** (`Sounds/`): the PC's player and inputs (its setup per PC in `sound.json`), Sound to light
+  (`SoundToLight.cs`, `BeatTracker.cs`: bands, beats, and the pulses of PULSE), the Soundcraft Ui mixer.
+- **The rest:** MIDI controllers (`Midi/`), OSC (`/lunet/...`), timecode (MIDI and Art-Net), RDM through the
+  boxes (`Rdm/`), who may use the desk over the LAN (`Lan/`: a password is the gate), the way back into a show
+  after a crash (`Recovery/`, `Desk.ShowState.cs`), importing shows of theatre consoles and QLC+ (`Import/`).
+
+## The page
+
+- `src/app/desk/desk-store.ts` holds the desk as the page knows it, in layers that build on each other:
+  `DeskStoreState` → `Faders` → `Effects` → `Sounds` → `Solo` → `Stack` → `Project` → `Console` → `DeskStore`
+  (`src/app/desk/store/`). It mirrors the desk's rules where the page shows levels (`shownChannels`, `output`),
+  and takes what the desk program sends.
+- A device's own settings (which views show, shortcuts, MIDI keys, colors of keys, how many memories it shows)
+  are kept in its browser (`lumenet-settings`); the project and the desk's settings are the desk program's.
+- The guides (`src/app/guide/`): a guide per view and per tab of Settings, opened by the ? in the corner or H.
+
+## Rules that are easy to miss
+
+- SignalR runs one call of a connection at a time, so slow calls (the search for Art-Net nodes, the update's check
+  and install) are streams. Leave `MaximumParallelInvocationsPerClient` as it is: a fader's messages keep their order.
+- A memory stores the faders' own levels; a project never stores where faders stand.
+- While the stack is live, everything stored is locked (memories, sequences, notes, independents, cues, New and
+  Load); the faders, Clear, Blackout, the master and Save stay free.
+- Undo covers stored changes only: 100 steps, cleared by New, Load and Import.
+- Sequences are worked out from the clock (`SequenceTimeline.At`): a change of speed rebases them and nothing
+  jumps. RATE: one step per beat, 30 to 300 BPM, 120 at first, not saved.
+- `UpdateStackStep` replaces the whole cue: the page sends every field of it.
+- Numbers are rounded half away from zero (`MidpointRounding.AwayFromZero`), as the page's JavaScript does.
+- Where things are kept: a device's settings in its browser (`lumenet-settings`; `keep()` stores the whole object,
+  so a new default never reaches a browser that saved its settings before); the stage, notes, universes, boxes and
+  outputs in the project; the PC's own in `%LOCALAPPDATA%\Lunet` (Linux `~/.local/share/Lunet`), and projects in a
+  Lunet folder in Documents.
+- LAN: while it is off, a connection filter drops other devices unread. The cookie holds a 256-bit key, never the
+  password; wrong passwords: 5 a minute per device, 20 overall. Only the PC itself switches LAN on. Phones always get
+  the page the desk program serves; `index.html` is not cached.
+- MIDI and OSC act through the PC's page used last (`ClaimMidi`); phones never take them. OSC: `/lunet/<target>`,
+  port 8000, off at first. A solo is held per connection and dropped when it goes.
+- The desk's partial files sit in `Core/`: a `Desk/` folder would make a namespace that clashes with the class.
+  `GlobalUsings.cs` lists every folder's namespace.
+- `backend/Lunet` compiles the desk program's files in as linked files (a reference to an exe project breaks the
+  single-file publish), and checks its port before `StartAsync`, because hosted services start before Kestrel binds.
+- Simulated devices register in a folder (`backend/DmxBox/SimulatorRegistry.cs`) and are found even with
+  `Box:Discover=false`; they use loopback addresses and named pipes.
+- The page's window classes (desk, tablet, phone) are set in one place, `desk/desk-types.ts` (1850, 1366,
+  1200 × 600 and 800 px, times the zoom); components use `:host-context(.mobile)`.
+- Shortcuts go by the physical key (`event.code`), left and right Ctrl and Alt apart; the ids of actions never
+  change, so saved shortcuts survive a rename.
+- The Stage view is HTML, not SVG: `url(#id)` breaks under `<base href>`.
