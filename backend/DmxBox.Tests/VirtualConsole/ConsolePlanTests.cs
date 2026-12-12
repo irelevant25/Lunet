@@ -151,6 +151,54 @@ public sealed class ConsolePlanTests
     }
 
     [Fact]
+    public void PresetsAreKeptInTheOrderOfTheirNumbersWithWhatTheirKindGivesAndMakeTheFileVersion21()
+    {
+        ConsolePlan console = new ConsolePlan(
+        [
+            new ConsolePage("Busk",
+            [
+                new ConsoleControl(1, ConsoleControl.StageKind, 1, 1, 8, 6),
+                Button(2, 9, 1, target: new ConsoleTarget(ConsoleTarget.PresetKind, 2)),
+            ]),
+        ])
+        {
+            Presets =
+            [
+                new ConsolePreset(2, " Circle ", "EFFECT") { Effect = 5 },
+                new ConsolePreset(1, "", ConsolePreset.ColorKind) { Color = "#FF3B30" },
+                new ConsolePreset(3, "Audience", ConsolePreset.PositionKind) { Pan = 50, Tilt = 80 },
+                new ConsolePreset(4, "Still", ConsolePreset.StopKind),
+            ],
+        }.Checked();
+        Assert.Equal([1, 2, 3, 4], console.Presets.Select(preset => preset.Number));
+        Assert.Equal(("Circle", "effect", 5), (console.Presets[1].Name, console.Presets[1].Kind, console.Presets[1].Effect));
+        Assert.Equal("#ff3b30", console.Presets[0].Color);
+
+        ProjectContent project = _desk.GetProject().Content with { Console = console };
+        string text = ProjectFormat.WriteText(project);
+        Assert.Contains("\"version\": 21", text);
+        ConsolePlan read = ProjectFormat.ReadText(text).Console!;
+        Assert.True(read.SameAs(console));
+
+        // a console of presets alone is kept too
+        ConsolePlan presetsOnly = new ConsolePlan([]) { Presets = [console.Presets[0]] }.Checked();
+        Assert.Single(ProjectFormat.ReadText(ProjectFormat.WriteText(project with { Console = presetsOnly })).Console!.Presets);
+
+        Assert.Equal(
+            "Preset 1 of the console gives a color like #ff3b30, not \"red\".",
+            Assert.Throws<DeskException>(() => new ConsolePlan([]) { Presets = [new ConsolePreset(1, "", "color") { Color = "red" }] }.Checked()).Message);
+        Assert.Equal(
+            "The console has two presets numbered 1.",
+            Assert.Throws<DeskException>(() => new ConsolePlan([]) { Presets = [new ConsolePreset(1, "", "stop"), new ConsolePreset(1, "", "stop")] }.Checked()).Message);
+        Assert.Equal(
+            "Preset 2 of the console gives an effect numbered 1 to 512, not 0.",
+            Assert.Throws<DeskException>(() => new ConsolePlan([]) { Presets = [new ConsolePreset(2, "", "effect")] }.Checked()).Message);
+        Assert.Equal(
+            "The button at 1, 1 on page 1 of the console drives a preset numbered 0; they are numbered 1 to 128.",
+            Assert.Throws<DeskException>(() => Plan(Button(1, 1, 1, target: new ConsoleTarget(ConsoleTarget.PresetKind, 0))).Checked()).Message);
+    }
+
+    [Fact]
     public void ControlsMayNotLieOverEachOtherAndHaveTheirOwnNumbers()
     {
         Assert.Equal(

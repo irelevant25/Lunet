@@ -560,9 +560,12 @@ internal partial class Desk
     {
         _moves[fader] = new FaderMove(now, seconds, LevelOf(fader), to);
 
-        // A channel fader the stack starts to move takes its channel, like one moved by hand.
+        // A channel fader the stack starts to move takes its channel, like one moved by hand, out of a fade too.
         if (fader.Channel)
+        {
             ClaimChannel(fader.Number);
+            LeaveFade(fader.Number - 1);
+        }
     }
 
     // Call with the lock held. Brings the faders the stack is moving to where they belong at

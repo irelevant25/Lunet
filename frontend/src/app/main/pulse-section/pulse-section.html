@@ -1,0 +1,36 @@
+<h2>Pulse</h2>
+
+<!-- the level stands above its fader, as the tempo does above the fader of the rate -->
+<span class="readout" aria-hidden="true" [class.up]="store.pulseOn()"
+  ><span class="unit">%</span><span class="number">{{ store.pulseLevel() }}</span></span
+>
+<!-- the cap sets the level; the slot shows how loud the music is now -->
+<lm-fader
+  tone="system"
+  label="Level of the pulse"
+  data-fader="fader.pulse"
+  title="The level the music must rise above for a pulse; the slot shows how loud it is now. Double click: 50 %"
+  style="--lamp: var(--key-pulse)"
+  [class.off]="!store.pulseOn()"
+  [orientation]="store.mobile() ? 'horizontal' : 'vertical'"
+  [max]="100"
+  [value]="store.pulseLevel()"
+  [meter]="meter()"
+  [valueText]="levelSaid()"
+  (valueChange)="store.setPulseLevel($event)"
+  (dblclick)="reset()"
+/>
+<!-- on, it flashes whenever the music rises above the level -->
+<button
+  lmLamp
+  type="button"
+  tone="pulse"
+  aria-label="Pulse"
+  data-action="master.pulse"
+  [title]="keyTitle()"
+  [level]="lamp()"
+  [attr.aria-pressed]="store.pulseOn()"
+  (click)="store.togglePulse()"
+>
+  Pulse
+</button>

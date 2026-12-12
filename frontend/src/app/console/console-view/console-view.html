@@ -43,6 +43,17 @@
       lmLamp
       type="button"
       tone="system"
+      class="presets"
+      [disabled]="!canEdit()"
+      title="The presets: colors, positions and effects that buttons give the lights chosen on a Stage"
+      (click)="presetsDialog().open()"
+    >
+      Presets
+    </button>
+    <button
+      lmLamp
+      type="button"
+      tone="system"
       aria-label="Edit the console"
       [level]="editing() ? 3 : 1"
       [attr.aria-pressed]="editing()"
@@ -118,6 +129,9 @@
               @case ('music') {
                 <lm-console-music [control]="control" [editing]="editing()" />
               }
+              @case ('stage') {
+                <lm-console-stage [control]="control" [editing]="editing()" />
+              }
               @case ('label') {
                 <span
                   [class]="'label size-' + control.size"
@@ -186,5 +200,6 @@
 }
 
 <lm-groups-dialog />
+<lm-presets-dialog />
 <lm-new-group-dialog />
 <lm-confirm-dialog />

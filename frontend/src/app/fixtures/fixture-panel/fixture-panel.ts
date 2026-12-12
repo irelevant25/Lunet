@@ -1,9 +1,10 @@
 import { Component, computed, inject, model } from '@angular/core';
 import { ColorPick, ColorPicker, WheelSlot } from '../../shared/color-picker/color-picker';
 import { DeskStore } from '../../desk/desk-store';
-import { GROUP_NAME_LENGTH, LightGroup, StageLight } from '../../desk/desk-types';
+import { GROUP_NAME_LENGTH, LightGroup, NO_LIMIT, StageLight } from '../../desk/desk-types';
 import {
   choiceChannels,
+  hasAxisLimits,
   hexOf,
   mixedColor,
   mixesColor,
@@ -104,6 +105,18 @@ export class FixturePanel {
   private readonly axes = computed(() => {
     const light = this.light();
     return light ? panTiltOf(light, this.type()) : null;
+  });
+
+  /** The limits of its pan and tilt (Patch), for a frame on the pad; null for a head without them. */
+  protected readonly bounds = computed(() => {
+    const light = this.light();
+    if (!light || !hasAxisLimits(light)) return null;
+    return {
+      panLow: light.panLow ?? 0,
+      panHigh: light.panHigh ?? NO_LIMIT,
+      tiltLow: light.tiltLow ?? 0,
+      tiltHigh: light.tiltHigh ?? NO_LIMIT,
+    };
   });
 
   /** Where a moving head points now; null for a fixture without pan and tilt. */

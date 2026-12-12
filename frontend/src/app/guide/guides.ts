@@ -258,7 +258,7 @@ const SETTINGS_GUIDES: readonly Guide[] = [
     tab: { id: 'sound', title: 'Sound' },
     intro:
       'Where the sounds of the desk play: a device of the PC, headphones to listen on, and a Soundcraft Ui ' +
-      'mixer on the network.',
+      'mixer on the network; and what PULSE hears.',
     setup: {
       example: '1 Looks and cues',
       // the desk that makes the pictures has no sound device
@@ -291,6 +291,11 @@ const SETTINGS_GUIDES: readonly Guide[] = [
         target: 'lm-sound-output p.state',
         title: 'Now',
         text: 'What the sounds play on now, or what is wrong.',
+      },
+      {
+        target: 'lm-pulse-source #pulse-source',
+        title: 'Pulse hears',
+        text: 'The music PULSE flashes on: an input of the PC, or what it plays.',
       },
     ],
   },
@@ -763,6 +768,12 @@ export const GUIDES: readonly Guide[] = [
         text: 'Clear: every fader down. Solo up, Solo down. Rate and Tempo: the beat.',
       },
       {
+        target: 'lm-main-view lm-pulse-section',
+        frame: true,
+        title: 'Pulse',
+        text: 'Flashes when the music rises above the level of its fader.',
+      },
+      {
         target: 'lm-main-view lm-sound-master',
         frame: true,
         title: 'Sound',
@@ -783,7 +794,7 @@ export const GUIDES: readonly Guide[] = [
       'Pages of controls laid out as you like: buttons, faders, a matrix of colors, knobs and clocks. What they ' +
       'say is your own.',
     setup: {
-      example: '11 A concert on the console',
+      example: '9 A concert',
       calls: [
         ['SetMemoryLevel', 11, 255],
         ['SetRate', true, 128],
@@ -807,6 +818,11 @@ export const GUIDES: readonly Guide[] = [
         target: 'lm-console-view button.groups',
         title: 'Groups',
         text: 'The buttons of a group switch each other off.',
+      },
+      {
+        target: 'lm-console-view button.presets',
+        title: 'Presets',
+        text: 'Colors, positions and effects for the lights chosen on a Stage of the console.',
       },
       {
         target: 'lm-console-view [aria-label="Edit the console"]',
@@ -1020,7 +1036,7 @@ export const GUIDES: readonly Guide[] = [
     intro:
       'The show, cue by cue: GO plays the next one. A cue brings a channel, a memory, a light, an effect or a ' +
       'sound up, and takes the cue before it down.',
-    setup: { example: '5 A whole theatre show', calls: [['SetStackLive', true]] },
+    setup: { example: '8 A theatre show', calls: [['SetStackLive', true]] },
     items: [
       {
         target: 'lm-stack-view [data-action="stack.live"]',
@@ -1131,7 +1147,7 @@ export const GUIDES: readonly Guide[] = [
       'The lights of the rig on their channels: each light a block in its color over the channels it covers, and ' +
       'no light ever covers another. The Stage view then puts them on the plan.',
     setup: {
-      example: '15 Patch and stage',
+      example: '3 Patch and stage',
       clicks: ['lm-patch-map .light[data-light="3"]'],
     },
     items: [
@@ -1209,7 +1225,7 @@ export const GUIDES: readonly Guide[] = [
       'The stage seen from above, every light in the color it gives now at each of its places, with the stack ' +
       'beside it. A light chosen on the plan shows its faders at the right.',
     setup: {
-      example: '15 Patch and stage',
+      example: '3 Patch and stage',
       calls: [['SetStackLive', true]],
       presses: ['lm-stage-view .plan .light[data-light="9"]'],
     },
@@ -1291,7 +1307,7 @@ export const GUIDES: readonly Guide[] = [
       'A fader for each light of the stage plan and for each group of lights, with its color, and where a moving ' +
       'head points.',
     setup: {
-      example: '3 LED lights and groups',
+      example: '3 Patch and stage',
       calls: [['SetStackLive', true]],
       clicks: ['lm-fixtures-view lm-fixture-strip button.swatch'],
     },
@@ -1313,8 +1329,8 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         target: [
-          'lm-fixtures-view [aria-label="Note for Front 1"]',
-          'lm-fixtures-view [aria-label="Note for Front 1, second line"]',
+          'lm-fixtures-view [aria-label="Note for Head left"]',
+          'lm-fixtures-view [aria-label="Note for Head left, second line"]',
         ],
         title: 'Name',
         text: 'Its name from the plan, or two lines of your own.',
@@ -1351,7 +1367,7 @@ export const GUIDES: readonly Guide[] = [
     intro:
       'Effects play patterns on the lights by themselves: chases, rainbows, movements. Each has a fader, and the ' +
       'editor under the faders makes it.',
-    setup: { example: '7 Effects' },
+    setup: { example: '5 Effects' },
     items: [
       {
         target: 'lm-effect-section lm-fader-strip lm-fader',
@@ -1385,6 +1401,12 @@ export const GUIDES: readonly Guide[] = [
         frame: true,
         title: 'General',
         text: 'Clear, Rate, and the tempo with its Tempo key.',
+      },
+      {
+        target: 'lm-effects-view lm-pulse-section',
+        frame: true,
+        title: 'Pulse',
+        text: 'Flashes when the music rises above the level of its fader.',
       },
       {
         target: 'lm-effects-view [aria-label="The effect"]',
@@ -1447,7 +1469,7 @@ export const GUIDES: readonly Guide[] = [
     title: 'Sounds',
     intro:
       'Sounds play from the desk through the PC: each has a fader, a key, and settings of its own.',
-    setup: { example: '8 Playing sounds' },
+    setup: { example: '6 Sounds and cues' },
     items: [
       {
         target: 'lm-sound-section lm-fader-strip lm-fader',
@@ -1548,7 +1570,7 @@ export const GUIDES: readonly Guide[] = [
     path: 'notes',
     title: 'Notes',
     intro: 'The notes of the project: what it is and how to run it. They are saved with it.',
-    setup: { example: '6 A whole concert', clicks: ['lm-notes-view [data-action="notes.edit"]'] },
+    setup: { example: '9 A concert', clicks: ['lm-notes-view [data-action="notes.edit"]'] },
     items: [
       {
         target: 'lm-notes-view [data-action="notes.edit"]',

@@ -37,8 +37,16 @@ export function sourceText(input: string, name = nameOf(input)): string {
   return name ? `Output: ${name}` : "The PC's default output";
 }
 
-/** How long the beat lamp stays lit after a beat, in milliseconds. */
+/** How long the beat lamp stays lit after a beat, in milliseconds; PULSE after a pulse as well. */
 export const BEAT_FLASH_MS = 120;
+
+/** The level of PULSE at first, in per cent of the loudness (-60 dBFS at 0, 0 dBFS at 100). */
+export const DEFAULT_PULSE_LEVEL = 50;
+
+/** The pulses PULSE has heard: its input's count; -1 while PULSE is off. */
+export function pulsesOf(light: SoundToLightView): number {
+  return light.pulse ? (light.pulse.pulses ?? 0) : -1;
+}
 
 /** What a Sound to light control hears: the view of its input, by the name the console gives it; null until the desk program says. */
 export function inputOf(light: SoundToLightView, input: string): SoundInputView | null {

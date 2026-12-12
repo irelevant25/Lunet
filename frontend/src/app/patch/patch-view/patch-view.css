@@ -1,12 +1,13 @@
-/* The title and what the patch holds; under it the list of lights at the left and the map at the
-   right, as high as each other (the U keys of a project of several universes over the map); then, as
-   wide as the view, the light chosen and the faders of the universe. The list with the map and the
-   faders share the height of the window (3 to 2), each down to a height of its own (the boxes of the
-   map still readable, the faders still long enough); a window lower than that scrolls. On a phone
-   everything stands one under the other, and the page scrolls. */
+/* On one line the title and what the patch holds over the list of lights, the U keys of a project of
+   several universes over the map, and Clear at the right; under them the list of lights at the left
+   and the map at the right, as high as each other; then, as wide as the view, the light chosen and the
+   faders of the universe. The list with the map and the faders share the height of the window (3 to
+   2), each down to a height of its own (the boxes of the map still readable, the faders still long
+   enough); a window lower than that scrolls. On a phone everything stands one under the other, and the
+   page scrolls. */
 :host {
   display: grid;
-  grid-template-rows: auto minmax(min-content, 3fr) auto minmax(220px, 2fr);
+  grid-template-rows: minmax(min-content, 3fr) auto minmax(220px, 2fr);
   gap: 8px;
   min-width: 0;
   min-height: 0;
@@ -17,14 +18,20 @@
   background: var(--panel-raised);
 }
 
+/* the title over the list, as wide as it */
 header {
   display: flex;
+  grid-area: title;
   align-items: center;
+  align-self: center;
   gap: 16px;
+  min-width: 0;
 }
 
 .keys {
   display: flex;
+  grid-area: keys;
+  align-self: center;
   gap: var(--strip-gap);
 }
 
@@ -50,19 +57,14 @@ h2 {
 
 .top {
   display: grid;
-  grid-template-areas: 'library map';
-  grid-template-columns: minmax(260px, 330px) minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas:
+    'title universes keys'
+    'library map map';
+  grid-template-columns: minmax(260px, 330px) minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
   gap: 6px 10px;
   min-width: 0;
   min-height: 0;
-}
-
-.top.several {
-  grid-template-areas:
-    '. universes'
-    'library map';
-  grid-template-rows: auto minmax(0, 1fr);
 }
 
 /* the U keys, as wide as they are, at the left over the map */
@@ -70,6 +72,7 @@ h2 {
   display: flex;
   flex-wrap: wrap;
   grid-area: universes;
+  align-self: center;
   justify-self: start;
   gap: var(--strip-gap);
 }
@@ -99,18 +102,20 @@ lm-patch-map {
 
 :host-context(.mobile) .top {
   grid-template-areas:
-    'library'
-    'map';
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto;
+    'title keys'
+    'library library'
+    'map map';
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto auto;
 }
 
 :host-context(.mobile) .top.several {
   grid-template-areas:
-    'library'
-    'universes'
-    'map';
-  grid-template-rows: auto auto auto;
+    'title keys'
+    'library library'
+    'universes universes'
+    'map map';
+  grid-template-rows: auto auto auto auto;
 }
 
 :host-context(.mobile) lm-patch-library {

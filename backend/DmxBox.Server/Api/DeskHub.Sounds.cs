@@ -178,6 +178,43 @@ internal partial class DeskHub
         return _light.View;
     }
 
+    /// <summary>
+    /// PULSE on or off, from any page: while it is on, the desk hears the music for it (its input, see
+    /// SetPulseInput). Every page hears of it.
+    /// </summary>
+    /// <param name="on">True for on.</param>
+    public Task SetPulse(bool on)
+    {
+        _desk.SetPulse(on);
+        PulseState pulse = _desk.Pulse;
+        _light.Look();   // the desk hears the music, or stops, at once
+        return Clients.All.PulseChanged(pulse.On, pulse.Level, pulse.Input);
+    }
+
+    /// <summary>
+    /// What PULSE hears, from any page (Settings, Sound), as a Sound to light names it: empty for the PC's
+    /// default recording device. The PC keeps it with its sound (sound.json). Every page hears of it.
+    /// </summary>
+    /// <param name="input">An input of the PC by its name, or "output:" and the name of an output.</param>
+    public Task SetPulseInput(string input)
+    {
+        _desk.SetPulseInput(input);
+        PulseState pulse = _desk.Pulse;
+        _sound.KeepPulseInput(pulse.Input);
+        _light.Look();
+        return Clients.All.PulseChanged(pulse.On, pulse.Level, pulse.Input);
+    }
+
+    /// <summary>The level of PULSE, 0 to 100 per cent: its fader. It goes to the other pages, like a fader.</summary>
+    /// <param name="level">The level the music must rise above for a pulse.</param>
+    public Task SetPulseLevel(int level)
+    {
+        _desk.SetPulseLevel(level);
+        PulseState pulse = _desk.Pulse;
+        _light.Look();
+        return Clients.Others.PulseChanged(pulse.On, pulse.Level, pulse.Input);
+    }
+
     /// <summary>The sound inputs of the PC and then its outputs, for the settings of a Sound to light: their names, and which are the defaults.</summary>
     public SoundInputChoice[] GetSoundInputs()
     {

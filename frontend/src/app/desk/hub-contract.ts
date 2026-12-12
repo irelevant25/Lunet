@@ -58,6 +58,8 @@ export interface DeskHubMethods {
   GetStage(): StagePlan;
   GetStagePicture(): string | null;
   GetStartOptions(): StartOptions;
+  GiveLights(lights: readonly number[], part: string, channels: readonly number[], levels: readonly number[], seconds: number): void;
+  GiveLiveEffect(effect: number, lights: readonly number[]): void;
   Hello(): HelloAnswer;
   HoldSolo(up: boolean, target: string, number: number, held: boolean): void;
   ImportProject(fileName: string, text: string): ImportAnswer;
@@ -113,6 +115,9 @@ export interface DeskHubMethods {
   SetNotes(notes: string): void;
   SetOsc(on: boolean, port: number): MidiState;
   SetOutputs(outputs: readonly OutputPlanSent[]): void;
+  SetPulse(on: boolean): void;
+  SetPulseInput(input: string): void;
+  SetPulseLevel(level: number): void;
   SetRate(on: boolean, bpm: number): void;
   SetRdmLight(box: string, id: string, change: RdmLightChangeSent): RdmLightView;
   SetSequence(memory: number, sequence: SequenceSent): void;
@@ -144,6 +149,7 @@ export interface DeskHubMethods {
   StackPrevious(): void;
   StartClean(): void;
   StartConsoleClocks(group: string): void;
+  StopLiveEffects(lights: readonly number[]): void;
   TapTempo(bpm: number | null, first: boolean): void;
   Undo(): string;
   UpdateStackStep(id: number, step: StepSent): void;
@@ -178,6 +184,7 @@ export interface DeskClientEvents {
   IndependentChanged(index: number, channel: number): void;
   LanAccessChanged(lan: LanState): void;
   LightsChanged(info: LightsInfo): void;
+  LiveEffectsChanged(effects: LiveEffectView[]): void;
   MasterChanged(value: number): void;
   MemoryIndependentChanged(index: number, memory: number): void;
   MemoryLevelChanged(memory: number, value: number): void;
@@ -192,6 +199,7 @@ export interface DeskClientEvents {
   OutputsChanged(outputs: OutputView[]): void;
   PlaybackChanged(playback: Playback): void;
   ProjectChanged(project: ProjectInfo): void;
+  PulseChanged(on: boolean, level: number, input: string): void;
   RateChanged(on: boolean, bpm: number): void;
   RecoveryChanged(offer: RecoveryView | null): void;
   SequenceSpeedChanged(memory: number, speed: number): void;
@@ -258,7 +266,7 @@ export interface ConsoleClock {
 
 export interface ConsoleControl {
   readonly id: number;
-  readonly kind: 'button' | 'matrix' | 'slider' | 'knob' | 'pad' | 'clock' | 'label' | 'music';
+  readonly kind: 'button' | 'matrix' | 'slider' | 'knob' | 'pad' | 'clock' | 'label' | 'music' | 'stage';
   readonly x: number;
   readonly y: number;
   readonly width: number;
@@ -284,7 +292,7 @@ export interface ConsoleControl {
 
 export interface ConsoleControlSent {
   readonly id: number;
-  readonly kind: 'button' | 'matrix' | 'slider' | 'knob' | 'pad' | 'clock' | 'label' | 'music';
+  readonly kind: 'button' | 'matrix' | 'slider' | 'knob' | 'pad' | 'clock' | 'label' | 'music' | 'stage';
   readonly x: number;
   readonly y: number;
   readonly width: number;
@@ -325,11 +333,35 @@ export interface ConsolePageSent {
 export interface ConsolePlan {
   readonly pages: ConsolePage[];
   readonly groups: string[];
+  readonly presets: ConsolePreset[];
 }
 
 export interface ConsolePlanSent {
   readonly pages: readonly ConsolePageSent[];
   readonly groups?: readonly string[];
+  readonly presets?: readonly ConsolePresetSent[];
+}
+
+export interface ConsolePreset {
+  readonly number: number;
+  readonly name: string;
+  readonly kind: string;
+  readonly color: string;
+  readonly pan: number;
+  readonly tilt: number;
+  readonly effect: number;
+  readonly time: number;
+}
+
+export interface ConsolePresetSent {
+  readonly number: number;
+  readonly name: string;
+  readonly kind: string;
+  readonly color?: string;
+  readonly pan?: number;
+  readonly tilt?: number;
+  readonly effect?: number;
+  readonly time?: number;
 }
 
 export interface ConsoleSwatch {
@@ -338,14 +370,14 @@ export interface ConsoleSwatch {
 }
 
 export interface ConsoleTarget {
-  readonly kind: 'memory' | 'channel' | 'group' | 'fixture' | 'effect' | 'sound' | 'key' | 'page' | 'master' | 'rate' | 'sequence' | 'effect-speed' | 'effect-size' | 'effect-spread' | 'sound-volume';
+  readonly kind: 'memory' | 'channel' | 'group' | 'fixture' | 'effect' | 'sound' | 'key' | 'page' | 'preset' | 'master' | 'rate' | 'sequence' | 'effect-speed' | 'effect-size' | 'effect-spread' | 'sound-volume';
   readonly number: number;
   readonly key: string;
   readonly value: number;
 }
 
 export interface ConsoleTargetSent {
-  readonly kind: 'memory' | 'channel' | 'group' | 'fixture' | 'effect' | 'sound' | 'key' | 'page' | 'master' | 'rate' | 'sequence' | 'effect-speed' | 'effect-size' | 'effect-spread' | 'sound-volume';
+  readonly kind: 'memory' | 'channel' | 'group' | 'fixture' | 'effect' | 'sound' | 'key' | 'page' | 'preset' | 'master' | 'rate' | 'sequence' | 'effect-speed' | 'effect-size' | 'effect-spread' | 'sound-volume';
   readonly number: number;
   readonly key?: string;
   readonly value?: number;
@@ -374,6 +406,10 @@ export interface DeskState {
   readonly sounds: SoundPlayback[];
   readonly soundDecibels: number;
   readonly soundMute: boolean;
+  readonly pulseOn: boolean;
+  readonly pulseLevel: number;
+  readonly pulseInput: string;
+  readonly liveEffects: LiveEffectView[];
 }
 
 export interface Effect {
@@ -645,6 +681,11 @@ export interface ListenView {
   readonly state: '' | 'playing' | 'missing' | 'none' | 'off' | 'same';
 }
 
+export interface LiveEffectView {
+  readonly effect: number;
+  readonly lights: number[];
+}
+
 export interface MidiDeviceView {
   readonly name: string;
   readonly input: boolean;
@@ -845,6 +886,7 @@ export interface ProjectList {
   readonly examples: string[];
   readonly recent: ProjectEntry[];
   readonly canOpenFile: boolean;
+  readonly about: string[];
 }
 
 export interface QlcKindSent {
@@ -968,6 +1010,7 @@ export interface SoundInputView {
   readonly bands: number[];
   readonly beats: number;
   readonly bpm: number | null;
+  readonly pulses?: number;
 }
 
 export interface SoundOutputView {
@@ -1031,6 +1074,7 @@ export interface SoundSetupSent {
   readonly listenDevice?: string;
   readonly mixer?: string;
   readonly playlist?: string;
+  readonly pulseInput?: string;
 }
 
 export interface SoundTime {
@@ -1040,6 +1084,7 @@ export interface SoundTime {
 
 export interface SoundToLightView {
   readonly inputs: SoundInputView[];
+  readonly pulse?: SoundInputView | null;
 }
 
 export interface StackCrossfade {
@@ -1089,6 +1134,10 @@ export interface StageLight {
   readonly places: StagePlace[];
   readonly type: number | null;
   readonly limit: number;
+  readonly panLow: number;
+  readonly panHigh: number;
+  readonly tiltLow: number;
+  readonly tiltHigh: number;
   readonly note: string;
   readonly mark: number;
 }
@@ -1102,6 +1151,10 @@ export interface StageLightSent {
   readonly places?: readonly StagePlaceSent[];
   readonly type?: number | null;
   readonly limit?: number;
+  readonly panLow?: number;
+  readonly panHigh?: number;
+  readonly tiltLow?: number;
+  readonly tiltHigh?: number;
   readonly note?: string;
   readonly mark?: number;
 }

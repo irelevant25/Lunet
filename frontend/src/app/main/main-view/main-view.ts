@@ -5,6 +5,7 @@ import { DeskStore } from '../../desk/desk-store';
 import { EffectSection } from '../../effects/effect-section/effect-section';
 import { Independents } from '../independents/independents';
 import { GeneralSection } from '../general-section/general-section';
+import { PulseSection } from '../pulse-section/pulse-section';
 import { MasterSection } from '../master-section/master-section';
 import { MemorySection } from '../memory-section/memory-section';
 import { RecordSection } from '../../shared/record-section/record-section';
@@ -35,6 +36,7 @@ import { StackSection } from '../../stack/stack-section/stack-section';
     ChannelSection,
     EffectSection,
     GeneralSection,
+    PulseSection,
     Independents,
     MasterSection,
     MemorySection,

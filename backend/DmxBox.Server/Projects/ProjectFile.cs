@@ -312,6 +312,22 @@ internal sealed class ProjectFileLight
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Limit { get; set; }
 
+    /// <summary>The lowest and highest its pan goes, in per cent (version 21). Written only for a light with such a limit.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? PanLow { get; set; }
+
+    /// <summary>See <see cref="PanLow"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? PanHigh { get; set; }
+
+    /// <summary>The lowest and highest its tilt goes, in per cent (version 21). Written only for a light with such a limit.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? TiltLow { get; set; }
+
+    /// <summary>See <see cref="TiltLow"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? TiltHigh { get; set; }
+
     /// <summary>Its color on the Patch view, 1 to 8. Written only for a light that has one; none means the one its place in the list gives.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Mark { get; set; }

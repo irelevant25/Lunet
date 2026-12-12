@@ -21,7 +21,7 @@ public sealed class HubTests
     [
         "channels", "memoryLevels", "memoryStored", "master", "blackout", "channelNotes", "memoryNotes", "independents",
         "memorySequence", "memoryIndependents", "bpm", "rateOn", "solo", "channelClaims", "memoryClaims", "universes",
-        "effectIndependents", "soundIndependents", "effects", "sounds", "soundDecibels", "soundMute",
+        "effectIndependents", "soundIndependents", "effects", "sounds", "soundDecibels", "soundMute", "pulseOn", "pulseLevel", "pulseInput", "liveEffects",
     ];
 
     [Fact]
@@ -510,9 +510,10 @@ public sealed class HubTests
         Assert.True(File.Exists(path));
 
         // The list of projects, the examples that come with the program, the recent projects (the one just saved),
-        // and whether this UI can open a file from anywhere (on the PC; Windows' Open window, where there is one).
+        // whether this UI can open a file from anywhere (on the PC; Windows' Open window, where there is one), and
+        // what each example shows, in a line.
         JsonElement list = await ui.InvokeAsync("GetProjects");
-        Assert.Equal(["folder", "projects", "examples", "recent", "canOpenFile"], NamesIn(list));
+        Assert.Equal(["folder", "projects", "examples", "recent", "canOpenFile", "about"], NamesIn(list));
         Assert.Equal(server.ProjectsFolder, list.GetProperty("folder").GetString());
         Assert.Equal(path, Assert.Single(list.GetProperty("recent").EnumerateArray()).GetProperty("path").GetString());
         Assert.Equal(OperatingSystem.IsWindows(), list.GetProperty("canOpenFile").GetBoolean());
@@ -920,7 +921,7 @@ public sealed class HubTests
             new { pages = new object[] { new { name = "", controls = new object[] { new { id = 1, kind = "button", x = 1, y = 1, width = 1, height = 1, label = "Chorus", targets = new object[] { new { kind = "memory", number = 600 } } } } } } });
 
         await ui.InvokeAsync("Undo");
-        Assert.Equal("""{"pages":[],"groups":[]}""", (await ui.InvokeAsync("GetConsole")).GetRawText());
+        Assert.Equal("""{"pages":[],"groups":[],"presets":[]}""", (await ui.InvokeAsync("GetConsole")).GetRawText());
     }
 
     [Fact]
@@ -967,15 +968,15 @@ public sealed class HubTests
 
         JsonElement list = await ui.InvokeAsync("GetProjects");
         string[] examples = [.. list.GetProperty("examples").EnumerateArray().Select(name => name.GetString()!)];
-        Assert.Contains("5 A whole theatre show", examples);
+        Assert.Contains("8 A theatre show", examples);
 
-        JsonElement project = await ui.InvokeAsync("LoadExample", "5 A whole theatre show");
-        Assert.Equal("""{"name":"5 A whole theatre show","path":null,"unsaved":false}""", project.GetRawText());
+        JsonElement project = await ui.InvokeAsync("LoadExample", "8 A theatre show");
+        Assert.Equal("""{"name":"8 A theatre show","path":null,"unsaved":false}""", project.GetRawText());
         Assert.NotEqual("", (await ui.InvokeAsync("GetNotes")).GetString());
 
         // Saving asks for a name: the example is not the project's file.
         await AssertRefusedAsync("This project has no file yet. Save it under a name.", ui, "SaveProject", (string?)null);
-        await AssertRefusedAsync("There is no example \"..\\5 A whole theatre show\".", ui, "LoadExample", "..\\5 A whole theatre show");
+        await AssertRefusedAsync("There is no example \"..\\8 A theatre show\".", ui, "LoadExample", "..\\8 A theatre show");
     }
 
     [Fact]
@@ -1034,9 +1035,9 @@ public sealed class HubTests
         await ui.InvokeAsync("SetStage", plan);
         const string kept =
             """{"width":20,"depth":12,"lights":[""" +
-            """{"id":1,"name":"LED bar","address":30,"channels":"RGBRGB","color":null,"places":[{"x":8,"y":1,"angle":90,"shape":"square","width":4,"depth":1}],"type":null,"limit":100,"note":"","mark":0},""" +
-            """{"id":2,"name":"Back blue 1","address":6,"channels":"D","color":"#2060ff","places":[{"x":2,"y":1.5,"angle":0,"shape":"round","width":1,"depth":1},{"x":5,"y":1.5,"angle":0,"shape":"round","width":1,"depth":1}],"type":null,"limit":100,"note":"","mark":0},""" +
-            """{"id":3,"name":"Hazer","address":40,"channels":"X","color":null,"places":[],"type":null,"limit":100,"note":"","mark":0}]""" +
+            """{"id":1,"name":"LED bar","address":30,"channels":"RGBRGB","color":null,"places":[{"x":8,"y":1,"angle":90,"shape":"square","width":4,"depth":1}],"type":null,"limit":100,"panLow":0,"panHigh":100,"tiltLow":0,"tiltHigh":100,"note":"","mark":0},""" +
+            """{"id":2,"name":"Back blue 1","address":6,"channels":"D","color":"#2060ff","places":[{"x":2,"y":1.5,"angle":0,"shape":"round","width":1,"depth":1},{"x":5,"y":1.5,"angle":0,"shape":"round","width":1,"depth":1}],"type":null,"limit":100,"panLow":0,"panHigh":100,"tiltLow":0,"tiltHigh":100,"note":"","mark":0},""" +
+            """{"id":3,"name":"Hazer","address":40,"channels":"X","color":null,"places":[],"type":null,"limit":100,"panLow":0,"panHigh":100,"tiltLow":0,"tiltHigh":100,"note":"","mark":0}]""" +
             ""","pictureId":null,"pictureOpacity":0.6,"pictureOver":"stage","types":[],"groups":[]}""";
         await AssertNextAsync(other, "StageChanged", $"[{kept}]");
         await AssertNextAsync(other, "ProjectChanged", """[{"name":"Untitled","path":null,"unsaved":true}]""");

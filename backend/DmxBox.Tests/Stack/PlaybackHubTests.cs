@@ -444,6 +444,10 @@ public sealed class PlaybackHubTests
 
         public Task RateChanged(bool on, double rate) => throw new NotSupportedException();
 
+        public Task PulseChanged(bool on, int level, string input) => throw new NotSupportedException();
+
+        public Task LiveEffectsChanged(LiveEffectView[] effects) => throw new NotSupportedException();
+
         public Task AutosaveChanged(AutosaveOptions options) => throw new NotSupportedException();
 
         public Task StartOptionsChanged(StartOptions options) => throw new NotSupportedException();

@@ -120,6 +120,16 @@ public interface IDeskClient
     /// <param name="bpm">The tempo, 30 to 300 beats per minute.</param>
     Task RateChanged(bool on, double bpm);
 
+    /// <summary>An effect was given live to lights chosen on the console, or ended on some (see <see cref="Desk.LiveEffects"/>).</summary>
+    /// <param name="effects">The effects given live now, each with the lights its copy runs on.</param>
+    Task LiveEffectsChanged(LiveEffectView[] effects);
+
+    /// <summary>PULSE was switched, its fader moved or what it hears chosen (see <see cref="Desk.Pulse"/>).</summary>
+    /// <param name="on">True while it is on.</param>
+    /// <param name="level">Its level, 0 to 100 per cent.</param>
+    /// <param name="input">What it hears: empty for the PC's default recording device.</param>
+    Task PulseChanged(bool on, int level, string input);
+
     /// <summary>
     /// The autosave was switched or got another interval, on the PC. Only the UIs on this PC get
     /// it: they show it in Settings.

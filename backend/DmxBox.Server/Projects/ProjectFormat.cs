@@ -127,19 +127,25 @@ namespace DmxBox.Server.Projects;
 /// Version 20 has console pages of their own size: a page's "columns" and "rows" (squares across and down)
 /// when they are not 16 and 10. An older program would lay the page out on 16 by 10 and refuse controls
 /// beyond it, so a project with such a page says version 20.
+/// Version 21 has lights whose pan or tilt is held between limits of their own ("panLow", "panHigh", "tiltLow",
+/// "tiltHigh", in per cent, written only for such a light). An older program would let a head point anywhere,
+/// into the audience too, so a project with such a light says version 21. So does a console with presets
+/// (its "presets": colors, positions and effects that its buttons give the lights chosen on its Stage), a
+/// Stage control or a button of a preset, which an older program does not know.
 /// </remarks>
 internal static partial class ProjectFormat
 {
     private const string FormatName = "lumenet-project";
 
-    // The newest version this program reads, and the one it writes for a project with a console page of its own
-    // size (see the remarks). Version 19 has a light at no place or at several of the plan; version 18 has an effect on the beat; version 17 has a sound louder than its file; version 16 has a layer of an effect that is switched off; version 15 an effect of Effects 2; version 14 more than 8 universes
+    // The newest version this program reads, and the one it writes for a project with a light whose pan or tilt is
+    // held between limits (see the remarks). Version 20 has a console page of its own size; version 19 has a light at no place or at several of the plan; version 18 has an effect on the beat; version 17 has a sound louder than its file; version 16 has a layer of an effect that is switched off; version 15 an effect of Effects 2; version 14 more than 8 universes
     // or a memory, an effect or a sound numbered beyond 128, 64 and 64; version 13 an Open DMX USB, a console's
     // Sound to light, a button of the beat or a clock without its click or hold; version 12 a console; version 11
     // muted cues; version 10 cues at moments of sounds; version 9 sounds; version 8 sequences that add, release
     // or play effects; version 7 effects; version 6 a stack with steps that add or release; version 5 the
     // universes and the boxes.
-    private const int CurrentVersion = 20;
+    private const int CurrentVersion = 21;
+    private const int VersionWithPageSizes = 20;
     private const int VersionWithPlaces = 19;
     private const int VersionOnTheBeat = 18;
     private const int VersionWithLouderSounds = 17;
@@ -189,7 +195,7 @@ internal static partial class ProjectFormat
             || project.Sequences.Any(sequence => sequence is not null && sequence.Steps.Any(step => step.IsSound || step.Disabled));
         bool moments = project.Stack.Any(step => step.Step.At is not null);
         bool muted = project.Stack.Any(step => step.Step.Muted);
-        bool console = project.Console is { Pages.Length: > 0 };
+        bool console = project.Console is { Pages.Length: > 0 } or { Presets.Length: > 0 };
         bool openDmx = project.Outputs.Any(output => output.Kind == OutputPlan.OpenDmx);
         bool soundToLight = project.Console?.HasVersion13Parts == true;
         bool newerEffects = project.Effects.Any(effect => effect is { IsNewer: true });
@@ -198,7 +204,10 @@ internal static partial class ProjectFormat
         bool onTheBeat = project.Effects.Any(effect => effect is { OnTheBeat: true });
         bool placesApart = HasPlacesApart(project.Stage);
         bool pageSizes = project.Console?.HasVersion20Parts == true;
-        int version = pageSizes ? CurrentVersion
+        bool axisLimits = project.Stage?.Lights.Any(light => light.HasAxisLimits) == true;
+        bool presets = project.Console?.HasVersion21Parts == true;
+        int version = axisLimits || presets ? CurrentVersion
+            : pageSizes ? VersionWithPageSizes
             : placesApart ? VersionWithPlaces
             : onTheBeat ? VersionOnTheBeat
             : louder ? VersionWithLouderSounds

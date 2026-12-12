@@ -706,13 +706,13 @@ describe('the desk page: effects', () => {
       (item) => item.getAttribute('aria-label'),
     );
     expect(keys).toEqual(['Copy effect', 'Delete effect']);
-    // General at the far right, as on Main but without the solo keys: Clear, and Rate with its tempo, which the
-    // effects run at
+    // General at the right, as on Main but without the solo keys: Clear, and Rate with its tempo, which the
+    // effects run at; PULSE beside it
     expect(
       [...page.querySelectorAll('lm-effects-view .top > *')].map((part) =>
         part.tagName.toLowerCase(),
       ),
-    ).toEqual(['lm-effect-section', 'lm-record-section', 'lm-general-section']);
+    ).toEqual(['lm-effect-section', 'lm-record-section', 'lm-general-section', 'lm-pulse-section']);
     expect(
       [...page.querySelectorAll('lm-effects-view lm-general-section button')].map((item) =>
         item.getAttribute('data-action'),

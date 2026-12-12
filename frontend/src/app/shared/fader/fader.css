@@ -113,6 +113,26 @@
   background: var(--lamp);
 }
 
+/* A fader with a meter (PULSE): the slot, wider, shows the level heard (--meter, 0 to 1) in place of the
+   fader's own light; where it reaches the cap, the music rises above the fader's level. */
+:host(.metered) .slot {
+  width: 10px;
+}
+
+:host(.metered) :is(.fill, .lift) {
+  display: none;
+}
+
+.meter {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: calc(var(--meter) * 100%);
+  background: var(--lamp);
+  opacity: 0.85;
+}
+
 .lift {
   position: absolute;
   right: 0;
@@ -247,6 +267,17 @@
 /* nothing holds a lying fader up */
 :host(.horizontal) .lift {
   display: none;
+}
+
+:host(.horizontal.metered) .slot {
+  height: 10px;
+}
+
+:host(.horizontal) .meter {
+  top: 0;
+  right: auto;
+  width: calc(var(--meter) * 100%);
+  height: auto;
 }
 
 :host(.horizontal) .cap {

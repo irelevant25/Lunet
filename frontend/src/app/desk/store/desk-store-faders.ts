@@ -137,8 +137,19 @@ export abstract class DeskStoreFaders extends DeskStoreState {
    * up to full with it, so that the color shows.
    */
   setFixtureColor(light: StageLight, color: [number, number, number]): void {
+    this.setChannels(this.fixtureColorChanges(light, color));
+  }
+
+  /**
+   * The channel levels that put a fixture in a color, as setFixtureColor does, without moving them yet; `shown`, the
+   * levels that tell whether it is dark (what the faders show, by default).
+   */
+  fixtureColorChanges(
+    light: StageLight,
+    color: [number, number, number],
+    shown: readonly number[] = this.shownChannels(),
+  ): Map<number, number> {
     this.lastColors.set(light.id, color);
-    const shown = this.shownChannels();
     const intensity = intensityOf(light, shown);
     const type = typeOf(this.stage(), light);
     const changes = new Map<number, number>();
@@ -156,13 +167,18 @@ export abstract class DeskStoreFaders extends DeskStoreState {
       for (const [channel, level] of shutterOpening(light, type, shown))
         changes.set(channel, level);
     }
-    this.setChannels(changes);
+    return changes;
   }
 
   /** Points a moving head: pan `x` and tilt `y`, each from 0 to 1. */
   setFixturePosition(light: StageLight, x: number, y: number): void {
+    this.setChannels(this.fixturePositionChanges(light, x, y));
+  }
+
+  /** The channel levels that point a moving head there, without moving them yet; none for a light that does not move. */
+  fixturePositionChanges(light: StageLight, x: number, y: number): Map<number, number> {
     const axes = panTiltOf(light, typeOf(this.stage(), light));
-    if (axes) this.setChannels(positionChanges(axes, x, y));
+    return axes ? new Map(positionChanges(axes, x, y)) : new Map();
   }
 
   /** The lights of a group, as the plan has them now. */

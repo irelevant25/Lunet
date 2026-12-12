@@ -1,4 +1,7 @@
-<span class="slot"><span class="fill"></span><span class="lift"></span></span>
+<span class="slot"
+  ><span class="fill"></span><span class="lift"></span
+  >@if (meter() !== null) {<span class="meter"></span>}</span
+>
 <!-- the marks of its scale beside the slot, like those of a mixer's fader in decibels -->
 @for (mark of scale(); track mark.at) {
   <span class="mark" aria-hidden="true" [style.--at]="mark.at">

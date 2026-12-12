@@ -32,6 +32,10 @@ internal sealed class ShowState
 
     public bool SoundMute { get; set; }
 
+    public bool PulseOn { get; set; }
+
+    public int PulseLevel { get; set; } = Desk.DefaultPulseLevel;
+
     /// <summary>The count of the claims of the attributes, and the channels and memories that hold one (latest takes precedence).</summary>
     public long Claims { get; set; }
 

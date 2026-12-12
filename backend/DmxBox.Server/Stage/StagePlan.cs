@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json.Serialization;
 
 namespace DmxBox.Server.Stage;
 
@@ -513,6 +514,26 @@ public sealed record StageLight(int Id, string Name, int Address, string Channel
     public int Limit { get; init; } = NoLimit;
 
     /// <summary>
+    /// The lowest its pan goes, in per cent of its range (0 to 100; 0 for no limit): a moving head's pan stays
+    /// between <see cref="PanLow"/> and <see cref="PanHigh"/>, whatever moves it (a fader, a memory, an
+    /// effect), so that its beam keeps away from where it must not shine (the audience, a balcony, a camera).
+    /// </summary>
+    public int PanLow { get; init; }
+
+    /// <summary>The highest its pan goes, in per cent of its range (0 to 100; 100 for no limit).</summary>
+    public int PanHigh { get; init; } = NoLimit;
+
+    /// <summary>The lowest its tilt goes, in per cent of its range (0 to 100; 0 for no limit), see <see cref="PanLow"/>.</summary>
+    public int TiltLow { get; init; }
+
+    /// <summary>The highest its tilt goes, in per cent of its range (0 to 100; 100 for no limit).</summary>
+    public int TiltHigh { get; init; } = NoLimit;
+
+    /// <summary>True when its pan or its tilt is held between limits of its own.</summary>
+    [JsonIgnore]
+    public bool HasAxisLimits => PanLow > 0 || PanHigh < NoLimit || TiltLow > 0 || TiltHigh < NoLimit;
+
+    /// <summary>
     /// The note under its key on the Fixtures page, as the owner typed it there: two lines in one
     /// text, with the rules of the notes under the faders. Empty for none: then the page shows the
     /// name there, dimmed.
@@ -543,6 +564,7 @@ public sealed record StageLight(int Id, string Name, int Address, string Channel
         return other is not null
             && Id == other.Id && Name == other.Name && Address == other.Address && Channels == other.Channels && Color == other.Color
             && Type == other.Type && Limit == other.Limit && Note == other.Note && Mark == other.Mark
+            && PanLow == other.PanLow && PanHigh == other.PanHigh && TiltLow == other.TiltLow && TiltHigh == other.TiltHigh
             && (Places ?? []).SequenceEqual(other.Places ?? []);
     }
 
@@ -570,6 +592,10 @@ public sealed record StageLight(int Id, string Name, int Address, string Channel
             throw new DeskException($"{where} is of a kind of light the plan does not have, or its channels do not match it.");
         if (Limit < 1 || Limit > NoLimit)
             throw new DeskException($"{where} can be limited to 1 to {NoLimit} per cent, not {Limit}.");
+        if (PanLow < 0 || PanHigh > NoLimit || PanLow > PanHigh)
+            throw new DeskException($"{where} can have its pan held between 0 and {NoLimit} per cent, the lower limit first, not {PanLow} to {PanHigh}.");
+        if (TiltLow < 0 || TiltHigh > NoLimit || TiltLow > TiltHigh)
+            throw new DeskException($"{where} can have its tilt held between 0 and {NoLimit} per cent, the lower limit first, not {TiltLow} to {TiltHigh}.");
         if (Mark < 0 || Mark > Marks)
             throw new DeskException($"{where} can have color 1 to {Marks} on the Patch view, or 0 for the one its number gives, not {Mark}.");
         if (Address < 1 || Address > Desk.MaxChannels)

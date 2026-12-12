@@ -63,7 +63,7 @@ describe('the desk page: the Keyboard panel', () => {
     expect(rows()).toEqual(['Blackout']);
     await press(kind('General'));
     expect(open()).toEqual(['General']); // one at a time
-    expect(rows()).toEqual(['Clear', 'Solo up', 'Solo down', 'Rate', 'Tempo (tap)']);
+    expect(rows()).toEqual(['Clear', 'Solo up', 'Solo down', 'Rate', 'Tempo (tap)', 'Pulse (on and off)']);
     await press(kind('General'));
     expect(open()).toEqual([]); // pressed again, it closes
 

@@ -36,6 +36,13 @@ namespace DmxBox.Server.Sounds;
 /// sound is quieter than <see cref="SilenceDbfs"/>; after a second of that, the beat is looked for anew.
 /// </para>
 /// <para>
+/// Pulses: the whole sound rising to <see cref="PulseLevel"/> or above (its loudness, as <see cref="Level"/>),
+/// once it had fallen <see cref="PulseFall"/> below it, with no tempo involved: the hits of the music as
+/// loud as PULSE asks, which its lamp shows. One comes <see cref="PulseGap"/> after the one before at the
+/// soonest (a rise sooner counts for nothing), so that the lamp flashes three times a second at most. No
+/// pulse while the sound is quieter than <see cref="SilenceDbfs"/>.
+/// </para>
+/// <para>
 /// Levels, 0 to 1: the whole sound by its loudness, -60 dBFS at 0 and 0 dBFS at 1; each band against the
 /// loudest band of the last seconds, 45 dB below that at 0, so that the bars show the music's shape at
 /// any volume. The same for the 32 bands of <see cref="Spectrum"/>, 40 Hz to 16 kHz, each a 32nd of the
@@ -78,6 +85,12 @@ internal sealed class BeatTracker
 
     /// <summary>The bands of <see cref="Spectrum"/>, from low to high.</summary>
     public const int SpectrumBands = 32;
+
+    /// <summary>The shortest time from one pulse to the next, in seconds: three flashes a second at most.</summary>
+    public const double PulseGap = 0.34;
+
+    /// <summary>How far the sound falls below <see cref="PulseLevel"/> before it pulses again, 0 to 1 as <see cref="Level"/>: 1.5 dB.</summary>
+    public const double PulseFall = 0.025;
 
     // Where the bands of the spectrum begin and end, in Hz.
     private const double SpectrumFrom = 40, SpectrumTo = 16000;
@@ -144,6 +157,8 @@ internal sealed class BeatTracker
     private double _unsure;
     private double _quiet;
     private double _lastBeat = double.NegativeInfinity;
+    private bool _pulseReady = true;            // the sound fell below the level of the pulse since the last
+    private double _pulseAt = double.NegativeInfinity;
     private long _frames;
 
     /// <summary>Prepares to hear a sound of a sample rate.</summary>
@@ -192,6 +207,18 @@ internal sealed class BeatTracker
 
     /// <summary>Called on a beat, with the beats so far (1 for the first).</summary>
     public Action<long>? Beat { get; set; }
+
+    /// <summary>Called on a pulse, with the pulses so far (1 for the first).</summary>
+    public Action<long>? Pulse { get; set; }
+
+    /// <summary>
+    /// The level the sound must rise to for a pulse, 0 to 1 as <see cref="Level"/> (-60 dBFS at 0, 0 dBFS at
+    /// 1): the fader of PULSE. 0.5 at first.
+    /// </summary>
+    public double PulseLevel { get; set; } = 0.5;
+
+    /// <summary>The pulses so far.</summary>
+    public long Pulses { get; private set; }
 
     /// <summary>Called when the tempo changes, with the new one in beats per minute.</summary>
     public Action<int>? TempoChanged { get; set; }
@@ -283,6 +310,7 @@ internal sealed class BeatTracker
         _hits[_frames % _hits.Length] = Hit(fall);
         _frames++;
         bool silent = level <= SilenceDbfs;
+        Pulsed(silent);
         _quiet = silent ? _quiet + _frameSeconds : 0;
         bool stopped = Decibels(Math.Sqrt(newest / Hop)) <= SilenceDbfs;   // the sound that came last
         if (_quiet >= SilenceLong)
@@ -304,6 +332,28 @@ internal sealed class BeatTracker
         _rise1 = kick;
         _threshold1 = threshold;
         _level1 = level;
+    }
+
+    // A pulse: the sound rises to the level of the pulse, once it had fallen below it; one sooner than
+    // PulseGap after the one before counts for nothing.
+    private void Pulsed(bool silent)
+    {
+        if (silent || Level < PulseLevel - PulseFall)
+        {
+            _pulseReady = true;
+            return;
+        }
+
+        if (!_pulseReady || Level < PulseLevel)
+            return;
+
+        _pulseReady = false;
+        double now = Seconds;
+        if (now - _pulseAt < PulseGap)
+            return;
+
+        _pulseAt = now;
+        Pulse?.Invoke(++Pulses);
     }
 
     // The hit of this frame: how many decibels its bands gained over the frame two before, added up.

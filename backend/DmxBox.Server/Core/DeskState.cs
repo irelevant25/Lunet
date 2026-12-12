@@ -61,6 +61,18 @@ public sealed record DeskState(
 
     /// <summary>True while MUTE is on: no sound goes out.</summary>
     public bool SoundMute { get; init; }
+
+    /// <summary>True while PULSE is on: the desk hears the music for it (see <see cref="Desk.Pulse"/>).</summary>
+    public bool PulseOn { get; init; }
+
+    /// <summary>The level of PULSE, 0 to 100 per cent: a pulse is the music rising above it.</summary>
+    public int PulseLevel { get; init; } = Desk.DefaultPulseLevel;
+
+    /// <summary>What PULSE hears (see <see cref="PulseState.Input"/>): empty for the PC's default recording device.</summary>
+    public string PulseInput { get; init; } = "";
+
+    /// <summary>The effects given live to lights chosen on the console, see <see cref="Desk.LiveEffects"/>.</summary>
+    public LiveEffectView[] LiveEffects { get; init; } = [];
 }
 
 /// <summary>

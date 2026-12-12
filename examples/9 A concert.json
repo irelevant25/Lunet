@@ -1,8 +1,8 @@
 {
   "format": "lumenet-project",
-  "version": 12,
+  "version": 21,
   "universes": 1,
-  "notes": "<div><font size=\"5\"><b>A concert on the console</b></font></div><div>A band night played live from the <b>Console</b> view alone, as a concert is: no stack and no cues, every light at your fingers while the band plays. Four moving heads, front and back PARs, two LED bars, blinders, a strobe, a hazer and the house light, in six groups.</div><div><b><font color=\"#ffb020\">What is in it</font></b></div><ul><li><b>Busk</b> (playing along to songs you do not know by heart): colors for the front, the back and the bars, a fader for each group and the master, eight looks of which one is on at a time, effects, flashes, a solo on the singer, the tempo, and clocks of the time, of the look and of the set.</li><li><b>Moods</b>: whole scenes for songs you do not know, a row for each mood (warm, cool, hot, party) and a key for each speed (slow, medium, fast). A key brings the colors of its mood, the heads where that speed points them and moving, and the backs and bars moving with them.</li><li><b>Heads</b>: a pad that points the four heads, six positions, six colors of their wheel, and a circle and a fan with knobs for their speed, size and spread.</li><li><b>Motions</b>: eight movements of the heads around the front of the stage, one at a time, and apart from them their color: the eight colors of the wheel and two color effects. Any movement goes with any color.</li><li><b>Songs</b>: a set of three songs, a row for each and a key for each part, with what the song needs at the end of its row; between the songs a look for talking and one for the bows.</li><li><b>House</b>: before and after the show. Doors open starts a countdown of 20 minutes to the show.</li><li>Every look, position and color is a memory, every scene of Moods a sequence and every movement an effect, so Main and the Sequences and Effects views play them as well.</li></ul><div><b><font color=\"#ffb020\">Try it</font></b></div><ol><li>Open <b>Console</b> and its page <b>House</b>, and press <b>Doors open</b>: the house light and a blue stage come on, and the countdown runs. When the band comes, press it again: the house goes dark.</li><li>On <b>Songs</b>, play the Opener: Intro, Verse, Chorus, End. A part switches the one before it off, and the clock counts how long it has been on. Hold <b>Hits</b> for the blinders.</li><li>On <b>Busk</b>, play a song of your own: a color for each row of the matrix, the faders for more or less, an effect. The colors and faders play the lights themselves, as the channel faders of Main do, and a look adds to them. <b>Clear</b> starts over.</li><li>Start the <b>Chase</b>, light <b>Rate</b> and press <b>Tap</b> in time with the music: the chase follows the beat.</li><li>On <b>Moods</b>, press the key of the song's mood and speed: Hot and Fast for a rock song. With <b>Rate</b> lit and the tempo tapped, the heads and the bars move with the song.</li><li>On <b>Heads</b>, push the dimmer up, choose a position and a color, then drag on the pad or start the circle.</li><li>On <b>Motions</b>, push the dimmer up and press a movement, then a color: either changes without the other. Pressed again, a movement stops.</li><li>Shortcuts for the console are in the file <b>examples/shortcuts/11 A concert on the console.json</b> of Lunet: <b>Import</b> it with only <b>Keyboard</b> ticked. Then 1 to 8 play the looks of Busk; Z, X, C and V held flash the blinders, the strobe and the fog and solo the singer; Shift with the top row of letters (Q to Y) points the heads, Shift with the middle row (A to H) colors them. The usual shortcuts stay.</li><li><b>Edit</b> shows how the pages are laid out; change them as you like.</li></ol>",
+  "notes": "<div><font size=\"5\"><b>A concert</b></font></div><div>A concert played live from the <b>Console</b> view, without a stack: presets for the lights chosen on its Stage, moods, songs and sound to light. Every light is at your fingers while the band plays: four moving heads, front and back PARs, two LED bars, blinders, a strobe, a hazer and the house light, in six groups.</div><div><b><font color=\"#ffb020\">What is in it</font></b></div><ul><li><b>Busk</b> (playing along to songs you do not know by heart): colors for the front, the back and the bars, a fader for each group and the master, eight looks of which one is on at a time, effects, flashes, a solo on the singer, the tempo, and clocks of the time, of the look and of the set.</li><li><b>Presets</b> (choose lights, then give them something): the <b>Stage</b> at the left chooses lights by a click, by Ctrl and a click, by a frame drawn round them, or by the key of a group under the plan. The keys at the right give only the chosen lights a color, a position, or an effect that runs on them (a rainbow, a movement); <b>Stop</b> ends their effects. A light keeps what it was given while you choose others. Presets play live, as faders do: <b>Clear</b> takes them away and the project stays as it is. The key <b>Presets</b> at the top lists them; <b>Pulse</b> flashes on the hits of the music.</li><li><b>Moods</b>: whole scenes for songs you do not know, a row for each mood (warm, cool, hot, party) and a key for each speed (slow, medium, fast). A key brings the colors of its mood, the heads where that speed points them and moving, and the backs and bars moving with them.</li><li><b>Heads</b>: a pad that points the four heads, six positions, six colors of their wheel, and a circle and a fan with knobs for their speed, size and spread.</li><li><b>Motions</b>: eight movements of the heads around the front of the stage, one at a time, and apart from them their color: the eight colors of the wheel and two color effects. Any movement goes with any color.</li><li><b>Music</b> (sound to light): what the desk hears on the PC's default recording device, its tempo, and buttons that flash looks and groups on every beat, every 2nd or every 4th. Light <b>Rate</b>, and the effects take the tempo of the music.</li><li><b>Songs</b>: a set of three songs, a row for each and a key for each part, with what the song needs at the end of its row; between the songs a look for talking and one for the bows.</li><li><b>House</b>: before and after the show. Doors open starts a countdown of 20 minutes to the show.</li><li>The heads never tilt past 95 % of their tilt, nor below 8 % (<b>Patch</b>, their Tilt): no position or movement points them into the eyes of the audience.</li><li>Every look, position and color is a memory, every scene of Moods a sequence and every movement an effect, so Main and the Sequences and Effects views play them as well.</li></ul><div><b><font color=\"#ffb020\">Try it</font></b></div><ol><li>Open <b>Console</b> and its page <b>House</b>, and press <b>Doors open</b>: the house light and a blue stage come on, and the countdown runs. When the band comes, press it again: the house goes dark.</li><li>On <b>Songs</b>, play the Opener: Intro, Verse, Chorus, End. A part switches the one before it off, and the clock counts how long it has been on. Hold <b>Hits</b> for the blinders.</li><li>On <b>Busk</b>, play a song of your own: a color for each row of the matrix, the faders for more or less, an effect. The colors and faders play the lights themselves, as the channel faders of Main do, and a look adds to them. <b>Clear</b> starts over.</li><li>Start the <b>Chase</b>, light <b>Rate</b> and press <b>Tap</b> in time with the music: the chase follows the beat.</li><li>On <b>Moods</b>, press the key of the song's mood and speed: Hot and Fast for a rock song. With <b>Rate</b> lit and the tempo tapped, the heads and the bars move with the song.</li><li>On <b>Presets</b>, draw a frame round the two heads at the left and press <b>Red</b>, then <b>Circle</b>; choose the two at the right by their name with Ctrl and a click, and press <b>Blue</b> and <b>Sweep</b>: each pair keeps its own. <b>Stop</b> ends the movement of the chosen ones, <b>Clear</b> all of it. The key <b>Heads</b> under the plan chooses all four.</li><li>Press <b>Pulse</b> and play music near the PC: it flashes on the kicks. Its level is the fader of PULSE on Main, beside General.</li><li>On <b>Heads</b>, push the dimmer up, choose a position and a color, then drag on the pad or start the circle.</li><li>On <b>Motions</b>, push the dimmer up and press a movement, then a color: either changes without the other. Pressed again, a movement stops.</li><li>Shortcuts for the console are in the file <b>examples/shortcuts/9 A concert.json</b> of Lunet: <b>Import</b> it with only <b>Keyboard</b> ticked. Then 1 to 8 play the looks of Busk; Z, X, C and V held flash the blinders, the strobe and the fog and solo the singer; Shift with the top row of letters (Q to Y) points the heads, Shift with the middle row (A to H) colors them. The usual shortcuts stay.</li><li><b>Edit</b> shows how the pages are laid out; change them as you like.</li></ol>",
   "memories": [
     {
       "number": 1,
@@ -3043,7 +3043,11 @@
         "shape": "round",
         "width": 1,
         "depth": 1,
-        "type": 1
+        "type": 1,
+        "panLow": 0,
+        "panHigh": 100,
+        "tiltLow": 8,
+        "tiltHigh": 95
       },
       {
         "name": "Head 2",
@@ -3055,7 +3059,11 @@
         "shape": "round",
         "width": 1,
         "depth": 1,
-        "type": 1
+        "type": 1,
+        "panLow": 0,
+        "panHigh": 100,
+        "tiltLow": 8,
+        "tiltHigh": 95
       },
       {
         "name": "Head 3",
@@ -3067,7 +3075,11 @@
         "shape": "round",
         "width": 1,
         "depth": 1,
-        "type": 1
+        "type": 1,
+        "panLow": 0,
+        "panHigh": 100,
+        "tiltLow": 8,
+        "tiltHigh": 95
       },
       {
         "name": "Head 4",
@@ -3079,7 +3091,11 @@
         "shape": "round",
         "width": 1,
         "depth": 1,
-        "type": 1
+        "type": 1,
+        "panLow": 0,
+        "panHigh": 100,
+        "tiltLow": 8,
+        "tiltHigh": 95
       },
       {
         "name": "Front 1",
@@ -4276,6 +4292,523 @@
                 "key": "master.rate"
               }
             ]
+          }
+        ]
+      },
+      {
+        "name": "Presets",
+        "controls": [
+          {
+            "id": 173,
+            "kind": "stage",
+            "x": 1,
+            "y": 1,
+            "width": 9,
+            "height": 7,
+            "label": "Choose lights"
+          },
+          {
+            "id": 174,
+            "kind": "label",
+            "x": 10,
+            "y": 1,
+            "width": 7,
+            "height": 1,
+            "label": "Colors",
+            "size": "small"
+          },
+          {
+            "id": 175,
+            "kind": "button",
+            "x": 10,
+            "y": 2,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 1
+              }
+            ]
+          },
+          {
+            "id": 176,
+            "kind": "button",
+            "x": 11,
+            "y": 2,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 2
+              }
+            ]
+          },
+          {
+            "id": 177,
+            "kind": "button",
+            "x": 12,
+            "y": 2,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 3
+              }
+            ]
+          },
+          {
+            "id": 178,
+            "kind": "button",
+            "x": 13,
+            "y": 2,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 4
+              }
+            ]
+          },
+          {
+            "id": 179,
+            "kind": "button",
+            "x": 14,
+            "y": 2,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 5
+              }
+            ]
+          },
+          {
+            "id": 180,
+            "kind": "button",
+            "x": 15,
+            "y": 2,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 6
+              }
+            ]
+          },
+          {
+            "id": 181,
+            "kind": "button",
+            "x": 16,
+            "y": 2,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 7
+              }
+            ]
+          },
+          {
+            "id": 182,
+            "kind": "button",
+            "x": 10,
+            "y": 3,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 8
+              }
+            ]
+          },
+          {
+            "id": 183,
+            "kind": "button",
+            "x": 11,
+            "y": 3,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 9
+              }
+            ]
+          },
+          {
+            "id": 184,
+            "kind": "button",
+            "x": 12,
+            "y": 3,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 10
+              }
+            ]
+          },
+          {
+            "id": 185,
+            "kind": "button",
+            "x": 13,
+            "y": 3,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 11
+              }
+            ]
+          },
+          {
+            "id": 186,
+            "kind": "button",
+            "x": 14,
+            "y": 3,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 12
+              }
+            ]
+          },
+          {
+            "id": 187,
+            "kind": "button",
+            "x": 15,
+            "y": 3,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 13
+              }
+            ]
+          },
+          {
+            "id": 188,
+            "kind": "button",
+            "x": 16,
+            "y": 3,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 14
+              }
+            ]
+          },
+          {
+            "id": 189,
+            "kind": "label",
+            "x": 10,
+            "y": 4,
+            "width": 7,
+            "height": 1,
+            "label": "Positions",
+            "size": "small"
+          },
+          {
+            "id": 190,
+            "kind": "button",
+            "x": 10,
+            "y": 5,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 15
+              }
+            ]
+          },
+          {
+            "id": 191,
+            "kind": "button",
+            "x": 11,
+            "y": 5,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 16
+              }
+            ]
+          },
+          {
+            "id": 192,
+            "kind": "button",
+            "x": 12,
+            "y": 5,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 17
+              }
+            ]
+          },
+          {
+            "id": 193,
+            "kind": "button",
+            "x": 13,
+            "y": 5,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 18
+              }
+            ]
+          },
+          {
+            "id": 194,
+            "kind": "button",
+            "x": 14,
+            "y": 5,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 19
+              }
+            ]
+          },
+          {
+            "id": 195,
+            "kind": "button",
+            "x": 15,
+            "y": 5,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 20
+              }
+            ]
+          },
+          {
+            "id": 196,
+            "kind": "button",
+            "x": 16,
+            "y": 5,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 21
+              }
+            ]
+          },
+          {
+            "id": 197,
+            "kind": "label",
+            "x": 10,
+            "y": 6,
+            "width": 7,
+            "height": 1,
+            "label": "Movements",
+            "size": "small"
+          },
+          {
+            "id": 198,
+            "kind": "button",
+            "x": 10,
+            "y": 7,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 22
+              }
+            ]
+          },
+          {
+            "id": 199,
+            "kind": "button",
+            "x": 11,
+            "y": 7,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 23
+              }
+            ]
+          },
+          {
+            "id": 200,
+            "kind": "button",
+            "x": 12,
+            "y": 7,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 24
+              }
+            ]
+          },
+          {
+            "id": 201,
+            "kind": "button",
+            "x": 13,
+            "y": 7,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 25
+              }
+            ]
+          },
+          {
+            "id": 202,
+            "kind": "button",
+            "x": 14,
+            "y": 7,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 26
+              }
+            ]
+          },
+          {
+            "id": 203,
+            "kind": "button",
+            "x": 15,
+            "y": 7,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 27
+              }
+            ]
+          },
+          {
+            "id": 204,
+            "kind": "button",
+            "x": 16,
+            "y": 7,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 14
+              }
+            ]
+          },
+          {
+            "id": 205,
+            "kind": "label",
+            "x": 1,
+            "y": 8,
+            "width": 16,
+            "height": 1,
+            "label": "Tempo and music",
+            "size": "small"
+          },
+          {
+            "id": 206,
+            "kind": "button",
+            "x": 1,
+            "y": 9,
+            "width": 2,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "key",
+                "number": 0,
+                "key": "master.rate"
+              }
+            ]
+          },
+          {
+            "id": 207,
+            "kind": "button",
+            "x": 3,
+            "y": 9,
+            "width": 2,
+            "height": 2,
+            "label": "Tap",
+            "targets": [
+              {
+                "kind": "key",
+                "number": 0,
+                "key": "master.tempo"
+              }
+            ]
+          },
+          {
+            "id": 208,
+            "kind": "button",
+            "x": 5,
+            "y": 9,
+            "width": 2,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "key",
+                "number": 0,
+                "key": "master.pulse"
+              }
+            ]
+          },
+          {
+            "id": 209,
+            "kind": "button",
+            "x": 7,
+            "y": 9,
+            "width": 2,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "key",
+                "number": 0,
+                "key": "master.clear"
+              }
+            ]
+          },
+          {
+            "id": 210,
+            "kind": "music",
+            "x": 9,
+            "y": 9,
+            "width": 8,
+            "height": 2,
+            "label": "Music",
+            "bars": 16
           }
         ]
       },
@@ -5672,6 +6205,521 @@
         ]
       },
       {
+        "name": "Music",
+        "controls": [
+          {
+            "id": 211,
+            "kind": "music",
+            "x": 1,
+            "y": 1,
+            "width": 6,
+            "height": 5
+          },
+          {
+            "id": 212,
+            "kind": "label",
+            "x": 1,
+            "y": 6,
+            "width": 6,
+            "height": 1,
+            "label": "Tempo",
+            "size": "medium"
+          },
+          {
+            "id": 213,
+            "kind": "button",
+            "x": 1,
+            "y": 7,
+            "width": 2,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "key",
+                "number": 0,
+                "key": "master.rate"
+              }
+            ]
+          },
+          {
+            "id": 214,
+            "kind": "button",
+            "x": 3,
+            "y": 7,
+            "width": 2,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "key",
+                "number": 0,
+                "key": "master.tempo"
+              }
+            ]
+          },
+          {
+            "id": 215,
+            "kind": "knob",
+            "x": 5,
+            "y": 7,
+            "width": 2,
+            "height": 2,
+            "label": "Tempo",
+            "targets": [
+              {
+                "kind": "rate",
+                "number": 0
+              }
+            ]
+          },
+          {
+            "id": 216,
+            "kind": "button",
+            "x": 1,
+            "y": 9,
+            "width": 3,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "key",
+                "number": 0,
+                "key": "sound.light"
+              }
+            ]
+          },
+          {
+            "id": 217,
+            "kind": "button",
+            "x": 4,
+            "y": 9,
+            "width": 3,
+            "height": 2,
+            "label": "Strobe",
+            "color": "#f1f3f6",
+            "mode": "flash",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 34
+              }
+            ]
+          },
+          {
+            "id": 218,
+            "kind": "label",
+            "x": 8,
+            "y": 1,
+            "width": 8,
+            "height": 1,
+            "label": "On the beat",
+            "size": "medium"
+          },
+          {
+            "id": 219,
+            "kind": "button",
+            "x": 8,
+            "y": 2,
+            "width": 2,
+            "height": 2,
+            "label": "White every beat",
+            "mode": "beat",
+            "group": "White",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 8
+              }
+            ]
+          },
+          {
+            "id": 220,
+            "kind": "button",
+            "x": 10,
+            "y": 2,
+            "width": 2,
+            "height": 2,
+            "label": "White every 2nd",
+            "mode": "beat",
+            "group": "White",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 8
+              }
+            ],
+            "every": 2
+          },
+          {
+            "id": 221,
+            "kind": "button",
+            "x": 12,
+            "y": 2,
+            "width": 2,
+            "height": 2,
+            "label": "White every 4th",
+            "mode": "beat",
+            "group": "White",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 8
+              }
+            ],
+            "every": 4
+          },
+          {
+            "id": 222,
+            "kind": "button",
+            "x": 14,
+            "y": 2,
+            "width": 2,
+            "height": 2,
+            "label": "Blinders every 4th",
+            "color": "#ffb020",
+            "mode": "beat",
+            "targets": [
+              {
+                "kind": "group",
+                "number": 5
+              }
+            ],
+            "every": 4
+          },
+          {
+            "id": 223,
+            "kind": "button",
+            "x": 8,
+            "y": 4,
+            "width": 2,
+            "height": 2,
+            "label": "Strobe every beat",
+            "color": "#f1f3f6",
+            "mode": "beat",
+            "targets": [
+              {
+                "kind": "fixture",
+                "number": 17
+              }
+            ]
+          },
+          {
+            "id": 224,
+            "kind": "button",
+            "x": 10,
+            "y": 4,
+            "width": 2,
+            "height": 2,
+            "label": "PARs every beat",
+            "mode": "beat",
+            "targets": [
+              {
+                "kind": "group",
+                "number": 6
+              }
+            ]
+          },
+          {
+            "id": 225,
+            "kind": "button",
+            "x": 12,
+            "y": 4,
+            "width": 2,
+            "height": 2,
+            "label": "Bars every 2nd",
+            "mode": "beat",
+            "targets": [
+              {
+                "kind": "group",
+                "number": 4
+              }
+            ],
+            "every": 2
+          },
+          {
+            "id": 226,
+            "kind": "button",
+            "x": 14,
+            "y": 4,
+            "width": 2,
+            "height": 2,
+            "label": "Heads every 4th",
+            "mode": "beat",
+            "targets": [
+              {
+                "kind": "group",
+                "number": 1
+              }
+            ],
+            "every": 4
+          },
+          {
+            "id": 227,
+            "kind": "label",
+            "x": 8,
+            "y": 6,
+            "width": 8,
+            "height": 1,
+            "label": "Looks",
+            "size": "medium"
+          },
+          {
+            "id": 228,
+            "kind": "button",
+            "x": 8,
+            "y": 7,
+            "width": 1,
+            "height": 1,
+            "group": "Looks",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 1
+              }
+            ]
+          },
+          {
+            "id": 229,
+            "kind": "button",
+            "x": 9,
+            "y": 7,
+            "width": 1,
+            "height": 1,
+            "group": "Looks",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 2
+              }
+            ]
+          },
+          {
+            "id": 230,
+            "kind": "button",
+            "x": 10,
+            "y": 7,
+            "width": 1,
+            "height": 1,
+            "group": "Looks",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 3
+              }
+            ]
+          },
+          {
+            "id": 231,
+            "kind": "button",
+            "x": 11,
+            "y": 7,
+            "width": 1,
+            "height": 1,
+            "group": "Looks",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 4
+              }
+            ]
+          },
+          {
+            "id": 232,
+            "kind": "button",
+            "x": 12,
+            "y": 7,
+            "width": 1,
+            "height": 1,
+            "group": "Looks",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 5
+              }
+            ]
+          },
+          {
+            "id": 233,
+            "kind": "button",
+            "x": 13,
+            "y": 7,
+            "width": 1,
+            "height": 1,
+            "group": "Looks",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 6
+              }
+            ]
+          },
+          {
+            "id": 234,
+            "kind": "button",
+            "x": 14,
+            "y": 7,
+            "width": 1,
+            "height": 1,
+            "group": "Looks",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 7
+              }
+            ]
+          },
+          {
+            "id": 235,
+            "kind": "button",
+            "x": 15,
+            "y": 7,
+            "width": 1,
+            "height": 1,
+            "group": "Looks",
+            "targets": [
+              {
+                "kind": "memory",
+                "number": 8
+              }
+            ]
+          },
+          {
+            "id": 236,
+            "kind": "label",
+            "x": 8,
+            "y": 8,
+            "width": 8,
+            "height": 1,
+            "label": "Effects with the tempo",
+            "size": "medium"
+          },
+          {
+            "id": 237,
+            "kind": "button",
+            "x": 8,
+            "y": 9,
+            "width": 1,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 1
+              }
+            ]
+          },
+          {
+            "id": 238,
+            "kind": "button",
+            "x": 9,
+            "y": 9,
+            "width": 1,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 2
+              }
+            ]
+          },
+          {
+            "id": 239,
+            "kind": "button",
+            "x": 10,
+            "y": 9,
+            "width": 1,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 3
+              }
+            ]
+          },
+          {
+            "id": 240,
+            "kind": "button",
+            "x": 11,
+            "y": 9,
+            "width": 1,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 4
+              }
+            ]
+          },
+          {
+            "id": 241,
+            "kind": "button",
+            "x": 12,
+            "y": 9,
+            "width": 1,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 5
+              }
+            ]
+          },
+          {
+            "id": 242,
+            "kind": "button",
+            "x": 13,
+            "y": 9,
+            "width": 1,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 6
+              }
+            ]
+          },
+          {
+            "id": 243,
+            "kind": "button",
+            "x": 14,
+            "y": 9,
+            "width": 1,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 7
+              }
+            ]
+          },
+          {
+            "id": 244,
+            "kind": "button",
+            "x": 15,
+            "y": 9,
+            "width": 1,
+            "height": 2,
+            "targets": [
+              {
+                "kind": "effect",
+                "number": 8
+              }
+            ]
+          },
+          {
+            "id": 245,
+            "kind": "slider",
+            "x": 16,
+            "y": 1,
+            "width": 1,
+            "height": 10,
+            "label": "Master",
+            "targets": [
+              {
+                "kind": "master",
+                "number": 0
+              }
+            ]
+          }
+        ]
+      },
+      {
         "name": "Songs",
         "controls": [
           {
@@ -6334,7 +7382,185 @@
       "Head colors",
       "Moves",
       "Motions",
-      "Doors"
+      "Doors",
+      "White"
+    ],
+    "presets": [
+      {
+        "number": 1,
+        "name": "Red",
+        "kind": "color",
+        "color": "#ff0000"
+      },
+      {
+        "number": 2,
+        "name": "Amber",
+        "kind": "color",
+        "color": "#ffa000"
+      },
+      {
+        "number": 3,
+        "name": "Yellow",
+        "kind": "color",
+        "color": "#ffff00"
+      },
+      {
+        "number": 4,
+        "name": "Green",
+        "kind": "color",
+        "color": "#00ff00"
+      },
+      {
+        "number": 5,
+        "name": "Cyan",
+        "kind": "color",
+        "color": "#00ffff"
+      },
+      {
+        "number": 6,
+        "name": "Blue",
+        "kind": "color",
+        "color": "#0000ff"
+      },
+      {
+        "number": 7,
+        "name": "Magenta",
+        "kind": "color",
+        "color": "#ff00ff"
+      },
+      {
+        "number": 8,
+        "name": "White",
+        "kind": "color",
+        "color": "#ffffff"
+      },
+      {
+        "number": 9,
+        "name": "Warm white",
+        "kind": "color",
+        "color": "#ffd8a0"
+      },
+      {
+        "number": 10,
+        "name": "Pink",
+        "kind": "color",
+        "color": "#ff6090"
+      },
+      {
+        "number": 11,
+        "name": "Rainbow",
+        "kind": "effect",
+        "effect": 5
+      },
+      {
+        "number": 12,
+        "name": "Red blue",
+        "kind": "effect",
+        "effect": 6
+      },
+      {
+        "number": 13,
+        "name": "Party",
+        "kind": "effect",
+        "effect": 15
+      },
+      {
+        "number": 14,
+        "name": "Stop",
+        "kind": "stop"
+      },
+      {
+        "number": 15,
+        "name": "Singer",
+        "kind": "position",
+        "pan": 50,
+        "tilt": 78,
+        "time": 1
+      },
+      {
+        "number": 16,
+        "name": "Drums",
+        "kind": "position",
+        "pan": 50,
+        "tilt": 43,
+        "time": 1
+      },
+      {
+        "number": 17,
+        "name": "Audience",
+        "kind": "position",
+        "pan": 50,
+        "tilt": 92,
+        "time": 1
+      },
+      {
+        "number": 18,
+        "name": "Floor",
+        "kind": "position",
+        "pan": 50,
+        "tilt": 12,
+        "time": 1
+      },
+      {
+        "number": 19,
+        "name": "Center",
+        "kind": "position",
+        "pan": 50,
+        "tilt": 50,
+        "time": 1
+      },
+      {
+        "number": 20,
+        "name": "Stage left",
+        "kind": "position",
+        "pan": 30,
+        "tilt": 80,
+        "time": 1
+      },
+      {
+        "number": 21,
+        "name": "Stage right",
+        "kind": "position",
+        "pan": 70,
+        "tilt": 80,
+        "time": 1
+      },
+      {
+        "number": 22,
+        "name": "Circle",
+        "kind": "effect",
+        "effect": 1
+      },
+      {
+        "number": 23,
+        "name": "Eights",
+        "kind": "effect",
+        "effect": 11
+      },
+      {
+        "number": 24,
+        "name": "Fan",
+        "kind": "effect",
+        "effect": 2
+      },
+      {
+        "number": 25,
+        "name": "Sweep",
+        "kind": "effect",
+        "effect": 19
+      },
+      {
+        "number": 26,
+        "name": "Zigzag",
+        "kind": "effect",
+        "effect": 22
+      },
+      {
+        "number": 27,
+        "name": "Search",
+        "kind": "effect",
+        "effect": 23
+      }
     ]
   }
 }

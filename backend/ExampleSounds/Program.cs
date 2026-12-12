@@ -1,5 +1,5 @@
-// The sound files of the example projects "8 Playing sounds", "9 Light and sound cues" and "10 Cues on
-// the music", made from nothing: noise, filters and sine waves, no recordings and no samples. Rain and
+// The sound files of the example projects "6 Sounds and cues" and "7 Cues on the music", made from
+// nothing: noise, filters and sine waves, no recordings and no samples. Rain and
 // wind are loops (WAV, so that they go round without a gap); thunder, a church bell, applause and two
 // short pieces of music are MP3, made by Windows' own encoder (so this runs on Windows only).
 //

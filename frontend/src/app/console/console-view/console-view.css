@@ -53,7 +53,7 @@ h2 {
 }
 
 /* Groups has a longer word than the square keys beside it */
-.keys .groups {
+.keys :is(.groups, .presets) {
   --key-w: auto;
   padding: 0 8px;
 }

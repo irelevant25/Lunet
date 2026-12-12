@@ -45,10 +45,10 @@ h3 {
 }
 
 /* the row of effects (a section of its own, inside this one), Copy and Del beside it, and the general
-   section at the right: as high as the row */
+   section and PULSE at the right: as high as the row */
 .top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
   gap: var(--gap);
   min-height: 0;
 }

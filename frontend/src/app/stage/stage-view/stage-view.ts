@@ -28,8 +28,6 @@ import { StageChoice, lightOfDragType } from '../stage-panel/stage-panel';
 import { FixtureChoice, FixturePanel } from '../../fixtures/fixture-panel/fixture-panel';
 import {
   MAX_SHOWN_FLASHES,
-  panTiltOf,
-  positionOf,
   shownFlashes,
   shutterClosed,
   strobeOf,
@@ -39,6 +37,7 @@ import {
 import { effectLights, flashesPerSecond } from '../../effects/effect-shapes';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { StagePanel } from '../stage-panel/stage-panel';
+import { beamWayOf } from '../stage-beam';
 import { StageStack } from '../stage-stack/stage-stack';
 
 /** A round light is a little smaller than its squares, a square one a hair, so that the grid shows between lights. */
@@ -99,14 +98,6 @@ interface ShownLight {
   readonly title: string;
 }
 
-/**
- * The beam of a moving head on the plan, a sketch: the plan does not know the head's real angles,
- * so the pan turns it through a usual 540 degrees, the middle of the pan pointing at the audience,
- * and the tilt makes it longer, from 0.6 squares to 3.
- */
-const BEAM_PAN_DEGREES = 540;
-const BEAM_SHORTEST = 0.6;
-const BEAM_LONGEST = 3;
 
 /** A place of a light being dragged: where it is and how big, until it is let go. */
 interface Dragged extends PlaceRef {
@@ -809,13 +800,6 @@ function beamOf(
   glow: string | undefined,
   lit: boolean,
 ): ShownLight['beam'] {
-  const axes = panTiltOf(light, type);
-  if (!axes) return null;
-  const { x: pan, y: tilt } = positionOf(axes, output);
-  return {
-    turn: 90 + (pan - 0.5) * BEAM_PAN_DEGREES,
-    length: BEAM_SHORTEST + tilt * (BEAM_LONGEST - BEAM_SHORTEST),
-    color: lit && glow ? glow : '160 168 180',
-    dark: !lit,
-  };
+  const way = beamWayOf(light, type, output);
+  return way && { ...way, color: lit && glow ? glow : '160 168 180', dark: !lit };
 }

@@ -4,6 +4,7 @@ import { DeskSettings } from './desk/desk-settings';
 import { DeskStore } from './desk/desk-store';
 import { IDLE } from './desk/function-mode';
 import { NOTE_LINE_SEPARATOR } from './desk/notes';
+import { newEffect } from './effects/effect-shapes';
 import { deskPageHelpers, FakeConnection, startDeskPage, step } from './testing/desk-page.testing';
 
 describe('the desk page', () => {
@@ -321,12 +322,13 @@ describe('the desk page', () => {
 
   it('the independents stand at the right edge: ten keys for channels and ten for memories', () => {
     // at the right of Main: the stack across the top, under it the master section over the
-    // record keys, the general section, the sound section, and the independents last
+    // record keys, the general section, PULSE, the sound section, and the independents last
     const side = page.querySelector('lm-main-view > .side');
     expect([...(side?.children ?? [])].map((part) => part.tagName.toLowerCase())).toEqual([
       'lm-stack-section',
       'div',
       'lm-general-section',
+      'lm-pulse-section',
       'lm-sound-master',
       'lm-independents',
     ]);
@@ -566,9 +568,16 @@ describe('the desk page', () => {
     expect(store.output()[4]).toBe(0);
   });
 
-  it('at the right of Main: STACK across the top, under it MASTER over RECORD, GENERAL (CLEAR, SOLO UP, SOLO DOWN, RATE), SOUND (MUTE), then IND; SOLO and PAUSE are white', async () => {
+  it('at the right of Main: STACK across the top, under it MASTER over RECORD, GENERAL (CLEAR, SOLO UP, SOLO DOWN, RATE), PULSE, SOUND (MUTE), then IND; SOLO and PAUSE are white', async () => {
     const side = [...(page.querySelector('lm-main-view > .side')?.children ?? [])].map((child) => child.localName);
-    expect(side).toEqual(['lm-stack-section', 'div', 'lm-general-section', 'lm-sound-master', 'lm-independents']);
+    expect(side).toEqual([
+      'lm-stack-section',
+      'div',
+      'lm-general-section',
+      'lm-pulse-section',
+      'lm-sound-master',
+      'lm-independents',
+    ]);
     expect([...page.querySelectorAll('lm-main-view .first > *')].map((child) => child.localName)).toEqual([
       'lm-master-section',
       'lm-record-section',
@@ -681,6 +690,133 @@ describe('the desk page', () => {
     expect(button('Rate').getAttribute('aria-pressed')).toBe('true');
     expect(shown()).toBe('90 BPM');
     expect(fader.getAttribute('aria-valuenow')).toBe('60');
+  });
+
+  it('PULSE flashes whenever the music rises above the level of its fader, whose slot shows how loud the music is', async () => {
+    const fader = page.querySelector<HTMLElement>('lm-pulse-section lm-fader')!;
+    const key = () => page.querySelector<HTMLButtonElement>('lm-pulse-section [data-action="master.pulse"]')!;
+    const shown = () => textOf('lm-pulse-section .readout .number');
+    const heard = (pulses: number, level: number) =>
+      connection.emit('SoundToLightChanged', {
+        inputs: [],
+        pulse: {
+          input: '',
+          name: 'Microphone',
+          on: true,
+          state: 'listening',
+          problem: null,
+          level,
+          bass: 0,
+          mid: 0,
+          treble: 0,
+          bands: [],
+          beats: 0,
+          bpm: null,
+          pulses,
+        },
+      });
+
+    // off at first: faint, the fader dim at 50 %, nothing in its slot
+    expect(key().getAttribute('aria-pressed')).toBe('false');
+    expect(key().className).toContain('level-1');
+    expect(shown()).toBe('50');
+    expect(fader.classList).toContain('off');
+    expect(fader.getAttribute('aria-valuetext')).toBe('50 per cent');
+
+    // on: the desk program hears the music; half lit
+    await press(key());
+    expect(connection.last('SetPulse')).toEqual([true]);
+    expect(key().className).toContain('level-2');
+    expect(fader.classList).not.toContain('off');
+
+    // the music: the slot shows how loud it is; a pulse lights the key full for a moment
+    heard(0, 0.4);
+    await fixture.whenStable();
+    expect(fader.style.getPropertyValue('--meter')).toBe('0.4');
+    expect(key().className).toContain('level-2');
+    heard(1, 0.8);
+    await fixture.whenStable();
+    expect(key().className).toContain('level-3');
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    await fixture.whenStable();
+    expect(key().className).toContain('level-2');
+
+    // the fader sets the level, in whole per cent, a moment later as every fader
+    fader.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+    expect(shown()).toBe('51');
+    await new Promise((resolve) => setTimeout(resolve, 40));
+    expect(connection.last('SetPulseLevel')).toEqual([51]);
+    fader.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await fixture.whenStable();
+    expect(shown()).toBe('50');
+
+    // another page switches it off, sets it and chooses what it hears: this one shows it
+    connection.emit('PulseChanged', false, 80, 'Line In');
+    await fixture.whenStable();
+    expect(key().getAttribute('aria-pressed')).toBe('false');
+    expect(shown()).toBe('80');
+    expect(fader.getAttribute('aria-valuenow')).toBe('80');
+    expect(store.pulseInput()).toBe('Line In');
+
+    // what it hears is chosen in Settings, Sound, from any page
+    await show('/settings#sound');
+    expect(page.querySelector('lm-pulse-source select#pulse-source')).not.toBeNull();
+    store.setPulseInput('');
+    expect(connection.last('SetPulseInput')).toEqual(['']);
+
+    // TEMPO no longer pulses: it has nothing but its word
+    expect(page.querySelector('lm-general-section [data-action="master.tempo"] *')).toBeNull();
+  });
+
+  it('a running effect shows where it is in its cycle, by a bar along the bottom of its key', async () => {
+    // the page's animations, as the browser would run them (jsdom has none)
+    interface Made {
+      element: Element;
+      duration: number;
+      currentTime: number;
+      cancelled: boolean;
+    }
+    const made: Made[] = [];
+    const real = Element.prototype.animate;
+    Element.prototype.animate = function (this: Element, _frames, options) {
+      const one: Made = {
+        element: this,
+        duration: Number((options as KeyframeAnimationOptions).duration),
+        currentTime: 0,
+        cancelled: false,
+      };
+      made.push(one);
+      return Object.assign(one, { cancel: () => (one.cancelled = true) }) as unknown as Animation;
+    };
+    const running = (selector: string) =>
+      made.filter((one) => !one.cancelled && one.element.matches(selector));
+    try {
+      // an effect that runs: its key fills a bar in each cycle, from where the desk program says it is
+      await show('/effects');
+      connection.emit('EffectsChanged', [newEffect(1, 'intensity', { lights: [], types: [] })]);
+      connection.emit('EffectPlaybackChanged', {
+        number: 1,
+        running: true,
+        level: 255,
+        speed: 30,
+        beats: null,
+        size: 100,
+        spread: 100,
+        played: 0,
+        fading: false,
+        phase: 2.25,
+        bpm: 30,
+        changed: false,
+      });
+      await fixture.whenStable();
+      const [cycle] = running('lm-effect-section .cycle');
+      expect(cycle.duration).toBe(2000);
+      expect(cycle.currentTime).toBe(500);
+      expect((cycle.element as HTMLElement).style.visibility).toBe('visible');
+    } finally {
+      Element.prototype.animate = real;
+    }
   });
 
   it('a window closes with its ✕, and with a press outside it, but not with a drag that ends outside', async () => {

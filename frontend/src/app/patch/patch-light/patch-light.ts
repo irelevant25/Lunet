@@ -46,6 +46,15 @@ export class PatchLight {
 
   protected readonly light = this.state.chosen;
   /** The kind of light of a library the chosen light is; undefined for a generic one. */
+  /** A moving head: which of its pan and tilt it has, for their limits; null for a light without either. */
+  protected readonly axes = computed(() => {
+    const light = this.light();
+    if (!light) return null;
+    const pan = light.channels.includes('P');
+    const tilt = light.channels.includes('T');
+    return pan || tilt ? { pan, tilt } : null;
+  });
+
   protected readonly libraryType = computed(() => {
     const light = this.light();
     return light ? typeOf(this.store.stage(), light) : undefined;
@@ -163,6 +172,30 @@ export class PatchLight {
     const limit = Math.min(NO_LIMIT, Math.max(1, Math.round(Number(field.value)) || NO_LIMIT));
     field.value = String(limit);
     this.state.change(light, { limit });
+  }
+
+  /**
+   * A limit of its pan or tilt, 0 to 100 per cent: a lower limit no higher than the upper one, an upper one no
+   * lower than the lower one.
+   */
+  protected setAxis(
+    light: StageLight,
+    key: 'panLow' | 'panHigh' | 'tiltLow' | 'tiltHigh',
+    event: Event,
+  ): void {
+    const field = event.target as HTMLInputElement;
+    const low = key.endsWith('Low');
+    const typed = Math.round(Number(field.value));
+    let value = Math.min(
+      NO_LIMIT,
+      Math.max(0, Number.isFinite(typed) && field.value.trim() !== '' ? typed : low ? 0 : NO_LIMIT),
+    );
+    if (key === 'panLow') value = Math.min(value, light.panHigh ?? NO_LIMIT);
+    if (key === 'panHigh') value = Math.max(value, light.panLow ?? 0);
+    if (key === 'tiltLow') value = Math.min(value, light.tiltHigh ?? NO_LIMIT);
+    if (key === 'tiltHigh') value = Math.max(value, light.tiltLow ?? 0);
+    field.value = String(value);
+    this.state.change(light, { [key]: value });
   }
 
   protected setMark(light: StageLight, mark: number): void {

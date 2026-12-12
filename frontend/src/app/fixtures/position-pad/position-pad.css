@@ -20,6 +20,15 @@
   user-select: none; /* a drag selects no text */
 }
 
+/* where the head may point: outside the frame it is dimmed */
+.allowed {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px dashed #3ddc84;
+  box-shadow: 0 0 0 999px rgb(0 0 0 / 45%);
+  pointer-events: none;
+}
+
 .line {
   position: absolute;
   background: var(--system);

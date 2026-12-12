@@ -22,6 +22,8 @@ internal partial class Desk
         public double PhaseBase;    // the cycles it had run at PhaseAt
         public double PhaseAt;      // desk seconds
         public long Claim;          // when it started, on the count of starts
+        public HashSet<int>? PositionGiven;   // lights given a position on the console since it started: it moves them no more
+        public HashSet<int>? ColorGiven;      // lights given a color on the console since it started: it colors them no more
 
         // True while it plays: by its fader, or by a sequence.
         public bool Plays => Running || Played > 0;
@@ -33,6 +35,16 @@ internal partial class Desk
     {
         // Which layer of its effect it is: 0 the effect itself.
         public int Layer { get; init; }
+
+        // The lights given a position, or a color, on the console since its effect started (latest takes
+        // precedence): it leaves where they point, or their color, alone.
+        public HashSet<int>? PositionGiven { get; init; }
+
+        public HashSet<int>? ColorGiven { get; init; }
+
+        public bool Moves(EffectTarget target) => PositionGiven?.Contains(target.Light.Id) != true;
+
+        public bool Colors(EffectTarget target) => ColorGiven?.Contains(target.Light.Id) != true;
     }
 
     // The effects of one frame, and what they do to the lights: PutLight on the light the faders
@@ -66,6 +78,9 @@ internal partial class Desk
                 {
                     foreach (EffectPixel pixel in now.Rig.Pixels)
                     {
+                        if (!now.Colors(pixel.Target))
+                            continue;
+
                         (EffectEngine.Rgb color, double bright) = EffectEngine.Pattern(now.Effect, now.Rig, pixel, now.Cycles, now.Size);
                         StateOf(pixel.Target, output).Paint(pixel.Cell, color, amount * bright);
                     }
@@ -75,6 +90,9 @@ internal partial class Desk
 
                 foreach (EffectTarget target in now.Rig.Targets)
                 {
+                    if (!now.Colors(target))
+                        continue;
+
                     double phase = EffectEngine.PhaseOf(now.Cycles, target.Place, now.Spread, now.Effect.Backwards);
                     StateOf(target, output).Tint(EffectEngine.ColorOf(now.Effect, phase, now.Size), amount);
                 }
@@ -107,6 +125,9 @@ internal partial class Desk
                 case Effect.PixelKind:
                     foreach (EffectPixel pixel in now.Rig.Pixels)
                     {
+                        if (!now.Colors(pixel.Target))
+                            continue;
+
                         (EffectEngine.Rgb color, double bright) = EffectEngine.Pattern(now.Effect, now.Rig, pixel, now.Cycles, now.Size);
                         StateOf(pixel.Target, output).BlendLight(pixel.Cell, color.Times(bright), blend, now.Level);
                     }
@@ -116,6 +137,9 @@ internal partial class Desk
                 default:
                     foreach (EffectTarget target in now.Rig.Targets)
                     {
+                        if (!now.Colors(target))
+                            continue;
+
                         double phase = EffectEngine.PhaseOf(now.Cycles, target.Place, now.Spread, now.Effect.Backwards);
                         StateOf(target, output).BlendColor(EffectEngine.ColorOf(now.Effect, phase, now.Size), blend, now.Level);
                     }
@@ -159,6 +183,9 @@ internal partial class Desk
                 bool adds = !now.Effect.MixesAsUsual;
                 foreach (EffectTarget target in now.Rig.Targets)
                 {
+                    if (!now.Moves(target))
+                        continue;
+
                     if (!where.TryGetValue(target.Light.Id, out (double Pan, double Tilt) start))
                         where[target.Light.Id] = start = (AxisOf(output, target.Pan, target.PanFine), AxisOf(output, target.Tilt, target.TiltFine));
                     if (adds)

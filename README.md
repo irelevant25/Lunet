@@ -40,7 +40,8 @@ desk sends over USB to the DMX512 cable of the lights.
   **Open DMX USB** cables, play the universes as well.
 * **A console for playing live:** pages of buttons, button matrices, sliders, knobs, a pad for moving heads
   and clocks, laid out by yourself on a grid of the size each page needs. Looks one at a time in a group, colors for the groups at a touch,
-  flashes while held, the tempo, a clock of the song; on a tablet too.
+  flashes while held, the tempo, a clock of the song; on a tablet too. A **Stage** on a page chooses lights, and
+  **presets** give only the chosen ones a color, a position or an effect, live.
 * **Sequences**, made by hand or from a template (chase, wave, strobe, fire, storm), and a **stack**: the cues
   of a show with their fades and waits, played one after the other with GO, at moments of the music, or at times of a timecode (MIDI or Art-Net);
   a cue sheet to print.
@@ -80,9 +81,9 @@ desk sends over USB to the DMX512 cable of the lights.
   programs such as QLab and TouchOSC work the same keys and faders with **OSC**.
 * A keyboard shortcut for every key, the usual ones from the start, and settings for how each device shows
   the desk, with a setup by the kind of show on the first start.
-* **Fourteen example shows** to start from, from a few looks and cues to a whole concert, three of effects (one
-  of them all on a single LED bar of four cells), two of sounds, one whose cues come on the music, a concert
-  played on the console and one played by the music.
+* **Nine example shows** to start from, each with a line in Load on what it shows: from a few looks and cues,
+  through chases, the patch, moving heads, effects, sounds and cues on the music, to a whole theatre show on
+  the stack and a concert played live on the console.
 
 The desk also works without the box, on other DMX hardware or none. The box speaks Art-Net too, so other
 lighting software such as QLC+ can use it.
@@ -100,6 +101,8 @@ lighting software such as QLC+ can use it.
 * **Timecode:** cues at times of MIDI timecode or Art-Net timecode
 * **Sound:** music and sound files, also as cues; Soundcraft Ui mixers
 * **After a crash:** starts again by itself, and the show continues where it stood
+* **Busking:** presets of colors, positions and effects for the lights chosen on the console; PULSE flashes on
+  the hits of the music; pan and tilt held between limits of each head
 * **Opens shows from:** ETC, Strand and AVAB consoles (USITT ASCII), QLC+
 * **Lights to choose from:** 653 in the Open Fixture Library, 1,782 in the QLC+ library, built in
 
@@ -205,51 +208,57 @@ Every view of the top bar but Settings, each with the example that has the most 
 
 ### Main
 
-![The Main view: example 6, A whole concert, on cue 5.0: the channel faders, the memories, the stack, the master, general and sound sections, and the independents](docs/screenshots/main.png)
+![The Main view: example 8, A theatre show, live on cue 5.0: the channel faders, the memories, the stack, the master, general, pulse and sound sections, and the independents](docs/screenshots/main.png)
 
 The desk itself: the faders of the channels, a page at a time, and under them the memories, each with its key.
-At the side the stack with its cues, the master, the rate, the volume of the sounds and the independents.
+At the side the stack with its cues, the master, the rate, PULSE (it flashes on the hits of the music), the
+volume of the sounds and the independents.
 
 ### Console
 
-![The Console view: the page Busk of example 11, with colors for the groups, looks, effects, flashes, the tempo and clocks](docs/screenshots/console.png)
+![The Console view: the page Busk of example 9, with colors for the groups, looks, effects, flashes, the tempo and clocks](docs/screenshots/console.png)
 
 Pages of your own for playing live, laid out on a grid (16 by 10 squares, or the size you give a page):
 buttons, button matrices for colors, sliders, knobs, a pad for moving heads and clocks. Looks in a group are on one at a time; on a tablet too.
+A Stage on the console chooses lights (a click, Ctrl and a click, a frame, a group), and presets give only the
+chosen ones a color, a position or an effect, live: the heads at the left red and circling, the ones at the right
+blue and sweeping. What is given last counts: a position stops the movement of the heads it goes to, a color the
+color effect.
 
 ### Memories
 
-![The Memories view: the levels of memory 1, Warm, of example 11 for every channel](docs/screenshots/memories.png)
+![The Memories view: the levels of memory 1, Warm, of example 9 for every channel](docs/screenshots/memories.png)
 
 What is stored: the keys along the top choose a memory, and the table under them shows the level it holds for
 every channel of a universe, with each channel's name.
 
 ### Sequences
 
-![The Sequences view: Party medium of example 11, five steps (a mood, a position and three effects), step 5 running](docs/screenshots/sequences.png)
+![The Sequences view: Party medium of example 9, five steps (a mood, a position and three effects), step 5 running](docs/screenshots/sequences.png)
 
 A memory can hold a sequence instead of a look: steps of channels, memories, fixtures, groups, effects and
 sounds, each with its up, wait and down times, played once, in a loop or at random while its fader is up.
 
 ### Stack
 
-![The Stack view, live on cue 5.0 of example 6: the previous, the current and the next cue over the table of its 14 cues](docs/screenshots/stack.png)
+![The Stack view, live on cue 5.0 of example 8: the previous, the current and the next cue over the table of its 14 cues](docs/screenshots/stack.png)
 
 The cues of a show, played with GO: the previous, current and next cue over the table of all of them, with what
 each plays, its value, its times and the moment of a sound it may wait for.
 
 ### Patch
 
-![The Patch view: example 15 with its lights on the channels of U1, Par 2 chosen, and the faders of the universe in the colors of their lights](docs/screenshots/patch.png)
+![The Patch view: example 3 with its lights on the channels of U1, Par 2 chosen, and the faders of the universe in the colors of their lights](docs/screenshots/patch.png)
 
 The lights of the rig on their channels: dragged from the built-in lists onto a map of the universe, each a block
 in its color over the channels it covers, and never over another light. Under it are the channel faders of the
 universe, as on Main, each under the color of its light, and Clear as on Main. The list, the map and the faders grow
-with the window.
+with the window. A moving head can have limits of its pan and tilt, which nothing moves it past: its beam stays out
+of the eyes of the audience.
 
 ### Stage
 
-![The Stage view: example 13 with fire on its wall of LED bars, the side bars, the moving heads with their beams and the PARs in warm white](docs/screenshots/stage.png)
+![The Stage view: example 5 with fire on its wall of LED bars, the side bars, the moving heads with their beams and the PARs in warm white](docs/screenshots/stage.png)
 
 The plan of the rig, every light in the color it gives right now, with the beams of the moving heads. The stack
 runs from here too, and a light chosen on the plan shows at the side as on Fixtures: its color to pick, where a
@@ -258,22 +267,23 @@ color together, and in Edit one shape, size and turn, a copy each, or a move.
 
 ### Fixtures
 
-![The Fixtures view: a fader for every light and group of example 13, and Spot 1 with its colors, where it points and its settings](docs/screenshots/fixtures.png)
+![The Fixtures view: a fader for every light and group of example 5, and Spot 1 with its colors, where it points and its settings](docs/screenshots/fixtures.png)
 
 A fader for every light of the plan and every group, and Clear as on Main. A light chosen shows its colors, where a
 moving head points and all its channels on the faders of Main, with the wheels and settings of the fixture library.
 
 ### Effects
 
-![The Effects view: example 13 with three effects running, and effect 2, Fire, with its three layers in the editor and its preview](docs/screenshots/effects.png)
+![The Effects view: example 5 with three effects running, and effect 2, Fire, with its three layers in the editor and its preview](docs/screenshots/effects.png)
 
 Effects worked out live, each with a key and a fader: movements of the moving heads, chases, pulses, rainbows
 and patterns over the cells of LED bars, in up to four layers. Speed, size and spread change while they run; the
-preview shows them.
+preview shows them. A bar on the key of a running effect shows where it is in its cycle, and PULSE flashes on the
+hits of the music, whenever they rise above the level of its fader.
 
 ### Sounds
 
-![The Sounds view: two sounds of example 9 playing, and sound 1 with its wave, its level and its settings](docs/screenshots/sounds.png)
+![The Sounds view: two sounds of example 6 playing, and sound 1 with its wave, its level and its settings](docs/screenshots/sounds.png)
 
 Music and sound effects from files, played on a sound device of the PC, each with a key and a fader, its level
 in decibels, fades, pan, speed, pitch, echo and reverb. They play in the stack too, as cues.

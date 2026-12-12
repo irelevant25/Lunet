@@ -8,7 +8,7 @@ namespace DmxBox.Tests.Sounds;
 /// </summary>
 public sealed class Mp3ReaderTests
 {
-    private static readonly string Applause = Path.Combine(AppContext.BaseDirectory, "examples", "8 Playing sounds sounds", "applause.mp3");
+    private static readonly string Applause = Path.Combine(AppContext.BaseDirectory, "examples", "6 Sounds and cues sounds", "applause.mp3");
 
     [Fact]
     public void AnMp3GivesItsFloatsItsLengthAndItsSound()

@@ -2,7 +2,7 @@ import { effect, Service, untracked } from '@angular/core';
 import { DEFAULT_BPM } from './tempo';
 import { DeskState, MEMORY_COUNT, NO_SOLO } from './desk-types';
 import { NO_LISTEN, NO_MIXER, tracksPlaylist } from '../sounds/sounds';
-import { NO_SOUND_TO_LIGHT } from '../sounds/sound-to-light';
+import { DEFAULT_PULSE_LEVEL, NO_SOUND_TO_LIGHT } from '../sounds/sound-to-light';
 import { allFalse, withItem, zeros } from './store/desk-store-helpers';
 import { DeskStoreConsole } from './store/desk-store-console';
 
@@ -56,6 +56,11 @@ export class DeskStore extends DeskStoreConsole {
       this.rateOn.set(on);
       this.bpm.set(bpm);
     });
+    connection.on('PulseChanged', (on, level, input) => {
+      this.pulseOn.set(on);
+      this.pulseLevel.set(level);
+      this.pulseInput.set(input ?? '');
+    });
     connection.on('AutosaveChanged', (options) => this.autosave.set(options));
     connection.on('StartOptionsChanged', (options) => this.startOptions.set(options));
     // A show the desk program kept waits for a choice; once made (none), the page takes the whole desk anew.
@@ -68,6 +73,7 @@ export class DeskStore extends DeskStoreConsole {
     connection.on('ConsoleChanged', (plan) => this.consolePlan.set(plan));
     connection.on('ConsoleClocksChanged', (clocks) => this.takeConsoleClocks(clocks ?? []));
     connection.on('ConsoleBeatsChanged', (lit) => this.takeConsoleBeats(lit ?? []));
+    connection.on('LiveEffectsChanged', (effects) => this.liveEffects.set(effects ?? []));
     // Only the page that presses the keys gets these: a lit button of the beat flashes on a beat.
     connection.on('ConsoleBeat', (control, down) => this.beatConsole(control, down));
     connection.on('SoloChanged', (solo) => this.solo.set(solo));
@@ -91,7 +97,7 @@ export class DeskStore extends DeskStoreConsole {
     connection.on('MixerChanged', (mixer) => this.mixer.set(mixer ?? NO_MIXER));
     connection.on('SoundListenChanged', (listen) => this.listen.set(listen ?? NO_LISTEN));
     connection.on('SoundToLightChanged', (light) =>
-      this.soundToLight.set(light ?? NO_SOUND_TO_LIGHT),
+      this.takeSoundToLight(light ?? NO_SOUND_TO_LIGHT),
     );
     // the tracks of the playlist chosen in Settings (or every track), once the mixer answers
     effect(() => {
@@ -128,7 +134,7 @@ export class DeskStore extends DeskStoreConsole {
       this.outputs.set(welcome.outputs ?? []);
       this.mixer.set(welcome.mixer ?? NO_MIXER);
       this.listen.set(welcome.listen ?? NO_LISTEN);
-      this.soundToLight.set(welcome.soundToLight ?? NO_SOUND_TO_LIGHT);
+      this.takeSoundToLight(welcome.soundToLight ?? NO_SOUND_TO_LIGHT);
       this.project.set(welcome.project);
       this.loaded.set(true);
       void this.fetchLan();
@@ -171,6 +177,12 @@ export class DeskStore extends DeskStoreConsole {
     this.blackout.set(desk.blackout);
     this.bpm.set(desk.bpm ?? DEFAULT_BPM);
     this.rateOn.set(desk.rateOn ?? false);
+    this.pulseOn.set(desk.pulseOn ?? false);
+    this.liveEffects.set(
+      (desk.liveEffects ?? []).map((live) => ({ effect: live.effect, lights: [...live.lights] })),
+    );
+    this.pulseLevel.set(desk.pulseLevel ?? DEFAULT_PULSE_LEVEL);
+    this.pulseInput.set(desk.pulseInput ?? '');
     this.solo.set(desk.solo ?? NO_SOLO);
     // The order in which faders took the attributes of the lights; the page counts on from there.
     const channelClaims = desk.channelClaims ?? zeros(desk.channels.length);

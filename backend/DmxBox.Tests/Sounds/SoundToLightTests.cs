@@ -59,6 +59,43 @@ public sealed class SoundToLightTests : IDisposable
     }
 
     [Fact]
+    public void PulseHearsItsInputWhileItIsOnAndCountsItsPulses()
+    {
+        // off: nothing is heard for it
+        _light.Look();
+        Assert.Null(_light.View.Pulse);
+        Assert.Empty(_capture.Started);
+
+        // on: the PC's default recording device at first
+        Assert.True(_desk.SetPulse(true));
+        Assert.True(_desk.SetPulseLevel(70));
+        _light.Look();
+        Assert.Equal("", _light.View.Pulse?.Input);
+        Assert.Equal(Microphone, _light.View.Pulse?.Name);
+        _capture.Play(Microphone, BeatTrackerTests.Music(120, seconds: 3, kick: 0.5));
+        Assert.Equal(5, _light.View.Pulse?.Pulses);   // a kick every half second from 0.5 s on
+        Assert.Equal([1, 2, 3, 4, 5], _out.Views.Select(view => view.Pulse?.Pulses ?? 0).Where(count => count > 0).Distinct());
+
+        // another input chosen for it (Settings, Sound): PULSE hears that one instead, beside the console's
+        Console(Music(1, 1, LineIn), Music(2, 4, ""));
+        Assert.Equal("", _light.View.Pulse?.Input);
+        Assert.True(_desk.SetPulseInput($" {LineIn} "));
+        _light.Look();
+        Assert.Equal(LineIn, _light.View.Pulse?.Input);
+        Assert.Equal(0, _light.View.Pulse?.Pulses);
+
+        // off: the console's inputs are still heard, but none for PULSE
+        Assert.True(_desk.SetPulse(false));
+        _light.Look();
+        Assert.Null(_light.View.Pulse);
+        Assert.Equal([LineIn, ""], _light.View.Inputs.Select(input => input.Input));
+
+        Assert.Throws<DeskException>(() => _desk.SetPulseLevel(101));
+        Assert.Throws<DeskException>(() => _desk.SetPulseInput(new string('x', 200)));
+        Assert.Equal(new PulseState(false, 70, LineIn), _desk.Pulse);
+    }
+
+    [Fact]
     public void TheInputsAreThoseTheConsoleNamesEachHeardOnce()
     {
         _light.Look();

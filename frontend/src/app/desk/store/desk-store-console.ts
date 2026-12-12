@@ -5,7 +5,8 @@ import type { DeskStore } from '../desk-store';
 import { MAX_LEVEL, StageLight } from '../desk-types';
 import { channelLamp, LampLevel, memoryLamp } from '../lamps';
 import { effectLamp } from '../../effects/effects';
-import { BEAT_CHOICES, beatsAt, beatsPlace, beatsShort } from '../../effects/effect-shapes';
+import { BEAT_CHOICES, beatsAt, beatsPlace, beatsShort, effectLights } from '../../effects/effect-shapes';
+import type { Effect } from '../../effects/effects';
 import { soundLamp } from '../../sounds/sounds';
 import {
   mixedColor,
@@ -23,6 +24,8 @@ import {
   ConsoleTarget,
   EMPTY_CONSOLE,
   KEY_TARGETS,
+  LiveEffectView,
+  presetName,
   consoleFaderName,
   parseConsoleFader,
   placeOfValue,
@@ -31,6 +34,7 @@ import {
   valueText,
 } from '../../console/console';
 import { DeskStoreProject } from './desk-store-project';
+import { withItem } from './desk-store-helpers';
 import { noteInOneLine } from '../notes';
 import { channelLabel } from '../universes';
 
@@ -73,6 +77,13 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
   readonly consoleBeats = signal<ReadonlySet<number>>(new Set());
   /** The page of the console this device shows, from 0. It belongs to the device, not the project. */
   readonly consolePage = signal(0);
+  /**
+   * The lights chosen on the console's Stage, by their numbers in the patch, in the order they were chosen:
+   * the buttons of presets give them colors, positions and effects. They belong to the device.
+   */
+  readonly consoleChosen = signal<readonly number[]>([]);
+  /** The effects given live to lights chosen on the console, as the desk program says (see givePreset). */
+  readonly liveEffects = signal<readonly LiveEffectView[]>([]);
   /** The page shown, within the pages there are. */
   readonly shownConsolePage = computed(() =>
     Math.max(0, Math.min(this.consolePage(), this.consolePlan().pages.length - 1)),
@@ -99,6 +110,121 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
   /** Shows a page of the console, from 0. */
   showConsolePage(index: number): void {
     this.consolePage.set(Math.max(0, index));
+  }
+
+  // ---------------------------------------------------------------- presets
+
+  /** Chooses these lights on the console's Stage (in place of those chosen), each once. */
+  chooseConsoleLights(ids: readonly number[]): void {
+    this.consoleChosen.set([...new Set(ids)]);
+  }
+
+  /** What a preset of the console is called: its name, or what it gives. */
+  consolePresetName(number: number): string {
+    return presetName(
+      this.consolePlan().presets.find((preset) => preset.number === number),
+      (effect) => this.effectsByNumber().get(effect)?.name || `Effect ${effect}`,
+    );
+  }
+
+  /** The color a button of a preset of a color shows; empty for any other. */
+  consolePresetColor(target: ConsoleTarget | undefined): string {
+    if (target?.kind !== 'preset') return '';
+    const preset = this.consolePlan().presets.find((each) => each.number === target.number);
+    return preset?.kind === 'color' ? preset.color : '';
+  }
+
+  /**
+   * Gives a preset of the console to the lights chosen on its Stage, live: a color and a position move their
+   * channel faders (as a key of a matrix and a pad do) and take them out of the effects that colored or moved
+   * them (latest takes precedence), an effect runs a copy of it on them, a stop ends the copies they run.
+   * Nothing of the project changes; Clear takes it all away.
+   */
+  givePreset(number: number): void {
+    const preset = this.consolePlan().presets.find((each) => each.number === number);
+    if (!preset) return;
+    const chosen = this.consoleChosen();
+    if (chosen.length === 0) {
+      this.say('Choose lights first, on the Stage of the console.');
+      return;
+    }
+    const lights = chosen.flatMap((id) => this.stage().lights.filter((light) => light.id === id));
+    switch (preset.kind) {
+      case 'color':
+      case 'position': {
+        const color = rgbOfHex(preset.color);
+        const changes = new Map<number, number>();
+        // The lights leave their color effects, which bring a dark light up: one that only those lit is dark
+        // without the effects, and comes up with its color; one that an effect of brightness lights stays with it.
+        const brightened = preset.kind === 'color' ? this.brightenedLights() : new Set<number>();
+        for (const light of lights) {
+          const judged = brightened.has(light.id) ? this.shownChannels() : this.shownWithoutEffects();
+          const own =
+            preset.kind === 'color'
+              ? this.fixtureColorChanges(light, color, judged)
+              : this.fixturePositionChanges(light, preset.pan / 100, preset.tilt / 100);
+          for (const [channel, level] of own) changes.set(channel, level);
+        }
+        // the desk program takes the lights out of the effects and moves the faders in the preset's time (a
+        // wheel jumps); one at once shows here at once too, as a pad's move does
+        const time = preset.time ?? 0;
+        if (time <= 0) this.showGiven(changes);
+        this.connection
+          .invoke('GiveLights', chosen, preset.kind, [...changes.keys()], [...changes.values()], time)
+          .catch((error: Error) => this.say(error.message));
+        return;
+      }
+      case 'effect':
+        this.connection
+          .invoke('GiveLiveEffect', preset.effect, chosen)
+          .catch((error: Error) => this.say(error.message));
+        return;
+      default:
+        this.connection
+          .invoke('StopLiveEffects', chosen)
+          .catch((error: Error) => this.say(error.message));
+    }
+  }
+
+  // The lights that a running effect of brightness works on (the effect itself or a layer of it, switched on), by
+  // their numbers: an effect that its key, the stack or a sequence runs, or a copy given live.
+  private brightenedLights(): Set<number> {
+    const plan = this.stage();
+    const effects = this.effectsByNumber();
+    const brightens = (effect: Effect) => !effect.disabled && effect.kind === 'intensity' && !effect.attribute;
+    const ids = new Set<number>();
+    for (const [number, playback] of this.effectPlaybacks()) {
+      const effect = effects.get(number);
+      if (!effect || (!playback.running && !((playback.played ?? 0) > 0))) continue;
+      for (const layer of [effect, ...(effect.layers ?? [])])
+        if (brightens(layer)) for (const light of effectLights(layer, plan)) ids.add(light.id);
+    }
+    for (const live of this.liveEffects()) {
+      const effect = effects.get(live.effect);
+      if (effect && [effect, ...(effect.layers ?? [])].some(brightens)) for (const id of live.lights) ids.add(id);
+    }
+    return ids;
+  }
+
+  // Channel faders the desk program moves itself, shown here at once: each takes its channel, as one moved by hand does.
+  private showGiven(changes: ReadonlyMap<number, number>): void {
+    for (const [channel, level] of changes) {
+      this.channels.update((levels) => withItem(levels, channel - 1, level));
+      this.claimChannel(channel);
+    }
+  }
+
+  /**
+   * How a button of a preset is lit: one of an effect full while a copy of it runs on a chosen light, half
+   * while one runs on other lights; any other faint.
+   */
+  private presetLamp(number: number): LampLevel {
+    const preset = this.consolePlan().presets.find((each) => each.number === number);
+    if (preset?.kind !== 'effect') return 1;
+    const runs = this.liveEffects().filter((live) => live.effect === preset.effect);
+    if (runs.length === 0) return 1;
+    const chosen = new Set(this.consoleChosen());
+    return runs.some((live) => live.lights.some((light) => chosen.has(light))) ? 3 : 2;
   }
 
   /**
@@ -234,6 +360,8 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
         return KEY_TARGETS.find((key) => key.key === target.key)?.word ?? target.key;
       case 'page':
         return this.consolePlan().pages[number - 1]?.name || `Page ${number}`;
+      case 'preset':
+        return this.consolePresetName(number);
       case 'master':
         return 'Master';
       case 'rate':
@@ -257,6 +385,7 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
     if (target.kind === 'key') return actionLamp(target.key, this as unknown as DeskStore, '');
     if (target.kind === 'page')
       return { level: this.shownConsolePage() === target.number - 1 ? 3 : 1, blink: false };
+    if (target.kind === 'preset') return { level: this.presetLamp(target.number), blink: false };
     return { level: this.targetLamp(target), blink: false };
   }
 
@@ -284,6 +413,10 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
     }
     if (target.kind === 'page') {
       if (down) this.showConsolePage(target.number - 1);
+      return;
+    }
+    if (target.kind === 'preset') {
+      if (down) this.givePreset(target.number);
       return;
     }
 

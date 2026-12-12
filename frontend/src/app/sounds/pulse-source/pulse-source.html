@@ -1,0 +1,9 @@
+<h4 id="pulse-source-title">Pulse</h4>
+<div class="form" role="group" aria-labelledby="pulse-source-title">
+  <label for="pulse-source">Hears</label>
+  <lm-sound-input-select
+    selectId="pulse-source"
+    [value]="store.pulseInput()"
+    (changed)="store.setPulseInput($event)"
+  />
+</div>

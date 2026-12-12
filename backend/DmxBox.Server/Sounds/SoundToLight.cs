@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.SignalR;
 
 namespace DmxBox.Server.Sounds;
@@ -35,12 +36,25 @@ public sealed record SoundInputView(
     double Treble,
     double[] Bands,
     long Beats,
-    int? Bpm);
+    int? Bpm)
+{
+    /// <summary>
+    /// The pulses heard since it was opened (see <see cref="BeatTracker.Pulses"/>): the music rising above the
+    /// level of PULSE. Only for the input that PULSE hears; a page flashes PULSE when the count goes up.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public long Pulses { get; init; }
+}
 
 /// <summary>Sound to light now: the sound inputs that the console's Sound to light controls hear, in the order of the console.</summary>
 /// <param name="Inputs">Each input once, also one that is not there.</param>
 /// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
-public sealed record SoundToLightView(SoundInputView[] Inputs);
+public sealed record SoundToLightView(SoundInputView[] Inputs)
+{
+    /// <summary>The input PULSE hears while it is on, with its pulses; missing while PULSE is off.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public SoundInputView? Pulse { get; init; }
+}
 
 /// <summary>A sound input or output of the PC, for the settings of a Sound to light.</summary>
 /// <param name="Name">Its name, as the PC gives it.</param>
@@ -87,6 +101,9 @@ internal interface ISoundToLightOut
 /// lit later takes it): the tempo of the first Sound to light of the console whose tempo counts and whose
 /// input is on and has a tempo.</item>
 /// </list>
+/// While PULSE is on (<see cref="Desk.Pulse"/>), its input is heard for it too (the PC's default recording
+/// device unless Settings chose another), and every page hears at once of each of its pulses
+/// (<see cref="SoundToLightView.Pulse"/>).
 /// Pressing a Sound to light switches its input off and on; the key Sound to light switches every one.
 /// Off, an input is still heard and its bars move, but its beats and its tempo play nothing. Nothing of
 /// the sound is kept.
@@ -120,6 +137,10 @@ internal sealed class SoundToLight : BackgroundService
     private readonly List<Input> _inputs = [];
     private readonly HashSet<string> _off = new(StringComparer.Ordinal);
 
+    // The input PULSE hears, null while it is off, and its level, 0 to 1 as BeatTracker.Level: with the lock.
+    private string? _pulseKey;
+    private double _pulseLevel = Desk.DefaultPulseLevel / 100.0;
+
     /// <summary>Sound to light for a desk.</summary>
     /// <param name="capture">The sound inputs: the PC's, the simulated ones, or the tests' pretend ones.</param>
     /// <param name="desk">The desk: its console, its buttons of the beat that are lit, its rate.</param>
@@ -148,7 +169,8 @@ internal sealed class SoundToLight : BackgroundService
         {
             lock (_lock)
             {
-                return new SoundToLightView([.. _inputs.Select(ViewOf)]);
+                Input? pulse = _pulseKey is { } key ? _inputs.FirstOrDefault(input => input.Key == key) : null;
+                return new SoundToLightView([.. _inputs.Select(ViewOf)]) { Pulse = pulse is null ? null : ViewOf(pulse) };
             }
         }
     }
@@ -189,21 +211,30 @@ internal sealed class SoundToLight : BackgroundService
     /// <summary>
     /// Looks at the console: the inputs it names now are heard (an input that is not there, or failed, is
     /// tried again every two seconds), those it no longer names are closed. The desk program does it four
-    /// times a second; the tests call it.
+    /// times a second, and when PULSE is switched or its level set; the tests call it.
     /// </summary>
     public void Look()
     {
         lock (_looking)
         {
-            // The inputs the console's Sound to light controls name, and those the effects follow.
+            // The inputs the console's Sound to light controls name, those the effects follow, and the one
+            // PULSE hears while it is on (Settings, Sound; the default recording device at first).
             ConsolePlan plan = _desk.ConsolePlan;
-            string[] wanted = [.. plan.SoundToLights.Select(music => music.Input).Concat(_desk.FollowedInputs()).Distinct(StringComparer.Ordinal)];
+            PulseState pulse = _desk.Pulse;
+            string? pulseKey = pulse.On ? pulse.Input : null;
+            string[] wanted = [.. plan.SoundToLights.Select(music => music.Input)
+                .Concat(_desk.FollowedInputs())
+                .Concat(pulseKey is null ? [] : [pulseKey])
+                .Distinct(StringComparer.Ordinal)];
             TimeSpan now = _now();
             var closed = new List<Input>();
             var tried = new List<Input>();
             bool changed;
             lock (_lock)
             {
+                changed = pulseKey != _pulseKey;
+                _pulseKey = pulseKey;
+                _pulseLevel = pulse.Level / 100.0;
                 foreach (Input gone in _inputs.Where(input => !wanted.Contains(input.Key, StringComparer.Ordinal)))
                 {
                     gone.Closed = true;
@@ -211,7 +242,7 @@ internal sealed class SoundToLight : BackgroundService
                 }
 
                 Input[] ordered = [.. wanted.Select(key => _inputs.FirstOrDefault(input => input.Key == key) ?? new Input(key))];
-                changed = !ordered.SequenceEqual(_inputs);
+                changed |= !ordered.SequenceEqual(_inputs);
                 _inputs.Clear();
                 _inputs.AddRange(ordered);
                 _off.RemoveWhere(key => !wanted.Contains(key, StringComparer.Ordinal));
@@ -351,6 +382,7 @@ internal sealed class SoundToLight : BackgroundService
     private void Hear(Input input, int generation, ReadOnlySpan<float> samples, int rate)
     {
         var beats = new List<long>(1);
+        var pulses = new List<long>(1);
         int? tempo = null;
         var ended = new List<Flash>();
         bool on;
@@ -371,6 +403,8 @@ internal sealed class SoundToLight : BackgroundService
 
             BeatTracker tracker = input.Tracker;
             tracker.Beat = beats.Add;
+            tracker.Pulse = pulses.Add;
+            tracker.PulseLevel = _pulseLevel;
             tracker.TempoChanged = changed => tempo = changed;
             tracker.Feed(samples);
             bands = (tracker.Level, tracker.Bass, tracker.Mid, tracker.Treble);
@@ -391,7 +425,8 @@ internal sealed class SoundToLight : BackgroundService
 
             until = tracker.Seconds + (tracker.Bpm is { } beat ? Math.Clamp(60.0 / beat / 4, 0.08, 0.2) : FlashWithoutTempo);
             TimeSpan now = _now();
-            tell = beats.Count > 0 || tempo is not null || input.ToldAt is not { } told || now - told >= TellEvery;
+            tell = beats.Count > 0 || tempo is not null || (pulses.Count > 0 && input.Key == _pulseKey)
+                || input.ToldAt is not { } told || now - told >= TellEvery;
             if (tell)
                 input.ToldAt = now;
         }
@@ -582,7 +617,10 @@ internal sealed class SoundToLight : BackgroundService
             heard?.Treble ?? 0,
             heard?.Spectrum ?? [],
             heard?.Beats ?? 0,
-            heard?.Bpm);
+            heard?.Bpm)
+        {
+            Pulses = heard?.Pulses ?? 0,
+        };
     }
 
     // A flash that is on: the button, the page that flashes it, and when it ends in the seconds of its input.

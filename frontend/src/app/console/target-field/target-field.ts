@@ -91,6 +91,15 @@ export class TargetField {
           value: String(index + 1),
           text: page.name || `Page ${index + 1}`,
         }));
+      case 'preset': {
+        const presets = store.consolePlan().presets.map((preset) => ({
+          value: String(preset.number),
+          text: `${preset.number}  ${store.consolePresetName(preset.number)}`,
+        }));
+        return presets.length > 0
+          ? presets
+          : [{ value: String(this.target().number), text: 'No preset yet: Presets makes them' }];
+      }
       default:
         return [];
     }
@@ -143,6 +152,8 @@ export class TargetField {
         return makeTarget(kind, store.sounds()[0]?.number ?? 1);
       case 'key':
         return makeTarget(kind, 0, { key: KEY_TARGETS[0].key });
+      case 'preset':
+        return makeTarget(kind, store.consolePlan().presets[0]?.number ?? 1);
       default:
         return makeTarget(kind, 1);
     }

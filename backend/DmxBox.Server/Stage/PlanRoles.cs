@@ -32,6 +32,7 @@ internal sealed class PlanRoles
     {
         var attributeParts = new List<int[]>();
         var limits = new List<LimitRule>();
+        var axisLimits = new List<AxisLimit>();
         foreach (StageLight light in plan.Lights)
         {
             int first = light.Address - 1;
@@ -46,18 +47,54 @@ internal sealed class PlanRoles
                     Attribute[channel] = true;
                 FixtureType? type = light.Type is int id ? plan.Types.FirstOrDefault(kind => kind.Id == id) : null;
                 attributeParts.AddRange(AttributePartsOf(light, type, attributes));
+
+                // a fine channel and the one it refines; what jumps when it fades: all but where the light points
+                foreach (int channel in attributes)
+                {
+                    int offset = channel - first;
+                    int coarse = letters[offset] == 'F' ? CoarseOf(letters, offset, KindOf(type, offset)) : offset;
+                    if (coarse != offset && coarse >= 0)
+                    {
+                        CoarseOfFine[channel] = first + coarse;
+                        FineOfCoarse[first + coarse] = channel;
+                    }
+
+                    Jumps[channel] = PartOf(letters, coarse, KindOf(type, coarse)) != 0;
+                }
             }
 
             if (light.Limit < StageLight.NoLimit)
                 limits.Add(LimitRule.For(light, device));
+
+            if (light.HasAxisLimits)
+            {
+                FixtureType? type = light.Type is int id ? plan.Types.FirstOrDefault(kind => kind.Id == id) : null;
+                axisLimits.AddRange(AxisLimit.For(light, type));
+            }
         }
 
         AttributeParts = [.. attributeParts];
         Limits = [.. limits];
+        AxisLimits = [.. axisLimits];
     }
+
+    /// <summary>The pans and tilts held between limits of their lights: applied last of all to what goes out.</summary>
+    public AxisLimit[] AxisLimits { get; }
 
     /// <summary>For each channel (channel 1 at index 0): true for an attribute of a light, false for a channel that gives light.</summary>
     public bool[] Attribute { get; } = new bool[Desk.MaxChannels];
+
+    /// <summary>For each channel (channel 1 at index 0): the channel a fine channel refines, as an index; -1 for any other.</summary>
+    public int[] CoarseOfFine { get; } = [.. Enumerable.Repeat(-1, Desk.MaxChannels)];
+
+    /// <summary>For each channel (channel 1 at index 0): its fine channel, as an index; -1 for one without.</summary>
+    public int[] FineOfCoarse { get; } = [.. Enumerable.Repeat(-1, Desk.MaxChannels)];
+
+    /// <summary>
+    /// For each channel (channel 1 at index 0): true for an attribute that jumps where a fade would take it, as on
+    /// a lighting console: a wheel of colors or gobos, a shutter, a mode, everything but where a light points.
+    /// </summary>
+    public bool[] Jumps { get; } = new bool[Desk.MaxChannels];
 
     /// <summary>
     /// The attributes of the lights in their parts, each a list of channels (channel 1 at 0): latest
@@ -233,5 +270,60 @@ internal sealed record LimitRule(byte Cap, int[] Stopped, int[][] Cells)
             foreach (int channel in cell)
                 levels[channel] = (byte)Math.Round(levels[channel] * (double)Cap / strongest, MidpointRounding.AwayFromZero);
         }
+    }
+}
+
+/// <summary>
+/// What a pan or tilt limit of a light does: the axis (its coarse channel, and its fine one when it has one)
+/// stays between its lower and its upper limit, whatever gave it its value.
+/// </summary>
+/// <param name="Coarse">Its channel (channel 1 at 0).</param>
+/// <param name="Fine">Its fine channel; -1 for none.</param>
+/// <param name="Low">The lowest it goes, as a 16-bit value, 0-65535.</param>
+/// <param name="High">The highest it goes, as a 16-bit value.</param>
+internal sealed record AxisLimit(int Coarse, int Fine, int Low, int High)
+{
+    /// <summary>The limits of a light's pan and tilt; none for an axis without one, or a light without the axis.</summary>
+    /// <param name="light">The light, with <see cref="StageLight.HasAxisLimits"/>.</param>
+    /// <param name="type">Its kind of the library, for its fine channels; null for a light of letters.</param>
+    public static IEnumerable<AxisLimit> For(StageLight light, FixtureType? type)
+    {
+        int first = light.Address - 1;
+        int FineOf(int coarse) => type is null ? -1 : Array.FindIndex(type.Channels, channel => channel.Code == "F" && channel.Fine == coarse);
+        AxisLimit? Of(char letter, int low, int high)
+        {
+            int coarse = light.Channels.IndexOf(letter);
+            if (coarse < 0 || (low <= 0 && high >= StageLight.NoLimit))
+                return null;
+
+            int fine = FineOf(coarse);
+            return new AxisLimit(first + coarse, fine >= 0 ? first + fine : -1, Sixteen(low), Sixteen(high));
+        }
+
+        if (Of('P', light.PanLow, light.PanHigh) is { } pan)
+            yield return pan;
+        if (Of('T', light.TiltLow, light.TiltHigh) is { } tilt)
+            yield return tilt;
+    }
+
+    // A per cent of the range as a 16-bit value: 100 is 65535.
+    private static int Sixteen(int percent) => (int)Math.Round(percent * 65535 / 100.0, MidpointRounding.AwayFromZero);
+
+    /// <summary>Holds the axis in "levels" between its limits: with a fine channel to the 16-bit value, else to the nearest level of its channel inside them.</summary>
+    public void Apply(byte[] levels)
+    {
+        if (Fine >= 0)
+        {
+            int value = Math.Clamp((levels[Coarse] << 8) | levels[Fine], Low, High);
+            levels[Coarse] = (byte)(value >> 8);
+            levels[Fine] = (byte)(value & 0xff);
+            return;
+        }
+
+        // without a fine channel a level stands for the middle of its 256 values: the first level at or over the
+        // lower limit, the last at or under the upper one
+        int low = (Low + 255) / 257;
+        int high = High / 257;
+        levels[Coarse] = (byte)Math.Clamp((int)levels[Coarse], low, Math.Max(low, high));
     }
 }

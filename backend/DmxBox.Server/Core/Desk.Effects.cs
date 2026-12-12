@@ -111,6 +111,11 @@ internal sealed partial class Desk
             _effects[index] = checkedEffect;
             _rigs[index] = null;
             TakeLiveValues(_runs[index], checkedEffect, now);
+            foreach (LiveRun live in _liveRuns.Where(live => live.Effect == checkedEffect.Number))
+            {
+                live.Rigs = null;
+                TakeLiveValues(live.Run, checkedEffect, now);
+            }
             _projectChanges++;
             _outputChanges++;
             return checkedEffect;
@@ -133,6 +138,7 @@ internal sealed partial class Desk
 
             _effects[number - 1] = null;
             _rigs[number - 1] = null;
+            _liveRuns.RemoveAll(live => live.Effect == number);
             _runs[number - 1].Running = false;
             _runs[number - 1].Level = 0;
             _runs[number - 1].Played = 0;
@@ -426,7 +432,7 @@ internal sealed partial class Desk
     // Call with the lock held. True while an effect runs.
     private bool EffectsRun()
     {
-        return _runs.Any(run => run.Plays);
+        return _runs.Any(run => run.Plays) || _liveRuns.Count > 0;
     }
 
     // Call with the lock held. Moves the faders the keys are moving to where they belong at "now";
@@ -480,7 +486,8 @@ internal sealed partial class Desk
             any |= run.Plays;
         }
 
-        return any;
+        // a copy given live to lights chosen on the console runs as long as it has lights
+        return any || _liveRuns.Count > 0;
     }
 
     // Call with the lock held. Every effect stops at once and its fader goes to zero: Clear, a
@@ -493,7 +500,11 @@ internal sealed partial class Desk
             run.Moving = false;
             run.Level = 0;
             run.Played = 0;
+            run.PositionGiven = null;
+            run.ColorGiven = null;
         }
+
+        _liveRuns.Clear();
     }
 
     // Call with the lock held. The effects and the effect keys of a project take the place of the
@@ -528,6 +539,8 @@ internal sealed partial class Desk
     private void ForgetEffectRigs()
     {
         Array.Clear(_rigs);
+        foreach (LiveRun live in _liveRuns)
+            live.Rigs = null;
     }
 
     // Call with the lock held. The key of an effect: moves its fader up to full in the effect's
@@ -590,10 +603,12 @@ internal sealed partial class Desk
 
     // Call with the lock held. An effect that starts begins its cycle (one on the beat where the beats of the
     // tempo have its cycle now, so it joins in step), and takes what it moves from the effects that started
-    // before it.
+    // before it, from a color or a position given on the console before too (see GiveLights).
     private void Start(EffectRun run, double now)
     {
         run.Claim = ++_effectStarts;
+        run.PositionGiven = null;
+        run.ColorGiven = null;
         run.PhaseBase = run.Beats is double beats ? Fraction(BeatsAt(now) / beats) : 0;
         run.PhaseAt = now;
     }
@@ -647,12 +662,13 @@ internal sealed partial class Desk
     // Call with the lock held, around a change of the rate: every effect goes on from where it is.
     private void RebaseEffects(double now, Action change)
     {
-        double[] phases = [.. _runs.Select(run => PhaseOf(run, now))];
+        EffectRun[] runs = [.. _runs, .. _liveRuns.Select(live => live.Run)];
+        double[] phases = [.. runs.Select(run => PhaseOf(run, now))];
         change();
-        for (int index = 0; index < _runs.Length; index++)
+        for (int index = 0; index < runs.Length; index++)
         {
-            _runs[index].PhaseBase = phases[index];
-            _runs[index].PhaseAt = now;
+            runs[index].PhaseBase = phases[index];
+            runs[index].PhaseAt = now;
         }
     }
 
@@ -702,6 +718,7 @@ internal sealed partial class Desk
     // Call with the lock held. The effects that give something at "now", in the order they started,
     // with what they need for this frame; null when none does. The higher of an effect's fader and
     // what the sequences give it counts; the memories in "leftOut" (held with SOLO DOWN) give nothing.
+    // The copies given live to lights chosen on the console (Desk.LiveEffects.cs) run at full, on them.
     private EffectFrame? EffectFrameAt(double now, HashSet<Fader>? leftOut = null)
     {
         List<EffectNow>? running = null;
@@ -723,50 +740,70 @@ internal sealed partial class Desk
                 continue;
 
             EffectRig[] rigs = _rigs[index] ??= [.. effect.AllLayers.Select(layer => EffectRig.Of(_stage, layer))];
-            double phase = PhaseOf(run, now);
-            int at = -1;
-            foreach (Effect layer in effect.AllLayers)
-            {
-                // a layer that is switched off gives nothing (its rig keeps its place among the others)
-                at++;
-                if (layer.Disabled)
-                    continue;
-
-                // A layer runs at its share of the effect's speed, from its own offset (see LayerRunAt); the
-                // live size and spread of the effect scale its own as they do the effect's.
-                bool own = at == 0;
-                double layerCycles = EffectEngine.LayerRunAt(effect, layer, phase);
-                double size = own ? run.Size : Scaled(layer.Size, run.Size, effect.Size);
-                double spread = own ? run.Spread : Scaled(layer.Spread, run.Spread, effect.Spread);
-                double layerLevel = level;
-                if (layer.Follows != "")
-                {
-                    double depth = layer.Depth / 100.0;
-                    double factor = 1 - depth + (depth * HeardNow(layer, now));
-                    switch (layer.Changes)
-                    {
-                        case "size":
-                            size *= factor;
-                            break;
-                        case "spread":
-                            spread *= factor;
-                            break;
-                        default:
-                            layerLevel *= factor;
-                            break;
-                    }
-                }
-
-                (running ??= []).Add(new EffectNow(layer, rigs[at], run.Claim, layerCycles, layerLevel, (int)Math.Round(size), spread / 100.0) { Layer = at });
-            }
+            AddLayers(running ??= [], effect, rigs, run, level, now);
         }
 
-        if (running is null)
+        foreach (LiveRun live in _liveRuns)
+        {
+            if (_effects[live.Effect - 1] is not { } effect)
+                continue;
+
+            live.Rigs ??= [.. effect.AllLayers.Select(layer => EffectRig.Of(_stage, layer with { Lights = live.Lights, Group = null }))];
+            AddLayers(running ??= [], effect, live.Rigs, live.Run, 1, now);
+        }
+
+        if (running is null || running.Count == 0)
             return null;
 
         // In the order the effects started, the layers of one in their order.
         running.Sort((left, right) => left.Claim != right.Claim ? left.Claim.CompareTo(right.Claim) : left.Layer.CompareTo(right.Layer));
         return new EffectFrame(running);
+    }
+
+    // Call with the lock held. What each layer of a playing effect gives in this frame, onto "running".
+    private void AddLayers(List<EffectNow> running, Effect effect, EffectRig[] rigs, EffectRun run, double level, double now)
+    {
+        double phase = PhaseOf(run, now);
+        int at = -1;
+        foreach (Effect layer in effect.AllLayers)
+        {
+            // a layer that is switched off gives nothing (its rig keeps its place among the others)
+            at++;
+            if (layer.Disabled)
+                continue;
+
+            // A layer runs at its share of the effect's speed, from its own offset (see LayerRunAt); the
+            // live size and spread of the effect scale its own as they do the effect's.
+            bool own = at == 0;
+            double layerCycles = EffectEngine.LayerRunAt(effect, layer, phase);
+            double size = own ? run.Size : Scaled(layer.Size, run.Size, effect.Size);
+            double spread = own ? run.Spread : Scaled(layer.Spread, run.Spread, effect.Spread);
+            double layerLevel = level;
+            if (layer.Follows != "")
+            {
+                double depth = layer.Depth / 100.0;
+                double factor = 1 - depth + (depth * HeardNow(layer, now));
+                switch (layer.Changes)
+                {
+                    case "size":
+                        size *= factor;
+                        break;
+                    case "spread":
+                        spread *= factor;
+                        break;
+                    default:
+                        layerLevel *= factor;
+                        break;
+                }
+            }
+
+            running.Add(new EffectNow(layer, rigs[at], run.Claim, layerCycles, layerLevel, (int)Math.Round(size), spread / 100.0)
+            {
+                Layer = at,
+                PositionGiven = run.PositionGiven,
+                ColorGiven = run.ColorGiven,
+            });
+        }
     }
 
     // A layer's own size or spread, as the effect's live one scales the effect's own; 0 to 100.

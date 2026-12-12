@@ -31,6 +31,33 @@ public sealed class BeatTrackerTests
     }
 
     [Fact]
+    public void APulseIsTheMusicRisingAboveTheLevelOfThePulseAtMostThreeTimesASecond()
+    {
+        // kicks of about -11 dBFS (0.8 of the level) over noise of about -39 dBFS (0.35): each rises above 0.7
+        var tracker = new BeatTracker(Rate) { PulseLevel = 0.7 };
+        var pulses = new List<double>();
+        tracker.Pulse = _ => pulses.Add(tracker.Seconds);
+        Play(tracker, Music(120, seconds: 6, kick: 0.5));
+        Assert.Equal(pulses.Count, tracker.Pulses);
+        Assert.Equal(11, pulses.Count);   // a kick every half second from 0.5 s on
+        Assert.InRange(pulses[0], 0.5, 0.6);
+        Assert.All(pulses.Zip(pulses.Skip(1), (a, b) => b - a), apart => Assert.InRange(apart, 0.48, 0.52));
+
+        // above the loudest kick, none
+        var high = new BeatTracker(Rate) { PulseLevel = 0.95 };
+        Play(high, Music(120, seconds: 6, kick: 0.5));
+        Assert.Equal(0, high.Pulses);
+
+        // four kicks a second: a kick sooner than a third of a second after a pulse counts for nothing
+        var fast = new BeatTracker(Rate) { PulseLevel = 0.7 };
+        var fastPulses = new List<double>();
+        fast.Pulse = _ => fastPulses.Add(fast.Seconds);
+        Play(fast, Music(240, seconds: 6, kick: 0.5));
+        Assert.InRange(fastPulses.Count, 10, 11);
+        Assert.All(fastPulses.Zip(fastPulses.Skip(1), (a, b) => b - a), apart => Assert.InRange(apart, 0.48, 0.52));
+    }
+
+    [Fact]
     public void QuietMusicHasItsBeatsTooAndShowsItsLevel()
     {
         var tracker = new BeatTracker(Rate);

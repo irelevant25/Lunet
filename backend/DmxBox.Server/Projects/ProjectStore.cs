@@ -1,4 +1,6 @@
+using System.Net;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace DmxBox.Server.Projects;
 
@@ -24,6 +26,9 @@ internal sealed class ProjectStore
 
     // The folder of the example projects that come with the program; null for none.
     private readonly string? _examples;
+
+    // What each example shows, by its name, with the time of its file (see AboutExample).
+    private readonly Dictionary<string, (DateTime Written, string Line)> _about = new(StringComparer.Ordinal);
 
     // The sound files: a project's go beside its file when it is saved, and come in when it is loaded.
     private readonly SoundStore? _soundFiles;
@@ -178,7 +183,8 @@ internal sealed class ProjectStore
                     Path.GetFileNameWithoutExtension(file.Name), file.FullName, file.LastWriteTimeUtc))
                 .ToArray();
 
-            return new ProjectList(Folder, projects, Examples(), Recent());
+            string[] examples = Examples();
+            return new ProjectList(Folder, projects, examples, Recent()) { About = [.. examples.Select(AboutExample)] };
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -239,6 +245,50 @@ internal sealed class ProjectStore
         return IsRecent(path) ? LoadFile(path) : null;
     }
 
+    // What an example shows, in a line (see ProjectList.About); kept by the name and the time of its file.
+    private string AboutExample(string name)
+    {
+        string path = Path.Combine(_examples!, name + Extension);
+        try
+        {
+            DateTime written = File.GetLastWriteTimeUtc(path);
+            lock (_about)
+            {
+                if (_about.TryGetValue(name, out (DateTime Written, string Line) kept) && kept.Written == written)
+                    return kept.Line;
+            }
+
+            using JsonDocument file = JsonDocument.Parse(File.ReadAllText(path));
+            string line = file.RootElement.TryGetProperty("notes", out JsonElement notes) && notes.ValueKind == JsonValueKind.String
+                ? FirstSentence(notes.GetString() ?? "")
+                : "";
+            lock (_about)
+                _about[name] = (written, line);
+
+            return line;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return "";
+        }
+    }
+
+    /// <summary>
+    /// The first sentence of the paragraph under the title of notes (their second &lt;div&gt;), as text: what an
+    /// example shows. Empty when there is no such paragraph.
+    /// </summary>
+    /// <param name="notes">The notes, as the Notes view keeps them (HTML).</param>
+    internal static string FirstSentence(string notes)
+    {
+        MatchCollection paragraphs = Regex.Matches(notes, "<div>(.*?)</div>", RegexOptions.Singleline);
+        if (paragraphs.Count < 2)
+            return "";
+
+        string text = WebUtility.HtmlDecode(Regex.Replace(paragraphs[1].Groups[1].Value, "<[^>]+>", "")).Trim();
+        Match end = Regex.Match(text, @"\.(\s|$)");
+        return end.Success ? text[..(end.Index + 1)] : text;
+    }
+
     // The names of the examples, in the order of the numbers they start with (10 after 9), then of the names.
     private string[] Examples()
     {
@@ -260,7 +310,7 @@ internal sealed class ProjectStore
         }
     }
 
-    // The number a name starts with ("10 Cues on the music": 10); a name without one comes after all that have one.
+    // The number a name starts with ("7 Cues on the music": 7); a name without one comes after all that have one.
     private static int LeadingNumber(string name)
     {
         int digits = 0;

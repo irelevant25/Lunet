@@ -1,0 +1,172 @@
+/* The element takes no room in the view: only the window it opens is ever seen. */
+:host {
+  display: contents;
+}
+
+dialog {
+  width: min(760px, calc(100vw / var(--zoom) - 40px));
+  max-height: calc(100vh / var(--zoom) - 40px);
+  padding: 0;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--panel-raised);
+  color: var(--legend);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 60%);
+}
+
+.body {
+  display: grid;
+  gap: 12px;
+  padding: 20px;
+}
+
+h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.hint {
+  margin: 0;
+  color: var(--legend-dim);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+/* each preset: its number, name, kind, what it gives, and ✕ */
+.presets {
+  display: grid;
+  gap: 6px;
+  max-height: 60vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+li {
+  display: grid;
+  grid-template-columns: 2.2em minmax(8em, 1fr) 10em minmax(0, 1.6fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.number {
+  color: var(--legend-dim);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+input[type='text'],
+input[type='number'],
+select {
+  box-sizing: border-box;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--well);
+  color: var(--legend);
+  font: inherit;
+  font-size: 14px;
+}
+
+input[type='text'],
+select {
+  width: 100%;
+  min-width: 0;
+}
+
+input[type='number'] {
+  width: 4.5em;
+}
+
+/* the time of a color or a position: a tenth of a second at most */
+input[type='number'][step='0.1'] {
+  width: 4em;
+}
+
+input[type='color'] {
+  width: 48px;
+  height: 32px;
+  padding: 2px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--well);
+}
+
+.gives {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 13px;
+}
+
+.gives label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--legend-dim);
+}
+
+.gives select {
+  flex: 1;
+}
+
+.none {
+  color: var(--legend-dim);
+}
+
+.take {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--well);
+  color: var(--legend);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.take:disabled {
+  color: var(--legend-dim);
+  cursor: default;
+}
+
+.remove {
+  --key-w: 32px;
+  --key-h: 32px;
+}
+
+/* the same keys as on the desk, as wide as their words */
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--strip-gap);
+}
+
+.actions button {
+  --key-w: auto;
+  min-width: var(--key-h);
+  padding: 0 10px;
+}
+
+/* a narrow window: the name and the kind on one line, what it gives under them */
+@media (width < 640px) {
+  li {
+    grid-template-columns: 2.2em minmax(0, 1fr) auto;
+  }
+
+  li > select,
+  .gives {
+    grid-column: 2 / 3;
+  }
+}

@@ -6,8 +6,10 @@
 <div class="top">
   <lm-effect-section [choosing]="true" />
   <lm-record-section subject="effect" />
-  <!-- Clear and Rate with its tempo, as on Main but without the solo keys: Rate runs the effects at the tempo -->
+  <!-- Clear and Rate with its tempo, as on Main but without the solo keys: Rate runs the effects at the
+       tempo; PULSE beside it shows the hits of the music -->
   <lm-general-section [solo]="false" />
+  <lm-pulse-section />
 </div>
 
 <section class="work" aria-labelledby="effect-title">

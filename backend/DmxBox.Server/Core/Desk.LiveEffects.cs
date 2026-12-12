@@ -1,0 +1,175 @@
+namespace DmxBox.Server.Core;
+
+/// <summary>An effect given live to lights chosen on the console: the effect, and the lights its copy runs on now.</summary>
+/// <param name="Effect">The effect, by its number.</param>
+/// <param name="Lights">The lights its copy runs on, by their numbers in the patch.</param>
+/// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
+public sealed record LiveEffectView(int Effect, int[] Lights);
+
+/// <summary>
+/// Effects given live to lights chosen on the console's Stage (a preset of an effect, see
+/// <see cref="ConsolePreset"/>): a copy of the effect runs on those lights at full, from the moment it was given,
+/// at the effect's speed or on the beat, as if its key had started it; the effect itself, its key and its
+/// fader are untouched. A light runs one copy of each kind of effect (a movement, a color, ...): the one
+/// given last, so a movement given to some heads takes them from the movement they had. Like the faders
+/// it is no part of the project: Clear, a project loaded and the stack going live end them all
+/// (<see cref="StopEffects"/>). A color or a position given to lights works the other way round
+/// (<see cref="GiveLights"/>): they leave the effects that colored or moved them.
+/// </summary>
+internal sealed partial class Desk
+{
+    // The copies running now, in the order they were given.
+    private readonly List<LiveRun> _liveRuns = [];
+
+    /// <summary>The effects given live now, in the order they were given.</summary>
+    public LiveEffectView[] LiveEffects
+    {
+        get
+        {
+            lock (_lock)
+                return LiveEffectsNow();
+        }
+    }
+
+    /// <summary>
+    /// Gives these lights a copy of an effect, live: it runs on them from now on, at full. They leave any copy of
+    /// an effect of the same kind they ran.
+    /// </summary>
+    /// <param name="effect">The effect, by its number.</param>
+    /// <param name="lights">The lights, by their numbers in the patch, in the order they were chosen.</param>
+    /// <exception cref="DeskException">The effect is empty, or no light is given.</exception>
+    public void GiveLiveEffect(int effect, int[] lights)
+    {
+        RequireEffectNumber(effect);
+        int[] chosen = [.. (lights ?? []).Distinct()];
+        if (chosen.Length == 0)
+            throw new DeskException("Choose lights first, on the Stage of the console.");
+
+        lock (_lock)
+        {
+            if (_effects[effect - 1] is not { } found)
+                throw new DeskException($"Effect {effect} is empty: make it on the Effects view first.");
+
+            double now = Now;
+            TakeOut(chosen, [found.Kind]);
+            var live = new LiveRun(effect, found.Kind, chosen);
+            live.Run.Speed = found.Speed;
+            live.Run.Beats = found.Beats;
+            live.Run.Size = found.Size;
+            live.Run.Spread = found.Spread;
+            Start(live.Run, now);
+            _liveRuns.Add(live);
+            _outputChanges++;
+        }
+    }
+
+    /// <summary>Ends every copy of an effect given live to these lights.</summary>
+    /// <param name="lights">The lights, by their numbers in the patch.</param>
+    /// <returns>True when one of them ran a copy.</returns>
+    public bool StopLiveEffects(int[] lights)
+    {
+        lock (_lock)
+        {
+            bool changed = TakeOut([.. lights ?? []], kinds: null);
+            if (changed)
+                _outputChanges++;
+
+            return changed;
+        }
+    }
+
+    /// <summary>
+    /// Gives these lights a color or a position, live, as a preset of the console does. Latest takes precedence:
+    /// they leave the effects that color them (or move them) from now on, the copies given to them as well as the
+    /// effects that their keys, the stack or a sequence started, which go on with the other lights; an effect that
+    /// starts later works on them again. Then these channel faders go to these levels in that many seconds (see
+    /// <see cref="FadeChannels"/>); a head that is given a position in a time sets off from where it points now, an
+    /// effect's move and all, so it glides there from where it was seen.
+    /// </summary>
+    /// <param name="lights">The lights, by their numbers in the patch.</param>
+    /// <param name="part"><see cref="ConsolePreset.ColorKind"/> or <see cref="ConsolePreset.PositionKind"/>.</param>
+    /// <param name="channels">The channels of those lights that give it, from 1.</param>
+    /// <param name="levels">The level of each, 0 to 255.</param>
+    /// <param name="seconds">How long the way takes, 0 to <see cref="MaxFadeSeconds"/>.</param>
+    /// <returns>True when the lights left a copy of an effect given to them.</returns>
+    /// <exception cref="DeskException">
+    /// No light is given; the part is neither; a channel, a level or the time is out of range.
+    /// </exception>
+    public bool GiveLights(int[] lights, string part, int[] channels, int[] levels, double seconds)
+    {
+        int[] chosen = [.. (lights ?? []).Distinct()];
+        if (chosen.Length == 0)
+            throw new DeskException("Choose lights first, on the Stage of the console.");
+        bool position = part == ConsolePreset.PositionKind;
+        if (!position && part != ConsolePreset.ColorKind)
+            throw new DeskException($"A preset gives lights a color or a position, not \"{part}\".");
+        RequireFade(channels, levels, seconds);
+
+        lock (_lock)
+        {
+            // where the heads point now, the effects' moves and all
+            byte[]? before = position && seconds > 0 ? GetOutput() : null;
+
+            bool changed = TakeOut(chosen, position ? [Effect.MovementKind] : [Effect.ColorKind, Effect.PixelKind]);
+            foreach (EffectRun run in _runs.Where(run => run.Plays).Concat(_liveRuns.Select(live => live.Run)))
+            {
+                // the layers of another kind of the effects that keep them leave them too
+                if (position)
+                    (run.PositionGiven ??= []).UnionWith(chosen);
+                else
+                    (run.ColorGiven ??= []).UnionWith(chosen);
+            }
+
+            if (before is not null)
+            {
+                foreach (int channel in channels)
+                {
+                    int index = channel - 1;
+                    if (index < before.Length && _roles.Attribute[index] && !_roles.Jumps[index])
+                        SetFaded(index, before[index]);
+                }
+            }
+
+            Fade(channels, levels, seconds);
+            return changed;
+        }
+    }
+
+    // Call with the lock held.
+    private LiveEffectView[] LiveEffectsNow() => [.. _liveRuns.Select(live => new LiveEffectView(live.Effect, live.Lights))];
+
+    // Call with the lock held. The lights leave the copies of effects of these kinds (every kind: null); a copy
+    // left without lights ends. True when one of them ran one.
+    private bool TakeOut(int[] lights, string[]? kinds)
+    {
+        bool changed = false;
+        foreach (LiveRun live in _liveRuns.Where(live => kinds is null || kinds.Contains(live.Kind)))
+        {
+            int[] left = [.. live.Lights.Except(lights)];
+            if (left.Length != live.Lights.Length)
+            {
+                live.Lights = left;
+                live.Rigs = null;
+                changed = true;
+            }
+        }
+
+        _liveRuns.RemoveAll(live => live.Lights.Length == 0);
+        return changed;
+    }
+
+    // A copy of an effect running live on lights of its own: its playback, which starts at once at full.
+    private sealed class LiveRun(int effect, string kind, int[] lights)
+    {
+        public int Effect { get; } = effect;
+
+        public string Kind { get; } = kind;
+
+        public int[] Lights { get; set; } = lights;
+
+        public EffectRun Run { get; } = new() { Running = true, Level = MaxLevel };
+
+        // Its lights as the effect's layers find them; made when first needed, and anew when they change.
+        public EffectRig[]? Rigs { get; set; }
+    }
+}

@@ -53,6 +53,56 @@ export interface PlanRoles {
   /** For each light of the library whose steps give attributes something (by the light's id): what they give. */
   readonly stepAttributes: ReadonlyMap<number, StepAttributes>;
   readonly limits: readonly LimitRule[];
+  /** The pans and tilts held between limits of their lights (see AxisLimit). */
+  readonly axisLimits: readonly AxisLimit[];
+}
+
+/**
+ * A pan or a tilt held between the limits of its light, as the desk program holds it (PlanRoles.cs): its channel
+ * and its fine one (-1 for none), channel 1 at 0, and the limits as 16-bit values, 0 to 65535.
+ */
+export interface AxisLimit {
+  readonly coarse: number;
+  readonly fine: number;
+  readonly low: number;
+  readonly high: number;
+}
+
+/** True when a light's pan or tilt is held between limits of its own. */
+export function hasAxisLimits(light: StageLight): boolean {
+  return (light.panLow ?? 0) > 0 || (light.panHigh ?? NO_LIMIT) < NO_LIMIT || (light.tiltLow ?? 0) > 0 || (light.tiltHigh ?? NO_LIMIT) < NO_LIMIT;
+}
+
+/** The limits of a light's pan and tilt; none for an axis without one, or a light without the axis. */
+export function axisLimitsOf(light: StageLight, type: FixtureType | undefined): AxisLimit[] {
+  const first = light.address - 1;
+  const sixteen = (percent: number) => Math.round((percent * 65535) / 100);
+  const limits: AxisLimit[] = [];
+  for (const [letter, low, high] of [
+    ['P', light.panLow ?? 0, light.panHigh ?? NO_LIMIT],
+    ['T', light.tiltLow ?? 0, light.tiltHigh ?? NO_LIMIT],
+  ] as const) {
+    const coarse = light.channels.indexOf(letter);
+    if (coarse < 0 || (low <= 0 && high >= NO_LIMIT)) continue;
+    const fine = type ? type.channels.findIndex((channel) => channel.code === 'F' && channel.fine === coarse) : -1;
+    limits.push({ coarse: first + coarse, fine: fine >= 0 ? first + fine : -1, low: sixteen(low), high: sixteen(high) });
+  }
+  return limits;
+}
+
+/** Holds the pans and tilts in `levels` (changed in place) between the limits of their lights, as the desk program does. */
+export function applyAxisLimits(levels: number[], limits: readonly AxisLimit[]): void {
+  for (const rule of limits) {
+    if (rule.fine >= 0) {
+      const value = Math.min(rule.high, Math.max(rule.low, levels[rule.coarse] * 256 + levels[rule.fine]));
+      levels[rule.coarse] = Math.floor(value / 256);
+      levels[rule.fine] = value % 256;
+      continue;
+    }
+    const low = Math.ceil(rule.low / 257);
+    const high = Math.max(low, Math.floor(rule.high / 257));
+    levels[rule.coarse] = Math.min(high, Math.max(low, levels[rule.coarse]));
+  }
 }
 
 /** True for a light that gives no light: no dimmer, no color, no pan or tilt (a hazer). */
@@ -66,6 +116,7 @@ export function rolesOf(plan: StagePlan): PlanRoles {
   const attributeParts: AttributePart[] = [];
   const stepAttributes = new Map<number, StepAttributes>();
   const limits: LimitRule[] = [];
+  const axisLimits: AxisLimit[] = [];
   for (const light of plan.lights) {
     const first = light.address - 1;
     const letters = light.channels;
@@ -80,8 +131,9 @@ export function rolesOf(plan: StagePlan): PlanRoles {
       if (gives) stepAttributes.set(light.id, gives);
     }
     if ((light.limit ?? NO_LIMIT) < NO_LIMIT) limits.push(limitRule(light, device));
+    if (hasAxisLimits(light)) axisLimits.push(...axisLimitsOf(light, typeOf(plan, light)));
   }
-  return { attribute, attributeParts, stepAttributes, limits };
+  return { attribute, attributeParts, stepAttributes, limits, axisLimits };
 }
 
 /**

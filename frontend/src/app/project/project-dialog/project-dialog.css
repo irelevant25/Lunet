@@ -135,6 +135,18 @@ h3 {
   color: var(--legend);
 }
 
+/* an example: its name, and under it what it shows, in a line or two */
+.projects button.example {
+  display: grid;
+  row-gap: 2px;
+}
+
+.about {
+  color: var(--legend-dim);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
 /* a recent project: its name and date, and under them the folder of its file */
 .projects button.recent {
   display: grid;

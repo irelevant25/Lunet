@@ -18,3 +18,20 @@ button {
 button.big {
   font-size: clamp(12px, var(--square) * 0.32, 26px);
 }
+
+/* an effect shows where it is in its cycle (CycleBar) */
+button {
+  position: relative;
+}
+
+.cycle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}

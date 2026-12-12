@@ -4,6 +4,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { MidiView } from '../../midi/midi-view/midi-view';
 import { OutputsPanel } from '../../outputs/outputs-panel/outputs-panel';
 import { RdmPanel } from '../../rdm/rdm-panel/rdm-panel';
+import { PulseSource } from '../../sounds/pulse-source/pulse-source';
 import { SoundOutputPanel } from '../../sounds/sound-output/sound-output';
 import { AboutPanel } from '../about-panel/about-panel';
 import { BackupPanel } from '../backup-panel/backup-panel';
@@ -49,6 +50,7 @@ import { ViewsPanel } from '../views-panel/views-panel';
     MidiView,
     OutputsPanel,
     RdmPanel,
+    PulseSource,
     SoundOutputPanel,
     ViewsPanel,
   ],

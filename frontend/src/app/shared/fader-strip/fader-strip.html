@@ -46,6 +46,10 @@
     <span class="steps" aria-hidden="true">{{ steps().join(',') }}</span>
   }
   {{ caption() ?? number() }}
+  @if (kind() === 'effect') {
+    <!-- where the effect is in its cycle while it runs: a bar along the bottom of its key -->
+    <span class="cycle" [lmCycle]="cycle()"></span>
+  }
 </button>
 
 @if (named() && choosable()) {

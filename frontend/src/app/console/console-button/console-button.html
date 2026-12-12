@@ -6,7 +6,7 @@
   [level]="lamp().level"
   [blink]="lamp().blink"
   [class.big]="big()"
-  [style.--key-console]="control().color || null"
+  [style.--key-console]="color() || null"
   [attr.data-action]="editing() ? null : key()"
   [attr.aria-pressed]="toggles() ? lamp().level === 3 : null"
   [attr.tabindex]="editing() ? -1 : null"
@@ -16,4 +16,8 @@
   (click)="onClick($event)"
 >
   {{ text() }}
+  @if (effect(); as playback) {
+    <!-- a button of an effect: where the effect is in its cycle while it runs -->
+    <span class="cycle" [lmCycle]="playback"></span>
+  }
 </button>

@@ -57,9 +57,9 @@ describe('the console', () => {
     expect(freeSpot(wide, 1, 5)).toBeNull();
     expect(reachOf(wide)).toEqual({ columns: 20, rows: 4 });
     expect(reachOf(page())).toEqual({ columns: 1, rows: 1 });
-    expect(nextControlId({ pages: [opener, page(button(7, 1, 1))], groups: [] })).toBe(8);
+    expect(nextControlId({ pages: [opener, page(button(7, 1, 1))], groups: [], presets: [] })).toBe(8);
     expect(
-      withoutControl({ pages: [opener], groups: [] }, 1).pages[0].controls.map((control) => control.id),
+      withoutControl({ pages: [opener], groups: [], presets: [] }, 1).pages[0].controls.map((control) => control.id),
     ).toEqual([2]);
   });
 
@@ -113,7 +113,7 @@ describe('the console', () => {
   it('keeps a list of groups of buttons, renames them in every control and takes them away', () => {
     const looks = { ...button(1, 1, 1), group: 'Looks' };
     const clock = { ...newControl('clock', 2, { x: 2, y: 1, width: 3, height: 1 }, { groups: [] }), group: 'Looks' };
-    const plan = { pages: [page(looks, clock, button(3, 5, 1))], groups: ['Heads'] };
+    const plan = { pages: [page(looks, clock, button(3, 5, 1))], groups: ['Heads'], presets: [] };
 
     // the list first, then the groups the controls name that it lacks
     expect(groupsOf(plan)).toEqual(['Heads', 'Looks']);

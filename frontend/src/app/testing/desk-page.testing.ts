@@ -178,7 +178,7 @@ export class FakeConnection {
   projectList: ProjectList = {
     folder: 'C:\\Lunet',
     projects: [],
-    examples: ['1 Looks and cues', '6 A whole concert'],
+    examples: ['1 Looks and cues', '9 A concert'],
   };
   /** The file the owner chooses in Windows' Open window (OpenProjectFile); null for Cancel; a promise while it is open. */
   openedFile: string | null | Promise<string | null> = null;
@@ -195,7 +195,7 @@ export class FakeConnection {
   /** The picture under the plan, as the backend answers "GetStagePicture". */
   stagePicture: string | null = null;
   /** The console, as the backend answers "GetConsole": no pages at first. */
-  consolePlan: ConsolePlan = { pages: [], groups: [] };
+  consolePlan: ConsolePlan = { pages: [], groups: [], presets: [] };
   /** The clocks of the console that were started, as the backend answers "GetConsoleClocks". */
   consoleClocks: ConsoleClock[] = [];
   /** The buttons of the beat that are lit, as the backend answers "GetConsoleBeats". */

@@ -42,6 +42,12 @@ public sealed partial record ConsolePlan(ConsolePage[] Pages)
     /// </summary>
     public string[] Groups { get; init; } = [];
 
+    /// <summary>
+    /// The presets (<see cref="ConsolePreset"/>): colors, positions and effects for no lights in particular, which
+    /// buttons give the lights chosen on the console's Stage, live. In the order of their numbers.
+    /// </summary>
+    public ConsolePreset[] Presets { get; init; } = [];
+
     private static readonly JsonSerializerOptions Compared = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     /// <summary>
@@ -85,7 +91,21 @@ public sealed partial record ConsolePlan(ConsolePage[] Pages)
         if (groups.Count > MaxGroups)
             throw new DeskException($"The console has {groups.Count} groups; it can have {MaxGroups}.");
 
-        return new ConsolePlan(kept) { Groups = [.. groups] };
+        // The presets: each number once, in their order.
+        ConsolePreset?[] presets = Presets ?? [];
+        if (presets.Length > ConsolePreset.MaxPresets)
+            throw new DeskException($"The console has {presets.Length} presets; it can have {ConsolePreset.MaxPresets}.");
+        var keptPresets = new List<ConsolePreset>();
+        for (int index = 0; index < presets.Length; index++)
+        {
+            ConsolePreset preset = (presets[index] ?? throw new DeskException($"Preset {index + 1} of the console is missing."))
+                .Checked($"preset {presets[index]!.Number} of the console");
+            if (keptPresets.Any(other => other.Number == preset.Number))
+                throw new DeskException($"The console has two presets numbered {preset.Number}.");
+            keptPresets.Add(preset);
+        }
+
+        return new ConsolePlan(kept) { Groups = [.. groups], Presets = [.. keptPresets.OrderBy(preset => preset.Number)] };
     }
 
     /// <summary>True when both plans hold the same pages and controls.</summary>
@@ -126,6 +146,13 @@ public sealed partial record ConsolePlan(ConsolePage[] Pages)
     {
         return Find(button.Music) is ({ Kind: ConsoleControl.MusicKind } named, _) ? named : SoundToLights.FirstOrDefault();
     }
+
+    /// <summary>
+    /// True when the plan has what came with version 21 of the project files: a preset, a Stage to choose lights
+    /// on, or a button of a preset.
+    /// </summary>
+    internal bool HasVersion21Parts => Presets.Length > 0 || Controls.Any(control =>
+        control.Kind == ConsoleControl.StageKind || control.Targets.Any(target => target.Kind == ConsoleTarget.PresetKind));
 
     /// <summary>True when the plan has what came with version 20 of the project files: a page of its own size.</summary>
     internal bool HasVersion20Parts => Pages.Any(page => page.Columns != DefaultColumns || page.Rows != DefaultRows);
@@ -264,6 +291,13 @@ public sealed record ConsoleControl(int Id, string Kind, int X, int Y, int Width
     /// </summary>
     public const string MusicKind = "music";
 
+    /// <summary>
+    /// Stage: the plan of the stage with its lights, to choose some on (a click, Ctrl and a click, a frame drawn
+    /// round them, a group by its key): the buttons of presets give them colors, positions and effects. What
+    /// is chosen is the page's own. It drives nothing of its own.
+    /// </summary>
+    public const string StageKind = "stage";
+
     /// <summary>A button that switches on with one press and off with the next.</summary>
     public const string Toggle = "toggle";
 
@@ -325,7 +359,7 @@ public sealed record ConsoleControl(int Id, string Kind, int X, int Y, int Width
     public const string AllUnits = "hms";
 
     /// <summary>The kinds of controls, in the order the page offers them.</summary>
-    public static readonly string[] Kinds = [ButtonKind, MatrixKind, SliderKind, KnobKind, PadKind, ClockKind, LabelKind, MusicKind];
+    public static readonly string[] Kinds = [ButtonKind, MatrixKind, SliderKind, KnobKind, PadKind, ClockKind, LabelKind, MusicKind, StageKind];
 
     /// <summary>The label on it; empty for none (a button then shows what it drives).</summary>
     public string Label { get; init; } = "";
@@ -417,6 +451,7 @@ public sealed record ConsoleControl(int Id, string Kind, int X, int Y, int Width
         ClockKind => "the clock",
         LabelKind => "the label",
         MusicKind => "the sound to light",
+        StageKind => "the stage",
         _ => "the control",
     };
 
@@ -633,8 +668,11 @@ public sealed record ConsoleTarget(string Kind, int Number)
     /// <summary>The master volume of the sound.</summary>
     public const string SoundVolumeKind = "sound-volume";
 
+    /// <summary>A preset of the console, 1 to <see cref="ConsolePreset.MaxPresets"/>: a button gives it to the lights chosen on the Stage.</summary>
+    public const string PresetKind = "preset";
+
     /// <summary>What a button can drive.</summary>
-    public static readonly string[] ButtonKinds = [MemoryKind, ChannelKind, GroupKind, FixtureKind, EffectKind, SoundKind, KeyKind, PageKind];
+    public static readonly string[] ButtonKinds = [MemoryKind, ChannelKind, GroupKind, FixtureKind, EffectKind, SoundKind, KeyKind, PageKind, PresetKind];
 
     /// <summary>What a slider and a knob can move.</summary>
     public static readonly string[] FaderKinds =
@@ -668,6 +706,7 @@ public sealed record ConsoleTarget(string Kind, int Number)
         EffectSizeKind => "the size of an effect",
         EffectSpreadKind => "the spread of an effect",
         SoundVolumeKind => "the volume of the sound",
+        PresetKind => "a preset",
         _ => $"\"{kind}\"",
     };
 
@@ -685,6 +724,7 @@ public sealed record ConsoleTarget(string Kind, int Number)
             EffectKind or EffectSpeedKind or EffectSizeKind or EffectSpreadKind => (1, Effect.MaxEffects),
             SoundKind => (1, Sound.MaxSounds),
             PageKind => (1, ConsolePlan.MaxPages),
+            PresetKind => (1, ConsolePreset.MaxPresets),
             // A light or a group the plan no longer has stands as 0 in a file: it plays nothing.
             FixtureKind or GroupKind => (0, int.MaxValue),
             _ => (0, 0),

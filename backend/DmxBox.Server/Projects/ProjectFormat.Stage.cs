@@ -66,6 +66,10 @@ internal static partial class ProjectFormat
                 Places = places,
                 Type = light.Type,
                 Limit = light.Limit ?? StageLight.NoLimit,
+                PanLow = light.PanLow ?? 0,
+                PanHigh = light.PanHigh ?? StageLight.NoLimit,
+                TiltLow = light.TiltLow ?? 0,
+                TiltHigh = light.TiltHigh ?? StageLight.NoLimit,
                 Mark = light.Mark ?? 0,
                 Note = light.Note ?? "",
             };
@@ -154,6 +158,10 @@ internal static partial class ProjectFormat
                     : null,
                 Type = light.Type is int type && typePlaces.TryGetValue(type, out int place) ? place : null,
                 Limit = light.Limit < StageLight.NoLimit ? light.Limit : null,
+                PanLow = light.HasAxisLimits ? light.PanLow : null,
+                PanHigh = light.HasAxisLimits ? light.PanHigh : null,
+                TiltLow = light.HasAxisLimits ? light.TiltLow : null,
+                TiltHigh = light.HasAxisLimits ? light.TiltHigh : null,
                 Mark = light.Mark > 0 ? light.Mark : null,
             }).ToList<ProjectFileLight?>(),
             // the picture and how it shows only for a plan that has one

@@ -308,6 +308,16 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   A pause of more than two seconds starts the count afresh. Its shortcut taps as well. Every tap falls on a
   beat: the effects on the beat (see Effects) come into step with it, and the first tap after a pause is
   where their cycles begin, so tap from the first beat of a bar.
+* **Pulse** (a section of its own beside General, on Main and on the Effects view) shows the hits of the
+  music, with no tempo involved. Press its key **Pulse**: the desk hears the music, and the key, half lit,
+  flashes whenever the music rises above the level of its fader. The fader sets that level, 0 to 100 %
+  (-60 dBFS at the bottom, 0 dBFS at the top), with the level over it; its slot shows how loud the music is
+  now, so set the cap just under the hits you want, the kick drum say. A double click sets 50 %. It never
+  flashes more than three times a second. It hears, only while it is on, what **Pulse** in the Sound tab of
+  Settings chooses: the PC's default recording device at first, another input of the PC, or what the PC plays
+  on one of its outputs; the PC keeps the choice, and any device with the LAN password may make it. Like the
+  rate it is not saved with the project, every device shows it, and its shortcut and a key of the console
+  (the desk's key Pulse) switch it too; the console's key flashes with it.
 * **Undo** and **Redo** (top left) take back the last change of what the project holds, and make it again:
   storing, copying and emptying memories, sequences and their speed, the effects, the cues of the stack,
   notes and the channels, memories and effects of the independent keys. Their tooltip says what they would
@@ -345,7 +355,10 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   project of several universes a green key shows its channel's universe under the number. A green key is lit when its channel's own fader is up (a
   memory that holds the channel does not light it); a red key is lit like the key under its memory's fader,
   and runs from red to yellow for a sequence; a violet key is half lit for an effect that is there, fully
-  lit while it runs, and blinks while it fades in or out. Keys that do not fit into the column go on in
+  lit while it runs, and blinks while it fades in or out. While an effect runs, a thin bar along the bottom of
+  its key (here, in its row of faders and on the Effects view) fills from left to right in every cycle and
+  starts again with the next, so you see where the effect is and when a cycle begins; an effect faster than two
+  cycles a second fills it once in several cycles. A button of an effect on the console has the same bar. Keys that do not fit into the column go on in
   another one; Edit then stands alone in its row above them.
 * **Effects:** when Settings shows them, rows of effect faders under the memories (1, 2 or 4), with page
   keys for the effects shown (64 at first, up to 512): the fader, the key under it and the effect's name under
@@ -357,7 +370,7 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
 
 ![The Main view with the row of effects under the memories and six effect keys among the independents](docs/screenshots/main-effects.png)
 
-![The Memories view: the levels of memory 1, Warm, of example 11 for every channel](docs/screenshots/memories.png)
+![The Memories view: the levels of memory 1, Warm, of example 9 for every channel](docs/screenshots/memories.png)
 
 * **The Memories view** shows what is stored. The memory keys along the top choose a memory, each with the
   two lines of its note under it, and the table under them shows the level that memory holds for each of
@@ -383,7 +396,7 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     is changed on the Sequences view, so only the note can change here. Each change is a step of Undo, and
     while the stack is live nothing changes.
 
-![The Patch view: example 15 with its lights on the channels of U1, Par 2 chosen, and the faders of the universe in the colors of their lights](docs/screenshots/patch.png)
+![The Patch view: example 3 with its lights on the channels of U1, Par 2 chosen, and the faders of the universe in the colors of their lights](docs/screenshots/patch.png)
 
 * **The Patch view** puts the lights of the rig on their channels. A light covers its address and the
   channels after it, one for each of its channels, all in one universe, and no light ever covers another:
@@ -405,7 +418,7 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     mode, with their names and what they do at their values (wheel slots with their colors, a shutter that
     is open or closed); the project keeps all of it, so the lists are needed only while lights are added.
   * **The map**, as high as the list of lights beside it, shows a universe (in a project of several universes
-    the U keys over it choose which, the same choice as on Main and Memories: lit for the one shown, half lit
+    the U keys over it, in the line of the title and Clear, choose which, the same choice as on Main and Memories: lit for the one shown, half lit
     for one that has lights) as 512 boxes, 32 to a row, each light a block in its color over the channels it
     covers, with its name and what each channel does in a word (Pan, R, Dim). A light that runs past the end
     of a row goes on in the next. A click
@@ -417,7 +430,8 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     other fixture mode: D dimmer, R red, G green, B blue, W white, A amber, U UV, P pan, T tilt, and any other
     letter for a channel that gives no light), its **Address** ("113", or "113 U2" in a project of several
     universes), the channels it covers, its **Gel** (the color of a light without color channels; warm white
-    until then), its **Limit** (1 to 100 per cent, like a hazer at 60: its dimmers stop there), its color on
+    until then), its **Limit** (1 to 100 per cent, like a hazer at 60: its dimmers stop there), for a moving
+    head the limits of its **Pan** and **Tilt** (from 0 to 100 per cent of their range; see below), its color on
     the map, and how often it stands on the plan: a link to the Stage view, which opens with the light chosen
     (a light not on the plan yet opens it in Edit, ready for Put it on the plan). Another mode or more cells that
     do not fit at its address move it to the first free channels after it, and the line says so. **Copy after
@@ -435,7 +449,7 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   * The patch is the stage plan's: it is saved with the project, its changes are steps of Undo, and like
     everything stored it cannot change while the stack is live.
 
-![The Stage view with its side panels hidden: example 13 with fire on its wall of LED bars, the side bars, the moving heads with their beams and the PARs in warm white](docs/screenshots/stage.png)
+![The Stage view with its side panels hidden: example 5 with fire on its wall of LED bars, the side bars, the moving heads with their beams and the PARs in warm white](docs/screenshots/stage.png)
 
 * **The Stage view** is a plan of the stage seen from above, for programming without the rig: a grid of
   squares (16 by 10 at first), the audience below it, and the lights of the patch on it, each in the color
@@ -580,6 +594,13 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   * **Limit:** a light limited to, say, 60 per cent (a hazer) gives at most that: its dimmers and the
     channels of a device stop there, and the colors of a cell without a dimmer are dimmed together, so
     that the color stays.
+  * **Pan and Tilt limits** (a moving head, on the Patch view): the head never points past them, whatever moves
+    it: a fader, a memory, a cue, the pad of Fixtures or a movement effect. Set them so that its beam keeps
+    out of the eyes of the audience (a balcony, the front rows), off the truss, the band and the cameras, for
+    example tilt from 10 to 60 per cent. A movement that would go further stops at the limit (a circle too big
+    for them flattens there), and positions you aimed inside them stay exactly where they were. A head with
+    fine channels is held to their 16 bits. The pad of the Fixtures panel frames where the head may point. A
+    project with such a light is saved as file version 21, which an older Lunet does not open.
   * On Main the note fields of a fixture's channels show, dimmed, what the plan says each channel is
     ("Spot 1", "Pan") where no note was typed; the lists of steps name the channels so too. A band in the
     light's color stands over the channel faders of each light of the patch, from its first channel to its
@@ -623,94 +644,72 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   [When Lunet stops in a show](#when-lunet-stops-in-a-show)). Without work to bring back, the project that
   was open last opens (Settings, Start). Settings switches the autosave off and on and sets how often it
   keeps the work (see [Settings](#settings)).
-* **Examples:** the Load window lists them in their own tab, in the order of their numbers. One opens as
-  a project of its name, without a file: the example itself stays as it is, and Save asks for a name. Each
-  has notes on what it shows and how to use it, in the Notes view (Settings shows it with a tick), and none
-  brings settings or shortcuts. The first four show one thing each, the next two all of it together, then
-  come the effects, the sounds, a show of light and sound cues, cues that come on the music, a concert
-  played on the console, and one played by the music:
+* **Examples:** the Load window lists them in their own tab, in the order of their numbers, each with a line
+  on what it shows (the first sentence of its notes). One opens as a project of its name, without a file: the
+  example itself stays as it is, and Save asks for a name. Each has notes on what it shows and how to use it,
+  in the Notes view (Settings shows it with a tick), and none brings settings or shortcuts. They go from one
+  thing to all of it: the first four show one thing each, then come the effects, the sounds, cues on the
+  music, a whole theatre show on the stack and a concert played live from the console:
   * **1 Looks and cues:** eight lamps of a small theatre, six looks in memories and a stack of nine cues,
     one of which goes on by itself.
   * **2 Chases and sequences:** a row of six lamps, two washes and a blinder: a chase, a bounce, a random sparkle at
     1.5×, a sequence of memories, an intro that runs once and two slow breaths at 0.5×.
-  * **3 LED lights and groups:** RGBW and RGB pars, an LED bar and a hazer, in three groups. The stack is
-    made of lights and groups of the stage only, each cue with its color; memory 1 holds a chase of light
-    steps.
-  * **4 Moving heads:** two moving heads from the fixture library (American DJ Inno Pocket Spot, 9 channels),
-    a front wash and a hazer: positions with colors and gobos in memories, a swing between two of them.
-  * **5 A whole theatre show:** the whole show of a small theatre on 17 channels: two red lights in a pot, a front
-    wash, four blue back lights, a spot, an RGBW LED bar, a hazer, a mirror ball and the house light. Notes on
-    every light and memory, ten looks, eleven sequences (every template, some made by hand and some recorded
-    with Rec seq; in a loop, once and at random; at speeds from 0.5× to 2×), all twenty independent keys
-    bound, and a stack of 14 cues with cues put in between (3.5, 4.1), waits that go on by themselves and a
-    channel step for the hazer. Its stage plan lies over a drawing of the stage: a wooden floor, the back
-    curtain, masking at the sides, a riser, the fire pot between its two red lights and tape marks.
-  * **6 A whole concert:** two moving heads, front and back pars, an LED bar, blinders, a hazer and the house light,
-    in five groups: looks and positions in memories, sequences of lights and of memories, and a stack that
-    mixes memories, groups, a light and a channel.
-  * **7 Effects:** four moving heads, eight RGBW pars and two LED bars of eight cells, with ten effects: a
-    circle and a fan of the heads, a chase and a pulse of the pars, a rainbow and red and blue, and bars, a
-    ripple, sparkle and plasma over the cells of the bars. Memories point the heads and light the pars, and a
-    stack plays the effects with Add and a release.
-  * **8 Playing sounds:** a stormy night in sound and light, on the stage of example 3: rain and wind in loops,
-    thunder near and far (one file played two ways), a church bell with an echo, applause and a short piece
-    of music, which a second sound plays slower at the same pitch; four looks and a lightning effect. The
-    sounds were made for Lunet from noise and tones alone, so they are free to use; they lie in the folder
-    "8 Playing sounds sounds" beside the example, and come along when it is opened.
-  * **9 Light and sound cues:** the night of example 8 as a show of 15 cues: looks and sounds together,
-    the music, the rain and the wind with Continue through the scenes after them until a release stops each,
-    the thunder, the bell and the applause with Add, and the lightning.
-  * **10 Cues on the music:** a dance of the puppets on the stage of example 3. GO starts its music, "Puppet
-    dance" (40 seconds at 120 BPM, made for Lunet as well), and the cues come by themselves at its moments:
-    the verse at 0:08, the chorus at 0:16, the break at 0:24 with a flash on each clap at 0:26 and 0:27, the
-    last chorus at 0:28 and the final chord at 0:36. Two effects at the tempo of the music, a skipped cue for
-    haze, and a release that ends the show.
-  * **11 A concert on the console:** a band night played live from the Console view alone, without a stack:
-    four moving heads, front and back pars, two LED bars of eight cells, blinders, a strobe, a hazer and the
-    house light. Its six pages: Busk (colors and faders for the groups, eight looks of which one is on at a
-    time, effects, flashes, a solo on the singer, the tempo and clocks), Moods (a whole scene for the mood
-    and speed of a song: warm, cool, hot or party, each slow, medium or fast, with the heads moving and the
-    backs and bars moving with them; each is a sequence, and with Rate lit they follow the tapped tempo),
-    Heads (a pad, positions, colors of the wheel and two movements), Motions (eight movements of the heads
-    around a center of their own, and apart from them the eight colors of the wheel and two color effects:
-    any movement with any color), Songs (three songs, a row of parts each) and House (Doors open with a
-    countdown to the show, the bows and the walk-out). Shortcuts for its console are a file of their own,
-    examples/shortcuts/11 A concert on the console.json: Import it with Keyboard ticked (1 to 8 the looks,
-    Z X C V the flashes and the solo, Shift with the top and middle rows of letters the positions and colors
-    of the heads). Shortcuts belong to a device, so they are not in the example; the usual ones stay.
-  * **12 Sound to light:** a club night played by the music, on the rig of example 11. The page Music has a
-    Sound to light of the PC's default input, RATE, TEMPO and the key Sound to light, eight buttons of the
-    beat (white on every beat, every 2nd or every 4th, one at a time; the blinders every 4th, the strobe and
-    the pars every beat, the bars every 2nd, the heads every 4th), eight looks and the eight effects, which
-    run with the tempo of the music. The page Heads has a second Sound to light of the same input with 16
-    bars, whose tempo does not count, with buttons of the beat that follow it, the pad, positions and colors.
-  * **13 Layered effects:** the effects of Effects 2 on lights of every kind: a wall of six LED bars of 16
-    cells and two side bars of 8 (lights of cells only), six PARs, and four moving heads from the library
-    (the Cameo Auro Spot Z300, with zoom, focus, a prism, gobo wheels, frost and a strobe). On the wall a
-    rainbow seen through bars that mask it, fire with embers, rain over a gradient, a checker, a spiral, a
-    wipe there and back and a ripple that follows the bass; on the PARs a wave there and back and a
-    breathing mask over the looks; on the heads a Lissajous fan with its zoom, a star drawn point by point
-    with turning gobos and frost, a circle on a circle, a square on its corner, a gobo chase, the prism and
-    the zoom, and a strobe that swells. It is played from two pages of the console, **Wall and PARs** and
-    **Heads**, with the looks, live faders for speeds and sizes, the pad and the tempo.
-  * **14 One LED bar:** what the effects can do on one light: an RGB bar of four cells at address 5
-    (channels 5 to 16), one square wide on the stage so that a pattern runs once across its four cells. On
-    the whole bar a rainbow, a color chase, a color fade, breathing, color hits and a strobe; cell by cell a
-    running light, a rainbow across, a gradient, plasma, fire, twinkles, a checker, halves, a color wipe, a
-    meteor and rings from the middle; in layers a rainbow through a moving window, fire with sparks, red and
-    blue bars that cross and add up, a dark gap running through the colors and a breathing mask over a look;
-    a wipe there and back, a rise three times that then stays, and three that follow the music the PC plays.
-    With three looks, a **Showreel** on memory 1 (20 of the effects in turn, round and round), a stack that
-    goes through all of it with GO, and two pages of the console, **The bar** and **Layers, timing, music**,
-    with a button for every effect (one at a time), Tempo and RATE. For a bar of your own, set it to address
-    5 in its mode of 12 channels.
-  * **15 Patch and stage:** the patch and the plan: thirteen lights on the channels of two universes, most
+  * **3 Patch and stage:** the patch and the plan: thirteen lights on the channels of two universes, most
     of them from the lists built into Lunet (two American DJ Inno Pocket Spots from the Open Fixture Library,
     four Cameo Flat Pro 18 pars, a Chauvet hazer, and two American DJ Dotz Bars of four cells from the lights
     of QLC+ in U2), and generic dimmers. Front left and Front right stand at two places each, two pars on
     one dimmer; the house light at four, over the audience; a spare par is in the patch but not on the plan.
     With six looks, a rainbow on both bars, and a stack of eight cues from the house light before the show
     to the end.
+  * **4 Moving heads:** two moving heads from the lists of lights (American DJ Inno Pocket Spot, 9 channels),
+    a front wash and a hazer: positions with colors and gobos in memories, a swing between two of them.
+  * **5 Effects:** effects worked out live on lights of every kind: a wall of six LED bars of 16 cells and two
+    side bars of 8 (lights of cells only), six PARs, and four moving heads from the lists of lights (the Cameo
+    Auro Spot Z300, with zoom, focus, a prism, gobo wheels, frost and a strobe). On the wall a rainbow seen
+    through bars that mask it, fire with embers, rain over a gradient, a checker, a spiral, a wipe there and
+    back and a ripple that follows the bass; on the PARs a wave there and back and a breathing mask over the
+    looks; on the heads a Lissajous fan with its zoom, a star drawn point by point with turning gobos and
+    frost, a circle on a circle, a square on its corner, a gobo chase, the prism and the zoom, and a strobe
+    that swells. Most have layers. It is played from two pages of the console, **Wall and PARs** and
+    **Heads**, with the looks, live faders for speeds and sizes, the pad and the tempo.
+  * **6 Sounds and cues:** a stormy night in sound and light: rain and wind in loops, thunder near and far
+    (one file played two ways), a church bell with an echo, applause and a short piece of music, which a second
+    sound plays slower at the same pitch; four looks and a lightning effect. A stack of 15 cues plays them
+    together: the music, the rain and the wind with Continue through the scenes after them until a release
+    stops each, the thunder, the bell and the applause with Add, and the lightning. The sounds were made for
+    Lunet from noise and tones alone, so they are free to use; they lie in the folder "6 Sounds and cues
+    sounds" beside the example, and come along when it is opened.
+  * **7 Cues on the music:** a dance of the puppets on a stage of LED lights. GO starts its music, "Puppet
+    dance" (40 seconds at 120 BPM, made for Lunet as well), and the cues come by themselves at its moments:
+    the verse at 0:08, the chorus at 0:16, the break at 0:24 with a flash on each clap at 0:26 and 0:27, the
+    last chorus at 0:28 and the final chord at 0:36. Two effects at the tempo of the music, a skipped cue for
+    haze, and a release that ends the show.
+  * **8 A theatre show:** the whole show of a small theatre on 17 channels: two red lights in a pot, a front
+    wash, four blue back lights, a spot, an RGBW LED bar, a hazer, a mirror ball and the house light. Notes on
+    every light and memory, ten looks, eleven sequences (every template, some made by hand and some recorded
+    with Rec seq; in a loop, once and at random; at speeds from 0.5× to 2×), all twenty independent keys
+    bound, and a stack of 14 cues with cues put in between (3.5, 4.1), waits that go on by themselves and a
+    channel step for the hazer. Its stage plan lies over a drawing of the stage: a wooden floor, the back
+    curtain, masking at the sides, a riser, the fire pot between its two red lights and tape marks.
+  * **9 A concert:** a band night played live from the Console view, without a stack: four moving heads (their
+    tilt held between 8 and 95 %, so that nothing points them into the audience), front and back pars, two LED
+    bars of eight cells, blinders, a strobe, a hazer and the house light. Its eight pages: Busk (colors and
+    faders for the groups, eight looks of which one is on at a time, effects, flashes, a solo on the singer,
+    the tempo and clocks), Presets (a Stage to choose lights on, and keys that give only the chosen ones a
+    color, a position or an effect: ten colors, three color effects, seven positions, six movements and Stop;
+    Rate, Tap, Pulse, Clear and the music), Moods (a whole scene for the mood and speed of a song: warm, cool,
+    hot or party, each slow, medium or fast, with the heads moving and the backs and bars moving with them;
+    each is a sequence, and with Rate lit they follow the tapped tempo), Heads (a pad, positions, colors of
+    the wheel and two movements), Motions (eight movements of the heads around a center of their own, and
+    apart from them the eight colors of the wheel and two color effects: any movement with any color), Music
+    (a Sound to light of the PC's default input, RATE, TEMPO and the key Sound to light, eight buttons of the
+    beat: white on every beat, every 2nd or every 4th, one at a time, the blinders every 4th, the strobe and
+    the pars every beat, the bars every 2nd, the heads every 4th; eight looks and eight effects that run with
+    the tempo of the music), Songs (three songs, a row of parts each) and House (Doors open with a countdown
+    to the show, the bows and the walk-out). Shortcuts for its console are a file of their own,
+    examples/shortcuts/9 A concert.json: Import it with Keyboard ticked (1 to 8 the looks, Z X C V the
+    flashes and the solo, Shift with the top and middle rows of letters the positions and colors of the
+    heads). Shortcuts belong to a device, so they are not in the example; the usual ones stay.
 
   They are the files in `examples/`; the desk program takes them along when it is built, and the setting
   `Projects:Examples` names another folder for them.
@@ -771,7 +770,7 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     up, as on the console, and a wait of 0 waits for GO. Its patch has the DMX address first; the labels of
     its channels become the notes under them, and its independents IND 1 and IND 2 get independent keys 1
     and 2. A percentage becomes a DMX value rounded up, as the console has it (17 % is 44).
-  * `examples/Example theatre show.asc` is a short play for the lights of the example "5 A whole theatre show",
+  * `examples/Example theatre show.asc` is a short play for the lights of the example "8 A theatre show",
     written by hand to show all of this: a patch, a blackout, a cue in two parts with a delay, a storm whose
     cues follow on by themselves, a fade of 1:30, submasters and groups. Import it from the `examples` folder
     with .ASC checked.
@@ -1025,7 +1024,7 @@ yellow. A sequence runs while the fader of its memory is up: it starts at its fi
 leaves zero, and the fader dims what it gives, like a look. It moves no fader; the channel faders show what
 it gives in red.
 
-![The Sequences view: Party medium of example 11, five steps (a mood, a position and three effects) played once, step 5 running](docs/screenshots/sequences.png)
+![The Sequences view: Party medium of example 9, five steps (a mood, a position and three effects) played once, step 5 running](docs/screenshots/sequences.png)
 
 * Choose a memory with the keys along the top; the two lines of its note stand under each. **+ Add step**,
   the last row of the table, puts in a step like the last one that is no release, on the next channel or
@@ -1229,7 +1228,7 @@ rainbow, bars move over the cells of LED bars. It works on the lights of a group
 plan; a pixel effect works on every cell of its lights, by where the cell is on the stage. A project has up to
 512 effects (the views show 64 at first; see [Settings](#settings)). The desk program plays them, so every output, every device and the Stage view get the same. An effect can have up to three layers besides itself, each a shape of its own on lights of its own, and any of them can follow the sound (see [Layers](#layers) and [Following the sound](#following-the-sound)).
 
-![The Effects view: example 13 with three effects running, and effect 2, Fire, with its three layers in the editor and its preview](docs/screenshots/effects.png)
+![The Effects view: example 5 with three effects running, and effect 2, Fire, with its three layers in the editor and its preview](docs/screenshots/effects.png)
 
 ### The Effects view
 
@@ -1663,17 +1662,18 @@ The Console view is for playing a show live, as at a concert: pages of controls 
 a grid of squares, 16 by 10 unless you give a page another size, which drive what the desk has already. A button of memory 3 is the key of memory 3:
 it lights with the one on Main, and the same holds for a channel, a group, an effect or a sound. The console
 belongs to the project and is saved with it; a project with a console says version 12 in its file, which an
-older Lunet does not open. Example 11 is a concert played from the console alone, on six pages, and example
-12 is played by the music (see [Sound to light](#sound-to-light)); example 6 has a console as well. Above the page stand **Clear** (the Clear of Main: every channel, memory and effect
-fader to zero), **Groups** and **Edit**.
+older Lunet does not open. Example 9 is a concert played from the console alone, on eight pages, one of them
+played by the music (see [Sound to light](#sound-to-light)). Above the page stand **Clear** (the Clear of Main:
+every channel, memory and effect fader to zero), **Groups**, **Presets** and **Edit**.
 
-![The page Busk of example 11: colors and faders for the groups, eight looks, effects, flashes, a solo, the tempo and clocks](docs/screenshots/console.png)
+![The page Busk of example 9: colors and faders for the groups, eight looks, effects, flashes, a solo, the tempo and clocks](docs/screenshots/console.png)
 
 ### The controls
 
 * **Button:** a memory, a channel (at a level of its own), a group of lights, a light, an effect or a sound;
-  or a key of the desk (GO, Back, Pause, Next, Stack, Black out, Clear, Solo up, Solo down, Rate, Tempo, Mute,
-  Listen, Sound to light); or another page of the console. **Toggle** switches it on and off, **Flash** holds it on while the
+  or a key of the desk (GO, Back, Pause, Next, Stack, Black out, Clear, Solo up, Solo down, Rate, Tempo, Pulse,
+  Mute, Listen, Sound to light); or another page of the console; or a preset (see [Presets](#presets)), which it
+  gives at a press. **Toggle** switches it on and off, **Flash** holds it on while the
   button is held, **Solo** does that and lets every other light go dark, as Solo up does (a memory or a
   channel; anything else flashes). **Beat** lights the button at a press: while it is lit, what it drives
   flashes on the beats of a Sound to light, and a key of the desk is pressed on them; the next press puts it
@@ -1707,10 +1707,58 @@ fader to zero), **Groups** and **Edit**.
   hears, and what it hears (see [Sound to light](#sound-to-light)): bars of the lows, the middles and the
   highs, or more bars (**Bars** in its settings: 8, 16 or 32) of the sound from low to high, the loudness
   under them, a lamp that flashes on each beat, the tempo, and the name of the input (an output as "Output:"
-  and its name). Pressed, it switches its input off and on. Example 6 has one on its page House, for the walk-in music; example 12 has two.
+  and its name). Pressed, it switches its input off and on. Example 9 has two, on its pages Presets and Music.
+* **Stage:** the plan of the stage with its lights, as the Stage view has it, to choose lights on for the
+  buttons of presets. A click on a light chooses it alone; Ctrl (⌘ on a Mac) and a click adds it, or takes it
+  out; a frame drawn from beside the lights chooses those whose middle is in it (with Ctrl, as well); a click
+  beside them chooses none. A light at several places of the plan is one light. Under the plan, **All** and a
+  key for every group of the patch choose their lights (with Ctrl, as well); Enter or Space on a light adds it
+  or takes it out. The line over the plan says how many are chosen, and the lights show the color they give,
+  anew twice a second; a moving head shows where it points as on the Stage view, a line from it that turns as
+  it moves (dashed while it gives no light). What is chosen belongs to the device: another phone chooses its own.
 
 A project with a Sound to light, a button of the beat, or a clock without its click or its hold says version
 13 in its file.
+
+### Presets
+
+A preset is a color, a position or an effect made ready for no lights in particular: during the show you choose
+lights on a **Stage** of the console and press the button of a preset, and only those lights take it. It is how
+a concert is busked: the two heads at the left red and in a circle, the two at the right blue and sweeping,
+the pars amber, each chosen and given in two presses.
+
+* **Presets** above the page lists them, a row each: its number, its name (empty: named after what it gives,
+  "Red", "Pan 50 % tilt 80 %", the effect's name), its kind and what it gives. **+ Preset** makes one, ✕ takes
+  one away (a button of it then gives nothing). Up to 128, saved with the project.
+  * **Color:** the lights mix it, or a head with a color wheel turns it to the slot nearest it; a dark light
+    comes up to full with it.
+  * **Position:** where the moving heads point, as the pan and the tilt in per cent of each head's own;
+    **Take from the chosen** takes them from the first head chosen on the Stage, as it points now (aim it on
+    the Fixtures view or with a pad first). A color takes the first light's color the same way.
+  * **In** (a color and a position): how long the lights take to get there, 0 to 60 seconds; 0 is at once. A
+    new position takes 1 second, a new color 0. The desk moves their faders at an even pace, a pan and a tilt
+    with their fine channels as one value, so that a head goes its way smoothly; a color wheel, a gobo wheel
+    and a shutter jump at once, as on a lighting desk. A fader moved by hand, a cue and Clear take a light out
+    of its way.
+  * **Effect:** an effect of the project (a movement, a chase of colors, a rainbow ...): a copy of it runs on
+    the chosen lights, at full, from the press, at the effect's speed or on the beat. The effect itself, its
+    key and its fader stay as they are. A light runs one effect of each kind given to it, the latest: a
+    movement given to two heads takes them from the movement they had, and their color effect goes on. The
+    button of an effect is lit while the effect runs on a light chosen now, half lit while it runs on others.
+  * **Stop:** the effects given to the chosen lights end.
+* A button of a preset gives it at a press; it has no Toggle or Flash. Without lights chosen, it says to choose
+  some first.
+* What is given last counts: a color takes the chosen lights out of the color effects running on them, and a
+  position out of the movements, the effects given to them as well as those that their keys, a cue or a
+  sequence started, which go on with the other lights. A light that only its color effect brought up stays lit
+  in its new color. A head given a position in a time glides there from where the movement had it. An effect that starts later works on them again: a movement given after a
+  position moves the heads from there (one with a center of its own, around its center). A light stays out of
+  an effect that ran before until that effect starts again, or Clear.
+* Presets play live, as faders do: a color and a position move the channel faders of the lights, as the keys
+  of a matrix and a pad do, and an effect runs beside the project's own. **Clear** takes all of it away, and the
+  project stays as it is; they work while the stack is live, and they are not saved.
+
+A project with presets, a Stage, or a button of a preset says version 21 in its file.
 
 Every control but a matrix has a color: its own (the color of what it drives, as on the desk), or one of
 yours. The keys of a matrix have the colors of their columns.
@@ -1751,7 +1799,7 @@ never pass through the PC, so for them it takes an input.
   gives no tempo, and a quiet room no beats: the sound has to be louder than -55 dBFS. After a second of
   silence the beat is looked for anew.
 
-Example 12 is played this way. From the sources, `sim.cmd music --bpm 128` is a sound input with a kick
+The page Music of example 9 is played this way. From the sources, `sim.cmd music --bpm 128` is a sound input with a kick
 drum on every beat, "Music (simulator)", to choose in the settings of a Sound to light as an input or as an
 output: + and - change its tempo, S gives silence.
 
@@ -1887,7 +1935,7 @@ other), and each of the others one section of the same width: **LAN** (the addre
 phones and tablets), **Sound** (the device of the sounds and its outputs, the device to listen on, and a
 Soundcraft Ui mixer, typed or found with Find, with its playlist; see [The device](#the-device) and
 [Tracks of a Soundcraft Ui mixer](#tracks-of-a-soundcraft-ui-mixer); on the PC only, a phone says where it is
-set up), **Colors** (the colors of the keys), **Keyboard** (see [Keyboard](#keyboard)), **Outputs**
+set up; and **Pulse**, what PULSE hears, from any device), **Colors** (the colors of the keys), **Keyboard** (see [Keyboard](#keyboard)), **Outputs**
 (the outputs of the project, see [The outputs](#the-outputs)), **RDM** (the lights with RDM on the lines of
 the boxes, see [RDM](#rdm)), **Backup** (see [Backup](#backup)) and
 **About** (the version, an update, and what Lunet is made with; see [Updates](#updates)). Between Keyboard

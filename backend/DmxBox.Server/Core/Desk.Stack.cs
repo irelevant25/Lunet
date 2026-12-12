@@ -78,7 +78,8 @@ internal sealed partial class Desk
             lock (_lock)
             {
                 bool stackMoves = !_paused && (_moves.Count > 0 || _crossfade is not null || _phase is Fading or Waiting);
-                return stackMoves || SequencesMove(Now) || EffectsRun() || SoundsPlay() || RunningTimecode is not null || ComingBack(Now);
+                return stackMoves || SequencesMove(Now) || EffectsRun() || SoundsPlay() || RunningTimecode is not null || ComingBack(Now)
+                    || _fades.Count > 0;
             }
         }
     }
@@ -95,10 +96,11 @@ internal sealed partial class Desk
             double now = Now;
             AdvanceStack(now);
             bool effects = SettleEffects(now);
+            bool fades = AdvanceFades(now);
             SettleSounds(now);
             FollowSoundTimes(now);
             LeaveEndedSounds();
-            if (_moved.Any(moved => !moved.Sound) || (_crossfade is not null && !_paused) || SequencesMove(now) || effects || ComingBack(now))
+            if (_moved.Any(moved => !moved.Sound) || (_crossfade is not null && !_paused) || SequencesMove(now) || effects || fades || ComingBack(now))
                 _outputChanges++;
 
             FaderMoved[] moved = [.. _moved];

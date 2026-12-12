@@ -380,6 +380,30 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
     /// </summary>
     /// <param name="setup">The device ("" for Windows' default), the pair of outputs (from 1), the device to listen on, the mixer and its playlist.</param>
     /// <exception cref="DeskException">The pair is out of range, or the mixer's address is no address.</exception>
+    /// <summary>What PULSE hears, as the PC keeps it (sound.json): empty for the PC's default recording device.</summary>
+    public string PulseInput
+    {
+        get
+        {
+            lock (_lock)
+                return _setup.PulseInput;
+        }
+    }
+
+    /// <summary>Keeps what PULSE hears with the sound of the PC (sound.json), for the next start.</summary>
+    /// <param name="input">As a Sound to light names it.</param>
+    public void KeepPulseInput(string input)
+    {
+        lock (_lock)
+        {
+            if (_setup.PulseInput == input)
+                return;
+
+            _setup = _setup with { PulseInput = input };
+            WriteSetup(_setup);
+        }
+    }
+
     public SoundOutputView SetSetup(SoundSetup? setup)
     {
         SoundSetup checkedSetup = (setup ?? throw new DeskException("The device of the sound is missing.")).Checked();
@@ -395,6 +419,7 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
             otherMixer = checkedSetup.Mixer != _setup.Mixer;
             otherPlaylist = checkedSetup.Playlist != _setup.Playlist;
             started = _started;
+            checkedSetup = checkedSetup with { PulseInput = _setup.PulseInput };   // PULSE's is set apart
             _setup = checkedSetup;
             _mixer.Route(checkedSetup.Outputs - 1);
             WriteSetup(checkedSetup);
@@ -897,6 +922,12 @@ public sealed record SoundSetup
     /// </summary>
     public string Playlist { get; init; } = "";
 
+    /// <summary>
+    /// What PULSE hears, as a Sound to light names it: empty for the PC's default recording device. Set apart from
+    /// the rest (<see cref="SoundEngine.KeepPulseInput"/>), from any page.
+    /// </summary>
+    public string PulseInput { get; init; } = "";
+
     /// <summary>The longest address of a mixer.</summary>
     public const int MaxMixerLength = 253;
 
@@ -922,6 +953,7 @@ public sealed record SoundSetup
             ListenDevice = (ListenDevice ?? "").Trim(),
             Mixer = mixer,
             Playlist = playlist,
+            PulseInput = (PulseInput ?? "").Trim(),
         };
     }
 

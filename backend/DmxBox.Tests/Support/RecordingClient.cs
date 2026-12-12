@@ -132,6 +132,12 @@ internal sealed class RecordingClient : IDeskClient
     public Task RateChanged(bool on, double rate) => throw new NotSupportedException();
 
     /// <inheritdoc />
+    public Task PulseChanged(bool on, int level, string input) => throw new NotSupportedException();
+
+    /// <inheritdoc />
+    public Task LiveEffectsChanged(LiveEffectView[] effects) => throw new NotSupportedException();
+
+    /// <inheritdoc />
     public Task AutosaveChanged(AutosaveOptions options) => throw new NotSupportedException();
 
     public Task StartOptionsChanged(StartOptions options) => throw new NotSupportedException();

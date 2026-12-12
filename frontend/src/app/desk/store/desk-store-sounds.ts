@@ -12,7 +12,12 @@ import {
   SoundPlayback,
   tracksPlaylist,
 } from '../../sounds/sounds';
-import type { SoundInputChoice } from '../../sounds/sound-to-light';
+import {
+  BEAT_FLASH_MS,
+  pulsesOf,
+  type SoundInputChoice,
+  type SoundToLightView,
+} from '../../sounds/sound-to-light';
 import { EFFECT_TOUCH_MS, SOUND_SEND_MS, withItem } from './desk-store-helpers';
 import { DeskStoreEffects } from './desk-store-effects';
 
@@ -21,6 +26,48 @@ import { DeskStoreEffects } from './desk-store-effects';
  * section (volume, MUTE, LISTEN), a Soundcraft Ui mixer and its tracks, and the sounds' independent keys.
  */
 export abstract class DeskStoreSounds extends DeskStoreEffects {
+  // The pulses PULSE had heard when the page last heard of them (-1 while it is off), and the end of a flash.
+  private pulses = -1;
+  private pulseTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /**
+   * What Sound to light hears now, as the desk program says. A pulse PULSE heard since lights it for a
+   * moment (pulseLit).
+   */
+  takeSoundToLight(light: SoundToLightView): void {
+    this.soundToLight.set(light);
+    const pulses = pulsesOf(light);
+    if (this.pulses >= 0 && pulses > this.pulses) {
+      this.pulseLit.set(true);
+      clearTimeout(this.pulseTimer);
+      this.pulseTimer = setTimeout(() => this.pulseLit.set(false), BEAT_FLASH_MS);
+    }
+    this.pulses = pulses;
+  }
+
+  /**
+   * PULSE on or off. On, the desk program hears the music (the input of the console's first Sound to
+   * light, or the PC's default recording device) and the lamp flashes whenever it rises above the level.
+   */
+  togglePulse(): void {
+    const on = !this.pulseOn();
+    this.pulseOn.set(on);
+    this.run('SetPulse', on);
+  }
+
+  /** What PULSE hears: an input of the PC, or what it plays on an output (Settings, Sound). */
+  setPulseInput(input: string): void {
+    this.pulseInput.set(input);
+    this.run('SetPulseInput', input);
+  }
+
+  /** The level of PULSE, 0 to 100 per cent of the loudness: its fader. */
+  setPulseLevel(level: number): void {
+    const kept = Math.max(0, Math.min(100, Math.round(level)));
+    if (kept === this.pulseLevel()) return;
+    this.pulseLevel.set(kept);
+    this.sendSoon('pulse', 'SetPulseLevel', kept);
+  }
   /** A sound key of the independents starts or stops its sound, as the key of the sound does. Solo leaves it alone. */
   toggleSoundIndependent(key: number): void {
     this.toggleSound(this.soundIndependents()[key - 1]);
@@ -45,11 +92,14 @@ export abstract class DeskStoreSounds extends DeskStoreEffects {
    */
   toggleSoundToLight(): void {
     const on = !this.soundToLight().inputs.some((input) => input.on);
-    this.soundToLight.update((now) => ({ inputs: now.inputs.map((input) => ({ ...input, on })) }));
+    this.soundToLight.update((now) => ({
+      ...now,
+      inputs: now.inputs.map((input) => ({ ...input, on })),
+    }));
     this.connection
       .invoke('SetSoundToLight', on)
       .then((view) => {
-        if (view) this.soundToLight.set(view);
+        if (view) this.takeSoundToLight(view);
       })
       .catch((error: Error) => this.say(error.message));
   }
@@ -67,12 +117,13 @@ export abstract class DeskStoreSounds extends DeskStoreEffects {
   toggleSoundInput(input: string): void {
     const on = !(this.soundToLight().inputs.find((each) => each.input === input)?.on ?? true);
     this.soundToLight.update((now) => ({
+      ...now,
       inputs: now.inputs.map((each) => (each.input === input ? { ...each, on } : each)),
     }));
     this.connection
       .invoke('SetSoundInput', input, on)
       .then((view) => {
-        if (view) this.soundToLight.set(view);
+        if (view) this.takeSoundToLight(view);
       })
       .catch((error: Error) => this.say(error.message));
   }

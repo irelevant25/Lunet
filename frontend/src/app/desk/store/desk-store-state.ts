@@ -1,7 +1,11 @@
 import { computed, effect, inject, signal } from '@angular/core';
 import { DeskConnection, HubArgs, HubMethod } from '../desk-connection';
 import { DeskSettings } from '../desk-settings';
-import { NO_SOUND_TO_LIGHT, SoundToLightView } from '../../sounds/sound-to-light';
+import {
+  DEFAULT_PULSE_LEVEL,
+  NO_SOUND_TO_LIGHT,
+  SoundToLightView,
+} from '../../sounds/sound-to-light';
 import { DEFAULT_BPM } from '../tempo';
 import type { LightsInfo } from '../hub-contract';
 import { channelMarks } from '../../patch/patch';
@@ -43,6 +47,7 @@ import {
 } from '../desk-types';
 import { FunctionMode, IDLE } from '../function-mode';
 import {
+  applyAxisLimits,
   applyLimits,
   AttributePart,
   fixtureLabels,
@@ -180,6 +185,16 @@ export abstract class DeskStoreState {
   readonly listen = signal<ListenView>(NO_LISTEN);
   /** Sound to light: on or off, and what each open sound input hears. Every page hears of it. */
   readonly soundToLight = signal<SoundToLightView>(NO_SOUND_TO_LIGHT);
+  /**
+   * PULSE: on (the desk program hears the music for it) or off, and its level, 0 to 100 per cent: its
+   * lamp flashes whenever the music rises above it. Like the rate, no part of the project.
+   */
+  readonly pulseOn = signal(false);
+  readonly pulseLevel = signal(DEFAULT_PULSE_LEVEL);
+  /** What PULSE hears, as a Sound to light names it: '' the PC's default recording device (Settings, Sound). */
+  readonly pulseInput = signal('');
+  /** True for a moment after each pulse (see takeSoundToLight): PULSE and the console's keys of it flash. */
+  readonly pulseLit = signal(false);
   readonly master = signal(MAX_LEVEL);
   readonly blackout = signal(false);
   /**
@@ -209,15 +224,25 @@ export abstract class DeskStoreState {
   );
 
   /**
-   * What each channel fader shows: its own level, or what the memories whose faders are up
-   * give the channel, whichever is higher. A look gives a fixed level; a running sequence
-   * gives what the backend reports from moment to moment. While the stack goes from one look
-   * to the next, the faders taking part give their light through its crossfade instead, as the
-   * backend reports it: so a channel both looks hold shows no dip. The backend works out the
+   * What each channel fader shows, with the running effects mixed in as the desk program reports
+   * them (Desk.Effects.cs): see shownWithoutEffects for the rest.
+   */
+  readonly shownChannels = computed<readonly number[]>(() => {
+    const effects = this.playback().effectLevels;
+    const shown = this.shownWithoutEffects();
+    return effects ? withEffectLevels(shown.slice(), effects) : shown;
+  });
+
+  /**
+   * What each channel fader shows but for the effects: its own level, or what the memories whose
+   * faders are up give the channel, whichever is higher. A look gives a fixed level; a running
+   * sequence gives what the backend reports from moment to moment. While the stack goes from one
+   * look to the next, the faders taking part give their light through its crossfade instead, as
+   * the backend reports it: so a channel both looks hold shows no dip. The backend works out the
    * output the same way, before the master. An attribute of a light (a pan, a tilt) shows what
    * the fader that took it last gives it, as stored (see attributesTaken).
    */
-  readonly shownChannels = computed<readonly number[]>(() => {
+  readonly shownWithoutEffects = computed<readonly number[]>(() => {
     const cross = this.crossfade();
     const own = cross ? withoutChannels(this.channels(), cross.channels) : this.channels();
     const levels = this.memoryLevels();
@@ -248,15 +273,11 @@ export abstract class DeskStoreState {
       }
     }
 
-    // The running effects: the desk program mixes them with all of the above, so their channels
-    // show what it reports (Desk.Effects.cs).
-    const effects = this.playback().effectLevels;
-    if (this.roles().attributeParts.length === 0)
-      return effects ? withEffectLevels(shown ?? own.slice(), effects) : (shown ?? own);
+    if (this.roles().attributeParts.length === 0) return shown ?? own;
 
     shown ??= own.slice();
     this.attributesTaken(shown);
-    return withEffectLevels(shown, effects);
+    return shown;
   });
 
   /**
@@ -345,7 +366,7 @@ export abstract class DeskStoreState {
    * What goes out to the rig for each channel: what the fader shows, as a solo leaves it, each
    * light held to its limit, scaled by the master and rounded as the desk program does, and dark
    * during blackout. The attributes of the lights (a pan, a tilt) are left as they are by all of
-   * that. The stage plan draws its lights from it.
+   * that, but for the limits of a pan or a tilt. The stage plan draws its lights from it.
    */
   readonly output = computed<readonly number[]>(() => {
     const roles = this.roles();
@@ -358,6 +379,8 @@ export abstract class DeskStoreState {
         ? shown[index]
         : Math.floor((levels[index] * master + 127) / MAX_LEVEL);
     }
+    // last of all, as the desk program does: a pan or a tilt stays between the limits of its light
+    applyAxisLimits(levels, roles.axisLimits);
     return levels;
   });
 

@@ -245,6 +245,10 @@ internal sealed partial class Desk
                 Sounds = SoundPlaybacksNow(),
                 SoundDecibels = _soundDecibels,
                 SoundMute = _soundMute,
+                PulseOn = _pulseOn,
+                PulseLevel = _pulseLevel,
+                PulseInput = _pulseInput,
+                LiveEffects = LiveEffectsNow(),
             };
         }
     }
@@ -280,7 +284,8 @@ internal sealed partial class Desk
     /// that light (Desk.Effects.cs). Then each light is held to its limit, the master scales the
     /// result, and blackout makes it dark. The attributes of the lights (a pan, a tilt) come from
     /// the fader that took them last, untouched by all of that, see Desk.Attributes.cs; a movement
-    /// effect moves a head from there.
+    /// effect moves a head from there. Last of all a pan or a tilt with limits of its light stays
+    /// between them (<see cref="StageLight.PanLow"/>).
     /// </summary>
     /// <returns>A level for every channel of the project's universes; channel 1 is at index 0.</returns>
     public byte[] GetOutput()
@@ -312,6 +317,11 @@ internal sealed partial class Desk
 
             effects?.PutAttributes(output, touched: null);
             ComeBack(output, now);
+
+            // last of all: a pan or a tilt held between limits of its light stays there, whatever moved it
+            foreach (AxisLimit limit in _roles.AxisLimits)
+                limit.Apply(output);
+
             return output;
         }
     }

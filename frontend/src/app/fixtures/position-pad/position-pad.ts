@@ -19,6 +19,13 @@ export interface PadPosition {
 export class PositionPad {
   readonly x = input(0.5);
   readonly y = input(0.5);
+  /** The limits of the head's pan and tilt, in per cent, for a frame of where it may point; null for none. */
+  readonly bounds = input<{
+    panLow: number;
+    panHigh: number;
+    tiltLow: number;
+    tiltHigh: number;
+  } | null>(null);
   /** A new place was chosen. */
   readonly move = output<PadPosition>();
 

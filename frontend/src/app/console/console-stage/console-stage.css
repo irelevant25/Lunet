@@ -1,0 +1,178 @@
+/* The title and what is chosen over the plan; the plan as big as the control allows, with the shape of
+   the stage and the room around it (as on the Stage view, in squares: --tw by --td); the keys of the
+   groups under it, in one line that scrolls sideways when it is long. */
+:host {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--panel-raised);
+}
+
+.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+  color: var(--legend-dim);
+  font-size: 12px;
+  line-height: 1.2;
+}
+
+.title {
+  overflow: hidden;
+  color: var(--legend);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.count {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.room {
+  display: grid;
+  place-content: center;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+}
+
+.plan {
+  --plan-w: min(100cqw, 100cqh * var(--tw) / var(--td));
+  --sq: calc(var(--plan-w) / var(--tw));
+  position: relative;
+  width: var(--plan-w);
+  aspect-ratio: var(--tw) / var(--td);
+  overflow: hidden;
+  border-radius: 4px;
+  background: #08090b;
+  touch-action: none; /* a finger draws a frame here, it does not scroll the page */
+  user-select: none;
+}
+
+.stage {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1px solid #3a414c;
+  border-bottom: 2px solid #6b7482; /* the front edge */
+  background: #13161b;
+}
+
+/* a light: a point at its place, the body turned around it, its name under it */
+.light {
+  position: absolute;
+  width: 0;
+  height: 0;
+  outline: none;
+}
+
+.body {
+  position: absolute;
+  width: calc(var(--sq) * var(--w));
+  height: calc(var(--sq) * var(--d));
+  box-sizing: border-box;
+  translate: -50% -50%;
+  border: 1px solid #5d6571;
+  border-radius: 50%;
+  background: rgb(var(--lens, 32 36 42));
+  cursor: pointer;
+}
+
+.body.square {
+  border-radius: calc(var(--sq) * 0.08);
+}
+
+.name {
+  position: absolute;
+  top: calc(var(--sq) * var(--below));
+  max-width: calc(var(--sq) * 3);
+  overflow: hidden;
+  translate: -50% 0;
+  color: var(--legend);
+  font-size: clamp(8px, var(--sq) * 0.28, 12px);
+  line-height: 1.15;
+  text-overflow: ellipsis;
+  text-shadow: 0 0 3px #000;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* where a moving head points (stage-beam.ts): from its middle, turned by its pan, longer the more it tilts, in its
+   color and fading out; dashed while it gives no light, so that a movement shows also then; under its body */
+.beam {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--sq) * var(--beam-length));
+  height: max(2px, calc(var(--sq) * 0.06));
+  translate: 0 -50%;
+  rotate: var(--beam-turn);
+  transform-origin: 0 50%;
+  border-radius: 1px;
+  background: linear-gradient(to right, rgb(var(--beam-color) / 0.9), rgb(var(--beam-color) / 0.15));
+  pointer-events: none;
+}
+
+.beam.dark {
+  background: repeating-linear-gradient(to right, rgb(var(--beam-color) / 0.75) 0 4px, transparent 4px 8px);
+}
+
+/* a chosen light: a ring in the color of the system keys */
+.light.chosen .body {
+  border-color: var(--system);
+  box-shadow: 0 0 0 2px var(--system);
+}
+
+.light:focus-visible .body {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.frame {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  border: 1px dashed var(--system);
+  background: color-mix(in srgb, var(--system) 12%, transparent);
+  pointer-events: none;
+}
+
+.groups {
+  display: flex;
+  gap: 4px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.group {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--well);
+  color: var(--legend);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.group.chosen {
+  border-color: var(--system);
+  color: #fff;
+}
+
+/* laid out: only moved */
+:host(.editing) :is(.plan, .groups) {
+  pointer-events: none;
+}

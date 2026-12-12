@@ -15,6 +15,7 @@ import { EffectPreviewPanel } from '../effect-preview/effect-preview';
 import { EffectSection } from '../effect-section/effect-section';
 import { RecordSection } from '../../shared/record-section/record-section';
 import { GeneralSection } from '../../main/general-section/general-section';
+import { PulseSection } from '../../main/pulse-section/pulse-section';
 
 /**
  * The Effects view: the effects with their faders and keys at the top, as on the main view, with Record
@@ -29,6 +30,7 @@ import { GeneralSection } from '../../main/general-section/general-section';
     EffectPreviewPanel,
     EffectSection,
     GeneralSection,
+    PulseSection,
     RecordSection,
   ],
   selector: 'lm-effects-view',

@@ -1,6 +1,7 @@
 import { Component, computed, input, model, output } from '@angular/core';
 import { LampLevel } from '../../desk/lamps';
 import { NOTE_LINE_LENGTH, inTwoLines, joinNote, splitNote } from '../../desk/notes';
+import { CycleBar, CycleOf } from '../cycle-bar';
 import { Fader } from '../fader/fader';
 import { LampButton, LampTone } from '../lamp-button/lamp-button';
 import type { ChannelMark } from '../../patch/patch';
@@ -21,7 +22,7 @@ const KIND_NAMES = { channel: 'Channel', memory: 'Memory', effect: 'Effect', sou
     '[class.banded]': "kind() === 'channel'",
     '[style.--strip-lamp]': "'var(--key-' + faderTone() + ')'",
   },
-  imports: [Fader, LampButton],
+  imports: [CycleBar, Fader, LampButton],
   selector: 'lm-fader-strip',
   styleUrl: './fader-strip.css',
   templateUrl: './fader-strip.html',
@@ -50,6 +51,8 @@ export class FaderStrip {
    * between the two is drawn in the color of the memories.
    */
   readonly ownLevel = input<number | null>(null);
+  /** An effect: its playback, for the bar along its key that shows where it is in its cycle while it runs. */
+  readonly cycle = input<CycleOf | null>(null);
   readonly lampLevel = input<LampLevel>(1);
   readonly blink = input(false);
   /** True for a memory that holds a sequence: its key is red running into yellow. */

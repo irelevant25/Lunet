@@ -150,6 +150,8 @@ export const DESK_ACTIONS: readonly DeskAction[] = [
   { id: 'master.rate', group: 'General', label: 'Rate', run: ({ store }) => store.toggleRate() },
   // tapped in time with the music; only while RATE is lit (the store sees to that)
   { id: 'master.tempo', group: 'General', label: 'Tempo (tap)', run: ({ store }) => store.tapTempo() },
+  // on, the desk program hears the music, and the lamp flashes whenever it rises above the level
+  { id: 'master.pulse', group: 'General', label: 'Pulse (on and off)', run: ({ store }) => store.togglePulse() },
 
   { id: 'sound.mute', group: 'Sound', label: 'Mute', run: ({ store }) => store.toggleSoundMute() },
   { id: 'sound.listen', group: 'Sound', label: 'Listen on the device to listen on', run: ({ store }) => store.toggleListen() },

@@ -128,6 +128,9 @@ function masterLamp(name: string, store: DeskStore): ActionLamp {
       return store.soloMode() === 'down' ? LIT : FAINT;
     case 'rate':
       return store.rateOn() ? LIT : FAINT;
+    case 'pulse':
+      // half lit while it is on; full for a moment on each pulse of the music
+      return { level: store.pulseLit() ? 3 : store.pulseOn() ? 2 : 1, blink: false };
     default:
       return FAINT;
   }

@@ -1,0 +1,95 @@
+<div class="top">
+  <span class="title">{{ title() }}</span>
+  <span class="count" role="status">{{ said() }}</span>
+</div>
+
+<!-- the plan keeps the shape of the stage and the room around it, as big as the control allows -->
+<div class="room">
+  <div
+    #plan
+    class="plan"
+    role="group"
+    [attr.aria-label]="title() + ': the lights to choose'"
+    [style.--tw]="totalWidth()"
+    [style.--td]="totalDepth()"
+    (pointerdown)="onDown($event)"
+    (pointermove)="onMove($event)"
+    (pointerup)="onUp($event)"
+    (pointercancel)="onUp($event)"
+  >
+    <div
+      class="stage"
+      [style.left.%]="stageBox().left"
+      [style.top.%]="stageBox().top"
+      [style.width.%]="stageBox().width"
+      [style.height.%]="stageBox().height"
+    ></div>
+    @for (place of places(); track place.key) {
+      <div
+        class="light"
+        role="button"
+        [attr.tabindex]="editing() ? -1 : 0"
+        [class.chosen]="chosen().has(place.light.id)"
+        [attr.aria-pressed]="chosen().has(place.light.id)"
+        [attr.aria-label]="place.light.name || 'Light ' + place.light.id"
+        [attr.data-light]="place.light.id"
+        [title]="place.light.name"
+        [style.left.%]="place.left"
+        [style.top.%]="place.top"
+        (keydown.enter)="onKey($event, place.light.id)"
+        (keydown.space)="onKey($event, place.light.id)"
+      >
+        @if (beams().get(place.light.id); as beam) {
+          <!-- where a moving head points, under its body -->
+          <span
+            class="beam"
+            aria-hidden="true"
+            [class.dark]="!colors().get(place.light.id)"
+            [style.--beam-turn]="beam.turn + 'deg'"
+            [style.--beam-length]="beam.length"
+            [style.--beam-color]="colors().get(place.light.id) || '160 168 180'"
+          ></span>
+        }
+        <span
+          class="body"
+          [class.square]="place.square"
+          [style.--w]="place.width"
+          [style.--d]="place.depth"
+          [style.rotate]="place.angle + 'deg'"
+          [style.--lens]="colors().get(place.light.id) || null"
+        ></span>
+        @if (place.light.name) {
+          <span class="name" [style.--below]="place.below">{{ place.light.name }}</span>
+        }
+      </div>
+    }
+    @if (frame(); as frame) {
+      <!-- the frame drawn from beside the lights: those whose middle is in it are chosen -->
+      <div
+        class="frame"
+        aria-hidden="true"
+        [style.left.%]="frame.left"
+        [style.top.%]="frame.top"
+        [style.width.%]="frame.width"
+        [style.height.%]="frame.height"
+      ></div>
+    }
+  </div>
+</div>
+
+<!-- a key for every group of the patch, and All: each chooses its lights (with Ctrl, as well) -->
+<div class="groups" role="group" aria-label="Choose lights by group">
+  <button type="button" class="group" [attr.tabindex]="editing() ? -1 : null" (click)="chooseAll()">All</button>
+  @for (group of groups(); track group.id) {
+    <button
+      type="button"
+      class="group"
+      [class.chosen]="groupChosen(group)"
+      [attr.aria-pressed]="groupChosen(group)"
+      [attr.tabindex]="editing() ? -1 : null"
+      (click)="chooseGroup(group, $event)"
+    >
+      {{ group.name || 'Group ' + group.id }}
+    </button>
+  }
+</div>

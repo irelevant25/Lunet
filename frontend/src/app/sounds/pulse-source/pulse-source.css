@@ -1,0 +1,28 @@
+/* As the Sound part above it: the title, and the field under it */
+:host {
+  display: grid;
+  gap: 10px;
+}
+
+h4 {
+  margin: 0;
+  color: var(--legend-dim);
+  font-size: 12px;
+  font-stretch: 75%;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.form {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 12px;
+  font-size: 14px;
+}
+
+.form > label {
+  color: var(--legend-dim);
+}

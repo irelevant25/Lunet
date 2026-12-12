@@ -243,6 +243,8 @@ internal sealed partial class Desk
             _beatAt = now;
             foreach (EffectRun run in _runs)
                 ToTheBeat(run, now);
+            foreach (LiveRun live in _liveRuns)
+                ToTheBeat(live.Run, now);
 
             _outputChanges++;
         }

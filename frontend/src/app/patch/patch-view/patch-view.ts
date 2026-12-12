@@ -66,7 +66,7 @@ export class PatchView {
       return 'The desk program is older than this page and keeps no patch.';
     const lights = this.store.stage().lights;
     if (lights.length === 0)
-      return 'No lights yet: drag one from the list onto an address of the map, or choose one and press Add.';
+      return 'No lights yet.';
     const channels = lights.reduce((count, light) => count + light.channels.length, 0);
     const parts = [
       `${lights.length === 1 ? '1 light' : `${lights.length} lights`}, on ${channels === 1 ? '1 channel' : `${channels} channels`}.`,

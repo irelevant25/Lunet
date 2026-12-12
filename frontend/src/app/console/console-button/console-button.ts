@@ -1,5 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
+import { CycleBar } from '../../shared/cycle-bar';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { ConsoleControl, consoleKey, toneOf } from '../console';
 
@@ -11,7 +12,7 @@ import { ConsoleControl, consoleKey, toneOf } from '../console';
  */
 @Component({
   host: { class: 'console-control' },
-  imports: [LampButton],
+  imports: [CycleBar, LampButton],
   selector: 'lm-console-button',
   styleUrl: './console-button.css',
   templateUrl: './console-button.html',
@@ -24,9 +25,13 @@ export class ConsoleButton {
   protected readonly store = inject(DeskStore);
 
   protected readonly lamp = computed(() => this.store.consoleLamp(this.control()));
+  /** Its own color; a button of a preset of a color has the preset's. */
+  protected readonly color = computed(
+    () => this.control().color || this.store.consolePresetColor(this.control().targets[0]),
+  );
   protected readonly tone = computed(() => {
     const control = this.control();
-    if (control.color) return 'console';
+    if (this.color()) return 'console';
     const target = control.targets[0];
     return toneOf(
       target,
@@ -36,11 +41,18 @@ export class ConsoleButton {
   protected readonly text = computed(
     () => this.control().label || this.store.consoleTargetName(this.control().targets[0]),
   );
+  /** For a button of an effect: its playback, for the bar of its cycle; null for any other button. */
+  protected readonly effect = computed(() => {
+    const target = this.control().targets[0];
+    return target?.kind === 'effect'
+      ? (this.store.effectPlaybacks().get(target.number) ?? null)
+      : null;
+  });
   protected readonly key = computed(() => consoleKey(this.control().id));
   protected readonly big = computed(() => this.control().width >= 2 && this.control().height >= 2);
   protected readonly toggles = computed(() => {
     const kind = this.control().targets[0]?.kind;
-    return this.control().mode === 'toggle' && kind !== 'key' && kind !== 'page';
+    return this.control().mode === 'toggle' && kind !== 'key' && kind !== 'page' && kind !== 'preset';
   });
 
   private pointer: number | null = null;

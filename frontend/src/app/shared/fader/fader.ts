@@ -52,6 +52,7 @@ const PAGE_STEP = 16;
     '[class]': 'hostClass()',
     '[style.--level]': 'fraction()',
     '[style.--own]': 'ownFraction()',
+    '[style.--meter]': 'meter()',
     '(pointerdown)': 'onPointerDown($event)',
     '(pointermove)': 'onPointerMove($event)',
     '(pointerup)': 'onPointerEnd($event)',
@@ -92,6 +93,11 @@ export class Fader {
   readonly scale = input<readonly FaderMark[]>([]);
   /** True to write the words of the marks beside them, where the fader is wide enough. */
   readonly scaleWords = input(false);
+  /**
+   * A level heard, 0 to 1, shown in the slot in place of the fader's own light, which goes out: how loud
+   * the music is now, under the level of PULSE that the cap sets. Null (every other fader) for none.
+   */
+  readonly meter = input<number | null>(null);
 
   /** Page Up and Page Down: 16 levels on a level fader, four steps on another scale. */
   private readonly pageStep = computed(() => (this.step() === 1 ? PAGE_STEP : this.step() * 4));
@@ -115,6 +121,7 @@ export class Fader {
     const classes = [`tone-${this.tone()}`, this.orientation()];
     if (this.dragging()) classes.push('dragging');
     if (this.scaleWords() && this.scale().length > 0) classes.push('words');
+    if (this.meter() !== null) classes.push('metered');
     return classes.join(' ');
   });
 

@@ -157,6 +157,7 @@ internal static class Program
         // L/R of a Soundcraft Ui mixer (the volume of all sounds, MUTE) every page hears of.
         Desk soundDesk = app.Services.GetRequiredService<Desk>();
         soundDesk.UseSoundPlayer(app.Services.GetRequiredService<SoundEngine>());
+        soundDesk.SetPulseInput(app.Services.GetRequiredService<SoundEngine>().PulseInput);   // what PULSE hears, as the PC keeps it
         IHubContext<DeskHub, IDeskClient> pages = app.Services.GetRequiredService<IHubContext<DeskHub, IDeskClient>>();
         soundDesk.SoundMasterHeard += (decibels, mute) => _ = pages.Clients.All.SoundMasterChanged(decibels, mute);
 

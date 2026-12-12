@@ -49,6 +49,7 @@ export const KEY_COLORS: readonly KeyColor[] = [
   key('solo-down', 'General', 'Solo down', WHITE),
   key('rate', 'General', 'Rate (and its fader)', AMBER),
   key('tempo', 'General', 'Tempo', AMBER),
+  key('pulse', 'General', 'Pulse (and its fader)', '#2ad4c8'),
 
   key('mute', 'Sound', 'Mute', '#ff5247'),
   key('listen', 'Sound', 'Listen (on the device to listen on)', '#8ab4ff'),

@@ -35,6 +35,8 @@ export class ProjectDialog {
   protected readonly projects = signal<ProjectFile[]>([]);
   /** The examples that come with the desk program, in their own tab of Load. */
   protected readonly examples = signal<string[]>([]);
+  /** What each example shows, in a line, in the order of the examples (from its notes). */
+  protected readonly about = signal<readonly string[]>([]);
   /** The project files opened or saved last, wherever they are. */
   protected readonly recent = signal<ProjectFile[]>([]);
   /** True when this page can open a file from anywhere on the PC: Windows' Open window, on the PC. */
@@ -107,6 +109,7 @@ export class ProjectDialog {
       this.folder.set(list.folder);
       this.projects.set(list.projects);
       this.examples.set(list.examples ?? []);
+      this.about.set(list.about ?? []);
       this.recent.set(list.recent ?? []);
       this.canOpenFile.set(list.canOpenFile ?? false);
       // the projects opened or saved last first, while there are any

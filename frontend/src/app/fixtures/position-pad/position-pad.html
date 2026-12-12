@@ -7,6 +7,16 @@
   (pointerup)="onPadUp($event)"
   (pointercancel)="onPadUp($event)"
 >
+  @if (bounds(); as bounds) {
+    <!-- where the head may point: its pan and tilt limits; past them it stops at their edge -->
+    <span
+      class="allowed"
+      [style.left.%]="bounds.panLow"
+      [style.width.%]="bounds.panHigh - bounds.panLow"
+      [style.top.%]="bounds.tiltLow"
+      [style.height.%]="bounds.tiltHigh - bounds.tiltLow"
+    ></span>
+  }
   <span class="line across" [style.top.%]="y() * 100"></span>
   <span class="line down" [style.left.%]="x() * 100"></span>
   <span class="dot" [style.left.%]="x() * 100" [style.top.%]="y() * 100"></span>

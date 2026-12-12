@@ -110,6 +110,13 @@ export interface DeskState {
   /** The volume of all sounds, -100 dB to 0 dB, and MUTE. */
   soundDecibels?: number;
   soundMute?: boolean;
+  /** PULSE: on or off, and its level, 0 to 100 per cent (missing from an older desk program: off, 50). */
+  pulseOn?: boolean;
+  pulseLevel?: number;
+  /** What PULSE hears: '' the PC's default recording device (missing from an older desk program: that). */
+  pulseInput?: string;
+  /** The effects given live to lights chosen on the console (missing from an older desk program: none). */
+  liveEffects?: readonly { readonly effect: number; readonly lights: readonly number[] }[];
 }
 
 /** A key of a channel or a memory held for a solo. */
@@ -183,6 +190,14 @@ export interface StageLight {
   type?: number | null;
   /** The most it gives, in per cent, 1 to 100 (missing: 100), like a hazer at most 60. */
   limit?: number;
+  /**
+   * Where its pan and its tilt may go, in per cent of their range (missing: 0 and 100): the desk program holds a
+   * head between them, whatever moves it, so that its beam keeps away from where it must not shine.
+   */
+  panLow?: number;
+  panHigh?: number;
+  tiltLow?: number;
+  tiltHigh?: number;
   /**
    * The note under its key on the Fixtures page, two lines as the notes under the faders; empty
    * (or missing, from an older desk program) for none: then the page shows the name there, dimmed.
@@ -743,4 +758,6 @@ export interface ProjectList {
   recent?: ProjectFile[];
   /** True when this page can open a file from anywhere on the PC (Windows' Open window): on the PC, with Windows. */
   canOpenFile?: boolean;
+  /** What each example shows, in a line, in the order of the examples; missing with an older desk program. */
+  about?: string[];
 }

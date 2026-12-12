@@ -102,6 +102,19 @@ input[type='color'] {
   color: var(--legend-dim);
 }
 
+/* a moving head: the limits of its pan and tilt, each "from to" in one line */
+.axes,
+.axis {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.axes {
+  gap: 12px;
+  color: var(--legend-dim);
+}
+
 .marks {
   display: flex;
   gap: 3px;

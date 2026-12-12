@@ -345,6 +345,55 @@ describe('the desk page: the Patch view', () => {
     expect(store.stage().lights[1].places.length).toBe(1);
   });
 
+  it('a moving head has limits of its pan and tilt: the head never points past them, and the pad of Fixtures frames them', async () => {
+    await patchWith(
+      stageLight(1, 'Spot', 1, 'PTD', null, 2, 2),
+      stageLight(2, 'Par', 4, 'RGB', null, 4, 2),
+    );
+    await show('/patch');
+    await press(page.querySelector<HTMLButtonElement>('lm-patch-map .light[data-light="2"]'));
+    expect(page.querySelector('lm-patch-light .axes')).toBeNull(); // a light without pan and tilt has none
+
+    await press(page.querySelector<HTMLButtonElement>('lm-patch-map .light[data-light="1"]'));
+    const field = (name: string) => `lm-patch-light input[aria-label="${name}, in per cent"]`;
+    expect(page.querySelector<HTMLInputElement>(field('Highest tilt'))!.value).toBe('100');
+    await type(field('Lowest tilt'), '10');
+    await type(field('Highest tilt'), '60');
+    await type(field('Highest pan'), '50');
+    // a lower limit over the upper one stops at it
+    await type(field('Lowest pan'), '80');
+    expect(page.querySelector<HTMLInputElement>(field('Lowest pan'))!.value).toBe('50');
+    const spot = () => store.stage().lights.find((light) => light.id === 1)!;
+    expect([spot().panLow, spot().panHigh, spot().tiltLow, spot().tiltHigh]).toEqual([
+      50, 50, 10, 60,
+    ]);
+    expect((connection.last('SetStage')?.[0] as StagePlan).lights[0]).toMatchObject({
+      tiltLow: 10,
+      tiltHigh: 60,
+    });
+
+    // what goes out: the tilt at least 10 % and at most 60 %, the pan at 50 % (8 bits: levels 26 and 153, 127)
+    await type(field('Lowest pan'), '0');
+    store.setChannel(1, 255);
+    store.setChannel(2, 0);
+    await fixture.whenStable();
+    expect(store.output().slice(0, 2)).toEqual([127, 26]);
+    store.setChannel(2, 255);
+    await fixture.whenStable();
+    expect(store.output()[1]).toBe(153);
+
+    // the pad of the Fixtures view frames where it may point
+    await show('/fixtures');
+    await press(button('Spot: color and settings'));
+    const frame = page.querySelector<HTMLElement>('lm-position-pad .allowed');
+    expect([frame?.style.left, frame?.style.width, frame?.style.top, frame?.style.height]).toEqual([
+      '0%',
+      '50%',
+      '10%',
+      '50%',
+    ]);
+  });
+
   it('the patch cannot be changed while the stack is live', async () => {
     await patchWith(stageLight(1, 'Spot', 1, 'PTD', null, 2, 2));
     await show('/patch');

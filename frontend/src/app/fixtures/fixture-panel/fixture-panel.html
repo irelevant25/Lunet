@@ -12,7 +12,12 @@
 
   @if (position(); as position) {
     <h4>Where it points</h4>
-    <lm-position-pad [x]="position.x" [y]="position.y" (move)="store.setFixturePosition(light, $event.x, $event.y)" />
+    <lm-position-pad
+      [x]="position.x"
+      [y]="position.y"
+      [bounds]="bounds()"
+      (move)="store.setFixturePosition(light, $event.x, $event.y)"
+    />
   }
 
   @if (choices().length > 0) {

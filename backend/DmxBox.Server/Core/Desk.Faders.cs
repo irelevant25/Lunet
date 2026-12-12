@@ -19,6 +19,7 @@ internal partial class Desk
         {
             _moves.Remove(new Fader(Memory: false, channel));
             LeaveCrossfade(new Fader(Memory: false, channel));
+            LeaveFade(channel - 1);
             _channels[channel - 1] = (byte)level;
             ClaimChannel(channel);
             _outputChanges++;
@@ -194,6 +195,7 @@ internal partial class Desk
     {
         Array.Clear(_channels);
         Array.Clear(_memoryLevels);
+        _fades.Clear();
         StopEffects();
         StopSounds();
         _moved.Clear();

@@ -120,6 +120,74 @@
       <span class="unit" aria-hidden="true">%</span>
     </label>
 
+    @if (axes(); as axes) {
+      <!-- a moving head: where its pan and tilt may go; the desk program never lets it past them -->
+      <span
+        class="axes"
+        role="group"
+        aria-label="Where its pan and tilt may go, in per cent"
+        title="The head never points past these, whatever moves it: keep its beam out of the eyes of the audience, off the truss and the band"
+      >
+        @if (axes.pan) {
+          <span class="axis">
+            Pan
+            <input
+              class="number"
+              type="number"
+              min="0"
+              [max]="noLimit"
+              step="1"
+              aria-label="Lowest pan, in per cent"
+              [value]="light.panLow ?? 0"
+              [disabled]="state.locked()"
+              (change)="setAxis(light, 'panLow', $event)"
+            />
+            <span aria-hidden="true">to</span>
+            <input
+              class="number"
+              type="number"
+              min="0"
+              [max]="noLimit"
+              step="1"
+              aria-label="Highest pan, in per cent"
+              [value]="light.panHigh ?? noLimit"
+              [disabled]="state.locked()"
+              (change)="setAxis(light, 'panHigh', $event)"
+            />
+          </span>
+        }
+        @if (axes.tilt) {
+          <span class="axis">
+            Tilt
+            <input
+              class="number"
+              type="number"
+              min="0"
+              [max]="noLimit"
+              step="1"
+              aria-label="Lowest tilt, in per cent"
+              [value]="light.tiltLow ?? 0"
+              [disabled]="state.locked()"
+              (change)="setAxis(light, 'tiltLow', $event)"
+            />
+            <span aria-hidden="true">to</span>
+            <input
+              class="number"
+              type="number"
+              min="0"
+              [max]="noLimit"
+              step="1"
+              aria-label="Highest tilt, in per cent"
+              [value]="light.tiltHigh ?? noLimit"
+              [disabled]="state.locked()"
+              (change)="setAxis(light, 'tiltHigh', $event)"
+            />
+          </span>
+        }
+        <span class="unit" aria-hidden="true">%</span>
+      </span>
+    }
+
     <div class="marks" role="group" aria-label="Its color on the map and the faders">
       @for (mark of marks; track mark.color; let index = $index) {
         <button

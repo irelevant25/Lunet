@@ -45,6 +45,7 @@ describe('the desk page: the Console view', () => {
     connection.emit('ConsoleChanged', {
       pages: [{ name: 'Opener', controls, columns: 16, rows: 10 }],
       groups: [],
+      presets: [],
     } satisfies ConsolePlan);
     await fixture.whenStable();
   }
@@ -75,7 +76,7 @@ describe('the desk page: the Console view', () => {
     await press(button('Edit the console'));
     await press(button('+ Page'));
     expect(connection.last('SetConsole')).toEqual([
-      { pages: [{ name: '', controls: [], columns: 16, rows: 10 }], groups: [] },
+      { pages: [{ name: '', controls: [], columns: 16, rows: 10 }], groups: [], presets: [] },
     ]);
     expect(button('Page 1').getAttribute('aria-pressed')).toBe('true');
 
@@ -185,6 +186,182 @@ describe('the desk page: the Console view', () => {
     expect(store.channels().slice(0, 3)).toEqual([0, 0, 255]);
     await until(() => button('Front in Blue').classList.contains('level-3'));
     expect(button('Front in Red').classList).toContain('level-1');
+  });
+
+  it('a Stage chooses lights by a click, Ctrl and a click, a frame or a group, and the buttons of presets give them colors, positions and effects', async () => {
+    const at = (x: number, y: number) => [{ x, y, angle: 0, shape: 'round' as const, width: 1, depth: 1 }];
+    const stage: StagePlan = {
+      ...EMPTY_STAGE,
+      width: 12,
+      depth: 6,
+      lights: [
+        { id: 1, name: 'Head L', address: 1, channels: 'PTD', color: null, places: at(3, 2) },
+        { id: 2, name: 'Head R', address: 4, channels: 'PTD', color: null, places: at(9, 2) },
+        { id: 3, name: 'Wash', address: 7, channels: 'RGB', color: null, places: at(6, 4) },
+      ],
+      groups: [{ id: 5, name: 'Heads', lights: [1, 2], note: '' }],
+    };
+    connection.emit('StageChanged', stage);
+    connection.emit('EffectsChanged', [
+      { number: 4, name: 'Circle', kind: 'movement', shape: 'circle', group: null, lights: [] } as unknown as Effect,
+    ]);
+    const plan: ConsolePlan = {
+      pages: [
+        {
+          name: 'Busk',
+          columns: 16,
+          rows: 10,
+          controls: [
+            control('stage', 1, 1, 1, 8, 6),
+            control('button', 2, 9, 1, 1, 1, { targets: [target('preset', 1)] }),
+            control('button', 3, 10, 1, 1, 1, { targets: [target('preset', 2)] }),
+            control('button', 4, 11, 1, 1, 1, { targets: [target('preset', 3)] }),
+            control('button', 5, 12, 1, 1, 1, { targets: [target('preset', 4)] }),
+          ],
+        },
+      ],
+      groups: [],
+      presets: [
+        { number: 1, name: '', kind: 'color', color: '#0000ff', pan: 50, tilt: 50, effect: 0, time: 0 },
+        { number: 2, name: 'Audience', kind: 'position', color: '', pan: 50, tilt: 100, effect: 0, time: 1.5 },
+        { number: 3, name: '', kind: 'effect', color: '', pan: 50, tilt: 50, effect: 4, time: 0 },
+        { number: 4, name: '', kind: 'stop', color: '', pan: 50, tilt: 50, effect: 0, time: 0 },
+      ],
+    };
+    connection.emit('ConsoleChanged', plan);
+    await show('/console');
+    const light = (id: number) => page.querySelector<HTMLElement>(`lm-console-stage [data-light="${id}"]`)!;
+    const chosen = () =>
+      [...page.querySelectorAll('lm-console-stage .light')]
+        .filter((each) => each.getAttribute('aria-pressed') === 'true')
+        .map((each) => Number(each.getAttribute('data-light')));
+    const pointer = (element: HTMLElement, type: string, more: MouseEventInit = {}) =>
+      element.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0, ...more }));
+
+    // the buttons say what their presets give: the color's name, a name, the effect's name, Stop
+    expect([2, 3, 4, 5].map((id) => key(id).textContent?.trim())).toEqual(['Blue', 'Audience', 'Circle', 'Stop']);
+    expect(textOf('lm-console-stage .count')).toBe('None chosen');
+
+    // nothing chosen: a preset says what to do first
+    await press(key(2));
+    expect(textOf('.notice')).toContain('Choose lights first, on the Stage of the console.');
+
+    // a click chooses a light alone; Ctrl and a click adds one, and takes it out again
+    pointer(light(1), 'pointerdown');
+    pointer(light(1), 'pointerup');
+    await fixture.whenStable();
+    expect(chosen()).toEqual([1]);
+    pointer(light(3), 'pointerdown', { ctrlKey: true });
+    pointer(light(3), 'pointerup', { ctrlKey: true });
+    await fixture.whenStable();
+    expect(chosen()).toEqual([1, 3]);
+    expect(textOf('lm-console-stage .count')).toBe('2 lights chosen');
+
+    // the color goes to the chosen lights only: the wash is blue, the heads have no color channels; the desk
+    // program takes them out of the effects that colored them
+    await press(key(2));
+    expect(store.channels().slice(6, 9)).toEqual([0, 0, 255]);
+    expect(connection.last('GiveLights')).toEqual([[1, 3], 'color', [3, 7, 8, 9], [255, 0, 0, 255], 0]);
+
+    // a group's key chooses its lights; the position points them in its time of 1.5 seconds: the desk program moves
+    // their pan and tilt there
+    await press(buttonIn('lm-console-stage', 'Heads'));
+    expect(chosen()).toEqual([1, 2]);
+    await press(key(3));
+    expect(connection.last('GiveLights')).toEqual([[1, 2], 'position', [1, 2, 4, 5], [128, 255, 128, 255], 1.5]);
+
+    // an effect runs a copy on them, live; its button lights while it runs on a chosen light
+    await press(key(4));
+    expect(connection.last('GiveLiveEffect')).toEqual([4, [1, 2]]);
+    connection.emit('LiveEffectsChanged', [{ effect: 4, lights: [1, 2] }]);
+    await fixture.whenStable();
+    expect(key(4).className).toContain('level-3');
+    await press(key(5));
+    expect(connection.last('StopLiveEffects')).toEqual([[1, 2]]);
+
+    // a click beside the lights chooses none; All chooses every light on the plan
+    const room = page.querySelector<HTMLElement>('lm-console-stage .plan')!;
+    pointer(room, 'pointerdown');
+    pointer(room, 'pointerup');
+    await fixture.whenStable();
+    expect(chosen()).toEqual([]);
+    await press(buttonIn('lm-console-stage', 'All'));
+    expect(chosen()).toEqual([1, 2, 3]);
+
+    // what is chosen is this device's own: the desk program hears nothing of it
+    expect(connection.calls.some((call) => call.method.toLowerCase().includes('choose'))).toBe(false);
+  });
+
+  it('a color brings up a light that only its color effect lit, and leaves one that an effect of brightness lights to it', async () => {
+    const at = (x: number) => [{ x, y: 2, angle: 0, shape: 'round' as const, width: 1, depth: 1 }];
+    connection.emit('StageChanged', {
+      ...EMPTY_STAGE,
+      lights: [
+        { id: 1, name: 'Head', address: 1, channels: 'PTD', color: null, places: at(2) },
+        { id: 2, name: 'PAR', address: 4, channels: 'DRGB', color: null, places: at(6) },
+      ],
+    } satisfies StagePlan);
+    // a chase of colors given to both, which brought them up from dark, and a pulse of brightness on the PAR by its key
+    const effect = (number: number, kind: string, lights: number[]) =>
+      ({ number, name: `Effect ${number}`, kind, shape: 'chase', group: null, lights, layers: [], disabled: false, attribute: '' }) as unknown as Effect;
+    connection.emit('EffectsChanged', [effect(1, 'color', []), effect(2, 'intensity', [2])]);
+    connection.emit('EffectPlaybackChanged', {
+      number: 2, running: true, level: 255, speed: 60, beats: null, size: 100, spread: 100, fading: false, phase: 0, bpm: 60, changed: false, played: 0,
+    });
+    connection.emit('LiveEffectsChanged', [{ effect: 1, lights: [1, 2] }]);
+    connection.emit('PlaybackChanged', {
+      ...connection.playback,
+      effectLevels: { channels: [3, 4, 5, 6, 7], levels: [255, 255, 255, 0, 0] },
+    });
+    connection.emit('ConsoleChanged', {
+      pages: [{ name: 'Busk', columns: 16, rows: 10, controls: [control('stage', 1, 1, 1, 8, 6), control('button', 2, 9, 1, 1, 1, { targets: [target('preset', 1)] })] }],
+      groups: [],
+      presets: [{ number: 1, name: '', kind: 'color', color: '#0000ff', pan: 50, tilt: 50, effect: 0, time: 0 }],
+    } satisfies ConsolePlan);
+    await show('/console');
+    await press(buttonIn('lm-console-stage', 'All'));
+    await press(page.querySelector<HTMLElement>('lm-console-button button')!);
+
+    // the head's dimmer comes up, so that it stays lit without the chase; the PAR's is the pulse's: only its colors go
+    expect(connection.last('GiveLights')).toEqual([[1, 2], 'color', [3, 5, 6, 7], [255, 0, 0, 255], 0]);
+  });
+
+  it('the Presets window makes presets, sets what each gives, takes one from the chosen light and takes them away', async () => {
+    connection.emit('StageChanged', {
+      ...EMPTY_STAGE,
+      lights: [{ id: 1, name: 'Head', address: 1, channels: 'PTD', color: null, places: [{ x: 2, y: 2, angle: 0, shape: 'round', width: 1, depth: 1 }] }],
+    } satisfies StagePlan);
+    await consoleWith(control('stage', 1, 1, 1, 6, 4));
+    await show('/console');
+    await press(button('Presets'));
+    expect(textOf('lm-presets-dialog')).toContain('No presets yet');
+
+    await press(buttonIn('lm-presets-dialog', '+ Preset'));
+    expect(connection.last('SetConsole')?.[0]).toMatchObject({
+      presets: [{ number: 1, name: '', kind: 'color', color: '#ff0000' }],
+    });
+
+    // a position: pan and tilt, or where the first chosen head points
+    const kind = page.querySelector<HTMLSelectElement>('lm-presets-dialog select[aria-label="Kind of preset 1"]')!;
+    kind.value = 'position';
+    kind.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(store.consolePlan().presets[0]).toMatchObject({ kind: 'position', pan: 50, tilt: 50 });
+    store.chooseConsoleLights([1]);
+    store.setChannel(1, 255);
+    store.setChannel(2, 64);
+    await fixture.whenStable();
+    await press(buttonIn('lm-presets-dialog', 'Take from the chosen'));
+    expect(store.consolePlan().presets[0]).toMatchObject({ pan: 100, tilt: 25 });
+
+    const name = page.querySelector<HTMLInputElement>('lm-presets-dialog input[aria-label="Name of preset 1"]')!;
+    name.value = ' Drummer ';
+    name.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(store.consolePresetName(1)).toBe('Drummer');
+
+    await press(buttonIn('lm-presets-dialog', 'Delete preset 1'));
+    expect(store.consolePlan().presets).toEqual([]);
   });
 
   it('a slider moves its memory as the memory fader does, and a clock shows the time the desk program says', async () => {

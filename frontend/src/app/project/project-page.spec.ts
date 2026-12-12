@@ -546,15 +546,15 @@ describe('the desk page: the project', () => {
     const examples = [...page.querySelectorAll('lm-project-dialog #load-list button')];
     expect(examples.map((entry) => entry.textContent?.trim())).toEqual([
       '1 Looks and cues',
-      '6 A whole concert',
+      '9 A concert',
     ]);
 
     await press(examples[1] as HTMLButtonElement);
     await press(page.querySelector<HTMLButtonElement>('lm-project-dialog button[type="submit"]'));
     await until(() => connection.methods().includes('LoadExample'));
-    expect(connection.last('LoadExample')).toEqual(['6 A whole concert']);
+    expect(connection.last('LoadExample')).toEqual(['9 A concert']);
     expect(connection.methods()).not.toContain('LoadProject');
-    expect(textOf('lm-top-bar .name strong')).toBe('6 A whole concert');
+    expect(textOf('lm-top-bar .name strong')).toBe('9 A concert');
   });
 
   /** The tabs of the Load window, as they read. */

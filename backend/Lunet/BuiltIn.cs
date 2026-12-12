@@ -77,7 +77,7 @@ internal static class BuiltIn
 
     // The desk lists the examples in a folder, so they are written to one of their own at every
     // start, as this version of Lunet has them: Lunet\examples in the local application data. An
-    // example with sounds has their files in a folder beside it ("8 Playing sounds sounds").
+    // example with sounds has their files in a folder beside it ("6 Sounds and cues sounds").
     private static string? UnpackExamples(LogBook log)
     {
         // the desk's local folder, an old Lumenet folder moved to it first (AppFolders): it must never be made new

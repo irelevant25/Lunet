@@ -557,7 +557,8 @@ public sealed class BoxLinkTests
         try
         {
             await Wait.UntilAsync(() => _link.Status.Connected, "The link did not connect to the pretend box.");
-            Assert.Equal(200, _box.Levels[0]);
+            // connected comes a moment before the first frame reaches the box: on a slow machine it can be seen first
+            await Wait.UntilAsync(() => _box.Levels[0] == 200, "The link did not send the levels after connecting.");
 
             _desk.SetChannel(1, 100);
             await Wait.UntilAsync(() => _box.Levels[0] == 100, "The link did not send the change.");

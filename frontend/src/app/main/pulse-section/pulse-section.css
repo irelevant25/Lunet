@@ -1,0 +1,109 @@
+/* A narrow section beside the general section: the title, the level over its fader, and PULSE under
+   it, level with TEMPO. The fader takes the height that is left and keeps 50 pixels; on a low window
+   the key gets flatter too, down to --master-key-min (set by the main view). */
+:host {
+  display: grid;
+  grid-template-rows:
+    auto
+    auto
+    minmax(50px, 1fr)
+    minmax(var(--master-key-min, var(--key-h)), var(--key-h));
+  justify-items: center;
+  gap: var(--strip-gap);
+  min-height: 0;
+  padding: 8px 9px;
+  border: 1px solid var(--edge);
+  border-radius: 6px;
+  background: var(--panel-raised);
+}
+
+:host > [lmLamp] {
+  height: auto;
+  align-self: stretch;
+}
+
+h2 {
+  justify-self: start;
+  margin: 0 0 4px;
+  color: var(--legend-dim);
+  font-size: 12px;
+  font-stretch: 75%;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+lm-fader {
+  width: var(--key-w);
+}
+
+/* PULSE off: the fader can be set for the next time, and the slot shows nothing */
+lm-fader.off {
+  opacity: 0.45;
+}
+
+/* the level over its fader, as the tempo over the rate's: the number as wide as three digits */
+.readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin-top: 6px;
+  color: var(--legend-dim);
+  font-size: var(--readout);
+  font-stretch: 87.5%;
+  line-height: 1;
+}
+
+.readout .number {
+  min-width: 3ch;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.readout.up {
+  color: #fff;
+}
+
+/* ---- mobile: one line, as the sound section's: PULSE (its key names the line, so the title goes),
+   the fader over the width that is left, and the level */
+:host-context(.mobile) {
+  display: flex;
+  align-items: center;
+  gap: var(--strip-gap);
+}
+
+:host-context(.mobile) > [lmLamp] {
+  flex: none;
+  order: 1;
+  height: var(--key-h);
+}
+
+:host-context(.mobile) h2 {
+  display: none;
+}
+
+:host-context(.mobile) lm-fader {
+  flex: 1 1 0;
+  order: 2;
+  min-width: 0;
+  width: auto;
+  height: var(--key-h);
+}
+
+/* the cap of a fader lying down is 30 pixels long for a finger (fader.css) */
+@media (pointer: coarse) {
+  :host-context(.mobile) lm-fader {
+    --cap-across: 30px;
+  }
+}
+
+:host-context(.mobile) .readout {
+  flex-direction: row-reverse; /* one line: the number, then % */
+  justify-content: flex-start;
+  order: 3;
+  gap: 0.3em;
+  min-width: 6ch;
+  margin: 0;
+}

@@ -15,12 +15,14 @@ import { MeasuredWidth } from '../../shared/measured-width';
 import { ConsoleButton } from '../console-button/console-button';
 import { ConsoleClock } from '../console-clock/console-clock';
 import { ConsoleMusic } from '../console-music/console-music';
+import { ConsoleStage } from '../console-stage/console-stage';
 import { ConsoleKnob } from '../console-knob/console-knob';
 import { ConsoleMatrix } from '../console-matrix/console-matrix';
 import { ConsolePad } from '../console-pad/console-pad';
 import { ConsoleSlider } from '../console-slider/console-slider';
 import { ControlPanel } from '../control-panel/control-panel';
 import { GroupsDialog } from '../groups-dialog/groups-dialog';
+import { PresetsDialog } from '../presets-dialog/presets-dialog';
 import { NewGroupDialog } from '../new-group-dialog/new-group-dialog';
 import { PagePanel } from '../page-panel/page-panel';
 import {
@@ -86,12 +88,14 @@ interface Drag {
     ConsoleButton,
     ConsoleClock,
     ConsoleMusic,
+    ConsoleStage,
     ConsoleKnob,
     ConsoleMatrix,
     ConsolePad,
     ConsoleSlider,
     ControlPanel,
     GroupsDialog,
+    PresetsDialog,
     LampButton,
     MeasuredWidth,
     NewGroupDialog,
@@ -146,6 +150,7 @@ export class ConsoleView {
   protected readonly maxPages = MAX_PAGES;
 
   protected readonly groupsDialog = viewChild.required(GroupsDialog);
+  protected readonly presetsDialog = viewChild.required(PresetsDialog);
   private readonly newGroupDialog = viewChild.required(NewGroupDialog);
   private readonly confirmDialog = viewChild.required(ConfirmDialog);
   private readonly grid = viewChild<ElementRef<HTMLElement>>('grid');

@@ -9,7 +9,7 @@ internal static partial class ProjectFormat
     // 0 for one that is gone), as the steps name them. Null for a project without a console.
     private static ProjectFileConsole? FileConsole(ConsolePlan? console, StepPlaces places)
     {
-        if (console is null || console.Pages.Length == 0)
+        if (console is null || (console.Pages.Length == 0 && console.Presets.Length == 0))
             return null;
 
         return new ProjectFileConsole
@@ -22,8 +22,22 @@ internal static partial class ProjectFormat
                 Controls = [.. page.Controls.Select(control => FileControl(control, places))],
             })],
             Groups = console.Groups.Length > 0 ? [.. console.Groups] : null,
+            Presets = console.Presets.Length > 0 ? [.. console.Presets.Select(FilePreset)] : null,
         };
     }
+
+    // A preset as the file has it: only what its kind gives.
+    private static ProjectFilePreset FilePreset(ConsolePreset preset) => new()
+    {
+        Number = preset.Number,
+        Name = preset.Name.Length > 0 ? preset.Name : null,
+        Kind = preset.Kind,
+        Color = preset.Kind == ConsolePreset.ColorKind ? preset.Color : null,
+        Pan = preset.Kind == ConsolePreset.PositionKind ? preset.Pan : null,
+        Tilt = preset.Kind == ConsolePreset.PositionKind ? preset.Tilt : null,
+        Effect = preset.Kind == ConsolePreset.EffectKind ? preset.Effect : null,
+        Time = preset.Time > 0 ? preset.Time : null,
+    };
 
     private static ProjectFileControl? FileControl(ConsoleControl control, StepPlaces places)
     {
@@ -130,7 +144,21 @@ internal static partial class ProjectFormat
                     Columns = page.Columns ?? ConsolePlan.DefaultColumns,
                     Rows = page.Rows ?? ConsolePlan.DefaultRows,
                 })];
-            return new ConsolePlan(pages) { Groups = [.. (console.Groups ?? []).Select(group => group ?? "")] }.Checked();
+            ConsolePreset[] presets = [.. (console.Presets ?? []).Select((preset, index) => preset is null
+                ? throw new DeskException($"Preset {index + 1} of the console is empty.")
+                : new ConsolePreset(preset.Number ?? 0, preset.Name ?? "", preset.Kind ?? "")
+                {
+                    Color = preset.Color ?? "",
+                    Pan = preset.Pan ?? 50,
+                    Tilt = preset.Tilt ?? 50,
+                    Effect = preset.Effect ?? 0,
+                    Time = preset.Time ?? 0,
+                })];
+            return new ConsolePlan(pages)
+            {
+                Groups = [.. (console.Groups ?? []).Select(group => group ?? "")],
+                Presets = presets,
+            }.Checked();
         }
         catch (DeskException e)
         {
@@ -148,6 +176,43 @@ internal sealed class ProjectFileConsole
     /// <summary>The names of the groups of buttons, in their order; none for none.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<string?>? Groups { get; set; }
+
+    /// <summary>The presets, in the order of their numbers; none for none (version 21).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<ProjectFilePreset?>? Presets { get; set; }
+}
+
+/// <summary>A preset of the console, as it stands in a project file (see <see cref="ConsolePreset"/>).</summary>
+internal sealed class ProjectFilePreset
+{
+    /// <summary>Its number, 1 to 128.</summary>
+    public int? Number { get; set; }
+
+    /// <summary>Its name; none for one named after what it gives.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Name { get; set; }
+
+    /// <summary>"color", "position", "effect" or "stop".</summary>
+    public string? Kind { get; set; }
+
+    /// <summary>For a color: "#ff3b30".</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Color { get; set; }
+
+    /// <summary>For a position: the pan and the tilt, in per cent of the head's.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Pan { get; set; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Tilt { get; set; }
+
+    /// <summary>For an effect: its number.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Effect { get; set; }
+
+    /// <summary>For a color and a position: how long the lights take to get there, in seconds; none for at once.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Time { get; set; }
 }
 
 /// <summary>A page of the console, as it stands in a project file.</summary>

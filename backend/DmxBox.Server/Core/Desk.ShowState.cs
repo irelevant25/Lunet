@@ -121,6 +121,8 @@ internal partial class Desk
                 RateOn = _rateOn,
                 SoundDecibels = _soundDecibels,
                 SoundMute = _soundMute,
+                PulseOn = _pulseOn,
+                PulseLevel = _pulseLevel,
                 Claims = _claims,
                 EffectStarts = _effectStarts,
                 SoundStarts = _soundStarts,
@@ -224,6 +226,8 @@ internal partial class Desk
             _soundDecibels = Math.Clamp(state.SoundDecibels, Sound.MinDecibels, Sound.MaxDecibels);
             _soundMute = state.SoundMute;
             _player.SetMaster(Sound.GainOf(_soundDecibels), _soundMute);
+            _pulseOn = state.PulseOn;
+            _pulseLevel = Math.Clamp(state.PulseLevel, 0, MaxPulseLevel);
 
             // which fader took the attributes of the lights last
             Array.Clear(_channelClaims);

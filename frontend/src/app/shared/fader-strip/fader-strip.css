@@ -65,6 +65,19 @@ lm-fader {
   position: relative;
 }
 
+/* where a running effect is in its cycle: a bar along the bottom of its key, in the color of its number (see CycleBar) */
+.cycle {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 3px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
+
 /* a key that carries step numbers moves its own number down a little, out of their way */
 .number.marked {
   padding-top: 9px;

@@ -23,7 +23,9 @@
       ? ''
       : control().kind === 'music'
         ? 'Sound to light'
-        : 'What it drives'
+        : control().kind === 'stage'
+          ? 'Stage'
+          : 'What it drives'
   "
   (input)="onText('label', $event)"
 />
@@ -74,7 +76,8 @@
       [withLevel]="true"
       (changed)="setTarget(0, $event)"
     />
-    @if (control().targets[0]?.kind !== 'page') {
+    <!-- a page shows itself and a preset gives itself, on a press -->
+    @if (control().targets[0]?.kind !== 'page' && control().targets[0]?.kind !== 'preset') {
       <span class="label">When pressed</span>
       <div class="choices">
         @if (!presses()) {

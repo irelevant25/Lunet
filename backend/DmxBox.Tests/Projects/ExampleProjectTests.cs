@@ -53,11 +53,20 @@ public sealed class ExampleProjectTests : IDisposable
     }
 
     [Fact]
-    public void TheExamplesGoFromOneThingToAllOfIt()
+    public void TheExamplesGoFromOneThingToAllOfItEachWithALineOnWhatItShows()
     {
+        ProjectList list = _store.List();
         Assert.Equal(
-            ["1 Looks and cues", "2 Chases and sequences", "3 LED lights and groups", "4 Moving heads", "5 A whole theatre show", "6 A whole concert", "7 Effects", "8 Playing sounds", "9 Light and sound cues", "10 Cues on the music", "11 A concert on the console", "12 Sound to light", "13 Layered effects", "14 One LED bar", "15 Patch and stage"],
-            _store.List().Examples);
+            ["1 Looks and cues", "2 Chases and sequences", "3 Patch and stage", "4 Moving heads", "5 Effects", "6 Sounds and cues", "7 Cues on the music", "8 A theatre show", "9 A concert"],
+            list.Examples);
+
+        // what each shows, under its name in Load: the first sentence of the paragraph under the title of its notes
+        Assert.Equal(list.Examples.Count, list.About.Count);
+        Assert.All(list.About, line => Assert.True(line.Length is > 30 and < 200 && line.EndsWith('.') && !line.Contains('<'), line));
+        Assert.Equal("Looks stored in memories, and the stack that plays them one after the other as the cues of a play.", list.About[0]);
+        Assert.Equal("A concert played live from the Console view, without a stack: presets for the lights chosen on its Stage, moods, songs and sound to light.", list.About[8]);
+        Assert.Equal("", ProjectStore.FirstSentence("<div>A title only</div>"));
+        Assert.Equal("Fish & chips.", ProjectStore.FirstSentence("<div>T</div><div><b>Fish</b> &amp; chips. More.</div>"));
     }
 
     [Theory]
@@ -157,7 +166,7 @@ public sealed class ExampleProjectTests : IDisposable
     [Fact]
     public void TheTheatreShowShowsEveryKindOfThingOfMemories()
     {
-        _store.OpenExample("5 A whole theatre show");
+        _store.OpenExample("8 A theatre show");
         ProjectContent content = _desk.GetProject().Content;
         Sequence[] sequences = content.Sequences.OfType<Sequence>().ToArray();
         StackStep[] stack = _desk.GetStack().Steps;
@@ -184,20 +193,6 @@ public sealed class ExampleProjectTests : IDisposable
     }
 
     [Fact]
-    public void TheStackOfFixturesAndTheStageIsMadeOfLightsAndGroupsOnly()
-    {
-        _store.OpenExample("3 LED lights and groups");
-        StackStep[] stack = _desk.GetStack().Steps;
-
-        Assert.All(stack, step => Assert.Contains(step.Target, new[] { Step.Fixture, Step.Group }));
-        Assert.Contains(stack, step => step.Target == Step.Fixture);
-        Assert.Contains(stack, step => step.Target == Step.Group);
-        Assert.All(stack.Where(step => step.Target == Step.Group), step => Assert.NotNull(step.Color));
-        Assert.DoesNotContain(_desk.GetProject().Content.Looks, look => look is not null);
-        Assert.True(_desk.Stage.Groups.Length >= 2, "groups of lights");
-    }
-
-    [Fact]
     public void TheMovingHeadsComeFromTheFixtureLibrary()
     {
         _store.OpenExample("4 Moving heads");
@@ -209,43 +204,22 @@ public sealed class ExampleProjectTests : IDisposable
     }
 
     [Fact]
-    public void TheConcertUsesAllOfItTogether()
+    public void TheConcertIsPlayedFromTheConsoleAlone()
     {
-        _store.OpenExample("6 A whole concert");
-        ProjectContent content = _desk.GetProject().Content;
-        StackStep[] stack = _desk.GetStack().Steps;
-
-        Assert.Equal([Step.Channel, Step.Fixture, Step.Group, Step.Memory], stack.Select(step => step.Target).Distinct().Order(StringComparer.Ordinal));
-        Assert.Contains(content.Sequences.OfType<Sequence>(), sequence => sequence.Steps.Any(step => step.Target == Step.Fixture));
-        Assert.Contains(content.Sequences.OfType<Sequence>(), sequence => sequence.Steps.Any(step => step.Target == Step.Memory));
-        Assert.NotEmpty(_desk.Stage.Types);
-        Assert.True(_desk.Stage.Groups.Length >= 4, "groups of lights");
-
-        // A console to play it live: looks one at a time, colors for the groups, flashes, a pad, clocks.
-        ConsoleControl[] controls = [.. _desk.ConsolePlan.Pages.SelectMany(page => page.Controls)];
-        Assert.Equal(ConsoleControl.Kinds.Order(StringComparer.Ordinal), controls.Select(control => control.Kind).Distinct().Order(StringComparer.Ordinal));
-        Assert.Contains(controls, control => control.Mode == ConsoleControl.Flash);
-        Assert.True(controls.Count(control => control.Group == "Looks") >= 4, "a group of looks");
-    }
-
-    [Fact]
-    public void TheConcertOnTheConsoleIsPlayedFromItAlone()
-    {
-        _store.OpenExample("11 A concert on the console");
+        _store.OpenExample("9 A concert");
         ConsolePage[] pages = _desk.ConsolePlan.Pages;
         ConsoleControl[] controls = [.. pages.SelectMany(page => page.Controls)];
         static string[] Sorted(IEnumerable<string> words) => [.. words.Distinct().Order(StringComparer.Ordinal)];
 
-        // No cues: the show is played live, from pages for any song (by hand, and by its mood and speed), two for
-        // the heads, the set, and the house.
+        // No cues: the show is played live, from pages for any song (by hand, by presets for the lights chosen, and
+        // by its mood and speed), two for the heads, sound to light, the set, and the house.
         Assert.Empty(_desk.GetStack().Steps);
-        Assert.Equal(["Busk", "Moods", "Heads", "Motions", "Songs", "House"], pages.Select(page => page.Name));
+        Assert.Equal(["Busk", "Presets", "Moods", "Heads", "Motions", "Music", "Songs", "House"], pages.Select(page => page.Name));
 
-        // Every kind of control but Sound to light (its pages are full; examples 6 and 12 have one), every way a
-        // button plays but on the beat (example 12), every clock, and faders of the effects and the tempo.
-        Assert.Equal(Sorted(ConsoleControl.Kinds.Where(kind => kind != ConsoleControl.MusicKind)), Sorted(controls.Select(control => control.Kind)));
+        // Every kind of control, every way a button plays, every clock, and faders of the effects and the tempo.
+        Assert.Equal(Sorted(ConsoleControl.Kinds), Sorted(controls.Select(control => control.Kind)));
         Assert.Equal(
-            Sorted([ConsoleControl.Toggle, ConsoleControl.Flash, ConsoleControl.Solo]),
+            Sorted([ConsoleControl.Toggle, ConsoleControl.Flash, ConsoleControl.Solo, ConsoleControl.Beat]),
             Sorted(controls.Where(control => control.Kind == ConsoleControl.ButtonKind).Select(control => control.Mode)));
         Assert.Equal(
             Sorted([ConsoleControl.Time, ConsoleControl.Since, ConsoleControl.Countdown]),
@@ -254,8 +228,8 @@ public sealed class ExampleProjectTests : IDisposable
             new HashSet<string> { ConsoleTarget.GroupKind, ConsoleTarget.MasterKind, ConsoleTarget.RateKind, ConsoleTarget.EffectSpeedKind, ConsoleTarget.EffectSizeKind, ConsoleTarget.EffectSpreadKind },
             controls.Where(control => control.Kind is ConsoleControl.SliderKind or ConsoleControl.KnobKind).SelectMany(control => control.Targets).Select(target => target.Kind).ToHashSet());
 
-        // One look at a time in the whole console: the group of the looks reaches over four pages, and so does its clock.
-        Assert.Equal(4, pages.Count(page => page.Controls.Any(control => control.Kind == ConsoleControl.ButtonKind && control.Group == "Looks")));
+        // One look at a time in the whole console: the group of the looks reaches over five pages, its clock over four.
+        Assert.Equal(5, pages.Count(page => page.Controls.Any(control => control.Kind == ConsoleControl.ButtonKind && control.Group == "Looks")));
         Assert.Equal(4, pages.Count(page => page.Controls.Any(control => control.Kind == ConsoleControl.ClockKind && control.Group == "Looks")));
 
         // Moods: a key for every mood and speed, a sequence played once that stays on: a whole look first, then on
@@ -284,33 +258,27 @@ public sealed class ExampleProjectTests : IDisposable
         // Doors open starts the countdown to the show.
         ConsoleControl doors = Assert.Single(controls, control => control.Label == "Doors open");
         Assert.Contains(controls, control => control.Show == ConsoleControl.Countdown && control.Group == doors.Group);
-    }
 
-    [Fact]
-    public void TheSoundToLightExampleIsPlayedByTheMusicThePcHears()
-    {
-        _store.OpenExample("12 Sound to light");
-        ConsolePlan console = _desk.ConsolePlan;
-        Assert.Equal(["Music", "Heads"], console.Pages.Select(page => page.Name));
-        Assert.Empty(_desk.GetStack().Steps);
+        // Presets: a Stage to choose lights on, and keys that give the chosen lights a color, a position or an effect
+        // of the project; a stop ends the effects given to them. PULSE is at hand there too.
+        ConsolePage busk = pages.Single(page => page.Name == "Presets");
+        Assert.Single(busk.Controls, control => control.Kind == ConsoleControl.StageKind);
+        ConsolePreset[] presets = _desk.ConsolePlan.Presets;
+        Assert.Equal(Sorted(ConsolePreset.Kinds), Sorted(presets.Select(preset => preset.Kind)));
+        Assert.All(presets.Where(preset => preset.Kind == ConsolePreset.EffectKind), preset => Assert.Contains(effects, effect => effect.Number == preset.Effect));
+        ConsoleTarget[] given = [.. busk.Controls.SelectMany(control => control.Targets).Where(target => target.Kind == ConsoleTarget.PresetKind)];
+        Assert.Equal(presets.Select(preset => preset.Number), given.Select(target => target.Number).Distinct().Order());
+        Assert.Contains(busk.Controls, control => control.Targets.Any(target => target.Key == "master.pulse"));
 
-        // Two Sound to light of the PC's default input, on any PC: the tempo of the first sets the rate.
-        ConsoleControl[] music = [.. console.SoundToLights];
-        Assert.Equal(["", ""], music.Select(control => control.Input));
-        Assert.Equal([true, false], music.Select(control => control.Tempo));
+        // The heads never tilt into the eyes of the audience, whatever moves them.
+        Assert.All(_desk.GetProject().Content.Stage!.Lights.Take(4), head => Assert.Equal((8, 95), (head.TiltLow, head.TiltHigh)));
 
-        // Buttons of the beat on every beat, every 2nd and every 4th, the white ones one at a time, those of
-        // the heads following the second Sound to light, the others the first.
-        ConsoleControl[] beats = [.. console.Controls.Where(control => control.Mode == ConsoleControl.Beat)];
+        // Music: Sound to light of the PC's default input, on any PC, and buttons that flash on every beat, every 2nd
+        // and every 4th, the white ones one at a time.
+        Assert.All(_desk.ConsolePlan.SoundToLights, music => Assert.Equal("", music.Input));
+        ConsoleControl[] beats = [.. controls.Where(control => control.Mode == ConsoleControl.Beat)];
         Assert.Equal([1, 2, 4], beats.Select(beat => beat.Every).Distinct().Order());
         Assert.Equal(3, beats.Count(beat => beat.Group == "White"));
-        Assert.All(beats, beat => Assert.Same(beat.Group == "Head beats" ? music[1] : music[0], console.SoundToLightOf(beat)));
-
-        // RATE, TEMPO and the key Sound to light, and every effect of the project, which runs with the tempo.
-        ConsoleTarget[] targets = [.. console.Controls.SelectMany(control => control.Targets)];
-        Assert.Equal(["master.rate", "master.tempo", "sound.light"], targets.Where(target => target.Kind == ConsoleTarget.KeyKind).Select(target => target.Key).Order(StringComparer.Ordinal));
-        int[] effects = [.. _desk.GetProject().Content.Effects.OfType<Effect>().Select(effect => effect.Number)];
-        Assert.Equal(effects, targets.Where(target => target.Kind == ConsoleTarget.EffectKind).Select(target => target.Number).Distinct().Order());
     }
 
     [Fact]
@@ -347,7 +315,7 @@ public sealed class ExampleProjectTests : IDisposable
     [Fact]
     public void ThePatchExamplePutsLightsOfBothListsOnTwoUniversesAndSomeAtSeveralPlacesOfThePlan()
     {
-        _store.OpenExample("15 Patch and stage");
+        _store.OpenExample("3 Patch and stage");
         StagePlan stage = _desk.Stage;
         StageLight Light(string name) => stage.Lights.Single(light => light.Name == name);
 
@@ -375,69 +343,9 @@ public sealed class ExampleProjectTests : IDisposable
     }
 
     [Fact]
-    public void TheOneLedBarExampleShowsWhatEffectsDoOnOneLightOfFourCells()
-    {
-        _store.OpenExample("14 One LED bar");
-        StageLight bar = Assert.Single(_desk.Stage.Lights);
-        Effect[] effects = _desk.GetEffects();
-        Effect[] layers = [.. effects.SelectMany(effect => effect.AllLayers)];
-        static string[] Sorted(IEnumerable<string> words) => [.. words.Distinct().Order(StringComparer.Ordinal)];
-
-        // An RGB bar of four cells at address 5, one square wide on the plan: a pattern of full size then runs
-        // once across its four cells (on a wider light the first and the last cell would show the same).
-        Assert.Equal((5, "RGBRGBRGBRGB", 1), (bar.Address, bar.Channels, bar.Places[0].Width));
-
-        // Every kind but a movement (the bar has no pan or tilt), every color and every pattern but the spiral,
-        // every way of mixing, a run there and back, a number of times, and three things of the sound.
-        Assert.Equal([Effect.ColorKind, Effect.IntensityKind, Effect.PixelKind], Sorted(layers.Select(layer => layer.Kind)));
-        Assert.Equal(Sorted(Effect.Shapes[Effect.ColorKind]), Sorted(layers.Where(layer => layer.Kind == Effect.ColorKind).Select(layer => layer.Shape)));
-        Assert.Equal(
-            Sorted(Effect.Shapes[Effect.PixelKind].Where(shape => shape != "spiral")),
-            Sorted(layers.Where(layer => layer.IsPixel).Select(layer => layer.Shape)));
-        Assert.Equal([Effect.UsualBlend, Effect.AddBlend, Effect.MaskBlend, Effect.SubtractBlend], Sorted(layers.Select(layer => layer.Blend)));
-        Assert.Contains(effects, effect => effect.Run == Effect.Bounce);
-        Assert.Contains(effects, effect => effect.Times > 0);
-        Assert.Equal(["bass", "beat", "level"], Sorted(layers.Select(layer => layer.Follows).Where(follows => follows != "")));
-
-        // A pattern of full size gives each of the four cells a color of its own (channel 5 is at 4).
-        int across = effects.Single(effect => effect.Name == "Rainbow across").Number;
-        _desk.SetEffectControl(across, "level", 100);
-        byte[] output = _desk.GetOutput();
-        Assert.Equal(4, Enumerable.Range(0, 4).Select(cell => (output[4 + (cell * 3)], output[5 + (cell * 3)], output[6 + (cell * 3)])).Distinct().Count());
-        _desk.SetEffectControl(across, "level", 0);
-
-        // The showreel on memory 1 plays effects alone, round and round.
-        Sequence reel = _desk.GetSequences()[1];
-        Assert.True(reel.Loop);
-        Assert.All(reel.Steps, step => Assert.Equal(Step.EffectTarget, step.Target));
-
-        // The stack goes through every effect, the one that masks on top of a look.
-        StackStep[] stack = _desk.GetStack().Steps;
-        Assert.Equal(effects.Select(effect => effect.Number), stack.Where(step => step.Target == Step.EffectTarget).Select(step => step.Number).Distinct().Order());
-        StackStep over = Assert.Single(stack, step => step.Add);
-        Assert.Equal(Effect.MaskBlend, effects.Single(effect => effect.Number == over.Number).Blend);
-        Assert.Equal(Step.Memory, stack[Array.IndexOf(stack, over) - 1].Target);
-
-        // The console plays every effect, one at a time, on two pages; every effect starts and goes out again.
-        ConsoleControl[] buttons = [.. _desk.ConsolePlan.Pages.SelectMany(page => page.Controls)
-            .Where(control => control.Targets.Any(target => target.Kind == ConsoleTarget.EffectKind))];
-        Assert.Equal(effects.Select(effect => effect.Number), buttons.Select(button => button.Targets[0].Number).Order());
-        Assert.All(buttons, button => Assert.Equal("Effects", button.Group));
-        Assert.Equal(["The bar", "Layers, timing, music"], _desk.ConsolePlan.Pages.Select(page => page.Name));
-        foreach (Effect effect in effects)
-        {
-            byte[] before = _desk.GetOutput();
-            _desk.SetEffectControl(effect.Number, "level", 100);
-            Assert.True(_desk.GetEffectPlayback(effect.Number).Running);
-            _desk.SetEffectControl(effect.Number, "level", 0);
-            Assert.Equal(before, _desk.GetOutput());
-        }
-    }
-
-    [Fact]
     public void TheLayeredEffectsExampleShowsEffects2OnLightsOfCellsAndOnHeadsFromTheLibrary()
     {
-        _store.OpenExample("13 Layered effects");
+        _store.OpenExample("5 Effects");
         Effect[] effects = _desk.GetEffects();
         StagePlan stage = _desk.Stage;
         Effect[] layers = [.. effects.SelectMany(effect => effect.AllLayers)];
@@ -479,36 +387,11 @@ public sealed class ExampleProjectTests : IDisposable
     }
 
     [Fact]
-    public void TheEffectsExampleHasAnEffectOfEveryKindAndAStackThatPlaysThem()
-    {
-        _store.OpenExample("7 Effects");
-        Effect[] effects = _desk.GetEffects();
-        StackStep[] stack = _desk.GetStack().Steps;
-
-        Assert.Equal(
-            [Effect.ColorKind, Effect.IntensityKind, Effect.MovementKind, Effect.PixelKind],
-            effects.Select(effect => effect.Kind).Distinct().Order(StringComparer.Ordinal));
-        Assert.Contains(stack, step => step.Target == Step.EffectTarget && step.Add);
-        Assert.Contains(stack, step => step.Target == Step.Release && step.Number > 0);
-        Assert.Contains(_desk.Stage.Lights, light => light.Channels.Length == 24);   // a bar of eight cells, for the patterns
-
-        // Every effect starts from its fader, and once it is out the output is as it was.
-        foreach (Effect effect in effects)
-        {
-            byte[] before = _desk.GetOutput();
-            _desk.SetEffectControl(effect.Number, "level", 100);
-            Assert.True(_desk.GetEffectPlayback(effect.Number).Running);
-            _desk.SetEffectControl(effect.Number, "level", 0);
-            Assert.Equal(before, _desk.GetOutput());
-        }
-    }
-
-    [Fact]
     public void TheSoundsExampleBringsItsFilesAndShowsWhatASoundCanDo()
     {
         var soundFiles = new SoundStore(Path.Combine(_folder.FullName, "store"));
         var store = new ProjectStore(_desk, _folder.FullName, Examples, soundFiles);
-        store.OpenExample("8 Playing sounds");
+        store.OpenExample("6 Sounds and cues");
         Sound[] sounds = _desk.GetSounds();
 
         // every file comes from the folder beside the example into the desk program's sounds, and plays
@@ -535,7 +418,7 @@ public sealed class ExampleProjectTests : IDisposable
         var time = new ManualTime();
         var desk = new Desk(time);
         var soundFiles = new SoundStore(Path.Combine(_folder.FullName, "store"));
-        new ProjectStore(desk, _folder.FullName, Examples, soundFiles).OpenExample("9 Light and sound cues");
+        new ProjectStore(desk, _folder.FullName, Examples, soundFiles).OpenExample("6 Sounds and cues");
         StackStep[] stack = desk.GetStack().Steps;
         Assert.All(desk.GetSounds(), sound => Assert.NotNull(soundFiles.InfoOf(sound.Hash)));
         Assert.Contains(stack, step => step.Target == Step.SoundTarget && step.Continue);
@@ -577,7 +460,7 @@ public sealed class ExampleProjectTests : IDisposable
         var player = new PretendSoundPlayer();
         desk.UseSoundPlayer(player);
         var soundFiles = new SoundStore(Path.Combine(_folder.FullName, "store"));
-        new ProjectStore(desk, _folder.FullName, Examples, soundFiles).OpenExample("10 Cues on the music");
+        new ProjectStore(desk, _folder.FullName, Examples, soundFiles).OpenExample("7 Cues on the music");
         StackStep[] stack = desk.GetStack().Steps;
         Sound music = Assert.Single(desk.GetSounds());
         Assert.NotNull(soundFiles.InfoOf(music.Hash));

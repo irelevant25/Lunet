@@ -710,9 +710,10 @@ state as soon as a box answers.
   ones once a frame. All 512 made the view about 7,900 elements and four times as slow to open as the others;
   drawn so it is about 2,100 and as quick. The view shares the window's height between the list with the map
   and the faders (3 to 2), each down to what it needs (the map's 16 rows at least 20 pixels each), and scrolls
-  below that. The list and the map stand in one row of a grid (`.top`), as high as each other; the U keys of a
-  project of several universes are the view's (`universeKeys`), in a row of their own over the map (`.several`),
-  and on a phone between the list and the map. No line of words stands over the map (taken away at the owner's
+  below that. The list and the map stand in one row of a grid (`.top`), as high as each other; over them, in one
+  line, the title with what the patch holds over the list, the U keys of a project of several universes over the
+  map (`universeKeys`, from its left edge) and Clear at the right (the owner's word, 2026-12-12); on a phone the
+  title and Clear first, then the list, the U keys and the map. No line of words stands over the map (taken away at the owner's
   word on 2026-12-11). Drags are HTML drag and drop: what is dragged is in
   `PatchState.dragging`, and while it is over the map the light blocks take no pointer, so that the box under
   it is the target (`addressAt`). Every change is a whole plan sent with `setStage`, as on the Stage view.
@@ -721,6 +722,13 @@ state as soon as a box answers.
   drag is over it. Memories frames each light's channels and Main puts a band over its channel faders, from
   `channelMarks` (patch.ts) through the store. On the plan on Patch opens `/stage?light=12` (and `&edit=1` for a
   light at no place): the Stage view chooses it as it opens and takes the parameters out of the address again.
+  **Pan and tilt limits** (2026-12-11): `StageLight.PanLow/PanHigh/TiltLow/TiltHigh` in per cent (0 and 100: none),
+  set in the bar of the light on Patch. `PlanRoles.AxisLimits` (`AxisLimit`: the coarse channel, the fine one of a
+  library light, the limits as 16-bit values) are applied last of all in `Desk.GetOutput`, after the effects and
+  the come-back, so nothing moves a head past them; a head of letters (8 bits) is held to the levels inside
+  them. The page mirrors it (`axisLimitsOf`, `applyAxisLimits` in fixtures.ts, at the end of the store's
+  `output`), and the position pad frames the window (`bounds`). Project file version 21 only with such a light.
+  Tests: `AxisLimitTests`, the Patch page's test of a moving head's limits.
   Out of Edit, the Stage view shows a light chosen in the panel of the
   Fixtures view (`lm-fixture-panel` in place of `lm-stage-panel`); its faders (`lm-light-faders`) are the strips of
   Main (`lm-fader-strip`, with `valueText` for what a screen reader says of a value), on both views.
@@ -930,6 +938,44 @@ same page (`MidiControl.FlashBeat`, `ConsoleBeat`). The
 view (`console/`) fits the grid into the height the window has under it, measured, so that a tablet in the
 mobile layout does not scroll; on a phone the squares keep 46 pixels and the grid scrolls sideways.
 
+**Presets and the console's Stage (2026-12-12, the owner's choice after a concert: presets saved with the project,
+given live, lights chosen on a control of the console):** a preset (`VirtualConsole/ConsolePreset.cs`: number 1 to
+128, name, kind "color", "position", "effect" or "stop", with its color, pan and tilt in per cent, or effect) is a
+part of the console plan (`ConsolePlan.Presets`, in the file's "console" as "presets", version 21; so is a control
+of the kind "stage" and a button of a target "preset"), so it is stored, checked, undone and held while the stack
+is live as the console is. Giving one is live and the page's: the lights chosen on a Stage control
+(`console/console-stage`: the plan with every place of every light, a click, Ctrl and a click, a frame of the
+lights whose middle is in it, the keys of the groups; the colors from the output twice a second, never faster)
+are the device's own (`DeskStore.consoleChosen`, no hub call), and `givePreset` asks the desk program to give them
+a color or a position (`GiveLights`, with the channel levels the page works out as a matrix and a pad do; one at
+once the page shows at once, `showGiven`; whether a light is dark, so that it comes up with its color, it judges
+without the effects, `shownWithoutEffects`, as the color effects it leaves may be all that lit it, but for a light
+that an effect of brightness lights, `brightenedLights`, which is left to that effect) or to run an effect on them (`GiveLiveEffect`, `StopLiveEffects`). `Core/Desk.LiveEffects.cs` keeps those runs (an
+effect, its lights, an `EffectRun` started at full at the press, its rigs made from the effect's layers with the
+lights put in), and `EffectFrameAt` adds them after the stored effects (`AddLayers`, shared). A light runs one
+of each kind of effect, the latest (`TakeOut`). They go on with the rate (`RebaseEffects`) and the taps
+(`ToTheBeat`), take a changed effect's ways, end with the effect, and `StopEffects` (Clear, a project loaded, the
+stack going live) ends them all; `DeskState.LiveEffects` and `LiveEffectsChanged` tell the pages, for the lamps of
+the buttons of effects (full while it runs on a chosen light, half on others). They count as effects that run
+(`EffectsRun`, `SettleEffects`), so that the clock keeps telling the pages and the output where they are (without
+that a copy moved nothing on the pages, as the owner saw). A color or a position given (`Desk.GiveLights`) goes
+before what ran on the lights, latest takes precedence (the owner saw a head keep its movement until Stop, and a
+head in a color effect that took no color): the lights leave the copies of effects of that part (`TakeOut`: for a
+color those of colors and pixels, for a position the movements), and every run that plays (an effect started by its
+key, the stack or a sequence, and the other copies) notes them (`EffectRun.ColorGiven`, `PositionGiven`), so that
+its layers of that part leave them alone (`EffectNow.Colors`, `Moves` in `Core/Desk.EffectFrames.cs`) until it
+starts again (`Start` forgets them, as `StopEffects` does); a position in a time first puts the pan and tilt
+faders where the output has them (`GetOutput`), so that a head glides from where the movement had it. The time
+(`ConsolePreset.Time`, "time" in the file, 0 to 60 s; a new position 1 s) goes through `Fade` (`Core/Desk.Fades.cs`,
+`FadeChannels` for a fade alone): the channel faders at an even pace on the clock, a pan or a tilt and its fine channel as one value of 16 bits
+(`PlanRoles.CoarseOfFine`, `FineOfCoarse`), a wheel, a shutter and the like at once (`PlanRoles.Jumps`: every
+attribute but where a light points); the hand, the stack and Clear take a channel out of its fade. The page works
+out the levels as a matrix and a pad do (`fixtureColorChanges`, `fixturePositionChanges`). The Stage of the console
+draws where a head points as the Stage view does (`stage/stage-beam.ts`, `beamWayOf`), its way anew with every
+output, its color with the light's, twice a second. The Presets window
+(`console/presets-dialog`) edits the list through `SetConsole`; Take from the chosen reads the first chosen
+light's color or pan and tilt.
+
 ### Sound to light
 
 `Sounds/SoundToLight.cs` is a hosted service. Four times a second it looks at the console: every input that a
@@ -1114,6 +1160,23 @@ time. The rules of how it mixes with the rest stand at the top of `Desk.Effects.
   desk that reads versions 6 and 7 would play a step that adds as one that does not, or refuse the release
   with a message about the stack, so only such a project says version 8; the others stay as they were. A
   release a file names wrongly (itself, or a step the sequence does not have) takes down none.
+* **PULSE and the bar of a cycle (2026-12-11/12, the owner's ideas from a concert):** PULSE (`lm-pulse-section`
+  beside the general section on Main and the Effects view; the desk's key `master.pulse`) is myDMX's Pulse, by
+  the owner's choice: no tempo, a lamp for the hits of the music over a level (a first try pulsed TEMPO on the
+  rate's beats instead; the owner chose the separate one). `Desk.Pulse` (`Desk.Pulse.cs`: on, level 0 to 100,
+  in `DeskState` and the show state, no part of the project; `SetPulse`, `SetPulseLevel`, `PulseChanged`).
+  While it is on, `SoundToLight.Look` hears its input for it (`Desk.SetPulseInput`, `SetPulseInput` from any page,
+  Settings, Sound, `lm-pulse-source`; the PC keeps it in sound.json, `SoundSetup.PulseInput`, which `SetSetup` of the
+  Sound tab leaves alone; Program gives it to the desk at the start; the owner asked for the choice); its `BeatTracker` counts `Pulses`: `Level` (loudness, -60 to 0 dBFS as 0
+  to 1) rising to `PulseLevel` after falling `PulseFall` (1.5 dB) below it, `PulseGap` (0.34 s) after the last
+  at the soonest (a rise sooner is used up), none in silence. The view tells `SoundToLightView.Pulse` (the
+  input's view with `Pulses`) at once on each. The page's store (`takeSoundToLight`) lights `pulseLit` for
+  `BEAT_FLASH_MS` when the count goes up: the key (half lit while on), the console's keys of `master.pulse` and
+  a MIDI controller's lamp (`action-lamps.ts`). The fader shows the level heard in its slot (`Fader.meter`).
+  `CycleBar` (`shared/cycle-bar.ts`, along the bottom of an effect's key in `lm-fader-strip` and on a console
+  button of an effect) runs one fill per cycle from the playback's `phase` (cycles run) and `bpm` (cycles a
+  minute), at most two fills a second; a new playback starts it anew. jsdom has no `animate`: the tests put a
+  stand-in on `Element.prototype` (app.spec.ts).
 
 ### Effects from outside
 
@@ -1244,14 +1307,24 @@ its own without a device, so that playing, ending and the positions work the sam
   (SignalR would take 10 MB at most), and `GET /api/sounds/{hash}` gives it back. Save writes the project's
   files into "<Name> sounds" beside "<Name>.json"; Load copies those the store lacks. A project with sounds
   is a file of version 9. Export takes its files into the ZIP (in `sounds/`, see Export, Import and backups),
-  and Import of a ZIP takes them into the store. An example with sounds has them in "<Name> sounds" beside it too: `examples/8
-  Playing sounds sounds`, made from noise, filters and sine waves by `backend/ExampleSounds` (`dotnet run
+  and Import of a ZIP takes them into the store. An example with sounds has them in "<Name> sounds" beside it too: `examples/6
+  Sounds and cues sounds`, made from noise, filters and sine waves by `backend/ExampleSounds` (`dotnet run
   --project backend/ExampleSounds -- <folder>`, on Windows, whose own encoder makes the MP3 files; no part
   of the solution). It gives the same files byte for byte (one random generator for all, in a fixed order:
   a new sound goes last, so the others stay as they are); the loops are WAV, so that they go round
-  without a gap, the rest MP3. "Puppet dance" of example 10 (120 BPM, a bar every 2 seconds) has its
+  without a gap, the rest MP3. "Puppet dance" of example 7 (120 BPM, a bar every 2 seconds) has its
   sections at 0:08, 0:16, 0:24 and 0:28, claps at 0:26 and 0:27 and a last chord at 0:36: its cues come there.
-  The Load window lists the examples by the numbers they start with (`ProjectStore.Examples`: 10 after 9). DmxBox.Server copies them with the examples, Lunet.exe carries
+  The Load window lists the examples by the numbers they start with (`ProjectStore.Examples`: 10 after 9), each with
+  the first sentence of the paragraph under the title of its notes (`ProjectList.About`, `ProjectStore.FirstSentence`).
+* **The examples, nine since 2026-12-12 (the owner found fifteen too many and hard to tell apart):** 1 Looks and
+  cues, 2 Chases and sequences, 3 Patch and stage (was 15), 4 Moving heads, 5 Effects (was 13 Layered effects),
+  6 Sounds and cues (was 9 Light and sound cues, with what 8 Playing sounds showed), 7 Cues on the music (was 10),
+  8 A theatre show (was 5 A whole theatre show) and 9 A concert (was 11 A concert on the console, with the page
+  Music of 12 Sound to light, the same rig, looks and effects, and a page of presets with a Stage; its heads tilt
+  8 to 95 %). Gone: 3 LED lights and groups, 6 A whole concert, 7 Effects, 8 Playing sounds, 12 Sound to light and
+  14 One LED bar (saved as a project in the owner's own Lunet folder). The notes of this file name the old numbers
+  where they tell what was done then. Each opens its notes with a sentence of what it shows, which Load lists; the
+  example 9 was made by a script that wrote a draft and let the desk program open and save it. DmxBox.Server copies them with the examples, Lunet.exe carries
   them as resources and unpacks them into the examples' folder, and opening the example takes them in.
 * **The hub:** GetSounds, SetSound (the file must be in the store, a track needs none; a file name another
   sound uses for another file gets "(2)"), DeleteSound, CopySound, SetSoundControl ("go", "toggle", "level"

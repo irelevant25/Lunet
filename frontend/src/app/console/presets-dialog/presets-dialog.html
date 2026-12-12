@@ -1,0 +1,147 @@
+<dialog #dialog lmDialog aria-labelledby="presets-title" (dismiss)="close()">
+  <div class="body">
+    <h2 id="presets-title">Presets</h2>
+    <p class="hint">
+      A button of a preset gives it to the lights chosen on the console's Stage, live: Clear takes it away.
+      An effect runs on them from the press, at its speed; Stop ends it.
+    </p>
+    @if (presets().length === 0) {
+      <p class="hint">No presets yet: + Preset makes one.</p>
+    } @else {
+      <ul class="presets">
+        @for (preset of presets(); track preset.number) {
+          <li [attr.data-preset]="preset.number">
+            <span class="number" aria-hidden="true">{{ preset.number }}</span>
+            <input
+              type="text"
+              class="name"
+              autocomplete="off"
+              [attr.aria-label]="'Name of preset ' + preset.number"
+              [maxLength]="maxLabel"
+              [placeholder]="store.consolePresetName(preset.number)"
+              [value]="preset.name"
+              (change)="onName(preset, $event)"
+            />
+            <select [attr.aria-label]="'Kind of preset ' + preset.number" (change)="onKind(preset, $event)">
+              @for (kind of kinds; track kind.kind) {
+                <option [value]="kind.kind" [selected]="kind.kind === preset.kind">{{ kind.name }}</option>
+              }
+            </select>
+            <div class="gives">
+              @switch (preset.kind) {
+                @case ('color') {
+                  <input
+                    type="color"
+                    [attr.aria-label]="'Color of preset ' + preset.number"
+                    [value]="preset.color"
+                    (change)="onColor(preset, $event)"
+                  />
+                }
+                @case ('position') {
+                  <label>
+                    Pan
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      [attr.aria-label]="'Pan of preset ' + preset.number + ', in per cent'"
+                      [value]="preset.pan"
+                      (change)="onAxis(preset, 'pan', $event)"
+                    />
+                    %
+                  </label>
+                  <label>
+                    Tilt
+                    <input
+                      type="number"
+                      min="0"
+                      max="100"
+                      [attr.aria-label]="'Tilt of preset ' + preset.number + ', in per cent'"
+                      [value]="preset.tilt"
+                      (change)="onAxis(preset, 'tilt', $event)"
+                    />
+                    %
+                  </label>
+                }
+                @case ('effect') {
+                  <select [attr.aria-label]="'Effect of preset ' + preset.number" (change)="onEffect(preset, $event)">
+                    @if (effects().length === 0) {
+                      <option [value]="preset.effect" selected>No effects yet: make them on Effects</option>
+                    }
+                    @for (effect of effects(); track effect.number) {
+                      <option [value]="effect.number" [selected]="effect.number === preset.effect">
+                        {{ effect.number }} {{ effect.name }}
+                      </option>
+                    }
+                  </select>
+                }
+                @default {
+                  <span class="none">Ends the effects of the chosen lights</span>
+                }
+              }
+              @if (preset.kind === 'color' || preset.kind === 'position') {
+                <label>
+                  In
+                  <input
+                    type="number"
+                    min="0"
+                    max="60"
+                    step="0.1"
+                    [attr.aria-label]="'Time of preset ' + preset.number + ', in seconds'"
+                    [value]="preset.time"
+                    (change)="onTime(preset, $event)"
+                  />
+                  s
+                </label>
+                <button
+                  type="button"
+                  class="take"
+                  [disabled]="!firstChosen()"
+                  [title]="
+                    firstChosen()
+                      ? 'From ' + (firstChosen()!.name || 'the first chosen light') + ', as it is now'
+                      : 'Choose a light on the console\'s Stage first'
+                  "
+                  (click)="take(preset)"
+                >
+                  Take from the chosen
+                </button>
+              }
+            </div>
+            <button
+              lmLamp
+              type="button"
+              tone="delete"
+              class="remove"
+              [attr.aria-label]="'Delete preset ' + preset.number"
+              (click)="remove(preset)"
+            >
+              ✕
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    <div class="actions">
+      <button
+        lmLamp
+        type="button"
+        tone="system"
+        [disabled]="presets().length >= maxPresets"
+        (click)="add()"
+      >
+        + Preset
+      </button>
+      <button lmLamp type="button" tone="system" (click)="close()">Done</button>
+    </div>
+  </div>
+  <button
+    type="button"
+    class="dialog-close"
+    aria-label="Close the window"
+    title="Close"
+    (click)="close()"
+  >
+    ✕
+  </button>
+</dialog>

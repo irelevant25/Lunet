@@ -133,15 +133,20 @@
             }
           }
           @case ('examples') {
-            @for (entry of examples(); track entry) {
+            @for (entry of examples(); track entry; let index = $index) {
               <li>
+                <!-- its name, and under it what it shows -->
                 <button
                   type="button"
+                  class="example"
                   [class.picked]="isChosen('examples', entry)"
                   [attr.aria-pressed]="isChosen('examples', entry)"
                   (click)="choose('examples', entry)"
                 >
                   <span class="project-name">{{ entry }}</span>
+                  @if (about()[index]; as line) {
+                    <span class="about">{{ line }}</span>
+                  }
                 </button>
               </li>
             }

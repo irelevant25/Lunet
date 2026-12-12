@@ -2,6 +2,7 @@ import type {
   ConsoleControl,
   ConsolePage,
   ConsolePlan,
+  ConsolePreset,
   ConsoleSwatch,
   ConsoleTarget,
 } from '../desk/hub-contract';
@@ -23,8 +24,10 @@ export type {
   ConsoleControl,
   ConsolePage,
   ConsolePlan,
+  ConsolePreset,
   ConsoleSwatch,
   ConsoleTarget,
+  LiveEffectView,
 } from '../desk/hub-contract';
 
 /*
@@ -58,7 +61,7 @@ export type ControlKind = ConsoleControl['kind'];
 export type TargetKind = ConsoleTarget['kind'];
 
 /** A console without pages: what a project without one has. */
-export const EMPTY_CONSOLE: ConsolePlan = { pages: [], groups: [] };
+export const EMPTY_CONSOLE: ConsolePlan = { pages: [], groups: [], presets: [] };
 
 /** The most groups of buttons a console can have. */
 export const MAX_GROUPS = 64;
@@ -79,6 +82,7 @@ export const CONTROL_KINDS: readonly {
   { kind: 'clock', name: 'Clock', width: 3, height: 1 },
   { kind: 'label', name: 'Label', width: 3, height: 1 },
   { kind: 'music', name: 'Sound to light', width: 3, height: 2 },
+  { kind: 'stage', name: 'Stage', width: 6, height: 4 },
 ];
 
 /** What the settings window calls a kind. */
@@ -91,6 +95,7 @@ export const KIND_NAMES: Readonly<Record<ControlKind, string>> = {
   clock: 'Clock',
   label: 'Label',
   music: 'Sound to light',
+  stage: 'Stage',
 };
 
 /** The colors of a new matrix, and those its + adds after them. */
@@ -128,6 +133,7 @@ export const KEY_TARGETS: readonly { key: string; name: string; word: string }[]
   { key: 'master.solo-down', name: 'Solo down', word: 'Solo down' },
   { key: 'master.rate', name: 'Rate', word: 'Rate' },
   { key: 'master.tempo', name: 'Tempo (tap)', word: 'Tempo' },
+  { key: 'master.pulse', name: 'Pulse', word: 'Pulse' },
   { key: 'sound.mute', name: 'Mute', word: 'Mute' },
   { key: 'sound.listen', name: 'Listen', word: 'Listen' },
   { key: 'sound.light', name: 'Sound to light', word: 'Sound to light' },
@@ -143,6 +149,7 @@ export const BUTTON_TARGETS: readonly { kind: TargetKind; name: string }[] = [
   { kind: 'sound', name: 'Sound' },
   { kind: 'key', name: 'Key of the desk' },
   { kind: 'page', name: 'Page of the console' },
+  { kind: 'preset', name: 'Preset' },
 ];
 
 /** What a slider or a knob can move, as the settings window lists it. */
@@ -183,6 +190,80 @@ export function target(
   more: Partial<ConsoleTarget> = {},
 ): ConsoleTarget {
   return { kind, number: UNNUMBERED.has(kind) ? 0 : number, key: '', value: MAX_LEVEL, ...more };
+}
+
+// ---------------------------------------------------------------- presets
+
+/** The most presets a console can have. */
+export const MAX_PRESETS = 128;
+
+/** The kinds of presets, as the Presets window offers them. */
+export const PRESET_KINDS: readonly { kind: string; name: string }[] = [
+  { kind: 'color', name: 'Color' },
+  { kind: 'position', name: 'Position' },
+  { kind: 'effect', name: 'Effect' },
+  { kind: 'stop', name: 'Stop the effects' },
+];
+
+/** A new preset of a kind: red, the middle, effect 1, or a stop. */
+export function newPreset(number: number, kind: string): ConsolePreset {
+  return {
+    number,
+    name: '',
+    kind,
+    color: kind === 'color' ? '#ff0000' : '',
+    pan: 50,
+    tilt: 50,
+    effect: kind === 'effect' ? 1 : 0,
+    // a head takes a second to its new place; a color comes at once
+    time: kind === 'position' ? 1 : 0,
+  };
+}
+
+/**
+ * What a preset is called on its buttons: its name, or what it gives ("Red", "Pan 50 % tilt 80 %", the
+ * effect's name, "Stop").
+ */
+export function presetName(
+  preset: ConsolePreset | undefined,
+  effectName: (number: number) => string,
+): string {
+  if (!preset) return 'Preset';
+  if (preset.name) return preset.name;
+  switch (preset.kind) {
+    case 'color':
+      return (
+        DEFAULT_SWATCHES.find((swatch) => swatch.color === preset.color.toLowerCase())?.name ?? preset.color
+      );
+    case 'position':
+      return `Pan ${preset.pan} % tilt ${preset.tilt} %`;
+    case 'effect':
+      return effectName(preset.effect);
+    default:
+      return 'Stop';
+  }
+}
+
+/** The lowest number no preset of the console has; null when it has all of them. */
+export function nextPresetNumber(plan: ConsolePlan): number | null {
+  const taken = new Set(plan.presets.map((preset) => preset.number));
+  for (let number = 1; number <= MAX_PRESETS; number++) if (!taken.has(number)) return number;
+  return null;
+}
+
+/** The plan with a preset put in place of the one with its number, or added, in the order of their numbers. */
+export function withPreset(plan: ConsolePlan, preset: ConsolePreset): ConsolePlan {
+  return {
+    ...plan,
+    presets: [...plan.presets.filter((each) => each.number !== preset.number), preset].sort(
+      (a, b) => a.number - b.number,
+    ),
+  };
+}
+
+/** The plan without the preset with this number: a button of it then gives nothing. */
+export function withoutPreset(plan: ConsolePlan, number: number): ConsolePlan {
+  return { ...plan, presets: plan.presets.filter((preset) => preset.number !== number) };
 }
 
 // ---------------------------------------------------------------- the grid
@@ -321,6 +402,7 @@ export function withGroup(plan: ConsolePlan, name: string): ConsolePlan {
 export function withGroupRenamed(plan: ConsolePlan, from: string, to: string): ConsolePlan {
   const name = to.trim();
   return {
+    ...plan,
     pages: plan.pages.map((page) => ({
       ...page,
       controls: page.controls.map((control) =>
@@ -334,6 +416,7 @@ export function withGroupRenamed(plan: ConsolePlan, from: string, to: string): C
 /** The plan without a group: its buttons and clocks are in none any more. */
 export function withoutGroup(plan: ConsolePlan, name: string): ConsolePlan {
   return {
+    ...plan,
     pages: plan.pages.map((page) => ({
       ...page,
       controls: page.controls.map((control) =>
@@ -502,6 +585,7 @@ function keyTone(key: string): string {
     'master.solo-down': 'solo-down',
     'master.rate': 'rate',
     'master.tempo': 'tempo',
+    'master.pulse': 'pulse',
     'sound.mute': 'mute',
     'sound.listen': 'listen',
   };

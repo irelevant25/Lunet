@@ -14,4 +14,11 @@ internal sealed record ProjectList(
     IReadOnlyList<ProjectEntry> Projects,
     IReadOnlyList<string> Examples,
     IReadOnlyList<ProjectEntry> Recent,
-    bool CanOpenFile = false);
+    bool CanOpenFile = false)
+{
+    /// <summary>
+    /// What each example shows, in a line, in the order of <see cref="Examples"/>: the first sentence of the
+    /// paragraph under the title of its notes; empty for one whose notes have none.
+    /// </summary>
+    public IReadOnlyList<string> About { get; init; } = [];
+}
