@@ -6,7 +6,7 @@ import { LampLevel } from '../../desk/lamps';
 import { DragScroll } from '../../shared/drag-scroll';
 import { PressedInSight } from '../../shared/pressed-in-sight';
 import { MeasuredWidth } from '../../shared/measured-width';
-import { soundLamp } from '../sounds';
+import { playedShare, soundLamp } from '../sounds';
 import { FaderStrip } from '../../shared/fader-strip/fader-strip';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 
@@ -106,5 +106,10 @@ export class SoundSection {
 
   protected nameOf(number: number): string {
     return this.store.soundsByNumber().get(number)?.name ?? '';
+  }
+
+  /** How far a playing sound has come, for the bar along its key (see playedShare); null while it does not play. */
+  protected playedOf(number: number): number | null {
+    return playedShare(this.store.soundsByNumber().get(number), this.store.soundPlaybacks().get(number));
   }
 }

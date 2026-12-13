@@ -65,7 +65,8 @@ lm-fader {
   position: relative;
 }
 
-/* where a running effect is in its cycle: a bar along the bottom of its key, in the color of its number (see CycleBar) */
+/* where a running effect is in its cycle: a bar along the bottom of its key, in the color of its number (see CycleBar);
+   a playing sound's (.played) shows how far it has come */
 .cycle {
   position: absolute;
   right: 0;
@@ -185,4 +186,11 @@ lm-fader {
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* less motion asked for: no moving bar of a sound either (an effect's: see CycleBar) */
+@media (prefers-reduced-motion: reduce) {
+  .played {
+    display: none;
+  }
 }

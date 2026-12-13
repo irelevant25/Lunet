@@ -38,6 +38,7 @@ is and how to get it; [DEV.md](DEV.md) is for building the box and changing the 
   - [Keys and MIDI](#keys-and-midi)
 - [The console](#the-console)
   - [The controls](#the-controls)
+  - [Presets](#presets)
   - [Sound to light](#sound-to-light)
   - [Laying it out](#laying-it-out)
   - [On a tablet and a phone](#on-a-tablet-and-a-phone)
@@ -1486,7 +1487,10 @@ Soundcraft Ui mixer, played by the mixer's own player beside the files (see
     decides (see the Stack view).
   * **The key** moves the fader: up to full in the sound's fade-in time, which starts it, and pressed again
     down to zero in its fade-out time, which stops it. It is faint where there is no sound, half lit for a
-    quiet one, fully lit while it plays, and blinks while it moves the fader.
+    quiet one, fully lit while it plays, and blinks while it moves the fader. While the sound plays, a thin bar
+    along the bottom of its key fills from left to right up to the sound's end, as an effect's key shows its
+    cycle (here, in its row of faders and on Main); a sound that goes round fills it again in every round. A
+    button of the sound on the console has the same bar.
   * **The name** under a key chooses the sound for the editor; the chosen one is framed. A number without a
     sound shows a dash.
 * **To add sounds,** choose a number without a sound (its key or its dash), press **Choose files…** and

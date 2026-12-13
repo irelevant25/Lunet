@@ -20,4 +20,8 @@
     <!-- a button of an effect: where the effect is in its cycle while it runs -->
     <span class="cycle" [lmCycle]="playback"></span>
   }
+  @if (played() !== null) {
+    <!-- a button of a sound: how far it has come while it plays -->
+    <span class="cycle played" aria-hidden="true" [style.transform]="'scaleX(' + played() + ')'"></span>
+  }
 </button>

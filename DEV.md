@@ -1177,7 +1177,11 @@ time. The rules of how it mixes with the rest stand at the top of `Desk.Effects.
   `CycleBar` (`shared/cycle-bar.ts`, along the bottom of an effect's key in `lm-fader-strip` and on a console
   button of an effect) runs one fill per cycle from the playback's `phase` (cycles run) and `bpm` (cycles a
   minute), at most two fills a second; a new playback starts it anew. jsdom has no `animate`: the tests put a
-  stand-in on `Element.prototype` (app.spec.ts).
+  stand-in on `Element.prototype` (app.spec.ts). A sound's key and a console button of a sound have the same bar
+  for how far a playing sound has come (`playedShare` in `sounds/sounds.ts`: from its start to its end in the
+  file, a track of the mixer by the length the mixer tells, a sound that goes round again in every round), set as
+  `scaleX` from each playback the clock sends (about 30 a second while a sound plays), with no animation of its
+  own; like the effect's, it is not shown when the system asks for less motion.
 
 ### Effects from outside
 

@@ -53,6 +53,8 @@ export class FaderStrip {
   readonly ownLevel = input<number | null>(null);
   /** An effect: its playback, for the bar along its key that shows where it is in its cycle while it runs. */
   readonly cycle = input<CycleOf | null>(null);
+  /** A sound: how far it has come while it plays, 0 to 1, for the bar along its key; null while it does not play. */
+  readonly played = input<number | null>(null);
   readonly lampLevel = input<LampLevel>(1);
   readonly blink = input(false);
   /** True for a memory that holds a sequence: its key is red running into yellow. */

@@ -286,7 +286,8 @@ hits of the music, whenever they rise above the level of its fader.
 ![The Sounds view: two sounds of example 6 playing, and sound 1 with its wave, its level and its settings](docs/screenshots/sounds.png)
 
 Music and sound effects from files, played on a sound device of the PC, each with a key and a fader, its level
-in decibels, fades, pan, speed, pitch, echo and reverb. They play in the stack too, as cues.
+in decibels, fades, pan, speed, pitch, echo and reverb. They play in the stack too, as cues. A bar on the key of
+a playing sound shows how far it has come.
 
 ## What it runs on
 

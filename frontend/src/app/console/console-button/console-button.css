@@ -35,3 +35,10 @@ button {
   transform-origin: left;
   pointer-events: none;
 }
+
+/* less motion asked for: no moving bar of a sound either (an effect's: see CycleBar) */
+@media (prefers-reduced-motion: reduce) {
+  .played {
+    display: none;
+  }
+}

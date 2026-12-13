@@ -206,6 +206,14 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
 - The examples cut from fifteen to nine, each with a line in the Load window; the LED bar example taken out.
 - Patch: the title, the U keys and Clear on one line; an empty patch says only "No lights yet."
 
+## 2026-12-13
+
+- The keys of sounds get the bar of the effects: how far a playing sound has come, up to its end, again in every
+  round of a sound that goes round; on the keys under the sound faders (the Sounds view, Main) and on console
+  buttons of a sound ("in the same way and on the same places as you did for effects").
+- A wide CYCLE row in the live controls of the Effects view was offered and turned down ("no, its okay"): the bar
+  on the keys is enough.
+
 ## Waiting for the owner
 
 Offered or half done, each waiting for their word; ask before building.

@@ -10,13 +10,14 @@ import type { Effect } from '../effects/effects';
 import type { SoundInputView } from '../sounds/sound-to-light';
 import { CLOCK_HOLD_MS } from './console-clock/console-clock';
 import { ConsoleControl, ConsolePlan, newControl, target } from './console';
+import { quietPlayback } from '../sounds/sounds';
 
 describe('the desk page: the Console view', () => {
   let connection: FakeConnection;
   let fixture: ComponentFixture<App>;
   let page: HTMLElement;
   let store: DeskStore;
-  const { show, button, buttonIn, press, until, textOf } = deskPageHelpers(() => ({
+  const { show, button, buttonIn, press, until, textOf, aSound } = deskPageHelpers(() => ({
     connection,
     fixture,
     page,
@@ -380,6 +381,19 @@ describe('the desk page: the Console view', () => {
     expect(store.memoryLevels()[4]).toBe(255);
     expect(textOf('lm-console-slider .value')).toBe('255');
     expect(textOf('lm-console-clock .digits')).toBe('00:02:41');
+  });
+
+  it('a button of a sound shows how far the sound has come while it plays, by the bar of a button of an effect', async () => {
+    connection.emit('SoundsChanged', [aSound(3, { name: 'Bell' })]);
+    await consoleWith(control('button', 1, 1, 1, 2, 2, { targets: [target('sound', 3)] }));
+    await show('/console');
+    const bar = () => page.querySelector<HTMLElement>('lm-console-button .played');
+    expect(bar()).toBeNull();
+
+    // a quarter of its 12.5 s
+    connection.emit('SoundPlaybackChanged', { ...quietPlayback(3), playing: true, level: 255, position: 3.125 });
+    await fixture.whenStable();
+    expect(bar()?.style.transform).toBe('scaleX(0.25)');
   });
 
   it('a slider of the speed of an effect on the beat goes through its beats, as its live speed fader does', async () => {

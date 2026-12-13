@@ -1,6 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
 import { CycleBar } from '../../shared/cycle-bar';
+import { playedShare } from '../../sounds/sounds';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { ConsoleControl, consoleKey, toneOf } from '../console';
 
@@ -46,6 +47,13 @@ export class ConsoleButton {
     const target = this.control().targets[0];
     return target?.kind === 'effect'
       ? (this.store.effectPlaybacks().get(target.number) ?? null)
+      : null;
+  });
+  /** For a button of a sound: how far it has come while it plays, for the same bar; null for any other button. */
+  protected readonly played = computed(() => {
+    const target = this.control().targets[0];
+    return target?.kind === 'sound'
+      ? playedShare(this.store.soundsByNumber().get(target.number), this.store.soundPlaybacks().get(target.number))
       : null;
   });
   protected readonly key = computed(() => consoleKey(this.control().id));

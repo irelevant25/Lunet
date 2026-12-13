@@ -50,6 +50,10 @@
     <!-- where the effect is in its cycle while it runs: a bar along the bottom of its key -->
     <span class="cycle" [lmCycle]="cycle()"></span>
   }
+  @if (played() !== null) {
+    <!-- how far a playing sound has come: the same bar, filling up to the sound's end -->
+    <span class="cycle played" aria-hidden="true" [style.transform]="'scaleX(' + played() + ')'"></span>
+  }
 </button>
 
 @if (named() && choosable()) {

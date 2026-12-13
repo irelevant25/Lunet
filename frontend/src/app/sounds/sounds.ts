@@ -179,6 +179,22 @@ export function isTrack(sound: Sound | undefined): boolean {
   return typeof sound?.playlist === 'string';
 }
 
+/**
+ * How far a playing sound has come through what it plays, 0 to 1, for the bar along its key: from where it starts
+ * in its file to where it ends (a track of the mixer: of its length, as the mixer tells while it plays). A sound that
+ * goes round fills it again with every round. Null while it does not play, and while how long it is is not known.
+ */
+export function playedShare(sound: Sound | undefined, playback: SoundPlayback | undefined): number | null {
+  if (!sound || !playback?.playing) return null;
+  const track = isTrack(sound);
+  const start = track ? 0 : sound.start;
+  const end = track ? (playback.length ?? 0) : (sound.end ?? sound.seconds);
+  if (!(end > start)) return null;
+  let at = playback.position;
+  if (!track && sound.loop && at > end) at = start + ((at - start) % (end - start));
+  return Math.min(1, Math.max(0, (at - start) / (end - start)));
+}
+
 /** The playback of a sound (SoundPlayback in the desk program). None of it is stored. */
 export interface SoundPlayback {
   number: number;

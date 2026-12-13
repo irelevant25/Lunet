@@ -517,6 +517,26 @@ describe('the desk page: sounds', () => {
     );
   });
 
+  it('a playing sound shows how far it has come, by a bar along the bottom of its key, as an effect its cycle', async () => {
+    connection.emit('SoundsChanged', [aSound(1, { name: 'Rain', start: 2.5 }), aSound(2, { name: 'Bell' })]);
+    await show('/sounds');
+    await until(() => page.querySelectorAll('lm-sound-section lm-fader-strip').length >= 2);
+    const bar = (number: number) =>
+      page.querySelectorAll('lm-sound-section lm-fader-strip')[number - 1].querySelector<HTMLElement>('.played');
+    expect(bar(1)).toBeNull(); // quiet: none
+
+    // from where it starts (2.5 s) to the end of its file (12.5 s): half way at 7.5 s
+    connection.emit('SoundPlaybackChanged', { ...quietPlayback(1), playing: true, level: 255, position: 7.5 });
+    await fixture.whenStable();
+    expect(bar(1)?.style.transform).toBe('scaleX(0.5)');
+    expect(bar(1)?.getAttribute('aria-hidden')).toBe('true');
+    expect(bar(2)).toBeNull();
+
+    connection.emit('SoundPlaybackChanged', quietPlayback(1));
+    await fixture.whenStable();
+    expect(bar(1)).toBeNull();
+  });
+
   it('Play and Pause in one key, and Stop, stand before the wave of the Sounds view', async () => {
     connection.emit('SoundsChanged', [aSound(1, { name: 'Rain' })]);
     await show('/sounds');
