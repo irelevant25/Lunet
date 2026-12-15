@@ -96,7 +96,7 @@ by the desk at 192.168.7.1; see [boxes/](boxes/README.md). Until 2026-11-29 boxe
 | `firmware/common/` | The C code without SDK calls, which both firmwares, the simulator and the tests run: the network stack, the address server, Art-Net, the DX protocol, RDM, the MIDI bytes, the fade engine, the presets, the USB tables and the frames of DMX IN; and `config.h`, the settings all boxes share. |
 | `firmware/sim/` | The **same** C code as the firmware, running on a PC over normal sockets, with lights that answer RDM in its memory: dmxbox 4, and a box with two outputs for the tests. Use it to develop software before the hardware exists. |
 | `firmware/test/` | The firmware's tests on a PC: the network code and the whole main program on pretend hardware, RDM and MIDI, and box 1's DMX line. |
-| `firmware/archive/` | The first firmware of the box with the Pico (`pico/`, box 0 on its perfboard) and of the PIC32 box, box 1 (`pic32/`, its perfboard design, then called dmxbox 2). |
+| `firmware/archive/` | The first firmware of the box with the Pico (`pico/`, box 0 on its perfboard) and of the PIC32 box, box 1 (`pic32/`, its perfboard design, then called dmxbox 2). The Pico's is 192.168.7.1, or with pins GP4 to GP11 wired to ground (a number, as SW1 gives it on the later boxes) 10.1.n.1, so that a second Pico on a breadboard works beside the first (2026-12-15; the pins and their addresses: [its README](firmware/archive/pico/README.md)). Its `build/` folder may hold a CMake cache from before the move into `archive/`: build in a fresh folder, or delete it. |
 | `backend/` | .NET: the `DmxBox` library, the `dmxbox` command-line tool, the server of the Lunet desk, `Lunet.exe` (`backend/Lunet`), the simulated devices of `sim.cmd` (`backend/DmxBox.Sim`), and the tests. |
 | `backend/DmxBox.Server/` | The desk program, a folder for each part, each folder a namespace of its own: `Core/` (the desk itself: `Desk.cs` and its parts `Desk.Stack.cs`, `Desk.Sounds.cs` ..., its clock and its undo), `Api/` (the hub the page talks to, and its answers), `Stack/`, `Sequences/`, `Effects/`, `Stage/` (the stage plan and the fixtures on it), `VirtualConsole/` (the console of the Console view: its pages and controls), `Sounds/` (with the Soundcraft Ui mixer), `Midi/`, `Boxes/` (the dmxboxes), `Rdm/` (the lights with RDM through the boxes), `Outputs/` (Art-Net, sACN and the DMX USB interfaces), `Lan/` (who may use the desk), `Projects/` (the project files and the autosave) and `Import/` (show files of theatre consoles and workspaces of QLC+). `Program.cs` starts it, and `GlobalUsings.cs` makes the namespace of every folder known in every file. |
 | `backend/DmxBox.Tests/` | The tests, in the folders of what they test; `Support/` holds what many tests share (the test server, the client of the hub, a clock set by hand), and `Client/` the tests of the `DmxBox` library against the simulated box. |
@@ -702,6 +702,18 @@ state as soon as a box answers.
   an hour GitHub allows without a key) and fetches only the files whose git sha changed; the newer lists go to
   `lights.json.gz` beside the LAN password, and the newer of that and the carried one is used.
   `LightsChanged` tells every page. Tests: `FixtureLibraryTests`, `LibraryReaderTests`.
+* **Jahoda, Lunet's own list** (2026-12-15, at the owner's word): `Library/jahoda.json`, written by hand from the
+  lights' manuals (`LibraryLight`s, library "jahoda", sources "jahoda:maker/model"), carried as the resource
+  `lunet-jahoda.json` (in `DmxBox.Server.csproj` and `Lunet.csproj`) and put after the libraries' lights in every
+  list in use (`FixtureLibrary.Lists`), the carried, a downloaded and a newer one alike: Look for newer lists
+  never touches it. Its first light is the Stairville novaLED xBrick RGBW (6 channels: dimmer with programs above
+  136, red, green, blue, white, flash). Test: `ChannelTopTests`.
+* **A channel that gives light only up to a value** (`FixtureChannel.Top`, "top" in a list and in a project
+  file): `PlanRoles.Tops` (`TopRule`) spreads the channel over 0 to that value as the last step of
+  `FinishLight`, after the limits, the master and blackout, so that a dimmer at full stays in the light's
+  brightness (the xBrick: 255 goes out as 136, which is its full brightness, not its sound control). Only what goes
+  out changes: the page shows the faders and the Stage as usual. A project with such a kind of light says version
+  22 (an older desk would send 255).
 * **The Patch view** (`frontend/src/app/patch/`): `PatchState` (provided by the view) holds the universe shown,
   the light chosen, the light of the list for Add and what is dragged; `patch-library` the list, `patch-map`
   the 32 by 16 boxes with the lights as blocks over them (`rowsOf`), `patch-light` the bar of the light chosen,
@@ -823,15 +835,36 @@ state as soon as a box answers.
   * Settings for a test desk: `--Outputs:Bind=127.0.0.1` sends from loopback only (no broadcast, no
     multicast), `--Outputs:ArtNetPort`, `--Outputs:ArtNetReplyPort` (0: any port) and `--Outputs:SacnPort`
     send to pretend receivers. The tests use these.
-* **Export, Import and backups:** the file of Export is one ZIP (`SoundPack.cs`, its version 2):
-  `lumenet-export.json` (`format`, `version`, `name`, `parts`), a JSON file for each part (`project.json`,
-  `stage.json`, `settings.json`, `keyboard.json`, `midi.json`) and the sound files of the project in `sounds/`.
-  The page still makes one text of Export (version 1 of "lumenet-export" with every part in it, `transfer.ts`)
-  and sends it to `POST /api/export/pack?name=`; `POST /api/import/unpack` takes the sounds of a ZIP into the
-  store and gives its parts back as that text. A ZIP of before 2026-11-26 (the text at its top and "<Name>
-  sounds/") and a text of Export as a file of its own are still read. Import asks for the file first and lists
-  the parts it holds (`partsIn`); a ZIP goes to the desk program as soon as it is chosen. A backup is the same
-  ZIP with every part: `Backups.cs` writes it into the folder that `backup.json` names (beside the LAN password;
+* **Save, Export, Import and backups: one ZIP** (`SoundPack.cs`, version 3 since 2026-12-16, the owner's word:
+  "the zip being the official format ... where everything will have its own json"). It holds
+  `lumenet-export.json` (`format`, `version`, `name`, `parts`: "project" for a whole project, then the parts
+  it has a file of, then those of the device), a JSON file for each part of the project, each a project file of
+  that part alone (`ProjectParts.cs`: `format`, `version` and `universes` and the part's properties;
+  `project.json` holds the same three and what no part names, and stands for a whole project): `memories.json`
+  (`memories`, `memoryNotes`), `sequences.json`, `stack.json`, `stage.json`, `console.json`, `effects.json`,
+  `sounds.json`, `notes.json`, `main.json` (the channel notes and the four lists of independent keys) and
+  `outputs.json` (`boxes`, `outputs`); then `settings.json`, `keyboard.json`, `midi.json`, and the sound files
+  of the project in `sounds/` when its sounds are among the parts. Joined (`ProjectParts.Join`), the files are
+  the project file again, which `ProjectFormat` reads as ever; the memories and their sequences are one part,
+  two files. **Save** writes such a ZIP with the whole project ("Show.zip", `ProjectZip.cs`: a temporary file
+  first, then moved over the old one; a sound file the store lacks comes from the file it replaces). **Load**
+  reads a ZIP (its sound files go into the store, and each sound plays the file the ZIP has under its name) or a
+  project file of before ("Show.json", with "Show sounds" beside it); a project of before that is saved gets its
+  ZIP beside it, which stands for it in the list and among the recent ones (`ProjectStore.List`, `Recent`), and
+  the old files stay. The list leaves out ZIPs without `project.json` and backups. The examples stay project
+  files of before (JSON, readable in git, sounds beside). Lunet 0.1.80 and older read packs up to version 2 and
+  refuse a newer one ("A newer Lunet made the ZIP"). The page makes one text of Export (version 1 of
+  "lumenet-export", `transfer.ts`): the whole project file and `projectParts` (["project"], or the parts chosen)
+  with the parts of the device, and sends it to `POST /api/export/pack?name=`; `POST /api/import/unpack` takes
+  the sounds of a ZIP into the store and gives its parts back as that text: `project` (the files of the parts it
+  has, joined) and `whole`. Import lists the whole project, the parts of the project that have something
+  (`projectPartsIn`) and those of the device; the whole project opens in place of the open one
+  (`ImportProjectFile`), parts go into the open project in place of its own (`ImportProjectParts`,
+  `ProjectParts.Take`: one step of undo by `RestoreProject`, the faders stay, the project keeps its name and
+  file, and gets the universes a part reaches into). A ZIP of version 2 (the whole project file as
+  `project.json`, the stage alone as `stage.json`), one of before 2026-11-26 (the text at its top and "<Name>
+  sounds/") and a text of Export as a file of its own are still read; a stage alone goes to `ImportStage`. A ZIP
+  goes to the desk program as soon as it is chosen. A backup is the same ZIP with every part: `Backups.cs` writes it into the folder that `backup.json` names (beside the LAN password;
   `GetBackup`, `SetBackup`) as "Lunet backup - <Project> - yyyy-MM-dd HH.mm.ss.zip", first under ".partial"
   so that a sync never takes half a file, and deletes the oldest files of that name beyond the number to keep,
   never another file. The page on the PC asks for it (`POST /api/backup?name=`, from the PC only), with Back up
@@ -1310,7 +1343,8 @@ its own without a device, so that playing, ending and the positions work the sam
 * **Files:** `SoundStore.cs` keeps each file once, under the start of its SHA-256 (32 hex digits), in
   `sounds` beside the LAN password (`--Sound:Folder`). A page sends a file with `POST /api/sounds?name=`
   (SignalR would take 10 MB at most), and `GET /api/sounds/{hash}` gives it back. Save writes the project's
-  files into "<Name> sounds" beside "<Name>.json"; Load copies those the store lacks. A project with sounds
+  files into its ZIP (in `sounds/`); Load takes them into the store. A project file of before had them in
+  "<Name> sounds" beside "<Name>.json" (`SoundStore.LoadBeside`, still read). A project with sounds
   is a file of version 9. Export takes its files into the ZIP (in `sounds/`, see Export, Import and backups),
   and Import of a ZIP takes them into the store. An example with sounds has them in "<Name> sounds" beside it too: `examples/6
   Sounds and cues sounds`, made from noise, filters and sine waves by `backend/ExampleSounds` (`dotnet run
@@ -1769,7 +1803,7 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1190 tests; how phones and tablets reach the PC as Windows has it, with a pretend
+`dotnet test backend/DmxBox.sln` (1219 tests; how phones and tablets reach the PC as Windows has it, with a pretend
 Windows: the network's profile, and Windows Firewall's rules for the program or for its port, a block rule winning
 and the default where no rule speaks; projects from anywhere through a pretend Open window: the file kept, Save
 back to it, ten recent ones, the last project and the autosave only for a file among them; effects on the beat:
@@ -2172,6 +2206,23 @@ receivers listen at 5568 and the desk sends from a port of its own.
 * **Pushed state:** a "subscribe" message, so the box sends live output to your UI.
 
 ## Verification status
+
+* **One ZIP per project (2026-12-16):** Save writes "Show.zip", the same file as Export and a backup (version 3:
+  a JSON per part of the project, and the sound files); Load, the list and the recent ones take it and a
+  "Show.json" of before; Export and Import list the parts of a project, and Import takes single parts into the open
+  project. The backend's 1219 tests and the page's 441 pass, with lint. On a test copy (port 5081) in Edge:
+  example 6 saved as one ZIP of 16 files (10 JSON files and 6 sound files), listed once, and loaded with its 8
+  sounds; Export with Project checked had every part checked and fixed; Import of that ZIP into a new project
+  offered the parts it had (not Console, Outputs, Settings, Keyboard, MIDI) and took the effects and the notes as
+  one step of undo ("importing the effects and the notes"). The Sequences view: Template after the speed, a double
+  click back to 1×, at 1366 and on a phone. The stack's Add cue in the last row of its table, at 1366, 1600, 1920,
+  on a phone and with an empty stack. The README's and the manual's pictures were made again with the examples of
+  now (the MIDI one with two simulated controllers), all but Patch and Outputs, which were current.
+* **Two first-firmware boxes on one PC (2026-12-15), on real hardware:** both Picos run the first firmware with
+  the number pins: the soldered perfboard without wires answers at 192.168.7.1, the breadboard with GP7 to GND at
+  10.1.8.1, and the desk finds both by itself. DMX out of the breadboard to a Stairville xBrick RGBW worked once a
+  loose wire was found (XLR pins 3 to 2 read a steady +4.3 V before); the GP7 wire counted once the Pico was
+  pressed fully into the breadboard. The xBrick from Jahoda was not tried on the light yet.
 
 * **Add files… of the Sounds view (2026-12-10):** the owner heard that adding one file at a time is tiresome.
   Add files… at the right of the title takes several files whatever sound is chosen, into empty sounds only;

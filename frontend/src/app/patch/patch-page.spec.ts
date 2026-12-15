@@ -229,6 +229,82 @@ describe('the desk page: the Patch view', () => {
     );
   });
 
+  it('Channels as letters shows the field of the letters for any generic light, RGBW too, with the cursor in it', async () => {
+    await patchWith(stageLight(1, 'xBrick', 20, 'RGBW', null, 2, 2));
+    await show('/patch');
+    await press(page.querySelector<HTMLButtonElement>('lm-patch-map .light[data-light="1"]'));
+    const kind = () =>
+      [...page.querySelectorAll<HTMLSelectElement>('lm-patch-light select')].find((select) =>
+        [...select.options].some((option) => option.value === 'letters'),
+      )!;
+    const letters = () => page.querySelector<HTMLInputElement>('lm-patch-light input.letters');
+    expect(kind().value).toBe('rgbw');
+    expect(letters()).toBeNull();
+
+    // the light keeps its channels until others are typed; the field shows them, and has the cursor
+    kind().value = 'letters';
+    kind().dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(kind().value).toBe('letters');
+    expect(letters()?.value).toBe('RGBW');
+    expect(store.stage().lights[0].channels).toBe('RGBW');
+    await until(() => document.activeElement === letters());
+
+    await type('lm-patch-light input.letters', 'drgbws');
+    expect(store.stage().lights[0]).toMatchObject({ channels: 'DRGBWS', address: 20 });
+    expect(textOf('lm-patch-light .range')).toBe('20 to 25 (U1)');
+  });
+
+  it('a light of Jahoda, Lunet\'s own list, is found and added with a dimmer that gives light only up to its top', async () => {
+    const xbrick = {
+      library: 'jahoda',
+      source: 'jahoda:stairville/novaled-xbrick-rgbw',
+      maker: 'Stairville',
+      model: 'novaLED xBrick RGBW',
+    };
+    const channels = [
+      { name: 'Dimmer', code: 'D', top: 136, ranges: [{ from: 0, to: 136, label: 'Brightness' }] },
+      { name: 'Red', code: 'R', ranges: [] },
+      { name: 'Green', code: 'G', ranges: [] },
+      { name: 'Blue', code: 'B', ranges: [] },
+      { name: 'White', code: 'W', ranges: [] },
+      { name: 'Flash', code: 'S', ranges: [] },
+    ];
+    const index = LISTS['/api/library'] as { info: unknown; lights: unknown[] };
+    const lists: Record<string, unknown> = {
+      ...LISTS,
+      '/api/library': {
+        ...index,
+        lights: [...index.lights, { ...xbrick, category: 'Color Changer', modes: [{ name: '6-channel', channels: 6 }] }],
+      },
+      '/api/library/light?source=jahoda%3Astairville%2Fnovaled-xbrick-rgbw': {
+        ...xbrick,
+        categories: ['Color Changer'],
+        modes: [{ name: '6-channel', channels }],
+      },
+    };
+    vi.stubGlobal('fetch', async (url: string) => ({
+      ok: url in lists,
+      status: url in lists ? 200 : 404,
+      json: async () => lists[url],
+    }));
+    await show('/patch');
+    const search = page.querySelector<HTMLInputElement>('lm-patch-library input[type="search"]')!;
+    await until(() => !!page.querySelector('lm-patch-library .item'));
+    search.value = 'xbrick';
+    search.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    const item = () => page.querySelector<HTMLButtonElement>('lm-patch-library .item');
+    expect(item()?.querySelector('.name')?.textContent?.trim()).toBe('novaLED xBrick RGBW');
+    expect(item()?.querySelector('.line')?.textContent?.trim()).toBe('Color Changer · Stairville · Jahoda');
+
+    await press(item());
+    await press(button('Add'));
+    await until(() => store.stage().lights.length === 1);
+    expect(store.stage().lights[0]).toMatchObject({ channels: 'DRGBWS', address: 1 });
+    expect(store.stage().types[0].channels[0]).toMatchObject({ code: 'D', top: 136 });
+  });
+
   it('a light of the library is added in its mode, and changes mode; copied after itself; taken out', async () => {
     await show('/patch');
     await until(() =>

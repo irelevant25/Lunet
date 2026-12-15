@@ -33,11 +33,20 @@ internal sealed class PlanRoles
         var attributeParts = new List<int[]>();
         var limits = new List<LimitRule>();
         var axisLimits = new List<AxisLimit>();
+        var tops = new List<TopRule>();
         foreach (StageLight light in plan.Lights)
         {
             int first = light.Address - 1;
             string letters = light.Channels;
             int[] channels = [.. Enumerable.Range(first, letters.Length)];
+
+            // a channel of its kind that gives light only up to a value of its own (FixtureChannel.Top)
+            FixtureType? kind = light.Type is int typeId ? plan.Types.FirstOrDefault(each => each.Id == typeId) : null;
+            for (int offset = 0; offset < letters.Length; offset++)
+            {
+                if (KindOf(kind, offset)?.Top is int top && first + offset < Desk.MaxChannels)
+                    tops.Add(new TopRule(first + offset, top));
+            }
 
             bool device = IsDevice(letters);
             int[] attributes = device ? [] : [.. channels.Where(channel => !LightLetters.Contains(letters[channel - first]))];
@@ -76,7 +85,11 @@ internal sealed class PlanRoles
         AttributeParts = [.. attributeParts];
         Limits = [.. limits];
         AxisLimits = [.. axisLimits];
+        Tops = [.. tops];
     }
+
+    /// <summary>The channels that give light only up to a value of their own: the last step of what goes out spreads them over it.</summary>
+    public TopRule[] Tops { get; }
 
     /// <summary>The pans and tilts held between limits of their lights: applied last of all to what goes out.</summary>
     public AxisLimit[] AxisLimits { get; }
@@ -233,6 +246,22 @@ internal sealed class PlanRoles
 /// <param name="Cap">The limit as a level, 0-255.</param>
 /// <param name="Stopped">The channels that stop at the limit (channel 1 at 0).</param>
 /// <param name="Cells">For each cell without a dimmer: its color channels.</param>
+/// <summary>
+/// A channel that gives light only up to a value of its own (<see cref="FixtureChannel.Top"/>): its whole way, from 0
+/// to full, is spread over 0 to that value, the last step of what goes out.
+/// </summary>
+/// <param name="Channel">The channel (channel 1 at 0).</param>
+/// <param name="Top">The highest value that still gives light, 1 to 254.</param>
+internal readonly record struct TopRule(int Channel, int Top)
+{
+    /// <summary>Spreads the channel in "levels" over 0 to its top.</summary>
+    public void Apply(byte[] levels)
+    {
+        if (Channel < levels.Length)
+            levels[Channel] = (byte)Math.Round(levels[Channel] * Top / (double)Desk.MaxLevel, MidpointRounding.AwayFromZero);
+    }
+}
+
 internal sealed record LimitRule(byte Cap, int[] Stopped, int[][] Cells)
 {
     /// <summary>The rule for a light with a limit.</summary>

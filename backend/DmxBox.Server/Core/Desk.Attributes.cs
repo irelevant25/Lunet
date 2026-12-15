@@ -81,6 +81,11 @@ internal sealed partial class Desk
             if (!attribute[channel])
                 output[channel] = _blackout ? (byte)0 : Scale(output[channel], _master);
         }
+
+        // a channel that gives light only up to a value of its own (a dimmer that runs programs above it): its whole
+        // way spread over 0 to that value, so that full never takes the light out of its brightness
+        foreach (TopRule top in _roles.Tops)
+            top.Apply(output);
     }
 
     // Call with the lock held. Puts the attributes of the lights into "output": what the fader

@@ -32,9 +32,10 @@ library.
   moves (`Desk.Animating`) it sends the playback, with the levels the effects give, so the pages show effects as
   they run.
 - **The output** (`Desk.GetOutput`), in this order: the faders (channels, memories, the stack's crossfade,
-  sequences; highest wins), the effects' light, each light held to its limit, the master and blackout, then the
-  attributes of the lights (latest takes precedence), the effects' attributes, the way back into a show after a
-  restart, and last the pan and tilt limits of each light.
+  sequences; highest wins), the effects' light, each light held to its limit, the master and blackout, a channel
+  that gives light only up to a value spread over it (`FixtureChannel.Top`: a dimmer with programs above 136),
+  then the attributes of the lights (latest takes precedence), the effects' attributes, the way back into a show
+  after a restart, and last the pan and tilt limits of each light.
 - **Two ways of mixing.** Channels that give light mix highest-wins. The attributes of a light (where it points,
   its color wheel, the rest, each part on its own: `PlanRoles.AttributePartsOf`) go to the fader that took them
   last (`Desk.Attributes.cs`): a channel fader when it moves, a memory fader when it leaves zero.
@@ -46,12 +47,17 @@ library.
   effects of that part that ran before, copies and effects started by their keys alike, until such an effect
   starts again (`Desk.GiveLights`, `EffectRun.ColorGiven` / `PositionGiven`), and moves their faders in its time
   (`Desk.Fades.cs`: a pan or a tilt with its fine channel as one 16-bit value, wheels and shutters at once).
-- **Projects** (`Projects/`): `ProjectFile` and `ProjectFormat*.cs` read and write the file. A file is written in
-  the lowest version that holds it; an older desk refuses a newer file. What raises it: 9 sounds, 10 cues at
+- **Projects** (`Projects/`): `ProjectFile` and `ProjectFormat*.cs` read and write the project file. Save writes it
+  as one ZIP (`ProjectZip.cs`), the same kind of file as Export and a backup (`Sounds/SoundPack.cs`, version 3): a
+  JSON per part, each a project file of that part alone (`ProjectParts.cs`: split, joined, and taken one by one
+  into the open project by Import), and the sound files. A "Show.json" of before (sounds in "Show sounds" beside it)
+  still loads, and so do the examples, which stay JSON. A file is written in the lowest version that holds it; an
+  older desk refuses a newer file. What raises it: 9 sounds, 10 cues at
   moments of sounds, 11 muted cues, 12 a console, 13 a console's Sound to light, a beat button, Open DMX,
   14 more than 8 universes or numbers beyond 128 memories, 64 effects, 64 sounds, 15 Effects 2, 16 a layer switched
   off, 17 a sound louder than its file, 18 an effect on the beat, 19 a light at no place or at several, 20 a console
-  page of its own size, 21 pan and tilt limits, presets, a Stage control, a button of a preset.
+  page of its own size, 21 pan and tilt limits, presets, a Stage control, a button of a preset, 22 a kind of light
+  with a channel that gives light only up to a value of its own.
 - **Hidden `lumenet-` markers** (the file formats `lumenet-project` and `lumenet-export`, localStorage
   `lumenet-settings`, the LAN cookie, the simulators' pipes) keep their old name on purpose, so that files and
   devices from before the rename keep working.
@@ -60,7 +66,8 @@ library.
   `Api/DeskHubLifetimeManager.cs` sends without waiting and lets a page go that stops reading for 10 seconds, so
   one slow tablet never holds up the others.
 - **The light lists** of the Patch view are built in (`Library/`: the Open Fixture Library and the lights of
-  QLC+, `lights.json.gz`); a key on Patch looks for newer lists.
+  QLC+, `lights.json.gz`, which a key on Patch brings up to date; and Jahoda, Lunet's own list of lights neither
+  has, `jahoda.json`, written by hand from the lights' manuals and never touched by an update).
 - **Sounds** (`Sounds/`): the PC's player and inputs (its setup per PC in `sound.json`), Sound to light
   (`SoundToLight.cs`, `BeatTracker.cs`: bands, beats, and the pulses of PULSE), the Soundcraft Ui mixer.
 - **The rest:** MIDI controllers (`Midi/`), OSC (`/lunet/...`), timecode (MIDI and Art-Net), RDM through the

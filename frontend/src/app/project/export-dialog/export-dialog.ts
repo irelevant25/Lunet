@@ -10,10 +10,12 @@ import { LampButton } from '../../shared/lamp-button/lamp-button';
 
 /**
  * The window of Export: the parts to put into a file on this device, each with a checkbox, none
- * of them checked at first: the project, the stage on its own, the settings of this device, its
- * keyboard shortcuts, and (on the PC) the MIDI controllers with what their controls do. The file is
- * one ZIP, which the desk program makes: each part a JSON file of its own, and the sound files of the
- * project. Import (in its own window) takes them back, here or on another device.
+ * of them checked at first: the whole project or some of its parts (the memories, the stack, the
+ * patch and the stage, the console, the effects, the sounds, the notes, Main's keys, the outputs),
+ * the settings of this device, its keyboard shortcuts, and (on the PC) the MIDI controllers with what
+ * their controls do. The file is one ZIP, which the desk program makes, the same kind of file Save
+ * writes: each part a JSON file of its own, and the sound files of the project. Import (in its own
+ * window) takes them back, here or on another device.
  */
 @Component({
   imports: [DialogDismiss, LampButton],
@@ -29,7 +31,9 @@ export class ExportDialog {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
   private readonly okKey = viewChild('ok', { read: ElementRef<HTMLButtonElement> });
 
-  protected readonly parts = TRANSFER_PARTS;
+  protected readonly whole = TRANSFER_PARTS[0];
+  protected readonly projectParts = TRANSFER_PARTS.filter((part) => part.ofProject);
+  protected readonly deviceParts = TRANSFER_PARTS.filter((part) => !part.ofProject && part.part !== 'project');
   protected readonly chosen = signal<ReadonlySet<TransferPart>>(new Set());
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -37,6 +41,11 @@ export class ExportDialog {
   protected readonly saved = signal<string | null>(null);
 
   protected readonly canExport = computed(() => this.chosen().size > 0 && !this.busy());
+
+  /** A part of the project while the whole project is checked: it comes with it. */
+  protected comesWithProject(part: TransferPartView): boolean {
+    return part.ofProject === true && this.chosen().has('project');
+  }
 
   /** Why a part of the PC cannot be checked here: on a phone, or with a desk program without MIDI; empty when it can. */
   protected note(part: TransferPartView): string {
@@ -68,7 +77,8 @@ export class ExportDialog {
     this.busy.set(true);
     this.error.set('');
     try {
-      const projectFile = chosen.has('project') || chosen.has('stage') ? await this.store.exportProject() : undefined;
+      const ofProject = TRANSFER_PARTS.some((part) => (part.ofProject || part.part === 'project') && chosen.has(part.part));
+      const projectFile = ofProject ? await this.store.exportProject() : undefined;
       const midi = chosen.has('midi') ? await this.midi.setup() : undefined;
       const text = exportText(chosen, {
         name,

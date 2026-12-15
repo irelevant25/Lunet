@@ -95,7 +95,7 @@ public sealed class ShowRecoveryTests : IDisposable
 
         // the same once more, with the project's file gone: Start clean is the way out
         RunTheShow();
-        File.Delete(Path.Combine(_folder.FullName, "projects", "Show.json"));
+        File.Delete(Path.Combine(_folder.FullName, "projects", "Show.zip"));
         Program gone = Start();
         gone.Recovery.Begin();
         Assert.Contains("cannot be opened", Assert.Throws<DeskException>(() => gone.Recovery.Continue()).Message, StringComparison.Ordinal);

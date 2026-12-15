@@ -220,6 +220,37 @@ internal partial class DeskHub
     }
 
     /// <summary>
+    /// Takes some parts of a project that the user chose on their device (Import) into the open project, in place
+    /// of its own: the memories, the stack, the patch and the stage, the console, the effects, the sounds, the
+    /// notes, Main's notes and keys, or the outputs (see <see cref="ProjectParts"/>). One step of the history; the
+    /// faders stay where they are, and the project keeps its name and its file. Where a part reaches into universes
+    /// the project does not have, it gets them.
+    /// </summary>
+    /// <param name="text">The project file the parts come from, as saving or Export writes it; it may hold only those parts.</param>
+    /// <param name="parts">The parts to take, by their names in <see cref="ProjectParts.Names"/>.</param>
+    public async Task ImportProjectParts(string text, string[] parts)
+    {
+        string[] taken = [.. ProjectParts.Names.Where(part => parts?.Contains(part, StringComparer.Ordinal) == true)];
+        if (taken.Length == 0)
+            throw new DeskException("Choose the parts of the project to take.");
+
+        ProjectContent from;
+        try
+        {
+            from = ProjectFormat.ReadText(text);
+        }
+        catch (InvalidDataException e)
+        {
+            throw new DeskException($"The parts cannot be imported. {e.Message}");
+        }
+
+        using (_history.Change($"importing {ProjectParts.Words(taken)}"))
+            _desk.RestoreProject(ProjectParts.Take(_desk.GetProject().Content, from, taken));
+
+        await TellDeskAsync();
+    }
+
+    /// <summary>
     /// Makes a project out of a theatre console's show file in the USITT ASCII format (".asc"),
     /// see <see cref="ShowImport"/>, and opens it in place of the open one, as loading does: all
     /// memory faders go to 0. Nothing is saved.

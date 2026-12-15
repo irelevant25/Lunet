@@ -1,25 +1,29 @@
 using System.IO.Compression;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace DmxBox.Server.Sounds;
 
 /// <summary>
-/// The file of Export, and of a backup: one ZIP that holds each part on its own, as JSON, and the sound
-/// files of the project:
+/// The ZIP of Lunet: a saved project (see <see cref="ProjectZip"/>), a file of Export, and a backup. It holds each
+/// part on its own, as JSON, and the sound files of the project:
 /// <code>
-/// lumenet-export.json   which parts it holds, and the name of the project
-/// project.json          the project file
-/// stage.json            the stage alone
+/// lumenet-export.json   what it holds: the name of the project and its parts
+/// project.json          the frame of the project, for a whole project (see ProjectParts)
+/// memories.json         a file for each part of the project, see ProjectParts: memories, sequences,
+/// ...                   stack, stage, console, effects, sounds, notes, main, outputs
 /// settings.json         the settings of the device that made it
 /// keyboard.json         its keyboard shortcuts
 /// midi.json             the MIDI controllers of the PC
-/// sounds/thunder.mp3    the sound files of the project
+/// sounds/thunder.mp3    the sound files of the project, when its sounds are in it
 /// </code>
-/// The page hands the parts over as one text of Export (version 1 of "lumenet-export", every part in
-/// it) and gets that text back from a ZIP; Import still reads a ZIP of before 2026-11-26, which held
-/// that text as "Name.json" and the sounds in "Name sounds/". The sound files go into the store.
+/// The page hands the parts over as one text of Export (version 1 of "lumenet-export": the project file, and which
+/// of its parts to take) and gets that text back from a ZIP. Import still reads the ZIPs of before: of version 2
+/// (until 2026-12-16), which held the whole project file as "project.json" and the stage alone as "stage.json",
+/// and those of before 2026-11-26, which held that text as "Name.json" and the sounds in "Name sounds/". The sound
+/// files go into the store.
 /// </summary>
 internal static class SoundPack
 {
@@ -35,49 +39,109 @@ internal static class SoundPack
     /// <summary>The folder of the sound files in a pack.</summary>
     public const string SoundsFolder = "sounds";
 
-    // The text of Export the page reads, and the layout of the pack.
+    /// <summary>The file of the whole project in a pack: its frame now, the whole project file in a pack of version 2.</summary>
+    public const string ProjectFileName = ProjectParts.Whole + ".json";
+
+    // The text of Export the page reads, and the layout of the pack. Version 3 keeps each part of the project in a
+    // file of its own; version 2 held the whole project file and the stage alone.
     private const string ExportFormat = "lumenet-export";
     private const int TextVersion = 1;
-    private const int PackVersion = 2;
+    private const int PackVersion = 3;
+    private const int WholeFileVersion = 2;
 
-    /// <summary>The parts a pack can hold, each a JSON file of that name at its top, in this order.</summary>
-    public static readonly string[] Parts = ["project", "stage", "settings", "keyboard", "midi"];
+    /// <summary>The parts of a device a pack can hold, each a JSON file of that name at its top, in this order.</summary>
+    public static readonly string[] DeviceParts = ["settings", "keyboard", "midi"];
 
-    private static readonly JsonSerializerOptions Indented = new() { WriteIndented = true };
+    // Indented, and letters beyond ASCII as they are: the files stay readable, notes and names too.
+    private static readonly JsonSerializerOptions Indented = new()
+    {
+        WriteIndented = true,
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
 
     /// <summary>
-    /// Writes a pack: each part of the text of Export as a file of its own, and the file of every sound
-    /// of its project that the store has, each once.
+    /// Writes a pack from a text of Export: the parts of its project that it asks for, each a file of its own, the
+    /// parts of the device, and the file of every sound of the project that the store has, each once, when the
+    /// sounds are among the parts.
     /// </summary>
     /// <param name="output">Where the ZIP goes; it stays open.</param>
-    /// <param name="json">The text of Export, as the page makes it.</param>
+    /// <param name="json">
+    /// The text of Export, as the page makes it: "project" (the project file) and "projectParts" (the parts to take:
+    /// "project" for all of it, else some of <see cref="ProjectParts.Names"/>; all of it when it names none), and
+    /// "settings", "keyboard", "midi".
+    /// </param>
     /// <param name="store">The sound files of the desk program.</param>
     /// <returns>The names of the files of sounds the store does not have: those are not in the pack.</returns>
     /// <exception cref="DeskException">The text is no JSON of Export.</exception>
     public static string[] Write(Stream output, string json, SoundStore store)
     {
         JsonObject export = ParseExport(json);
-        string[] parts = [.. Parts.Where(part => export[part] is not null)];
+        JsonObject? project = export["project"] as JsonObject;
+        (string Part, JsonNode Json)[] device = [.. DeviceParts.Where(part => export[part] is not null).Select(part => (part, export[part]!))];
+
+        using var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
+        return WriteParts(
+            zip,
+            (string?)export["name"] ?? "",
+            project,
+            project is null ? [] : PartsAskedFor(export),
+            device,
+            (_, hash) => store.PathOf(hash) is { } path ? File.OpenRead(path) : null);
+    }
+
+    /// <summary>
+    /// Writes a pack into a ZIP that is being made: what it holds, a file for each part of the project that is asked
+    /// for and has something, the parts of the device, and the sound files of the project when its sounds are among
+    /// the parts.
+    /// </summary>
+    /// <param name="zip">The ZIP, being made.</param>
+    /// <param name="name">The name of the project.</param>
+    /// <param name="project">The project file; null for none.</param>
+    /// <param name="parts">The parts of the project: "project" for all of it, else some of <see cref="ProjectParts.Names"/>.</param>
+    /// <param name="device">The parts of the device (settings, keyboard, midi) with their texts.</param>
+    /// <param name="openSound">Opens the file of a sound, by its name and its hash; null for one there is none of.</param>
+    /// <returns>The names of the sound files there were none of: those are not in the pack.</returns>
+    internal static string[] WriteParts(
+        ZipArchive zip,
+        string name,
+        JsonObject? project,
+        IReadOnlyCollection<string> parts,
+        IReadOnlyList<(string Part, JsonNode Json)> device,
+        Func<string, string, Stream?> openSound)
+    {
+        List<(string File, JsonObject Json)> files = project is null ? [] : ProjectParts.Split(project, parts);
+        string[] written =
+        [
+            .. parts.Contains(ProjectParts.Whole) && project is not null ? [ProjectParts.Whole] : Array.Empty<string>(),
+            .. ProjectParts.Names.Where(part => ProjectParts.FilesOf(part).Any(file => files.Any(each => each.File == file))),
+            .. device.Select(part => part.Part),
+        ];
         var manifest = new JsonObject
         {
             ["format"] = ExportFormat,
             ["version"] = PackVersion,
-            ["name"] = (string?)export["name"] ?? "",
-            ["parts"] = new JsonArray([.. parts.Select(part => (JsonNode)part)]),
+            ["name"] = name,
+            ["parts"] = new JsonArray([.. written.Select(part => (JsonNode)part)]),
         };
 
-        var missing = new List<string>();
-        using var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true);
         WriteText(zip, ManifestName, manifest.ToJsonString(Indented));
-        foreach (string part in parts)
-            WriteText(zip, part + ".json", export[part]!.ToJsonString(Indented));
+        foreach ((string file, JsonObject json) in files)
+            WriteText(zip, file + ".json", json.ToJsonString(Indented));
+        foreach ((string part, JsonNode json) in device)
+            WriteText(zip, part + ".json", json.ToJsonString(Indented));
 
-        var written = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach ((string file, string hash) in SoundsOf(export))
+        var missing = new List<string>();
+        if (project is null || !written.Contains("sounds"))
+            return [];
+
+        var done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach ((string file, string hash) in SoundsOf(project))
         {
-            if (!written.Add(file))
+            if (!done.Add(file))
                 continue;
-            if (store.PathOf(hash) is not { } path)
+
+            using Stream? from = openSound(file, hash);
+            if (from is null)
             {
                 missing.Add(file);
                 continue;
@@ -86,7 +150,6 @@ internal static class SoundPack
             // sound files are packed already: stored as they are
             ZipArchiveEntry entry = zip.CreateEntry($"{SoundsFolder}/{file}", CompressionLevel.NoCompression);
             using Stream to = entry.Open();
-            using FileStream from = File.OpenRead(path);
             from.CopyTo(to);
         }
 
@@ -94,8 +157,10 @@ internal static class SoundPack
     }
 
     /// <summary>
-    /// Reads a pack: takes every sound file in a folder of it into the store, and gives back its parts
-    /// as one text of Export, as the page reads it. A pack of before 2026-11-26 gives its own text.
+    /// Reads a pack for Import: takes every sound file in a folder of it into the store, and gives back its parts as
+    /// one text of Export, as the page reads it: "project" (the parts of the project it holds, as one project file),
+    /// "whole" (true when that is the whole project), the stage alone of a pack of version 2, and the parts of the
+    /// device. A pack of before 2026-11-26 gives its own text.
     /// </summary>
     /// <param name="pack">The ZIP; it must be seekable, and it stays open.</param>
     /// <param name="store">The sound files of the desk program.</param>
@@ -117,7 +182,7 @@ internal static class SoundPack
         using (zip)
         {
             string json = zip.GetEntry(ManifestName) is { } manifest
-                ? await TextOfPartsAsync(zip, manifest, cancel)
+                ? TextOfParts(zip, manifest)
                 : await TextOfBeforeAsync(zip, cancel);
 
             var leftOut = new List<string>();
@@ -143,6 +208,23 @@ internal static class SoundPack
     }
 
     /// <summary>
+    /// The whole project a pack holds, as one project file: its frame and every part of it (a pack of now), or its
+    /// project file (a pack of version 2). Null for a pack without a whole project: a file of Export of some parts,
+    /// or of the settings of a device alone.
+    /// </summary>
+    /// <param name="zip">The pack.</param>
+    /// <exception cref="DeskException">A newer Lunet made it, or a file of it is no JSON.</exception>
+    public static string? WholeProjectOf(ZipArchive zip)
+    {
+        if (zip.GetEntry(ProjectFileName) is null)
+            return null;
+
+        int version = zip.GetEntry(ManifestName) is { } manifest ? VersionOf(ManifestOf(manifest)) : WholeFileVersion;
+        JsonNode? project = version <= WholeFileVersion ? JsonOf(zip.GetEntry(ProjectFileName)!) : ProjectOf(zip, wholeOnly: true);
+        return project?.ToJsonString(Indented);
+    }
+
+    /// <summary>
     /// A name for a file: without what a file name cannot have on Windows, also on Linux (which bars only
     /// "/"), so that a backup or an export made on a Raspberry Pi can be copied to any PC and to Google Drive.
     /// </summary>
@@ -156,29 +238,96 @@ internal static class SoundPack
     // What Windows bars from file names, besides the control characters.
     private static readonly char[] BarredInNames = ['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
 
-    // The parts of a pack of now as one text of Export: those its manifest names that it holds.
-    private static async Task<string> TextOfPartsAsync(ZipArchive zip, ZipArchiveEntry manifest, CancellationToken cancel)
+    // The parts of the project a text of Export asks for: those it names, "project" among them for the whole project;
+    // all of it when it names none (a page of before, a backup).
+    private static string[] PartsAskedFor(JsonObject export)
     {
-        JsonObject said = await JsonOfAsync(manifest, cancel) as JsonObject
-            ?? throw new DeskException($"The {ManifestName} of the ZIP says nothing.");
-        if ((string?)said["format"] != ExportFormat)
-            throw new DeskException($"The {ManifestName} of the ZIP is no file of Lunet.");
-        if (said["version"]?.GetValueKind() != JsonValueKind.Number || (int)said["version"]! > PackVersion)
-            throw new DeskException("A newer Lunet made the ZIP: this one cannot read it.");
+        if (export["projectParts"] is not JsonArray named)
+            return [ProjectParts.Whole];
 
+        return
+        [
+            .. named
+                .Select(node => node is JsonValue value && value.TryGetValue(out string? part) ? part : "")
+                .Where(part => part == ProjectParts.Whole || ProjectParts.Names.Contains(part))
+                .Distinct(StringComparer.Ordinal),
+        ];
+    }
+
+    // The parts of a pack with a manifest as one text of Export.
+    private static string TextOfParts(ZipArchive zip, ZipArchiveEntry manifest)
+    {
+        JsonObject said = ManifestOf(manifest);
         var export = new JsonObject
         {
             ["format"] = ExportFormat,
             ["version"] = TextVersion,
             ["name"] = (string?)said["name"] ?? "",
         };
-        foreach (string part in Parts)
+
+        if (VersionOf(said) <= WholeFileVersion)
+        {
+            // project.json the whole project file, stage.json the stage alone
+            foreach (string part in (string[])[ProjectParts.Whole, "stage", .. DeviceParts])
+            {
+                if (zip.GetEntry(part + ".json") is { } entry)
+                    export[part] = JsonOf(entry);
+            }
+
+            export["whole"] = export[ProjectParts.Whole] is JsonObject;
+            return export.ToJsonString(Indented);
+        }
+
+        if (ProjectOf(zip, wholeOnly: false) is { } project)
+        {
+            export[ProjectParts.Whole] = project;
+            export["whole"] = zip.GetEntry(ProjectFileName) is not null;
+        }
+
+        foreach (string part in DeviceParts)
         {
             if (zip.GetEntry(part + ".json") is { } entry)
-                export[part] = await JsonOfAsync(entry, cancel);
+                export[part] = JsonOf(entry);
         }
 
         return export.ToJsonString(Indented);
+    }
+
+    // The files of the project's parts in a pack of now, joined into one project file: the frame and every part there
+    // is a file of. Null when it holds none; with "wholeOnly", when it holds no frame (project.json).
+    private static JsonObject? ProjectOf(ZipArchive zip, bool wholeOnly)
+    {
+        if (wholeOnly && zip.GetEntry(ProjectFileName) is null)
+            return null;
+
+        var files = new List<JsonObject>();
+        IEnumerable<string> names = [ProjectParts.Whole, .. ProjectParts.Names.SelectMany(ProjectParts.FilesOf)];
+        foreach (string name in names)
+        {
+            if (zip.GetEntry(name + ".json") is not { } entry)
+                continue;
+
+            files.Add(JsonOf(entry) as JsonObject ?? throw new DeskException($"{entry.Name} in the ZIP is no project file of a part."));
+        }
+
+        return files.Count == 0 ? null : ProjectParts.Join(files);
+    }
+
+    // The manifest of a pack, checked: a file of Lunet, of a version this one reads.
+    private static JsonObject ManifestOf(ZipArchiveEntry manifest)
+    {
+        JsonObject said = JsonOf(manifest) as JsonObject ?? throw new DeskException($"The {ManifestName} of the ZIP says nothing.");
+        if ((string?)said["format"] != ExportFormat)
+            throw new DeskException($"The {ManifestName} of the ZIP is no file of Lunet.");
+        if (said["version"]?.GetValueKind() != JsonValueKind.Number || (int)said["version"]! > PackVersion)
+            throw new DeskException("A newer Lunet made the ZIP: this one cannot read it.");
+
+        return said;
+    }
+
+    private static int VersionOf(JsonObject manifest)
+    {
+        return (int)manifest["version"]!;
     }
 
     // A pack of before 2026-11-26: the text of Export at its top, as it was written.
@@ -194,14 +343,14 @@ internal static class SoundPack
         return await reader.ReadToEndAsync(cancel);
     }
 
-    private static async Task<JsonNode?> JsonOfAsync(ZipArchiveEntry entry, CancellationToken cancel)
+    private static JsonNode? JsonOf(ZipArchiveEntry entry)
     {
         if (entry.Length > MaxJsonBytes)
             throw new DeskException($"{entry.Name} in the ZIP is bigger than {MaxJsonBytes >> 20} MB.");
         try
         {
-            await using Stream from = entry.Open();
-            return await JsonNode.ParseAsync(from, cancellationToken: cancel);
+            using Stream from = entry.Open();
+            return JsonNode.Parse(from);
         }
         catch (JsonException)
         {
@@ -229,10 +378,10 @@ internal static class SoundPack
         }
     }
 
-    // The sounds of the project in a text of Export ("project": a project file): their files and hashes.
-    private static IEnumerable<(string File, string Hash)> SoundsOf(JsonObject export)
+    // The sounds of a project file: their files and hashes.
+    private static IEnumerable<(string File, string Hash)> SoundsOf(JsonObject project)
     {
-        if (export["project"]?["sounds"] is not JsonArray sounds)
+        if (project["sounds"] is not JsonArray sounds)
             yield break;
 
         foreach (JsonNode? sound in sounds)

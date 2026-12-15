@@ -12,7 +12,26 @@
 
       <fieldset class="parts">
         <legend>Export</legend>
-        @for (part of parts; track part.part) {
+        <label>
+          <input type="checkbox" [checked]="chosen().has('project')" (change)="onCheck('project', $event)" />
+          {{ whole.label }}
+          <small>{{ whole.hint }}</small>
+        </label>
+        <!-- the parts of the project, each alone; with the whole project they come along -->
+        <div class="of-project" role="group" aria-label="Parts of the project">
+          @for (part of projectParts; track part.part) {
+            <label [title]="part.hint">
+              <input
+                type="checkbox"
+                [checked]="chosen().has(part.part) || comesWithProject(part)"
+                [disabled]="comesWithProject(part)"
+                (change)="onCheck(part.part, $event)"
+              />
+              {{ part.label }}
+            </label>
+          }
+        </div>
+        @for (part of deviceParts; track part.part) {
           <label>
             <input
               type="checkbox"

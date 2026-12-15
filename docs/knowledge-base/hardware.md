@@ -140,6 +140,13 @@ networks use (192.168.0.x, 192.168.1.x, 10.0.x.x).
 * **PIC32MX1xx have no USB;** the MX2xx do.
 * **Beside a running desk:** a box blackout the desk did not send counts as the button, so leave `dmxbox blackout`
   alone, use channels the desk leaves at 0, and set the master back to 255.
+* **Two boxes with the first firmware** both make themselves 192.168.7.1 and hand the PC 192.168.7.2: Windows takes
+  the address once, gives the second box's adapter one of its own making (169.254.x.x), and that box cannot be
+  reached (2026-12-15, the perfboard box 0 and a breadboard Pico). Since then the first firmware reads a number
+  from the Pico's pins GP4 to GP11 wired to GND, as the later boxes read their switch: with a number n it is
+  10.1.n.1, which the desk finds by itself; without wires 192.168.7.1, as before. The perfboard has no wires, the
+  breadboard gets jumper wires. The pins and the addresses they give: `firmware/archive/pico/README.md`. A Pico not
+  pressed fully into the breadboard read as no wire.
 
 ## Still open
 

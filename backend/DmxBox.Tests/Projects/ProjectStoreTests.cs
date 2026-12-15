@@ -1,4 +1,6 @@
+using System.IO.Compression;
 using System.Text;
+using System.Text.Json.Nodes;
 
 namespace DmxBox.Tests.Projects;
 
@@ -144,7 +146,7 @@ public sealed class ProjectStoreTests : IDisposable
               }
             }
             """;
-        Assert.Equal(expected.ReplaceLineEndings(), File.ReadAllText(PathOf("show")).ReplaceLineEndings());
+        AssertSameProject(expected, SavedText("show"));
     }
 
     [Fact]
@@ -176,7 +178,7 @@ public sealed class ProjectStoreTests : IDisposable
               }
             }
             """;
-        Assert.Equal(expected.ReplaceLineEndings(), File.ReadAllText(PathOf("show")).ReplaceLineEndings());
+        AssertSameProject(expected, SavedText("show"));
     }
 
     [Fact]
@@ -188,7 +190,7 @@ public sealed class ProjectStoreTests : IDisposable
 
         _store.Save("show");
 
-        Assert.Contains($"\"1\": \"{note}\"", File.ReadAllText(PathOf("show")));
+        Assert.Contains($"\"1\": \"{note}\"", PartText("show", "main"));
         Assert.Equal(note, LoadIntoNewDesk("show").GetState().ChannelNotes[0]);
     }
 
@@ -197,7 +199,12 @@ public sealed class ProjectStoreTests : IDisposable
     {
         _store.Save("show");
 
-        Assert.Equal((byte)'{', File.ReadAllBytes(PathOf("show"))[0]);
+        using ZipArchive zip = ZipFile.OpenRead(ZipOf("show"));
+        Assert.All(zip.Entries, entry =>
+        {
+            using Stream part = entry.Open();
+            Assert.Equal('{', part.ReadByte());
+        });
     }
 
     [Fact]
@@ -205,7 +212,73 @@ public sealed class ProjectStoreTests : IDisposable
     {
         _store.Save("show");
 
-        Assert.Equal(["show.json"], _folder.GetFiles().Select(file => file.Name));
+        Assert.Equal(["show.zip"], _folder.GetFiles().Select(file => file.Name));
+    }
+
+    [Fact]
+    public void SaveWritesOneZipWithAProjectFileForEachPart()
+    {
+        StoreMemory(1, (Channel: 5, Level: 255));
+        _desk.SetMemoryNote(1, "Warm");
+        _desk.SetSequence(7, loop: true, [new Step("channel", 5, 255, 1, 0.5, 2)]);
+        _desk.AddStackStep(new Step("memory", 1, 200, 3, 0, 4));
+        _desk.SetNotes("For the show");
+        _desk.SetChannelNote(5, "Front left");
+
+        _store.Save("show");
+
+        // what it holds, then the frame of the project, then a file for each part that has something
+        using (ZipArchive zip = ZipFile.OpenRead(ZipOf("show")))
+        {
+            Assert.Equal(
+                ["lumenet-export.json", "project.json", "memories.json", "sequences.json", "stack.json", "stage.json", "notes.json", "main.json"],
+                zip.Entries.Select(entry => entry.FullName));
+        }
+
+        JsonObject manifest = (JsonObject)JsonNode.Parse(PartText("show", "lumenet-export"))!;
+        Assert.Equal("lumenet-export", (string?)manifest["format"]);
+        Assert.Equal("show", (string?)manifest["name"]);
+        Assert.Equal(["project", "memories", "stack", "stage", "notes", "main"], manifest["parts"]!.AsArray().Select(part => (string?)part));
+
+        // each file a project file of its part alone
+        JsonObject memories = (JsonObject)JsonNode.Parse(PartText("show", "memories"))!;
+        Assert.Equal(["format", "version", "universes", "memories", "memoryNotes"], memories.Select(pair => pair.Key));
+        Assert.Equal("Warm", (string?)memories["memoryNotes"]!["1"]);
+        Assert.Equal(["format", "version", "universes"], JsonNode.Parse(PartText("show", "project"))!.AsObject().Select(pair => pair.Key));
+    }
+
+    [Fact]
+    public void AProjectFileOfBeforeLoadsAndSavingItWritesItsZipBesideIt()
+    {
+        File.WriteAllText(JsonOf("old"), ProjectWith("""{ "number": 4, "levels": { "9": 90 } }"""));
+        Assert.Equal(JsonOf("old"), _store.Load("old").Path);
+        Assert.Equal(JsonOf("old"), Assert.Single(_store.List().Projects).Path);
+
+        ProjectInfo saved = _store.Save(null);
+
+        Assert.Equal(new ProjectInfo("old", ZipOf("old"), Unsaved: false), saved);
+        Assert.True(File.Exists(JsonOf("old")));   // the file of before stays as it is
+        Assert.Equal(ZipOf("old"), Assert.Single(_store.List().Projects).Path);   // the ZIP stands for it
+        Assert.Equal(90, LoadIntoNewDesk("old").GetProject().Content.Looks[3]![8]);
+    }
+
+    [Fact]
+    public void ZipsWithoutAProjectAndBackupsAreNoProjectsOfTheList()
+    {
+        _store.Save("show");
+        File.Copy(ZipOf("show"), Path.Combine(_folder.FullName, Backups.Prefix + "show - 2026-12-16 10.00.00.zip"));
+        string settingsOnly = Path.Combine(_folder.FullName, "settings only.zip");
+        using (FileStream settings = File.Create(settingsOnly))
+        {
+            string export = """{ "format": "lumenet-export", "version": 1, "name": "x", "settings": { "zoom": 1 } }""";
+            SoundPack.Write(settings, export, new SoundStore(Path.Combine(_folder.FullName, "sounds")));
+        }
+        File.WriteAllText(Path.Combine(_folder.FullName, "broken.zip"), "no ZIP");
+
+        Assert.Equal(["show"], _store.List().Projects.Select(project => project.Name));
+        var error = Assert.Throws<DeskException>(() => _store.LoadFile(settingsOnly));
+        Assert.Equal("The project \"settings only\" could not be loaded. It holds no project: there is no project.json in it.", error.Message);
+        Assert.Equal("show", _store.Current.Name);
     }
 
     [Fact]
@@ -213,7 +286,7 @@ public sealed class ProjectStoreTests : IDisposable
     {
         ProjectInfo saved = _store.Save("show");
 
-        Assert.Equal(new ProjectInfo("show", PathOf("show"), Unsaved: false), saved);
+        Assert.Equal(new ProjectInfo("show", ZipOf("show"), Unsaved: false), saved);
         Assert.Equal(saved, _store.Current);
     }
 
@@ -225,7 +298,7 @@ public sealed class ProjectStoreTests : IDisposable
 
         store.Save("show");
 
-        Assert.True(File.Exists(Path.Combine(folder, "show.json")));
+        Assert.True(File.Exists(Path.Combine(folder, "show.zip")));
     }
 
     [Fact]
@@ -251,7 +324,7 @@ public sealed class ProjectStoreTests : IDisposable
 
         ProjectInfo saved = _store.Save(null);
 
-        Assert.Equal(new ProjectInfo("show", PathOf("show"), Unsaved: false), saved);
+        Assert.Equal(new ProjectInfo("show", ZipOf("show"), Unsaved: false), saved);
         Assert.Equal(10, LoadIntoNewDesk("show").GetProject().Content.Looks[6]![0]);
     }
 
@@ -273,7 +346,7 @@ public sealed class ProjectStoreTests : IDisposable
         Assert.Throws<DeskException>(() => _store.Load("../outside"));
 
         Assert.Empty(_folder.GetFiles());
-        Assert.False(File.Exists(Path.Combine(_folder.Parent!.FullName, "outside.json")));
+        Assert.False(File.Exists(Path.Combine(_folder.Parent!.FullName, "outside.zip")));
         Assert.Equal("Untitled", _store.Current.Name);
     }
 
@@ -325,7 +398,7 @@ public sealed class ProjectStoreTests : IDisposable
 
         ProjectInfo loaded = _store.Load("first");
 
-        Assert.Equal(new ProjectInfo("first", PathOf("first"), Unsaved: false), loaded);
+        Assert.Equal(new ProjectInfo("first", ZipOf("first"), Unsaved: false), loaded);
         Assert.Equal(loaded, _store.Current);
     }
 
@@ -334,7 +407,7 @@ public sealed class ProjectStoreTests : IDisposable
     {
         // Some editors put one in front when a file is saved by hand.
         string json = """{ "format": "lumenet-project", "version": 1, "memories": [ { "number": 4, "levels": { "9": 90 } } ] }""";
-        File.WriteAllText(PathOf("edited"), json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
+        File.WriteAllText(JsonOf("edited"), json, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
 
         _store.Load("edited");
 
@@ -378,7 +451,7 @@ public sealed class ProjectStoreTests : IDisposable
     public void FileWithoutNotesIsValidAndClearsTheNotes()
     {
         // A file from before there were notes: it has the memories only.
-        File.WriteAllText(PathOf("old"), ProjectWith("""{ "number": 4, "levels": { "9": 90 } }"""));
+        File.WriteAllText(JsonOf("old"), ProjectWith("""{ "number": 4, "levels": { "9": 90 } }"""));
         _desk.SetChannelNote(1, "Front left");
         _desk.SetMemoryNote(1, "Blue wash");
 
@@ -394,7 +467,7 @@ public sealed class ProjectStoreTests : IDisposable
     public void NoteInAFileIsTrimmedAndAnEmptyOneIsNoNote()
     {
         File.WriteAllText(
-            PathOf("edited"),
+            JsonOf("edited"),
             ProjectWithNotes("""{ "1": "  Front left ", "2": "", "3": "   " }""", """{ "128": "Finale\n" }"""));
 
         _store.Load("edited");
@@ -428,7 +501,7 @@ public sealed class ProjectStoreTests : IDisposable
     public void FileWithoutIndependentsPutsTheKeysOnTheFirstTenChannelsAndMemories()
     {
         // A file from before there were independent keys.
-        File.WriteAllText(PathOf("old"), ProjectWith("""{ "number": 4, "levels": { "9": 90 } }"""));
+        File.WriteAllText(JsonOf("old"), ProjectWith("""{ "number": 4, "levels": { "9": 90 } }"""));
         _desk.SetIndependent(1, 300);
         _desk.SetMemoryIndependent(1, 30);
 
@@ -444,7 +517,7 @@ public sealed class ProjectStoreTests : IDisposable
         // Versions 1 and 2 had sixteen channel keys and no memory keys. Keys 17 to 32 are where
         // they are on a new desk.
         string sixteen = string.Join(", ", Enumerable.Range(101, 16));
-        File.WriteAllText(PathOf("old"), $$"""{ "format": "lumenet-project", "version": 2, "memories": [], "independents": [{{sixteen}}] }""");
+        File.WriteAllText(JsonOf("old"), $$"""{ "format": "lumenet-project", "version": 2, "memories": [], "independents": [{{sixteen}}] }""");
 
         _store.Load("old");
 
@@ -458,7 +531,7 @@ public sealed class ProjectStoreTests : IDisposable
         string channels = string.Join(", ", Enumerable.Range(201, 10));
         string memories = string.Join(", ", Enumerable.Range(41, 10));
         File.WriteAllText(
-            PathOf("old"),
+            JsonOf("old"),
             $$"""{ "format": "lumenet-project", "version": 3, "memories": [], "independents": [{{channels}}], "memoryIndependents": [{{memories}}] }""");
 
         _store.Load("old");
@@ -499,7 +572,7 @@ public sealed class ProjectStoreTests : IDisposable
     [Fact]
     public void FileOfANewerVersionIsRefused()
     {
-        AssertRefused("version 22", """{ "format": "lumenet-project", "version": 22, "memories": [] }""");
+        AssertRefused("version 23", """{ "format": "lumenet-project", "version": 23, "memories": [] }""");
     }
 
     [Fact]
@@ -526,7 +599,7 @@ public sealed class ProjectStoreTests : IDisposable
     [Fact]
     public void FileOfAnEarlierVersionHasOneUniverseAndLetsTheBoxesPlayByThemselves()
     {
-        File.WriteAllText(PathOf("old"), """{ "format": "lumenet-project", "version": 4, "memories": [ { "number": 1, "levels": { "512": 9 } } ] }""");
+        File.WriteAllText(JsonOf("old"), """{ "format": "lumenet-project", "version": 4, "memories": [ { "number": 1, "levels": { "512": 9 } } ] }""");
 
         Desk loaded = LoadIntoNewDesk("old");
 
@@ -723,16 +796,16 @@ public sealed class ProjectStoreTests : IDisposable
         _store.Save("old");
         _store.Save("new");
         _store.Save("middle");
-        File.SetLastWriteTimeUtc(PathOf("old"), new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc));
-        File.SetLastWriteTimeUtc(PathOf("middle"), new DateTime(2026, 2, 1, 12, 0, 0, DateTimeKind.Utc));
-        File.SetLastWriteTimeUtc(PathOf("new"), new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc));
+        File.SetLastWriteTimeUtc(ZipOf("old"), new DateTime(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc));
+        File.SetLastWriteTimeUtc(ZipOf("middle"), new DateTime(2026, 2, 1, 12, 0, 0, DateTimeKind.Utc));
+        File.SetLastWriteTimeUtc(ZipOf("new"), new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc));
         File.WriteAllText(Path.Combine(_folder.FullName, "notes.txt"), "not a project");
 
         ProjectList list = _store.List();
 
         Assert.Equal(_folder.FullName, list.Folder);
         Assert.Equal(["new", "middle", "old"], list.Projects.Select(project => project.Name));
-        Assert.Equal(PathOf("new"), list.Projects[0].Path);
+        Assert.Equal(ZipOf("new"), list.Projects[0].Path);
         Assert.Equal(new DateTime(2026, 3, 1, 12, 0, 0, DateTimeKind.Utc), list.Projects[0].Modified);
         Assert.Equal(DateTimeKind.Utc, list.Projects[0].Modified.Kind);
     }
@@ -756,8 +829,7 @@ public sealed class ProjectStoreTests : IDisposable
         string examples = Path.Combine(_folder.FullName, "examples");
         Directory.CreateDirectory(examples);
         _desk.SetNotes("How to use it");
-        _store.Save("2 Second");
-        File.Move(PathOf("2 Second"), Path.Combine(examples, "2 Second.json"));
+        File.WriteAllText(Path.Combine(examples, "2 Second.json"), ProjectFormat.WriteText(_desk.GetProject().Content));
         File.Copy(Path.Combine(examples, "2 Second.json"), Path.Combine(examples, "1 First.json"));
         File.WriteAllText(Path.Combine(examples, "readme.txt"), "not an example");
         var store = new ProjectStore(_desk, _folder.FullName, examples);
@@ -868,7 +940,7 @@ public sealed class ProjectStoreTests : IDisposable
         Assert.Equal(Desk.DefaultIndependents(), state.Independents);
         Assert.Equal(100, state.Master);   // master and blackout are not part of a project
         Assert.True(state.Blackout);
-        Assert.True(File.Exists(PathOf("show")));   // the file of the old project is not touched
+        Assert.True(File.Exists(ZipOf("show")));   // the file of the old project is not touched
     }
 
     [Fact]
@@ -936,7 +1008,7 @@ public sealed class ProjectStoreTests : IDisposable
         Assert.Null(_store.TakeChange());
 
         _store.Save("show");
-        Assert.Equal(new ProjectInfo("show", PathOf("show"), Unsaved: false), _store.TakeChange());
+        Assert.Equal(new ProjectInfo("show", ZipOf("show"), Unsaved: false), _store.TakeChange());
         Assert.Null(_store.TakeChange());
 
         _store.Save(null);     // saved again without a change
@@ -954,9 +1026,39 @@ public sealed class ProjectStoreTests : IDisposable
         _desk.Clear();
     }
 
-    private string PathOf(string name)
+    // The file a project is saved to: its ZIP.
+    private string ZipOf(string name)
+    {
+        return Path.Combine(_folder.FullName, name + ".zip");
+    }
+
+    // A project file of before, as the tests write one by hand: it loads, and saving writes its ZIP beside it.
+    private string JsonOf(string name)
     {
         return Path.Combine(_folder.FullName, name + ".json");
+    }
+
+    // The saved project as one project file: the files of its parts in its ZIP, joined.
+    private string SavedText(string name)
+    {
+        using ZipArchive zip = ZipFile.OpenRead(ZipOf(name));
+        return SoundPack.WholeProjectOf(zip) ?? throw new InvalidDataException("no project in the ZIP");
+    }
+
+    // A file in the saved ZIP, as it was written.
+    private string PartText(string name, string part)
+    {
+        using ZipArchive zip = ZipFile.OpenRead(ZipOf(name));
+        using var reader = new StreamReader(zip.GetEntry(part + ".json")!.Open(), Encoding.UTF8);
+        return reader.ReadToEnd();
+    }
+
+    // The same project file: the same properties with the same values, in whatever order.
+    private static void AssertSameProject(string expected, string actual)
+    {
+        Assert.True(
+            JsonNode.DeepEquals(JsonNode.Parse(expected), JsonNode.Parse(actual)),
+            $"Expected:\n{expected}\nActual:\n{actual}");
     }
 
     // Loads a project of the test's folder the way another run of the server would.
@@ -1007,7 +1109,7 @@ public sealed class ProjectStoreTests : IDisposable
         _store.Save("good");
         DeskState stateBefore = _desk.GetState();
         (ProjectContent contentBefore, long changesBefore) = _desk.GetProject();
-        File.WriteAllText(PathOf("bad"), fileContent);
+        File.WriteAllText(JsonOf("bad"), fileContent);
 
         var error = Assert.Throws<DeskException>(() => _store.Load("bad"));
 
@@ -1025,6 +1127,6 @@ public sealed class ProjectStoreTests : IDisposable
         Assert.Equal(stateBefore.MemoryIndependents, stateAfter.MemoryIndependents);
         Assert.Equal(changesBefore, changesAfter);
         Assert.Equal(contentBefore.Looks[0], contentAfter.Looks[0]);
-        Assert.Equal(new ProjectInfo("good", PathOf("good"), Unsaved: false), _store.Current);
+        Assert.Equal(new ProjectInfo("good", ZipOf("good"), Unsaved: false), _store.Current);
     }
 }

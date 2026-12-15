@@ -56,7 +56,7 @@ public sealed class BackupsTests : IDisposable
         Assert.Equal([made.File], Directory.GetFiles(Target).Select(Path.GetFileName));   // whole, nothing beside
         using ZipArchive zip = ZipFile.OpenRead(Path.Combine(Target, made.File));
         Assert.Equal(
-            ["lumenet-export.json", "project.json", "stage.json", "settings.json", "keyboard.json", "midi.json", "sounds/tone.wav"],
+            ["lumenet-export.json", "project.json", "sounds.json", "settings.json", "keyboard.json", "midi.json", "sounds/tone.wav"],
             zip.Entries.Select(entry => entry.FullName));
     }
 

@@ -18,8 +18,8 @@
     } @else {
       <h2 id="import-dialog-title">Import</h2>
       <p class="hint">
-        A file that Export made, a backup, a project file, the show file of a theatre console (.ASC) or a workspace of
-        QLC+ (.QXW).
+        A saved project or a file that Export made, a backup, a project file of before (.JSON), the show file of a
+        theatre console (.ASC) or a workspace of QLC+ (.QXW).
       </p>
 
       <div class="file">
@@ -60,7 +60,31 @@
       } @else if (source()) {
         <fieldset class="parts">
           <legend>Take from the file</legend>
-          @for (part of parts; track part.part) {
+          <label>
+            <input
+              type="checkbox"
+              [checked]="chosen().has('project')"
+              [disabled]="!can(whole)"
+              (change)="onCheck('project', $event)"
+            />
+            {{ whole.label }}
+            <small>{{ said(whole) }}</small>
+          </label>
+          <!-- the parts of the project, each into the open project in place of its own; with the whole project they come along -->
+          <div class="of-project" role="group" aria-label="Parts of the project, into the open project">
+            @for (part of projectParts; track part.part) {
+              <label [title]="said(part)">
+                <input
+                  type="checkbox"
+                  [checked]="chosen().has(part.part) || comesWithProject(part)"
+                  [disabled]="!can(part)"
+                  (change)="onCheck(part.part, $event)"
+                />
+                {{ part.label }}
+              </label>
+            }
+          </div>
+          @for (part of deviceParts; track part.part) {
             <label>
               <input
                 type="checkbox"

@@ -952,9 +952,6 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         target: 'lm-sequences-view [data-action="sequence.template"]',
-        side: 'above',
-        distance: 30,
-        shift: -6,
         title: 'Template',
         text: 'Makes all the steps at once: a fire, a chase or a storm.',
       },
@@ -962,7 +959,7 @@ export const GUIDES: readonly Guide[] = [
         target: 'lm-sequences-view .speed',
         frame: true,
         title: 'Speed',
-        text: 'All its times shorter or longer; 1× brings it back.',
+        text: 'All its times shorter or longer; a double click brings it back to 1×.',
       },
       {
         target: `${SEQUENCE_ROW}:first-child`,
@@ -1052,12 +1049,10 @@ export const GUIDES: readonly Guide[] = [
         text: 'GO plays the next cue; Back the one before; Pause holds; Next skips one.',
       },
       {
-        // in the strip between the keys and Master
+        // the last row of the table of cues
         target: 'lm-stack-view [data-action="stack.add"]',
-        side: 'below',
-        distance: 20,
-        title: 'Add cue',
-        text: 'A cue at the end, like the last.',
+        title: '+ Add cue',
+        text: 'One more cue at the end, like the last.',
       },
       {
         target: 'lm-stack-view [data-action="stack.learn"]',

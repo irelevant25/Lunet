@@ -2,11 +2,12 @@ import { FixtureChannel } from '../desk/desk-types';
 import type { LightsInfo } from '../desk/hub-contract';
 
 /**
- * The lights of the two fixture libraries that Lunet carries in itself (FixtureLibrary in the desk
- * program), so that lights are added without the internet:
+ * The lights of the lists that Lunet carries in itself (FixtureLibrary in the desk program), so that
+ * lights are added without the internet:
  *
  * - the Open Fixture Library (open-fixture-library.org, MIT license): about 650 lights;
- * - the library of QLC+ (qlcplus.org, Apache 2.0 license): about 1,800 lights.
+ * - the library of QLC+ (qlcplus.org, Apache 2.0 license): about 1,800 lights;
+ * - Jahoda, Lunet's own list: lights neither has, written from their manuals.
  *
  * The desk program gives the page the list of them (GET /api/library), and a light with the channels
  * of each of its modes (GET /api/library/light). Look for newer lists, on the PC, reads the
@@ -14,12 +15,13 @@ import type { LightsInfo } from '../desk/hub-contract';
  */
 
 /** The libraries, by the short name the page keeps with every light of theirs. */
-export type LibraryName = 'ofl' | 'qlcplus';
+export type LibraryName = 'ofl' | 'qlcplus' | 'jahoda';
 
 /** What the page calls each library: short, for the list, and in full. */
 export const LIBRARY_NAMES: Readonly<Record<LibraryName, { readonly short: string; readonly full: string }>> = {
   ofl: { short: 'OFL', full: 'the Open Fixture Library' },
   qlcplus: { short: 'QLC+', full: 'the library of QLC+' },
+  jahoda: { short: 'Jahoda', full: "Jahoda, Lunet's own list" },
 };
 
 // What earlier pages kept the lists of the libraries under, when the browser fetched them: they go.

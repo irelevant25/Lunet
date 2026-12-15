@@ -212,6 +212,10 @@ internal sealed class ProjectFileTypeChannel
     /// <summary>What it does at its values. Written only for a channel that has ranges.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<ProjectFileRange?>? Ranges { get; set; }
+
+    /// <summary>The highest value that still gives light, for a channel that does other things above it. Written only for such a channel.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Top { get; set; }
 }
 
 /// <summary>A range of a channel of a kind of light, as it stands in a project file.</summary>

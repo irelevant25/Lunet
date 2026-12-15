@@ -1,4 +1,15 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  linkedSignal,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DeskStore } from '../../desk/desk-store';
 import { NO_LIMIT, StageLight } from '../../desk/desk-types';
@@ -45,6 +56,17 @@ export class PatchLight {
   protected readonly hasCells = hasCells;
 
   protected readonly light = this.state.chosen;
+  private readonly injector = inject(Injector);
+  /** The field of the channels as letters, while it shows. */
+  private readonly lettersField = viewChild<ElementRef<HTMLInputElement>>('lettersField');
+  /**
+   * True once "Channels as letters" is chosen for the chosen light: its field then shows also while its letters
+   * make a kind of their own (RGBW), so that they can be typed over. Another light chosen starts without it.
+   */
+  private readonly asLetters = linkedSignal({
+    source: () => this.light()?.id ?? null,
+    computation: () => false,
+  });
   /** The kind of light of a library the chosen light is; undefined for a generic one. */
   /** A moving head: which of its pan and tilt it has, for their limits; null for a light without either. */
   protected readonly axes = computed(() => {
@@ -62,7 +84,9 @@ export class PatchLight {
   /** The chosen light as the form of a generic light shows it. */
   protected readonly form = computed(() => {
     const light = this.light();
-    return light ? formOf(light.channels) : null;
+    if (!light) return null;
+    const form = formOf(light.channels);
+    return this.asLetters() ? { ...form, type: 'letters' as const } : form;
   });
   /** True when the chosen light takes its color from its gel: no color channels, but light. */
   protected readonly ownColor = computed(() => {
@@ -137,7 +161,14 @@ export class PatchLight {
   }
 
   protected setKind(light: StageLight, event: Event): void {
-    this.state.regeneric(light, (event.target as HTMLSelectElement).value as LightType);
+    const type = (event.target as HTMLSelectElement).value as LightType;
+    this.asLetters.set(type === 'letters');
+    if (type !== 'letters') {
+      this.state.regeneric(light, type);
+      return;
+    }
+    // the light keeps its channels until others are typed: the field shows them, with the cursor in it
+    afterNextRender(() => this.lettersField()?.nativeElement.focus(), { injector: this.injector });
   }
 
   protected setDimmer(light: StageLight, event: Event): void {

@@ -10,10 +10,11 @@ namespace DmxBox.Server.Sounds;
 /// </summary>
 /// <remarks>
 /// <para>
-/// A project's files also go beside its file when it is saved: "Show.json" gets a folder "Show
-/// sounds" with each file under the name of its sound's file ("thunder.mp3"). So a project is
-/// moved to another PC with that folder, and loading it takes in the files the desk program does
-/// not have yet (<see cref="LoadBeside"/>).
+/// A project's files also go into its ZIP when it is saved (see <see cref="ProjectZip"/>), under the
+/// names of its sounds' files ("thunder.mp3"), so the project goes to another PC as it is, and
+/// loading it takes in the files the desk program does not have yet. A project file of before had
+/// them in a folder beside it: "Show.json" with "Show sounds" (<see cref="LoadBeside"/>), and so do
+/// the examples.
 /// </para>
 /// <para>Thread-safe.</para>
 /// </remarks>
@@ -212,42 +213,6 @@ internal sealed class SoundStore
     }
 
     /// <summary>
-    /// Writes the files of a project's sounds beside the project's file: "Show.json" gets "Show
-    /// sounds" with each file under its sound's <see cref="Sound.File"/>. A file that is there with
-    /// the same content stays; files of the folder that no sound uses are left alone.
-    /// </summary>
-    /// <param name="projectFile">The project's file.</param>
-    /// <param name="sounds">Its sounds.</param>
-    /// <exception cref="DeskException">The folder cannot be written.</exception>
-    public void SaveBeside(string projectFile, IEnumerable<Sound?> sounds)
-    {
-        Sound[] used = [.. sounds.OfType<Sound>().Where(sound => !sound.IsTrack)];   // a track of the mixer has no file here
-        if (used.Length == 0)
-            return;
-
-        string folder = BesideFolder(projectFile);
-        try
-        {
-            Directory.CreateDirectory(folder);
-            foreach (Sound sound in used.DistinctBy(sound => sound.File, StringComparer.OrdinalIgnoreCase))
-            {
-                if (PathOf(sound.Hash) is not { } source)
-                    continue;   // a file the store does not have stays as the folder has it
-
-                string target = Path.Combine(folder, sound.File);
-                if (File.Exists(target) && HashOf(target) == sound.Hash)
-                    continue;
-
-                File.Copy(source, target, overwrite: true);
-            }
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            throw new DeskException($"The sounds of the project could not be saved in {folder}. {e.Message}");
-        }
-    }
-
-    /// <summary>
     /// Takes in the files beside a project's file that the store does not have, and gives each sound
     /// the file the folder has under its name: a file changed there is what the sound plays now.
     /// </summary>
@@ -328,12 +293,6 @@ internal sealed class SoundStore
         {
             throw new DeskException($"\"{name}\" cannot be played: {e.Message}");
         }
-    }
-
-    private static string HashOf(string path)
-    {
-        using FileStream stream = File.OpenRead(path);
-        return Convert.ToHexStringLower(SHA256.HashData(stream))[..32];
     }
 
     private static void TryDelete(string path)

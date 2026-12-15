@@ -51,7 +51,7 @@ public sealed class StartTests : IDisposable
 
         (Desk next, ProjectStore nextProjects) = Start();
         Assert.Equal("Opening night", nextProjects.OpenLast()?.Name);
-        Assert.Equal(new ProjectInfo("Opening night", Path.Combine(ProjectsFolder, "Opening night.json"), Unsaved: false), nextProjects.Current);
+        Assert.Equal(new ProjectInfo("Opening night", Path.Combine(ProjectsFolder, "Opening night.zip"), Unsaved: false), nextProjects.Current);
         Assert.Equal("Spot", next.GetState().ChannelNotes[6]);
         Assert.Equal("", next.GetState().ChannelNotes[7]);
     }
@@ -81,7 +81,7 @@ public sealed class StartTests : IDisposable
         Assert.Null(Start().Projects.OpenLast());   // no file yet: the autosave brings it back, not this
 
         projects.Load("Show");
-        File.Delete(Path.Combine(ProjectsFolder, "Show.json"));
+        File.Delete(Path.Combine(ProjectsFolder, "Show.zip"));
         (_, ProjectStore nextProjects) = Start();
         Assert.Null(nextProjects.OpenLast());
         Assert.Equal("Untitled", nextProjects.Current.Name);
@@ -105,7 +105,7 @@ public sealed class StartTests : IDisposable
     {
         (_, ProjectStore projects) = Start();
         projects.Save("Show");
-        File.WriteAllText(Path.Combine(ProjectsFolder, "Show.json"), "{ broken");
+        File.WriteAllText(Path.Combine(ProjectsFolder, "Show.zip"), "{ broken");
 
         (Desk next, ProjectStore nextProjects) = Start();
         Assert.Throws<DeskException>(() => nextProjects.OpenLast());

@@ -62,21 +62,7 @@
             </button>
           }
         </div>
-        <div class="group">
-          <button
-            lmLamp
-            type="button"
-            tone="template"
-            aria-label="Make the steps from a template"
-            data-action="sequence.template"
-            [disabled]="locked()"
-            (click)="openTemplate()"
-          >
-            Temp<br />late
-          </button>
-        </div>
-
-        <!-- The speed of the sequence: 1x in the middle, slower to the left, faster to the right. -->
+        <!-- The speed of the sequence: 1x in the middle, slower to the left, faster to the right; a double click puts it back to 1x. -->
         <div class="speed" role="group" aria-label="Speed of the sequence" [class.off]="!sequence() || locked()">
           <span class="speed-name" aria-hidden="true">Speed</span>
           <lm-fader
@@ -89,21 +75,23 @@
             [step]="speedKeyStep"
             [value]="speedPosition()"
             [valueText]="speedSaid()"
+            title="Double click: back to 1×"
             (valueChange)="onSpeedPosition($event)"
+            (dblclick)="resetSpeed()"
           />
           <span class="speed-value" aria-hidden="true">{{ speedText() }}</span>
+        </div>
+        <div class="group">
           <button
             lmLamp
             type="button"
-            class="notranslate"
-            translate="no"
-            tone="normal-speed"
-            aria-label="Normal speed"
-            data-action="sequence.speed"
-            [disabled]="!sequence() || locked() || speed() === 1"
-            (click)="resetSpeed()"
+            tone="template"
+            aria-label="Make the steps from a template"
+            data-action="sequence.template"
+            [disabled]="locked()"
+            (click)="openTemplate()"
           >
-            1×
+            Temp<br />late
           </button>
         </div>
       </div>

@@ -284,6 +284,14 @@ export abstract class DeskStoreProject extends DeskStoreStack {
   }
 
   /**
+   * Takes parts of a project from a file of this device (Import) into the open project, in place of its own: one
+   * step of undo; the faders, the name and the file of the project stay.
+   */
+  async importProjectParts(text: string, parts: readonly string[]): Promise<void> {
+    await this.connection.invoke('ImportProjectParts', text, [...parts]);
+  }
+
+  /**
    * The notes as the Notes view wrote them: shown here at once, and kept by the desk program,
    * which tells the other pages. Rejects with the desk program's message when it refuses them
    * (while the stack is live, or when they are too long).

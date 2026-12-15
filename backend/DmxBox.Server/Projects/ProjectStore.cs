@@ -11,6 +11,12 @@ namespace DmxBox.Server.Projects;
 /// </summary>
 /// <remarks>
 /// <para>
+/// A project is saved as one ZIP, "Show.zip" (see <see cref="ProjectZip"/>): a JSON file for each of its parts
+/// and its sound files. A project file of before, "Show.json" with its sounds in "Show sounds" beside it, is still
+/// loaded; once it is saved as a ZIP, the ZIP stands for it in the lists, and the old files stay as they are.
+/// The examples that come with the program are such files of before: they are read, never written.
+/// </para>
+/// <para>
 /// Whatever goes wrong ends in a <see cref="DeskException"/> with a message for the user:
 /// a name that cannot be used, a damaged file, a full disk.
 /// </para>
@@ -18,7 +24,8 @@ namespace DmxBox.Server.Projects;
 /// </remarks>
 internal sealed class ProjectStore
 {
-    private const string Extension = ".json";
+    // The ending of a project file of before, and of the examples.
+    private const string JsonEnding = ".json";
     private const string NewProjectName = "Untitled";
 
     private readonly Lock _lock = new();
@@ -30,7 +37,8 @@ internal sealed class ProjectStore
     // What each example shows, by its name, with the time of its file (see AboutExample).
     private readonly Dictionary<string, (DateTime Written, string Line)> _about = new(StringComparer.Ordinal);
 
-    // The sound files: a project's go beside its file when it is saved, and come in when it is loaded.
+    // The sound files: a project's go into its ZIP when it is saved, and come in when it is loaded (from its ZIP, or
+    // from beside a file of before).
     private readonly SoundStore? _soundFiles;
 
     // The file that names the project open last, for the next start (last-project.json beside the
@@ -62,8 +70,8 @@ internal sealed class ProjectStore
     /// written; null for none. A folder that is not there has no examples.
     /// </param>
     /// <param name="soundFiles">
-    /// The sound files of the desk program: saving writes a project's beside its file ("Show sounds"
-    /// beside "Show.json"), loading takes them in. Null for none (the tests of other parts).
+    /// The sound files of the desk program: saving writes a project's into its ZIP, loading takes them in (from
+    /// the ZIP, or from "Show sounds" beside a "Show.json" of before). Null for none (the tests of other parts).
     /// </param>
     /// <param name="lastFile">
     /// The file that names the project open last, for <see cref="OpenLast"/> at the next start; null for
@@ -168,16 +176,20 @@ internal sealed class ProjectStore
     /// <summary>
     /// Lists the project files in the folder, the newest first, and the examples. Creates the
     /// folder if it is not there yet: the UI shows its path, and a path that leads nowhere would
-    /// be confusing.
+    /// be confusing. A project saved as a ZIP over a file of before ("Show.zip" beside "Show.json")
+    /// is listed once, as its ZIP; backups that were written into the folder are left out.
     /// </summary>
     public ProjectList List()
     {
         try
         {
             Directory.CreateDirectory(Folder);
-            ProjectEntry[] projects = new DirectoryInfo(Folder)
-                .EnumerateFiles("*" + Extension)
-                .Where(file => !OwnFiles.Contains(file.FullName))
+            FileInfo[] files = [.. new DirectoryInfo(Folder).EnumerateFiles().Where(IsListed)];
+            var zipped = new HashSet<string>(
+                files.Where(file => IsZip(file.Name)).Select(file => Path.GetFileNameWithoutExtension(file.Name)),
+                StringComparer.OrdinalIgnoreCase);
+            ProjectEntry[] projects = files
+                .Where(file => IsZip(file.Name) || !zipped.Contains(Path.GetFileNameWithoutExtension(file.Name)))
                 .OrderByDescending(file => file.LastWriteTimeUtc)
                 .Select(file => new ProjectEntry(
                     Path.GetFileNameWithoutExtension(file.Name), file.FullName, file.LastWriteTimeUtc))
@@ -207,8 +219,8 @@ internal sealed class ProjectStore
 
         lock (_lock)
         {
-            string path = Path.Combine(_examples, name + Extension);
-            ProjectContent content = WithSoundsBeside(ReadFile(name, path), path);
+            string path = Path.Combine(_examples, name + JsonEnding);
+            ProjectContent content = ReadProject(name, path);
             _savedChanges = _desk.ReplaceProject(content);
             _name = name;
             _path = null;
@@ -248,7 +260,7 @@ internal sealed class ProjectStore
     // What an example shows, in a line (see ProjectList.About); kept by the name and the time of its file.
     private string AboutExample(string name)
     {
-        string path = Path.Combine(_examples!, name + Extension);
+        string path = Path.Combine(_examples!, name + JsonEnding);
         try
         {
             DateTime written = File.GetLastWriteTimeUtc(path);
@@ -298,7 +310,7 @@ internal sealed class ProjectStore
         try
         {
             return new DirectoryInfo(_examples)
-                .EnumerateFiles("*" + Extension)
+                .EnumerateFiles("*" + JsonEnding)
                 .Select(file => Path.GetFileNameWithoutExtension(file.Name))
                 .OrderBy(LeadingNumber)
                 .ThenBy(name => name, StringComparer.Ordinal)
@@ -338,7 +350,10 @@ internal sealed class ProjectStore
         }
     }
 
-    /// <summary>Writes the desk's memories, notes and independent keys to a project file.</summary>
+    /// <summary>
+    /// Writes the project, its sound files and all, to its file: one ZIP. A project loaded from a file of before
+    /// ("Show.json") gets its ZIP beside it ("Show.zip"), which it keeps from then on; the old files stay as they are.
+    /// </summary>
     /// <param name="name">
     /// The name to save under; a project of that name is replaced. Null saves to the file the
     /// project already has.
@@ -348,10 +363,9 @@ internal sealed class ProjectStore
     {
         lock (_lock)
         {
-            string path = name is null ? CurrentPath() : PathOf(name);
+            string path = name is null ? Path.ChangeExtension(CurrentPath(), ProjectZip.Ending) : PathOf(name);
             (ProjectContent content, long changes) = _desk.GetProject();
-            _soundFiles?.SaveBeside(path, content.Sounds);
-            WriteFile(path, content);
+            WriteFile(path, name ?? _name, content);
 
             _name = name ?? _name;
             _path = path;
@@ -373,8 +387,8 @@ internal sealed class ProjectStore
     {
         lock (_lock)
         {
-            string path = PathOf(name);
-            ProjectContent content = WithSoundsBeside(ReadFile(name, path), path);
+            string path = ExistingPathOf(name);
+            ProjectContent content = ReadProject(name, path);
             _savedChanges = _desk.ReplaceProject(content);
             _name = name;
             _path = path;
@@ -391,18 +405,18 @@ internal sealed class ProjectStore
     /// keeps that file (saving writes back to it), and the sounds beside it come in. For a file the owner chose in
     /// Windows' Open window on the PC, and for one of the recent ones; never a path a device sent.
     /// </summary>
-    /// <param name="path">The file, a ".json" project file.</param>
+    /// <param name="path">The file: a project's ZIP, or a ".json" project file of before.</param>
     /// <returns>The project after the load.</returns>
     public ProjectInfo LoadFile(string path)
     {
         string file = Path.GetFullPath(path);
         if (!IsProjectFile(file))
-            throw new DeskException($"{Path.GetFileName(file)} is no project file: a project file ends in {Extension}.");
+            throw new DeskException($"{Path.GetFileName(file)} is no project file: a project is a {ProjectZip.Ending} file (or a {JsonEnding} file of before).");
 
         string name = ProjectName.Suggest(Path.GetFileNameWithoutExtension(file), NewProjectName);
         lock (_lock)
         {
-            ProjectContent content = WithSoundsBeside(ReadFile(name, file), file);
+            ProjectContent content = ReadProject(name, file);
             _savedChanges = _desk.ReplaceProject(content);
             _name = name;
             _path = file;
@@ -529,6 +543,31 @@ internal sealed class ProjectStore
         }
     }
 
+    // A file of the projects folder that the list shows: a ZIP that holds a project (and is no backup), or a project
+    // file of before; none of the desk program's own files.
+    private bool IsListed(FileInfo file)
+    {
+        if (OwnFiles.Contains(file.FullName))
+            return false;
+        if (IsJson(file.Name))
+            return true;
+
+        return IsZip(file.Name)
+            && !file.Name.StartsWith(Backups.Prefix, StringComparison.OrdinalIgnoreCase)
+            && !file.Name.StartsWith(Backups.OldPrefix, StringComparison.OrdinalIgnoreCase)
+            && ProjectZip.HoldsProject(file.FullName);
+    }
+
+    private static bool IsZip(string path)
+    {
+        return string.Equals(Path.GetExtension(path), ProjectZip.Ending, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static bool IsJson(string path)
+    {
+        return string.Equals(Path.GetExtension(path), JsonEnding, StringComparison.OrdinalIgnoreCase);
+    }
+
     // A file right in the projects folder.
     private bool InFolder(string path)
     {
@@ -542,11 +581,10 @@ internal sealed class ProjectStore
         return RecentPaths().Any(each => string.Equals(each, file, StringComparison.OrdinalIgnoreCase));
     }
 
-    // A ".json" file that is none of the desk program's own.
+    // A project's ZIP, or a ".json" file of before that is none of the desk program's own.
     private bool IsProjectFile(string path)
     {
-        return string.Equals(Path.GetExtension(path), Extension, StringComparison.OrdinalIgnoreCase)
-            && !OwnFiles.Contains(Path.GetFullPath(path));
+        return (IsZip(path) || IsJson(path)) && !OwnFiles.Contains(Path.GetFullPath(path));
     }
 
     // The recent project files that are there now, as entries for the list.
@@ -558,7 +596,8 @@ internal sealed class ProjectStore
             try
             {
                 var file = new FileInfo(path);
-                if (file.Exists && IsProjectFile(path))
+                bool zipped = IsJson(path) && File.Exists(Path.ChangeExtension(path, ProjectZip.Ending));
+                if (file.Exists && IsProjectFile(path) && !zipped)
                     entries.Add(new ProjectEntry(Path.GetFileNameWithoutExtension(file.Name), file.FullName, file.LastWriteTimeUtc));
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
@@ -652,36 +691,40 @@ internal sealed class ProjectStore
         return _path ?? throw new DeskException("This project has no file yet. Save it under a name.");
     }
 
-    // The file of the project with this name. The rules for names keep it inside the projects
-    // folder; the check at the end holds whatever those rules may have missed.
+    // The file of the project with this name, as saving writes it: its ZIP. The rules for names keep it inside the
+    // projects folder; the check at the end holds whatever those rules may have missed.
     private string PathOf(string? name)
     {
         ProjectName.Require(name);
 
-        string path = Path.GetFullPath(Path.Combine(Folder, name + Extension));
+        string path = Path.GetFullPath(Path.Combine(Folder, name + ProjectZip.Ending));
         if (!string.Equals(Path.GetDirectoryName(path), Folder, StringComparison.OrdinalIgnoreCase))
             throw new DeskException($"The project name \"{name}\" leads out of the projects folder.");
-        if (OwnFiles.Contains(path))
+        if (OwnFiles.Contains(path) || OwnFiles.Contains(Path.ChangeExtension(path, JsonEnding)))
             throw new DeskException($"The name \"{name}\" is taken by a file of the desk program in this folder. Choose another name.");
 
         return path;
     }
 
-    // Writes a temporary file first and then moves it over the real one. So the real file is
-    // always whole, the old one or the new one, also when the program or the PC stops half way.
-    private void WriteFile(string path, ProjectContent content)
+    // The file of a project of the folder by its name, to load: its ZIP, else its file of before.
+    private string ExistingPathOf(string name)
     {
-        string temporary = path + ".tmp";
+        string zip = PathOf(name);
+        string json = Path.ChangeExtension(zip, JsonEnding);
+        if (File.Exists(zip) || !File.Exists(json))
+            return zip;
+        if (OwnFiles.Contains(json))
+            throw new DeskException($"The name \"{name}\" is taken by a file of the desk program in this folder. Choose another name.");
+
+        return json;
+    }
+
+    // Writes the project's ZIP; a temporary file first, which then takes the place of the old one (see ProjectZip.Write).
+    private void WriteFile(string path, string name, ProjectContent content)
+    {
         try
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(path) ?? Folder);
-            using (var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
-            {
-                ProjectFormat.Write(stream, content);
-                stream.Flush(flushToDisk: true);   // on the disk for sure, before the old file goes
-            }
-
-            File.Move(temporary, path, overwrite: true);
+            ProjectZip.Write(path, name, content, _soundFiles);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -689,12 +732,19 @@ internal sealed class ProjectStore
         }
     }
 
-    private static ProjectContent ReadFile(string name, string path)
+    // Reads a project: from its ZIP, sounds and all, or from a project file of before with its sounds beside it.
+    private ProjectContent ReadProject(string name, string path)
     {
         try
         {
-            using FileStream stream = File.OpenRead(path);
-            return ProjectFormat.Read(stream);
+            if (IsZip(path))
+                return ProjectZip.Read(path, _soundFiles);
+
+            ProjectContent content;
+            using (FileStream stream = File.OpenRead(path))
+                content = ProjectFormat.Read(stream);
+
+            return WithSoundsBeside(content, path);
         }
         catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
         {

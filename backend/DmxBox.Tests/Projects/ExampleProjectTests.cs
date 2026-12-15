@@ -77,10 +77,10 @@ public sealed class ExampleProjectTests : IDisposable
         Assert.Equal(new ProjectInfo(name, Path: null, Unsaved: false), opened);
         Assert.NotEqual("", _desk.Notes);
 
-        // Saved, it gives the same file. If the format changes, open the example in the desk, save
-        // it, and copy the file over the one in examples.
-        _store.Save("Saved again");
-        string again = File.ReadAllText(Path.Combine(_folder.FullName, "Saved again.json"));
+        // Written again, it gives the same file. If the format changes, open the example in the desk
+        // and write its project file over the one in examples: an example is a project file of
+        // before, one JSON, not a ZIP (ExportProject gives its text).
+        string again = ProjectFormat.WriteText(_desk.GetProject().Content);
         string example = File.ReadAllText(Path.Combine(Examples, name + ".json"));
         Assert.Equal(WithoutCarriageReturns(example), WithoutCarriageReturns(again));
 

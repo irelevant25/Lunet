@@ -260,6 +260,11 @@ export interface FixtureChannel {
   fine?: number | null;
   /** What it does at its values, for a channel that does several things: wheel slots, a shutter, modes. */
   ranges?: FixtureRange[];
+  /**
+   * For a channel that gives light only up to a value and does other things above it (a dimmer whose brightness ends
+   * at 136): that value. The desk program spreads the channel's whole way over 0 to it in what goes out.
+   */
+  top?: number | null;
 }
 
 /** What a channel does from one value to another, like "Red" on a color wheel. */

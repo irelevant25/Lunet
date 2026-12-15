@@ -268,7 +268,10 @@ describe('the desk page: sequences', () => {
     if (!fader) throw new Error('no speed fader');
     expect(fader.getAttribute('aria-valuetext')).toBe('1.00 times');
     expect(page.querySelector('.speed-value')?.textContent?.trim()).toBe('1.00×');
-    expect(button('Normal speed').disabled).toBe(true);
+    expect(page.querySelector('[aria-label="Normal speed"]')).toBeNull(); // a double click on the fader does it
+    expect(fader.getAttribute('title')).toBe('Double click: back to 1×');
+    // Template stands where the 1x key stood: right after the speed
+    expect(page.querySelector('lm-sequences-view .speed + .group [data-action="sequence.template"]')).toBeTruthy();
 
     // right of the middle: faster, in steps of 0.5 with the keys
     fader.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
@@ -279,8 +282,10 @@ describe('the desk page: sequences', () => {
     expect(connection.last('SetSequenceSpeed')).toEqual([3, 1.5]);
     expect(connection.methods()).not.toContain('SetSequence'); // the steps stay as they are
 
-    // left of the middle: slower, in steps of 0.05
-    await press(button('Normal speed'));
+    // a double click: back to 1x; left of the middle: slower, in steps of 0.05
+    fader.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    await fixture.whenStable();
+    expect(store.sequences()[3].speed).toBe(1);
     fader.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
     await fixture.whenStable();
     expect(store.sequences()[3].speed).toBe(0.95);

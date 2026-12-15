@@ -31,7 +31,7 @@ public sealed class FixtureLibraryTests : IDisposable
         Assert.False(info.Downloaded);
         Assert.True(info.Ofl > 500, $"{info.Ofl} lights of the Open Fixture Library");
         Assert.True(info.Qlc > 1500, $"{info.Qlc} lights of QLC+");
-        Assert.Equal(info.Ofl + info.Qlc, library.Index.Length);
+        Assert.Equal(info.Ofl + info.Qlc + library.Index.Count(entry => entry.Library == LibraryLight.Jahoda), library.Index.Length);   // and Jahoda's
 
         int modes = 0;
         foreach (LibraryEntry entry in library.Index)

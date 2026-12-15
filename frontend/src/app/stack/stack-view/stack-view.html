@@ -9,18 +9,6 @@
   <!-- Stack, Back, GO, Pause, Next: the Stage view has the same keys; MUTE of the sound right after Next -->
   <lm-stack-keys />
 
-  <button
-    lmLamp
-    type="button"
-    tone="add-step"
-    aria-label="Add a cue"
-    data-action="stack.add"
-    [disabled]="live()"
-    (click)="addStep()"
-  >
-    Add<br />cue
-  </button>
-
   <!-- Learn: in a rehearsal with the music, each GO stores where the sound that plays is into the cue it goes to -->
   <button
     lmLamp
@@ -234,10 +222,29 @@
         </tr>
       } @empty {
         <tr>
-          <td class="empty" colspan="16">No cues yet. Add cue puts in the first one.</td>
+          <td class="empty" colspan="16">No cues yet. Add cue under this puts in the first one.</td>
         </tr>
       }
     </tbody>
+    <!-- Add cue at the end of the table, where the new cue comes -->
+    <tfoot>
+      <tr>
+        <td class="add-row" colspan="16">
+          <button
+            lmLamp
+            type="button"
+            class="wide"
+            tone="add-step"
+            aria-label="Add a cue"
+            data-action="stack.add"
+            [disabled]="live()"
+            (click)="addStep()"
+          >
+            + Add cue
+          </button>
+        </td>
+      </tr>
+    </tfoot>
   </table>
 </div>
 

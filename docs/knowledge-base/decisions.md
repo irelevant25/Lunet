@@ -214,6 +214,43 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
 - A wide CYCLE row in the live controls of the Effects view was offered and turned down ("no, its okay"): the bar
   on the keys is enough.
 
+## 2026-12-15
+
+- **Jahoda, Lunet's own list of lights** ("our own library"): lights the Open Fixture Library and QLC+ do not have,
+  written from their manuals and built into Lunet beside them. The first is the Stairville novaLED xBrick RGBW.
+- A dimmer that gives light only up to a value (the xBrick: 0 to 136, then color change, programs and sound
+  control) is spread over that part, so the whole fader dims it; the owner preferred that to a limit of 53 %,
+  which would have left the fader's upper half doing nothing.
+- A second dmxbox should be found by itself, as the first is; adding one by its address stays the second way
+  ("I would like to avoid adding it manually if possible, only as a second way not the primary way").
+- Both Pico prototypes run the same, normal firmware: it reads a number from wires on GP4 to GP11, as the later
+  boxes read their switch. The soldered perfboard keeps no wires (192.168.7.1); the breadboard gets them (the
+  owner's idea: "I can just wire pins on breadboard to change address only on it").
+- "Channels as letters" on Patch shows its field for every generic light (it fell back to RGBW before).
+- The stack's Add cue sits in the last row of its table, as "+ Add step" on the Sequences view (the owner: "it should
+  be in the table on bottom as it is in sequences page"); the stack's rows keep the word cue.
+- The Add box stays on every step and cue, the first and the last too (the owner: "add on first and last step make
+  sense, so you can keep it that way"). On the stack's first cue and on a sequence's first step (unless it plays
+  at random) it changes nothing; on the last it decides whether that step comes alone or on top.
+
+## 2026-12-16
+
+- **A project is one ZIP** (the owner: "the zip being the official format for this software where everything will
+  have its own json"; "I think it is not good to have a project files splitted to a single json and sounds"). Save
+  writes the same file as Export and a backup: a JSON per part of the project, each a project file of that part
+  alone, and the sound files. Decided here, as open: the ending is .zip, the same as Export's; the memories and
+  their sequences are one part of two files (a memory holds a look or a sequence, its name either way); a
+  "Show.json" of before still loads, and once saved its ZIP stands for it while the old files stay; the examples
+  stay JSON; backups in the projects folder are no projects of its list.
+- **Import of single parts** (offered with it, and taken): the console, the effects, the patch and stage ... of a
+  file go into the open project in place of its own, as one step of undo; the project keeps its name, its file
+  and its faders, and gets the universes a part reaches into.
+- **Sequences:** no 1x key; a double click on the speed fader puts it back to 1x, as on Main (the owner), and
+  Template stands where the 1x key stood (the owner).
+- **Sequences like the stack** (the owner's idea; my view: the grip, + after a step, Mute and a play key on each
+  step, but the numbers 1, 2, 3 stay and no At): after the release, and talked through with the owner before
+  anything is built ("before implementing the sequences change, discuss it with me").
+
 ## Waiting for the owner
 
 Offered or half done, each waiting for their word; ask before building.
@@ -227,5 +264,6 @@ Offered or half done, each waiting for their word; ask before building.
 - A hint for memories hidden above the number a device shows (after the import of a big show).
 - Renaming the SETTINGS heading of a light's panel (it is not the Settings view), for example "Modes and presets".
 - Each device remembering its chosen universe across a reload of the page.
+- Sequences like the stack: to talk through with the owner after the release of 2026-12-16 (see that day).
 - Open on 2026-12-03 and not looked at since: whether SAVE stores what the faders show; a crossfade that holds;
   black in color effects; names of lights cut at the edge of the plan.

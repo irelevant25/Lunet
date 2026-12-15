@@ -74,8 +74,8 @@ h2 {
   min-width: 0;
 }
 
-/* Once, Loop and Random belong together; Template stands a little apart; then the speed of the
-   sequence. On a narrow window the groups go under each other. Add step is the last row of the table. */
+/* Once, Loop and Random belong together; then the speed of the sequence, and Template after it. On a
+   narrow window the groups go under each other. Add step is the last row of the table. */
 .tools {
   display: flex;
   flex-wrap: wrap;
@@ -88,7 +88,7 @@ h2 {
   gap: var(--strip-gap);
 }
 
-/* the speed: its name, a lying fader with 1x in the middle, the speed, and a key back to 1x */
+/* the speed: its name, a lying fader with 1x in the middle (a double click puts it back there), and the speed */
 .speed {
   display: flex;
   align-items: center;

@@ -43,6 +43,9 @@ internal sealed class FixtureLibrary
     /// <summary>The name of the lists Lunet carries, among the resources of the program.</summary>
     public const string ResourceName = "lunet-lights.json.gz";
 
+    /// <summary>The name of Jahoda, Lunet's own list (lights neither library has), among the resources of the program.</summary>
+    public const string JahodaResourceName = "lunet-jahoda.json";
+
     /// <summary>The name of the newer lists an update keeps, beside the LAN password.</summary>
     public const string DownloadedName = "lights.json.gz";
 
@@ -53,7 +56,9 @@ internal sealed class FixtureLibrary
 
     private readonly string _downloadedPath;
     private readonly Func<Stream?> _carried;
+    private readonly Func<Stream?> _jahoda;
     private readonly ILogger? _log;
+    private LibraryLight[]? _jahodaLights;
     private readonly Lock _lock = new();
     private Lists? _lists;
     private bool _updating;
@@ -61,11 +66,33 @@ internal sealed class FixtureLibrary
     /// <param name="downloadedPath">Where newer lists are kept, and found again.</param>
     /// <param name="carried">The lists Lunet carries in itself; the program's resource unless a test gives others.</param>
     /// <param name="log">Says what could not be read.</param>
-    public FixtureLibrary(string downloadedPath, Func<Stream?>? carried = null, ILogger? log = null)
+    /// <param name="jahoda">Jahoda, Lunet's own list; the program's resource unless a test gives another.</param>
+    public FixtureLibrary(string downloadedPath, Func<Stream?>? carried = null, ILogger? log = null, Func<Stream?>? jahoda = null)
     {
         _downloadedPath = downloadedPath;
         _carried = carried ?? (() => typeof(FixtureLibrary).Assembly.GetManifestResourceStream(ResourceName));
+        _jahoda = jahoda ?? (() => typeof(FixtureLibrary).Assembly.GetManifestResourceStream(JahodaResourceName));
         _log = log;
+    }
+
+    // Jahoda's lights, read once: they come with the program and go with every list in use, a newer one too.
+    private LibraryLight[] JahodaLights()
+    {
+        if (_jahodaLights is { } read)
+            return read;
+
+        try
+        {
+            using Stream? stream = _jahoda();
+            read = stream is null ? [] : JsonSerializer.Deserialize<LibraryLight[]>(stream, Json) ?? [];
+        }
+        catch (JsonException e)
+        {
+            _log?.LogWarning("Jahoda, Lunet's own list of lights, cannot be read: {Message}", e.Message);
+            read = [];
+        }
+
+        return _jahodaLights = read;
     }
 
     /// <summary>How the lists stand.</summary>
@@ -125,8 +152,8 @@ internal sealed class FixtureLibrary
 
         // the newer of the two: a newer Lunet carries newer lists than those an older one brought
         if (downloaded is not null && (carried is null || downloaded.Listed > carried.Listed))
-            return new Lists(downloaded, downloaded: true);
-        return new Lists(carried ?? Empty, downloaded: false);
+            return new Lists(downloaded, downloaded: true, JahodaLights());
+        return new Lists(carried ?? Empty, downloaded: false, JahodaLights());
     }
 
     private static readonly LightsFile Empty = new(LightsFile.ThisFormat, LightsFile.ThisVersion, 0, [], []);
@@ -219,19 +246,20 @@ internal sealed class FixtureLibrary
         }
 
         lock (_lock)
-            _lists = new Lists(file, downloaded: true);
+            _lists = new Lists(file, downloaded: true, JahodaLights());
     }
 
-    // The lists in use, with what the page asks of them made once.
+    // The lists in use, with what the page asks of them made once: the libraries' lights, and Jahoda's after them.
     private sealed class Lists
     {
-        public Lists(LightsFile file, bool downloaded)
+        public Lists(LightsFile file, bool downloaded, LibraryLight[] jahoda)
         {
             File = file;
+            LibraryLight[] lights = [.. file.Lights, .. jahoda];
             BySource = new Dictionary<string, LibraryLight>(StringComparer.Ordinal);
-            foreach (LibraryLight light in file.Lights)
+            foreach (LibraryLight light in lights)
                 BySource.TryAdd(light.Source, light);
-            Index = file.Lights
+            Index = lights
                 .Select(light => new LibraryEntry(
                     light.Library, light.Source, light.Maker, light.Model, light.Categories.FirstOrDefault() ?? "",
                     light.Modes.Select(mode => new LibraryEntryMode(mode.Name, mode.Channels.Length)).ToArray()))

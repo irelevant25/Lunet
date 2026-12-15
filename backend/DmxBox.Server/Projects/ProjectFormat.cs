@@ -132,19 +132,25 @@ namespace DmxBox.Server.Projects;
 /// into the audience too, so a project with such a light says version 21. So does a console with presets
 /// (its "presets": colors, positions and effects that its buttons give the lights chosen on its Stage), a
 /// Stage control or a button of a preset, which an older program does not know.
+/// Version 22 has a kind of light with a channel that gives light only up to a value of its own ("top" of the
+/// channel: a dimmer whose brightness ends at 136, above which the light runs programs of its own). An older
+/// program would send that channel to full and take the light out of its brightness, so a project with such a
+/// kind of light says version 22.
 /// </remarks>
 internal static partial class ProjectFormat
 {
     private const string FormatName = "lumenet-project";
 
-    // The newest version this program reads, and the one it writes for a project with a light whose pan or tilt is
-    // held between limits (see the remarks). Version 20 has a console page of its own size; version 19 has a light at no place or at several of the plan; version 18 has an effect on the beat; version 17 has a sound louder than its file; version 16 has a layer of an effect that is switched off; version 15 an effect of Effects 2; version 14 more than 8 universes
+    // The newest version this program reads, and the one it writes for a project with a kind of light with a channel
+    // that gives light only up to a value of its own (see the remarks). Version 21 has a light whose pan or tilt is
+    // held between limits, or presets on the console. Version 20 has a console page of its own size; version 19 has a light at no place or at several of the plan; version 18 has an effect on the beat; version 17 has a sound louder than its file; version 16 has a layer of an effect that is switched off; version 15 an effect of Effects 2; version 14 more than 8 universes
     // or a memory, an effect or a sound numbered beyond 128, 64 and 64; version 13 an Open DMX USB, a console's
     // Sound to light, a button of the beat or a clock without its click or hold; version 12 a console; version 11
     // muted cues; version 10 cues at moments of sounds; version 9 sounds; version 8 sequences that add, release
     // or play effects; version 7 effects; version 6 a stack with steps that add or release; version 5 the
     // universes and the boxes.
-    private const int CurrentVersion = 21;
+    private const int CurrentVersion = 22;
+    private const int VersionWithLimitsAndPresets = 21;
     private const int VersionWithPageSizes = 20;
     private const int VersionWithPlaces = 19;
     private const int VersionOnTheBeat = 18;
@@ -206,7 +212,9 @@ internal static partial class ProjectFormat
         bool pageSizes = project.Console?.HasVersion20Parts == true;
         bool axisLimits = project.Stage?.Lights.Any(light => light.HasAxisLimits) == true;
         bool presets = project.Console?.HasVersion21Parts == true;
-        int version = axisLimits || presets ? CurrentVersion
+        bool tops = project.Stage?.Types.Any(type => type.Channels.Any(channel => channel.Top is not null)) == true;
+        int version = tops ? CurrentVersion
+            : axisLimits || presets ? VersionWithLimitsAndPresets
             : pageSizes ? VersionWithPageSizes
             : placesApart ? VersionWithPlaces
             : onTheBeat ? VersionOnTheBeat

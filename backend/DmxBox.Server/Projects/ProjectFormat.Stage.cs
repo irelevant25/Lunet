@@ -111,6 +111,7 @@ internal static partial class ProjectFormat
                     : new FixtureChannel(channel.Name ?? "", channel.Code ?? "")
                     {
                         Fine = channel.Fine,
+                        Top = channel.Top,
                         Ranges = [.. (channel.Ranges ?? []).Select(range =>
                             new FixtureRange(range?.From ?? 0, range?.To ?? 0, range?.Label ?? "") { Color = range?.Color })],
                     })]))];
@@ -179,6 +180,7 @@ internal static partial class ProjectFormat
                     Name = channel.Name,
                     Code = channel.Code,
                     Fine = channel.Fine,
+                    Top = channel.Top,
                     Ranges = channel.Ranges.Length == 0
                         ? null
                         : channel.Ranges.Select(range => new ProjectFileRange

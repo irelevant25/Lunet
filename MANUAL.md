@@ -405,10 +405,11 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   * **The lights Lunet knows** are at the left: **Generic** ones (a dimmer of one color, RGB, RGBW, RGBA,
     RGBWA, RGBW + UV, RGBWA + UV, and a hazer or mirror ball that gives no light), those **In this project**,
     and the lights of two open libraries by their makers: the Open Fixture Library (open-fixture-library.org,
-    MIT license, about 650 lights) and the lights of QLC+ (qlcplus.org, Apache 2.0 license, about 1,800).
-    Both lists are built into Lunet, so no internet is needed. **Find a light** finds every word in the maker, the model or its file: ADJ finds American DJ, as
+    MIT license, about 650 lights) and the lights of QLC+ (qlcplus.org, Apache 2.0 license, about 1,800), and
+    **Jahoda**, Lunet's own list of lights neither has, written from their manuals (the Stairville novaLED
+    xBrick RGBW). All three are built into Lunet, so no internet is needed. **Find a light** finds every word in the maker, the model or its file: ADJ finds American DJ, as
     the libraries still call it (HES and Claypaky work the same way), and a word may leave out spaces and
-    dashes ("flatpro" finds Flat Pro). Each light says its library (OFL or QLC+); a model in both is there
+    dashes ("flatpro" finds Flat Pro). Each light says its list (OFL, QLC+ or Jahoda); a model in two is there
     twice. **Look for newer lists** asks GitHub for the lists as they are now, on the PC the desk program runs
     on: only the files that changed are fetched, and Lunet keeps the newer lists beside its LAN password.
   * **Adding:** drag a light from the list onto an address of the map, or choose it (and its mode) and press
@@ -429,7 +430,9 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   * **The light chosen** is in the bar under the map: its **Name**, its maker and model with its **Mode** (or,
     for a generic light, its **Kind**, its **Dimmer** channel and its **Cells**; Channels as letters for any
     other fixture mode: D dimmer, R red, G green, B blue, W white, A amber, U UV, P pan, T tilt, and any other
-    letter for a channel that gives no light), its **Address** ("113", or "113 U2" in a project of several
+    letter for a channel that gives no light; choosing it shows a field **Channels** with the light's letters,
+    to type over, so a light the lists do not have gets its channels there, one letter each, such as DRGBWS for
+    a dimmer, red, green, blue, white and a strobe), its **Address** ("113", or "113 U2" in a project of several
     universes), the channels it covers, its **Gel** (the color of a light without color channels; warm white
     until then), its **Limit** (1 to 100 per cent, like a hazer at 60: its dimmers stop there), for a moving
     head the limits of its **Pan** and **Tilt** (from 0 to 100 per cent of their range; see below), its color on
@@ -590,8 +593,13 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     and what they do at their values (wheel slots with their colors, a shutter that is open or closed:
     QLC+'s "shutter open" becomes a range called Open, which a step opens; a strobe keeps how fast and
     whether at random, like "Strobe, slow to fast" and "Random strobe"). The project keeps all of it, with
-    the maker, the model, the mode and where the light is in its library. A light that is in neither is set
-    up with letters.
+    the maker, the model, the mode and where the light is in its library. A light that is in none of the lists
+    is set up with letters.
+  * **A dimmer that ends early:** some lights give light on their dimmer channel only up to a value and do
+    other things above it (the xBrick: brightness up to 136, then color change, its own programs and sound
+    control). A light of a list that says so has its dimmer spread over that part: the fader's whole way, from
+    0 to full, goes out as 0 to 136, so full is the light's full brightness and never one of its programs. A
+    project with such a light says version 22 in its file, which Lunet 0.1.80 and older cannot open.
   * **Limit:** a light limited to, say, 60 per cent (a hazer) gives at most that: its dimmers and the
     channels of a device stop there, and the colors of a cell without a dimmer are dimmed together, so
     that the color stays.
@@ -619,13 +627,18 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   belong to the project: saved with it, a step of Undo (typing that goes on is one step), and locked while
   the stack is live. The page shows only those marks, whatever a file holds: anything else (a script, a
   picture, a link) is taken out, and its text stays.
-* **Project:** New, Save, Load, Import and Export at the top right. A project is one JSON file, in
-  `Documents\Lunet` unless it was opened from elsewhere. **Load** has a tab for each list: **Recent** (the
+* **Project:** New, Save, Load, Import and Export at the top right. A project is one ZIP file ("Show.zip"),
+  in `Documents\Lunet` unless it was opened from elsewhere: a JSON file for each of its parts (the memories,
+  the sequences, the stack, the patch and the stage, the console, the effects, the sounds, the notes, Main's
+  notes and keys, the outputs) and the files of its sounds, so it goes to another PC as it is. A project file
+  of before ("Show.json", its sounds in a folder "Show sounds" beside it) still loads; Save then writes
+  "Show.zip" beside it, which stands for it in the lists from then on, and leaves the old files as they are.
+  Lunet 0.1.80 and older open no project saved as a ZIP. **Load** has a tab for each list: **Recent** (the
   project files opened or saved last, wherever they are, with their folders; one on a USB stick that is not
   plugged in is left out until it is), **Lunet folder** and **Examples**. On the PC, **Open file** shows
   Windows' Open window (in front of the browser, ready for typing) for a project
-  file from anywhere: it keeps its place, so **Save** writes back to it while its name stays, the sounds beside
-  it play, and it is among the recent ones; Save under another name puts a copy in `Documents\Lunet`. Phones
+  file from anywhere: it keeps its place, so **Save** writes back there while its name stays (a project file of
+  before gets its ZIP beside it), its sounds play, and it is among the recent ones; Save under another name puts a copy in `Documents\Lunet`. Phones
   and tablets have no Open file. The project open last opens again at the next start (Settings, Start), also
   one from elsewhere. It holds the memories (looks and sequences), the effects, the stack, the notes under
   the faders and of the Notes view, the stage plan and what the independent keys are bound to, not the fader
@@ -715,24 +728,34 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   They are the files in `examples/`; the desk program takes them along when it is built, and the setting
   `Projects:Examples` names another folder for them.
 
-![The Export window with its five checkboxes, none checked](docs/screenshots/export.png)
+![The Export window: the project, its parts under it and the parts of this device, none checked](docs/screenshots/export.png)
 
-* **Export** puts parts of the desk into one ZIP on this device: **Project** (everything the project holds,
-  as its file has it, with its sounds), **Stage** (the stage alone: its lights, their kinds, the groups and
-  the picture), **Settings** (those of this device), **Keyboard** (its shortcuts) and **MIDI** (the MIDI
-  controllers of the PC and what their controls do; on the PC only, see [MIDI controllers](#midi-controllers)).
-  Each has a checkbox, none checked at first. In the ZIP each part is a JSON file of its own (`project.json`,
-  `stage.json` and so on; `lumenet-export.json` says which it holds), and the sound files are in `sounds`.
+* **Export** puts parts of the desk into one ZIP on this device, the same kind of file Save writes:
+  **Project** (the whole project, with its sounds), or some of its parts alone: **Memories** (their looks and
+  sequences, and their names), **Stack**, **Patch and stage** (the lights, their kinds and addresses, the
+  groups, the plan and its picture), **Console** (its pages and presets), **Effects**, **Sounds** (with their
+  files), **Notes**, **Main's keys** (the notes under the channel faders, and what the independent keys play)
+  and **Outputs** (the universes, the boxes and the other outputs); and **Settings** (those of this device),
+  **Keyboard** (its shortcuts) and **MIDI** (the MIDI controllers of the PC and what their controls do; on
+  the PC only, see [MIDI controllers](#midi-controllers)). Each has a checkbox, none checked at first; a part
+  of the project says what it holds when the pointer rests on it, and with Project checked, every part is
+  checked with it. In the ZIP each part is a JSON file of its own, a project file of that part alone
+  (`memories.json`, `sequences.json`, `console.json` and so on, `project.json` for a whole project;
+  `lumenet-export.json` says what it holds), and the sound files are in `sounds`.
   Chrome and Edge on the PC ask where to save the file; other browsers put it among the downloads.
 * **Import** takes parts back from such a ZIP, here or on another device: **File** first, then the window
-  lists the parts the file holds, each with a checkbox, none checked at first (a part it does not have says
-  "not in this file"), and **Import**. It also takes a backup (see [Backup](#backup)), a file of Export of
-  before 2026-11-26 (one JSON file, or a ZIP of it with its sounds) and a project file of the projects folder
-  (its project and its stage). A ZIP goes to the desk program as it is chosen, which keeps its sounds (they
-  change nothing until a project uses them). A project comes in place of the open one, as with Load, called
-  after the file and not saved until Save; a stage comes in place of the project's stage (a step of Undo), and
-  a step that played light 3 of the old stage plays light 3 of the new one; settings and shortcuts become this
-  device's, and the MIDI the PC's. The window then says what came in. The show of a theatre console is a file
+  lists the parts the file holds, each with a checkbox, none checked at first (a part it does not have cannot
+  be checked, and says "not in this file"), and **Import**. It also takes a saved project (its ZIP), a backup
+  (see [Backup](#backup)), a file of Export of before 2026-11-26 (one JSON file, or a ZIP of it with its
+  sounds) and a project file of before ("Show.json"). A ZIP goes to the desk program as it is chosen, which
+  keeps its sounds (they change nothing until a project uses them). **Project** comes in place of the open
+  one, as with Load, called after the file and not saved until Save. The parts of a project (Memories to
+  Outputs) come into the open project in place of its own, all of them as one step of Undo: the project keeps
+  its name and its file, the faders stay where they are, and where a part reaches into universes the project
+  does not have, it gets them. The console of another show comes this way, or its effects, or its patch and
+  stage; a step that played light 3 of the old stage plays light 3 of the new one. A stage alone, from a file
+  of Export of before 2026-12-16, comes in place of the patch and the stage the same way. Settings and
+  shortcuts become this device's, and the MIDI the PC's. The window then says what came in. The show of a theatre console is a file
   of its own, taken whole: a file in the USITT ASCII format (`.asc` or `.txt`, up to 8 MB), the plain text in
   which consoles such as ETC Eos, Ion and Express, the ETC (AVAB) SmartFade or the Strand consoles hand a show
   on (on an Eos: File, Export, USITT ASCII; a SmartFade saves its shows in this format). It becomes the
@@ -824,7 +847,7 @@ project keeps the number, and a project from before has one; a project of more t
 14). The channels of every universe are numbered 1
 to 512, as on the cable.
 
-![The channel faders of the second universe, with U1 and U2 above them, played by a box with two outputs](docs/screenshots/universes.png)
+![The channel faders of the second universe, with U1 and U2 above them](docs/screenshots/universes.png)
 
 * **U keys:** in a project of several universes, a key for each stands above the channel faders: U2 shows the
   channels of the second universe, and the page keys are then its pages. The key of the universe shown is
@@ -883,7 +906,9 @@ same levels on every kind of output, and so does a box: its own master stays at 
   the network until an output is added here.
 
 **dmxbox.** A box has an output, a DMX socket, for each universe it sends, and says how many when the desk
-finds it. The first box, a Pico on a perfboard, has one, at 192.168.7.1. A box with a number switch answers at
+finds it. The first box, a Pico on a perfboard, has one, at 192.168.7.1; its firmware takes a number too, from
+the Pico's pins GP4 to GP11 wired to ground (GP4 counts 1, GP5 2 ... GP11 128), which makes it 10.1.n.1, so two
+such Picos work side by side (the pins and the addresses they give: [firmware/archive/pico](firmware/archive/pico/README.md)). A box with a number switch answers at
 10.1.n.1 for the number n on its switch, and the desk finds it by itself on the PC's network adapters. dmxbox 0
 to 4 are such boxes, with one output each: the switch gives 0 to 255, and every box on one PC needs its own
 number. Their lights with RDM are in the RDM tab of Settings (see [RDM](#rdm)), and the MIDI sockets of a
@@ -1015,8 +1040,8 @@ a fixture every light of the stage plan, by its address (`18 (U1): Spot 1`, the 
 address), for a group every group (`G1: Back`).
 The **Notes** column beside the number shows the note of the channel or memory the step uses, or the name
 of the fixture or group. It is read there, not written: a note is changed under its fader. **Add step**
-(**Add cue** on the Stack view) puts in a step like the last one, on the next channel, memory, fixture (by
-address) or group.
+(**Add cue** on the Stack view), in the last row of the table, puts in a step like the last one, on the next
+channel, memory, fixture (by address) or group.
 
 ### The Sequences view
 
@@ -1041,10 +1066,11 @@ it gives in red.
 * **Speed:** a lying fader above the table, with 1× in the middle: to the left down to 0.1× (ten times
   slower), to the right up to 10× (ten times faster), in steps of 0.05. It divides every time of the
   sequence, so 2× plays it twice as fast. A running sequence goes on from where it is; it does not start
-  again. The 1× key puts it back. The arrow keys move it by 0.05 left of the middle and by 0.5 right of it.
+  again. A double click on it puts it back to 1×, as on the faders of Main. The arrow keys move it by 0.05 left
+  of the middle and by 0.5 right of it.
   The speed is kept with the sequence in the project. While Rate is lit (Main, General), the sequence takes
   one step per beat of the tempo instead, and its speed counts the steps of a beat: 2× is two a beat.
-* **Template** fills the sequence from a pattern, for the lights you name (channels like `1, 2` or `1-4`,
+* **Template** (after the speed) fills the sequence from a pattern, for the lights you name (channels like `1, 2` or `1-4`,
   memories, or the fixtures of a group, in the order of their addresses and in a color you choose). The
   steps it makes replace the old ones and can be changed in the table like any others.
   * **Fire:** every light flickers on its own, always between Low and High (now and then near Low, where a
@@ -1193,7 +1219,7 @@ back to zero. A memory that holds a sequence starts running, because its fader g
   moment of each of its cues, and the Current card says which moment the stack waits for. A project with
   a moment is a file of version 10. A time of the timecode works the same way, the timecode in place of the
   sound: while no timecode comes in, its cues wait for GO. A project with one is a file of version 14.
-* **Learn** (beside Add cue) sets the moments in a rehearsal with the music: while it blinks, each GO
+* **Learn** (after the keys that go through the stack) sets the moments in a rehearsal with the music: while it blinks, each GO
   stores where the sound that plays is (of several, the one that started last; while a timecode comes in, its
   time) into the cue it goes to,
   and goes on also while a fade or a wait runs, so GO can be pressed on the beat. Press Learn again to
@@ -1447,7 +1473,7 @@ comes back in step. The effect keys are not solo keys: a solo leaves them as the
 
 ### Effects on the Stage view
 
-![The Stage view with effects: the pars in a rainbow over the blue of memory 2, red bars on both LED bars, the heads lit by memory 1 going round in a circle, with their beams](docs/screenshots/effects-stage.png)
+![The Stage view with effects of example 5: a rainbow across the bars of the wall, the heads lit by memory 1 going round a circle on a circle with their beams, and the PARs warm](docs/screenshots/effects-stage.png)
 
 The Stage view shows what the effects give, as for any light, about 30 times a second while an effect runs.
 A head with pan and tilt shows a short beam: turned by its pan (with the pan in the middle it points to the
@@ -1645,9 +1671,11 @@ without Add takes it down, as any other. See the Stack view and the Sequences vi
 ### The files
 
 A file added on the Sounds view is kept by the desk program (in the folder sounds beside its LAN password,
-under its contents: the same file added twice is kept once). Save writes the project's sounds into a folder
-beside the project's file: "Show.json" gets "Show sounds" with the files under their names. Load takes them
-from there, so a project with its folder can go to another PC. A project with sounds is a file of version 9.
+under its contents: the same file added twice is kept once), and plays from there: so undo, the autosave and
+a project not saved yet keep their sounds. Save writes the project's sound files into its ZIP, under their
+names, and Load takes them from there, so the project goes to another PC as it is. A project file of before
+had them in a folder beside it ("Show.json" with "Show sounds"), and Load still takes them from there. A
+project with sounds is a file of version 9.
 **Export** of the project takes its sounds into the ZIP (in `sounds`), and **Import** brings them back with
 the project, also on another PC.
 A sound whose file is missing stays silent: played, the line at the top of the Sounds view says that its file
@@ -2015,7 +2043,7 @@ in the Keyboard tab, are red.
 
 ### Backup
 
-A backup is one ZIP of everything Export takes: the project with its sounds, the stage, the settings and the
+A backup is one ZIP of everything Export takes: the whole project with its sounds, the settings and the
 keyboard of the PC, and the MIDI. The Backup tab sets where they go and when:
 
 * **Folder:** a whole path on the PC. A folder that [Google Drive for desktop](https://www.google.com/drive/download/)

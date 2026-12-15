@@ -84,7 +84,6 @@ export const KEY_COLORS: readonly KeyColor[] = [
   key('random', 'Sequences view', 'Random', AMBER),
   key('sequence-add', 'Sequences view', 'Add step', AMBER),
   key('template', 'Sequences view', 'Template', AMBER),
-  key('normal-speed', 'Sequences view', '1x (normal speed)', AMBER),
 
   key('effect-keep', 'Effects view', 'Keep (the live values)', AMBER),
   key('effect-reset', 'Effects view', '↺ (the effect\'s own values again)', AMBER),

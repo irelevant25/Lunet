@@ -242,7 +242,7 @@ public sealed class SoundDeskTests : IDisposable
     }
 
     [Fact]
-    public void AProjectWithSoundsIsVersion9AndItsFilesGoBesideIt()
+    public void AProjectWithSoundsIsVersion9AndItsFilesGoIntoItsZip()
     {
         var store = new SoundStore(Path.Combine(_folder.FullName, "store"));
         SoundFileInfo info;
@@ -259,19 +259,50 @@ public sealed class SoundDeskTests : IDisposable
         Assert.DoesNotContain("\"pan\"", text);   // what is as usual stays out
         Assert.Contains("\"decibels\": -12.5", text);
 
-        var projects = new ProjectStore(_desk, Path.Combine(_folder.FullName, "projects"), soundFiles: store);
+        string folder = Path.Combine(_folder.FullName, "projects");
+        var projects = new ProjectStore(_desk, folder, soundFiles: store);
         projects.Save("Show");
-        string beside = Path.Combine(_folder.FullName, "projects", "Show sounds", "tone.wav");
-        Assert.True(File.Exists(beside));
+        string saved = Path.Combine(folder, "Show.zip");
+        using (ZipArchive zip = ZipFile.OpenRead(saved))
+            Assert.NotNull(zip.GetEntry("sounds/tone.wav"));
+        Assert.False(Directory.Exists(Path.Combine(folder, "Show sounds")));   // no folder beside it any more
 
-        // On another PC: a store without the file takes it in from beside the project.
+        // On another PC: a store without the file takes it in from the ZIP.
         var otherStore = new SoundStore(Path.Combine(_folder.FullName, "other"));
         var otherDesk = new Desk(new ManualTime());
-        var other = new ProjectStore(otherDesk, Path.Combine(_folder.FullName, "projects"), soundFiles: otherStore);
+        var other = new ProjectStore(otherDesk, folder, soundFiles: otherStore);
         other.Load("Show");
         Sound loaded = Assert.Single(otherDesk.GetSounds());
         Assert.Equal((2, "Rain", true, -12.5, 30, info.Hash), (loaded.Number, loaded.Name, loaded.Loop, loaded.Decibels, loaded.Echo, loaded.Hash));
         Assert.NotNull(otherStore.PathOf(info.Hash));
+
+        // Saved there again by a store that lost the file meanwhile: the ZIP keeps it, from the file it replaces.
+        File.Delete(otherStore.PathOf(info.Hash)!);
+        other.Save(null);
+        using (ZipArchive zip = ZipFile.OpenRead(saved))
+        {
+            using Stream kept = zip.GetEntry("sounds/tone.wav")!.Open();
+            using FileStream wave = File.OpenRead(Wave());
+            Assert.Equal(ReadAll(wave), ReadAll(kept));
+        }
+
+        // A project file of before, with its sounds in a folder beside it, still loads them.
+        string beside = Path.Combine(folder, "Old sounds");
+        Directory.CreateDirectory(beside);
+        File.Copy(Wave(), Path.Combine(beside, "tone.wav"));
+        File.WriteAllText(Path.Combine(folder, "Old.json"), text);
+        var third = new SoundStore(Path.Combine(_folder.FullName, "third"));
+        var thirdDesk = new Desk(new ManualTime());
+        new ProjectStore(thirdDesk, folder, soundFiles: third).Load("Old");
+        Assert.Equal(info.Hash, Assert.Single(thirdDesk.GetSounds()).Hash);
+        Assert.NotNull(third.PathOf(info.Hash));
+    }
+
+    private static byte[] ReadAll(Stream stream)
+    {
+        using var copy = new MemoryStream();
+        stream.CopyTo(copy);
+        return copy.ToArray();
     }
 
     [Fact]
@@ -357,24 +388,68 @@ public sealed class SoundDeskTests : IDisposable
             info = await here.AddAsync(wave, "tone.wav", CancellationToken.None);
         string json = ExportWithSounds(info.Hash);
 
-        // what it holds at the top, each part a file of its own, each file of a sound once, one the store lacks left out
+        // what it holds at the top, each part of the project a file of its own, each file of a sound once, one the
+        // store lacks left out
         using var pack = new MemoryStream();
         Assert.Equal(["gone.mp3"], SoundPack.Write(pack, json, here));
         pack.Position = 0;
         using (var zip = new ZipArchive(pack, ZipArchiveMode.Read, leaveOpen: true))
         {
-            Assert.Equal(["lumenet-export.json", "project.json", "sounds/tone.wav"], zip.Entries.Select(entry => entry.FullName));
+            Assert.Equal(["lumenet-export.json", "project.json", "sounds.json", "sounds/tone.wav"], zip.Entries.Select(entry => entry.FullName));
             using var manifest = JsonDocument.Parse(zip.GetEntry("lumenet-export.json")!.Open());
-            Assert.Equal(["project"], manifest.RootElement.GetProperty("parts").EnumerateArray().Select(part => part.GetString()));
+            Assert.Equal(["project", "sounds"], manifest.RootElement.GetProperty("parts").EnumerateArray().Select(part => part.GetString()));
             Assert.Equal("Show", manifest.RootElement.GetProperty("name").GetString());
+            Assert.Equal(3, manifest.RootElement.GetProperty("version").GetInt32());
         }
 
-        // another desk program: the files go into its store, the parts come back as the text of Export
+        // another desk program: the files go into its store, the parts come back as the text of Export, the whole project
         pack.Position = 0;
         (string read, string[] leftOut) = await SoundPack.ReadAsync(pack, there, CancellationToken.None);
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(json), JsonNode.Parse(read)));
+        JsonObject back = JsonNode.Parse(read)!.AsObject();
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(json)!["project"], back["project"]));
+        Assert.Equal(("Show", true), ((string?)back["name"], (bool?)back["whole"]));
         Assert.Empty(leftOut);
         Assert.NotNull(there.PathOf(info.Hash));
+
+        // some parts of the project only: their files, no frame of a whole project; the sounds come with the sounds
+        JsonObject some = JsonNode.Parse(json)!.AsObject();
+        some["projectParts"] = new JsonArray("notes");
+        using var notes = new MemoryStream();
+        SoundPack.Write(notes, some.ToJsonString(), here);
+        notes.Position = 0;
+        using (var zip = new ZipArchive(notes, ZipArchiveMode.Read, leaveOpen: true))
+            Assert.Equal(["lumenet-export.json"], zip.Entries.Select(entry => entry.FullName));   // the project has no notes
+        some["projectParts"] = new JsonArray("sounds");
+        using var sounds = new MemoryStream();
+        SoundPack.Write(sounds, some.ToJsonString(), here);
+        sounds.Position = 0;
+        (string part, _) = await SoundPack.ReadAsync(sounds, there, CancellationToken.None);
+        JsonObject partBack = JsonNode.Parse(part)!.AsObject();
+        Assert.Equal(false, (bool?)partBack["whole"]);
+        Assert.Equal(3, partBack["project"]!["sounds"]!.AsArray().Count);
+
+        // a ZIP of version 2 (until 2026-12-16): the whole project file, the stage alone
+        using var two = new MemoryStream();
+        using (var zip = new ZipArchive(two, ZipArchiveMode.Create, leaveOpen: true))
+        {
+            foreach ((string name, string body) in new[]
+            {
+                ("lumenet-export.json", """{ "format": "lumenet-export", "version": 2, "name": "Show", "parts": ["project", "stage"] }"""),
+                ("project.json", JsonNode.Parse(json)!["project"]!.ToJsonString()),
+                ("stage.json", """{ "width": 16, "depth": 10, "lights": [] }"""),
+            })
+            {
+                using var writer = new StreamWriter(zip.CreateEntry(name).Open());
+                writer.Write(body);
+            }
+        }
+
+        two.Position = 0;
+        (string fromTwo, _) = await SoundPack.ReadAsync(two, there, CancellationToken.None);
+        JsonObject twoBack = JsonNode.Parse(fromTwo)!.AsObject();
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(json)!["project"], twoBack["project"]));
+        Assert.Equal(16, (int?)twoBack["stage"]!["width"]);
+        Assert.Equal(true, (bool?)twoBack["whole"]);
 
         // a ZIP of before 2026-11-26: the text of Export at its top, the sounds in "Name sounds/"
         using var before = new MemoryStream();
@@ -405,7 +480,7 @@ public sealed class SoundDeskTests : IDisposable
         using (var zip = new ZipArchive(pack, ZipArchiveMode.Create, leaveOpen: true))
         {
             using var writer = new StreamWriter(zip.CreateEntry("lumenet-export.json").Open());
-            writer.Write("""{ "format": "lumenet-export", "version": 3, "name": "Show", "parts": [] }""");
+            writer.Write("""{ "format": "lumenet-export", "version": 4, "name": "Show", "parts": [] }""");
         }
 
         pack.Position = 0;
@@ -434,7 +509,9 @@ public sealed class SoundDeskTests : IDisposable
         HttpResponseMessage unpacked = await http.PostAsync("/api/import/unpack", new ByteArrayContent(zip));
         Assert.True(unpacked.IsSuccessStatusCode, await unpacked.Content.ReadAsStringAsync());
         using JsonDocument got = JsonDocument.Parse(await unpacked.Content.ReadAsStringAsync());
-        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(json), JsonNode.Parse(got.RootElement.GetProperty("text").GetString()!)));
+        JsonNode back = JsonNode.Parse(got.RootElement.GetProperty("text").GetString()!)!;
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(json)!["project"], back["project"]));
+        Assert.Equal(true, (bool?)back["whole"]);
         Assert.Equal(0, got.RootElement.GetProperty("leftOut").GetArrayLength());
 
         HttpResponseMessage bad = await http.PostAsync("/api/import/unpack", new ByteArrayContent([1, 2, 3]));

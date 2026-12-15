@@ -187,7 +187,6 @@ export const DESK_ACTIONS: readonly DeskAction[] = [
   { id: 'sequence.random', group: 'Sequences view', label: 'Random', run: null },
   { id: 'sequence.add', group: 'Sequences view', label: 'Add step', run: null },
   { id: 'sequence.template', group: 'Sequences view', label: 'Template', run: null },
-  { id: 'sequence.speed', group: 'Sequences view', label: 'Normal speed (1x)', run: null },
 
   // Keep and ↺ work on the effect the view shows.
   {

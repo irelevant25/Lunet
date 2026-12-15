@@ -131,7 +131,7 @@ internal sealed class WindowsProjectFileWindow : IProjectFileWindow
             {
                 StructSize = Marshal.SizeOf<OpenFileName>(),
                 Owner = owner,
-                Filter = "Lunet projects (*.json)\0*.json\0All files (*.*)\0*.*\0",
+                Filter = "Lunet projects (*.zip, *.json)\0*.zip;*.json\0All files (*.*)\0*.*\0",
                 FilterIndex = 1,
                 File = file,
                 MaxFile = FileLength,

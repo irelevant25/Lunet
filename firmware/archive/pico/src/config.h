@@ -18,6 +18,15 @@
 #define NET_COMPUTER_IP {192, 168, 7, 2}     // given to the computer
 #define NET_NETMASK     {255, 255, 255, 0}
 #define NET_LEASE_S     3600                 // the computer asks again after at most this many seconds
+
+// The box's number, as the switch SW1 gives it on the later boxes: pins GP4 to GP11, each one wired to GND
+// counting (GP4 counts 1, GP5 2, GP6 4 ... GP11 128). A box with a number n is 10.1.n.1 and gives the
+// computer 10.1.n.2, where Lunet finds it by itself, so that several boxes can be plugged into one computer.
+// With no pin wired the box is NET_IP above, as before. The pins are read once, at power-up: change the
+// wires with the box unplugged. On the first perfboard they are free; on a breadboard, jumper wires to GND.
+#define PIN_BOX_N1          4    // GP4, Pico pin 6, counts 1; up to GP11, Pico pin 15, which counts 128
+#define NET_NUMBERED_FIRST  10   // a box with a number n: 10.1.n.1
+#define NET_NUMBERED_SECOND 1
 // Both Ethernet addresses (box and computer side) are made from the Pico's
 // unique serial number (locally administered, 02:xx:..).
 

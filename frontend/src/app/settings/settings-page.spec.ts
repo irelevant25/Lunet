@@ -580,10 +580,11 @@ describe('the desk page: Settings', () => {
         'version',
         'name',
         'project',
-        'stage',
+        'projectParts',
         'settings',
         'keyboard',
       ]); // and the MIDI, with a desk program that knows MIDI
+      expect(JSON.parse(asked[0].body).projectParts).toEqual(['project']); // the whole project, every part of it
       expect(textOf('lm-backup-panel .done')).toBe(
         `Backed up as "${made}", without these sound files, which the PC does not have: gone.mp3.`,
       );

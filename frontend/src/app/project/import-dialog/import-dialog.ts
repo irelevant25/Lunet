@@ -10,11 +10,13 @@ import { unpackImport } from '../../sounds/sound-files';
 import {
   ImportKind,
   ImportSource,
+  PROJECT_PARTS,
   TRANSFER_PARTS,
   TransferPart,
   TransferPartView,
   importKind,
   partsIn,
+  partsWords,
   pcPartNote,
   readImportFile,
 } from '../transfer';
@@ -22,10 +24,13 @@ import { DialogDismiss } from '../../shared/dialog-dismiss';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 
 /**
- * The window of Import: a file first, then what to take from it. A ZIP that Export made (a backup is
- * one too), a file of Export of before, or a project file lists its parts: the project, the stage,
- * the settings of this device, its keyboard shortcuts and (on the PC) the MIDI controllers, each with
- * a checkbox, none checked at first; a part the file does not have cannot be checked. A ZIP goes to
+ * The window of Import: a file first, then what to take from it. A ZIP that Save or Export made (a
+ * backup is one too), a file of Export of before, or a project file of before lists its parts: the
+ * whole project, which opens in place of the open one, the parts of it (the memories, the stack, the
+ * patch and the stage, the console, the effects, the sounds, the notes, Main's keys, the outputs),
+ * which go into the open project in place of its own, as one step of undo, the settings of this
+ * device, its keyboard shortcuts and (on the PC) the MIDI controllers, each with a checkbox, none
+ * checked at first; a part the file does not have cannot be checked. A ZIP goes to
  * the desk program as it is chosen, which takes its sounds and gives back its parts. The show file
  * of a theatre console (.asc, .txt: USITT ASCII) is taken whole, and so is a workspace of QLC+ (.qxw),
  * once the kinds of its fixtures are looked for in QLC+'s fixture library and in fixture files (.qxf)
@@ -47,7 +52,9 @@ export class ImportDialog {
   private readonly fixturePicker = viewChild.required<ElementRef<HTMLInputElement>>('fixturePicker');
   private readonly okKey = viewChild('ok', { read: ElementRef<HTMLButtonElement> });
 
-  protected readonly parts = TRANSFER_PARTS;
+  protected readonly whole = TRANSFER_PARTS[0];
+  protected readonly projectParts = TRANSFER_PARTS.filter((part) => part.ofProject);
+  protected readonly deviceParts = TRANSFER_PARTS.filter((part) => !part.ofProject && part.part !== 'project');
   protected readonly chosen = signal<ReadonlySet<TransferPart>>(new Set());
   protected readonly file = signal<File | null>(null);
   /** What the chosen file is; null before one is chosen. */
@@ -140,14 +147,20 @@ export class ImportDialog {
     this.dialog().nativeElement.showModal();
   }
 
-  /** True when a part can be checked: the file has it, and this page may take it. */
+  /** True when a part can be checked: the file has it, this page may take it, and it does not come with the whole project. */
   protected can(part: TransferPartView): boolean {
-    return this.inFile().has(part.part) && this.note(part) === '';
+    return this.inFile().has(part.part) && this.note(part) === '' && !this.comesWithProject(part);
+  }
+
+  /** A part of the project while the whole project is checked: it comes with it. */
+  protected comesWithProject(part: TransferPartView): boolean {
+    return part.ofProject === true && this.chosen().has('project');
   }
 
   /** What the list says beside a part: why it cannot be checked, or what it holds. */
   protected said(part: TransferPartView): string {
     if (!this.inFile().has(part.part)) return 'not in this file';
+    if (part.part === 'project') return 'the whole project, in place of the open one; or the parts below, into the open project';
     return this.note(part) || part.hint;
   }
 
@@ -303,11 +316,15 @@ export class ImportDialog {
     if (this.leftOut.length) {
       report.push(`These files of the ZIP are no sounds the desk program can play: ${this.leftOut.join(', ')}.`);
     }
-    if (chosen.has('project') && source.project !== null) {
+    const parts = PROJECT_PARTS.filter((part) => chosen.has(part) && source.projectParts.has(part));
+    if (chosen.has('project') && source.project !== null && source.whole) {
       await this.store.importProjectFile(source.name, source.project);
       report.push(`The project "${this.store.project().name}" is open. Save keeps it in the projects folder.`);
-    }
-    if (chosen.has('stage') && source.stage !== null) {
+    } else if (parts.length > 0 && source.project !== null) {
+      await this.store.importProjectParts(source.project, parts);
+      report.push(`Taken into the open project: ${partsWords(parts)}. Undo takes it back.`);
+    } else if (chosen.has('stage') && source.stage !== null) {
+      // a stage alone, from a file of before
       await this.store.importStage(source.stage);
       const lights = (JSON.parse(source.stage) as { lights?: unknown[] }).lights?.length ?? 0;
       report.push(`The stage is that of the file, with ${lights} ${lights === 1 ? 'light' : 'lights'}. Undo takes it back.`);

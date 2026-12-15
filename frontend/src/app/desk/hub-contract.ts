@@ -64,6 +64,7 @@ export interface DeskHubMethods {
   HoldSolo(up: boolean, target: string, number: number, held: boolean): void;
   ImportProject(fileName: string, text: string): ImportAnswer;
   ImportProjectFile(name: string, text: string): ProjectInfo;
+  ImportProjectParts(text: string, parts: readonly string[]): void;
   ImportQlcWorkspace(fileName: string, text: string, kinds: readonly QlcKindSent[]): ImportAnswer;
   ImportStage(text: string): void;
   KeepEffect(number: number): void;
@@ -551,6 +552,7 @@ export interface FixtureChannel {
   readonly code: string;
   readonly fine: number | null;
   readonly ranges: FixtureRange[];
+  readonly top: number | null;
 }
 
 export interface FixtureChannelSent {
@@ -558,6 +560,7 @@ export interface FixtureChannelSent {
   readonly code: string;
   readonly fine?: number | null;
   readonly ranges?: readonly FixtureRangeSent[];
+  readonly top?: number | null;
 }
 
 export interface FixtureRange {

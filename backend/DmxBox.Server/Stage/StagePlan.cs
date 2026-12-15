@@ -322,6 +322,14 @@ public sealed record FixtureChannel(string Name, string Code)
     /// </summary>
     public FixtureRange[] Ranges { get; init; } = [];
 
+    /// <summary>
+    /// For a channel that gives light only up to a value and does other things above it (a dimmer whose brightness
+    /// ends at 136, above which the light runs programs of its own): that value, 1 to 254. The desk spreads the
+    /// channel's whole way, from 0 to full, over 0 to that value as the last step of what goes out, so the light never
+    /// leaves its brightness. Null for a channel that uses its whole way.
+    /// </summary>
+    public int? Top { get; init; }
+
     internal FixtureChannel Checked(int index, int count, string where)
     {
         string code = (Code ?? "").Trim().ToUpperInvariant();
@@ -349,12 +357,16 @@ public sealed record FixtureChannel(string Name, string Code)
             kept[number] = range with { Label = PlanText.Checked(range.Label, MaxNameLength, what, "a label"), Color = color };
         }
 
+        if (Top is int top && (top < 1 || top >= Desk.MaxLevel))
+            throw new DeskException($"{where} gives light up to {top}; that must lie within 1 to {Desk.MaxLevel - 1}.");
+
         return this with { Name = PlanText.Checked(Name, MaxNameLength, where, "a name"), Code = code, Ranges = kept };
     }
 
     internal bool SameAs(FixtureChannel other)
     {
-        return Name == other.Name && Code == other.Code && Fine == other.Fine && Ranges.SequenceEqual(other.Ranges);
+        return Name == other.Name && Code == other.Code && Fine == other.Fine && Top == other.Top
+            && Ranges.SequenceEqual(other.Ranges);
     }
 }
 

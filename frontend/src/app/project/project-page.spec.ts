@@ -287,7 +287,15 @@ describe('the desk page: the project', () => {
     // the parts of the file, none checked; one it does not have cannot be
     expect(offered()).toEqual([
       ['Project', true],
-      ['Stage', true],
+      ['Memories', false],
+      ['Stack', false],
+      ['Patch and stage', true],
+      ['Console', false],
+      ['Effects', false],
+      ['Sounds', false],
+      ['Notes', true],
+      ["Main's keys", false],
+      ['Outputs', false],
       ['Settings', true],
       ['Keyboard', true],
       ['MIDI', false],
@@ -295,7 +303,10 @@ describe('the desk page: the project', () => {
     expect(textOf('lm-import-dialog .parts label:last-child small')).toBe('not in this file');
     expect(button('Import the file').disabled).toBe(true);
 
+    // the whole project takes its parts along: they are checked, and cannot be unchecked
     await check('lm-import-dialog', 'Project');
+    expect(checked('lm-import-dialog', 'Notes')).toBe(true);
+    expect(offered().find(([part]) => part === 'Notes')?.[1]).toBe(false);
     await check('lm-import-dialog', 'Settings');
     await check('lm-import-dialog', 'Keyboard');
     await press(button('Import the file'));
@@ -320,25 +331,34 @@ describe('the desk page: the project', () => {
       'The keyboard shortcuts of this device are those of the file.',
     ]);
 
-    // A project file: its project and its stage, the stage on its own in place of the project's.
+    // A project file: its parts, each into the open project in place of its own.
     await press(buttonIn('lm-import-dialog', 'OK'));
     await press(button('Import'));
     await pick(new File([connection.projectFile], 'Evening.json'));
     await until(() => page.querySelector('lm-import-dialog .parts') !== null);
-    expect(offered()).toEqual([
-      ['Project', true],
-      ['Stage', true],
-      ['Settings', false],
-      ['Keyboard', false],
-      ['MIDI', false],
-    ]);
-    await check('lm-import-dialog', 'Stage');
+    expect(offered().filter(([, can]) => can).map(([part]) => part)).toEqual(['Project', 'Patch and stage', 'Notes']);
+    await check('lm-import-dialog', 'Patch and stage');
+    await check('lm-import-dialog', 'Notes');
+    expect(textOf('lm-import-dialog')).not.toContain('Importing a project drops them');
+    await press(button('Import the file'));
+    await until(() => page.querySelector('lm-import-dialog .report') !== null);
+    expect(connection.last('ImportProjectParts')).toEqual([connection.projectFile, ['stage', 'notes']]);
+    expect(textOf('lm-import-dialog .report')).toBe(
+      'Taken into the open project: the patch and the stage, and the notes. Undo takes it back.',
+    );
+
+    // A stage alone, from a file of before: taken as the patch and the stage.
+    await press(buttonIn('lm-import-dialog', 'OK'));
+    await press(button('Import'));
+    const stageAlone = { format: 'lumenet-export', version: 1, name: 'Old', stage: { width: 4, depth: 4, lights: [{ name: 'Par' }] } };
+    await pick(new File([JSON.stringify(stageAlone)], 'Old - stage.json'));
+    await until(() => page.querySelector('lm-import-dialog .parts') !== null);
+    expect(offered().filter(([, can]) => can).map(([part]) => part)).toEqual(['Patch and stage']);
+    await check('lm-import-dialog', 'Patch and stage');
     await press(button('Import the file'));
     await until(() => page.querySelector('lm-import-dialog .report') !== null);
     expect(JSON.parse(connection.last('ImportStage')![0] as string).lights.length).toBe(1);
-    expect(textOf('lm-import-dialog .report')).toContain(
-      'The stage is that of the file, with 1 light.',
-    );
+    expect(textOf('lm-import-dialog .report')).toContain('The stage is that of the file, with 1 light.');
   });
 
   it('export puts the checked parts into one ZIP on this device', async () => {
@@ -366,13 +386,19 @@ describe('the desk page: the project', () => {
       const dialog = page.querySelector<HTMLDialogElement>('lm-export-dialog dialog');
       expect(dialog?.open).toBe(true);
       expect(
-        ['Project', 'Stage', 'Settings', 'Keyboard'].map((part) =>
+        ['Project', 'Patch and stage', 'Notes', 'Settings', 'Keyboard'].map((part) =>
           checked('lm-export-dialog', part),
         ),
-      ).toEqual([false, false, false, false]);
+      ).toEqual([false, false, false, false, false]);
       expect(button('Export the file').disabled).toBe(true);
 
-      await check('lm-export-dialog', 'Stage');
+      // the whole project takes its parts along, checked; unchecked, each part can be taken alone
+      await check('lm-export-dialog', 'Project');
+      expect(checked('lm-export-dialog', 'Notes')).toBe(true);
+      await check('lm-export-dialog', 'Project');
+      expect(checked('lm-export-dialog', 'Notes')).toBe(false);
+
+      await check('lm-export-dialog', 'Patch and stage');
       await check('lm-export-dialog', 'Keyboard');
       await press(button('Export the file'));
       await until(
@@ -383,8 +409,9 @@ describe('the desk page: the project', () => {
       expect(suggested).toBe('Untitled - stage, keyboard.zip');
       expect(asked[0].url).toBe('/api/export/pack?name=Untitled%20-%20stage%2C%20keyboard');
       const text = JSON.parse(asked[0].body as string);
-      expect(Object.keys(text)).toEqual(['format', 'version', 'name', 'stage', 'keyboard']);
-      expect(text.stage.lights[0].name).toBe('Wash');
+      expect(Object.keys(text)).toEqual(['format', 'version', 'name', 'project', 'projectParts', 'keyboard']);
+      expect(text.projectParts).toEqual(['stage']);
+      expect(text.project.stage.lights[0].name).toBe('Wash');
       expect(text.keyboard.shortcuts['stack.play']).toBe('Space');
       expect([...chunks[0]]).toEqual([80, 75, 3, 4]);
       expect(textOf('lm-export-dialog .report')).toContain(
@@ -448,7 +475,7 @@ describe('the desk page: the project', () => {
         offered()
           .filter(([, can]) => can)
           .map(([part]) => part),
-      ).toEqual(['Project', 'Stage']);
+      ).toEqual(['Project', 'Patch and stage', 'Notes']);
       await check('lm-import-dialog', 'Project');
       await press(button('Import the file'));
       await until(() => page.querySelector('lm-import-dialog .report') !== null);

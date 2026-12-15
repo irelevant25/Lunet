@@ -54,7 +54,7 @@ public sealed class AutosaveTests : IDisposable
 
         ProjectInfo project = projects.Current;
         Assert.Equal("Evening", project.Name);
-        Assert.Equal(Path.Combine(_folder.FullName, "Evening.json"), project.Path);
+        Assert.Equal(Path.Combine(_folder.FullName, "Evening.zip"), project.Path);
         Assert.True(project.Unsaved);
         Assert.NotNull(projects.Recovered);
         Assert.Equal(255, desk.GetMemoryLooks()[2][3]);

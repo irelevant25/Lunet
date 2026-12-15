@@ -1,7 +1,7 @@
 namespace DmxBox.Server.Projects;
 
 /// <summary>One project file (in the projects folder, or a recent one from anywhere), in the form the UI receives it.</summary>
-/// <param name="Name">The project's name: the file name without ".json".</param>
+/// <param name="Name">The project's name: the file name without ".zip" (or ".json", a file of before).</param>
 /// <param name="Path">The file, with its folder.</param>
 /// <param name="Modified">
 /// When the file was last written, in universal time. It reaches the UI as ISO 8601 text,

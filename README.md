@@ -58,18 +58,20 @@ desk sends over USB to the DMX512 cable of the lights.
   (the desk's own sounds too), sets the tempo of the sequences and effects, and buttons of the console flash
   their lights on its beats; a control of the console hears it and shows what it hears.
 * **Patch:** lights put on their channels by dragging them onto a map of the universe, where no light can cover
-  another; the lists of the Open Fixture Library (653 lights) and of QLC+ (1,782) are built in, no internet needed.
+  another; the lists of the Open Fixture Library (653 lights) and of QLC+ (1,782) are built in, no internet needed,
+  with Lunet's own list for lights neither has.
 * **Fixtures:** lights by their kind, played by intensity and color, moving heads by pan and tilt too; groups with
   one fader for all their lights.
 * **Stage:** a plan of the rig with every light in its live color, a strobe flashing too; a light can stand at
   several places, like two pars on one dimmer.
-* **Projects** in files, with notes for the show, undo and redo, an autosave, and backups into a folder that
-  Google Drive, OneDrive or Dropbox syncs.
+* **Projects** in one file each, a ZIP with a JSON for every part and the show's sounds, with notes for the show,
+  undo and redo, an autosave, and backups into a folder that Google Drive, OneDrive or Dropbox syncs.
 * **A show that stops** (a crash, the PC switched off) starts again by itself, and continues where it stood:
   the stack at its cue, the faders, the effects and the sounds; the lights keep their look meanwhile.
-* **Import and export:** Lunet's own files: Export puts the project with its sounds, the stage, the settings,
-  the shortcuts and the MIDI into one ZIP, and Import takes them back, here or on another device, also from a
-  backup or a project file. Import also takes the shows of theatre consoles in USITT ASCII (`.asc`), as ETC Eos,
+* **Import and export:** Lunet's own files: Export puts the project with its sounds, or some of its parts (the
+  console, the effects, the patch and stage ...), the settings, the shortcuts and the MIDI into one ZIP, and
+  Import takes them back, here or on another device, also from a backup or a saved project: a part of another
+  show goes into the open one in place of its own. Import also takes the shows of theatre consoles in USITT ASCII (`.asc`), as ETC Eos,
   Ion and Express, the ETC (AVAB) SmartFade and Strand consoles write them: their patch, cues, sequences,
   submasters and groups become the project. And it takes workspaces of QLC+ (`.qxw`): their fixtures with
   their kinds from QLC+'s library, scenes, chasers, EFX, RGB matrices, cue list and virtual console (see the
@@ -104,7 +106,8 @@ lighting software such as QLC+ can use it.
 * **Busking:** presets of colors, positions and effects for the lights chosen on the console; PULSE flashes on
   the hits of the music; pan and tilt held between limits of each head
 * **Opens shows from:** ETC, Strand and AVAB consoles (USITT ASCII), QLC+
-* **Lights to choose from:** 653 in the Open Fixture Library, 1,782 in the QLC+ library, built in
+* **Lights to choose from:** 653 in the Open Fixture Library, 1,782 in the QLC+ library, and Lunet's own list,
+  built in
 
 **dmxbox**
 

@@ -1,0 +1,40 @@
+[
+  {
+    "library": "jahoda",
+    "source": "jahoda:stairville/novaled-xbrick-rgbw",
+    "maker": "Stairville",
+    "model": "novaLED xBrick RGBW",
+    "categories": ["Color Changer"],
+    "modes": [
+      {
+        "name": "6-channel",
+        "channels": [
+          {
+            "name": "Dimmer",
+            "code": "D",
+            "top": 136,
+            "ranges": [
+              { "from": 0, "to": 136, "label": "Brightness" },
+              { "from": 137, "to": 187, "label": "Color change, its speed" },
+              { "from": 188, "to": 239, "label": "Color fade, its speed" },
+              { "from": 240, "to": 249, "label": "Automatic program" },
+              { "from": 250, "to": 255, "label": "Sound control" }
+            ]
+          },
+          { "name": "Red", "code": "R" },
+          { "name": "Green", "code": "G" },
+          { "name": "Blue", "code": "B" },
+          { "name": "White", "code": "W" },
+          {
+            "name": "Flash",
+            "code": "S",
+            "ranges": [
+              { "from": 0, "to": 0, "label": "No flash" },
+              { "from": 1, "to": 255, "label": "Flash, its speed" }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+]

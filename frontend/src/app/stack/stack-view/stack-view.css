@@ -1,6 +1,6 @@
 /* One section over the whole view: the title, a line with the keys (Stack, the four that go
-   through the stack, Add step) and the two cards that say where the stack stands, and under it
-   the table of steps. */
+   through the stack, Learn) and the cards that say where the stack stands, and under it the table
+   of steps, Add cue in its last row. */
 :host {
   display: grid;
   /* one column, as wide as the view: a long line in a card is cut short, it does not widen the view */
@@ -63,7 +63,7 @@ h2 {
   font-size: 13px;
 }
 
-/* the keys at the left (lm-stack-keys, then Add step), the three cards share the rest (lm-stack-cards) */
+/* the keys at the left (lm-stack-keys, then Learn), the three cards share the rest (lm-stack-cards) */
 .top {
   display: flex;
   align-items: stretch;
@@ -87,6 +87,20 @@ h2 {
 /* 1260 pixels for the columns of a step, and 40 more for Go to cue */
 table {
   max-width: 1300px;
+}
+
+/* Add cue: the last row of the table, a key as long as its words at the start of the row, where the
+   number of a cue stands */
+.add-row {
+  padding: 4px 0 0;
+  border: none;
+  background: none;
+}
+
+.wide {
+  --key-w: auto;
+  padding: 0 14px;
+  white-space: nowrap;
 }
 
 /* the grip a step is dragged by */

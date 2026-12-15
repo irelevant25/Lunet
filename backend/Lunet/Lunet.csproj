@@ -72,6 +72,7 @@
     <EmbeddedResource Include="$(PageFolder)**\*" LogicalName="lumenet-page/%(RecursiveDir)%(Filename)%(Extension)" WithCulture="false" />
     <!-- the lists of lights of the fixture libraries (FixtureLibrary), as the desk program carries them -->
     <EmbeddedResource Include="..\DmxBox.Server\Library\lights.json.gz" Condition="Exists('..\DmxBox.Server\Library\lights.json.gz')" LogicalName="lunet-lights.json.gz" WithCulture="false" />
+    <EmbeddedResource Include="..\DmxBox.Server\Library\jahoda.json" LogicalName="lunet-jahoda.json" WithCulture="false" />
   </ItemGroup>
 
   <!-- DryWetMIDI brings its native library for 32-bit Windows and for macOS as well. Lunet.exe is

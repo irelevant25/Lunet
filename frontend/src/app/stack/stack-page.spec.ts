@@ -151,8 +151,8 @@ describe('the desk page: the stack', () => {
     ];
     // per row: the number of the step, its Add box, the two lists, four typed fields, four keys (▲ ▼ + ✕),
     // and the three that still work: Go to cue, At (the moments are set in a rehearsal) and its box
-    // Disabled (a step can be skipped during a show, not the one that is on)
-    expect(fields('lm-stack-view').length).toBe(2 * 15);
+    // Disabled (a step can be skipped during a show, not the one that is on); and Add cue, the last row
+    expect(fields('lm-stack-view').length).toBe(2 * 15 + 1);
     expect(
       fields('lm-stack-view')
         .filter((field) => !field.closest('td.skips, td.moment, td.go'))
@@ -277,6 +277,9 @@ describe('the desk page: the stack', () => {
   it('the stack view adds, changes, renumbers, moves and takes out steps', async () => {
     await show('/stack');
 
+    // Add cue, the last row of the table under the cues, as Add step on the Sequences view
+    expect(button('Add a cue').closest('tfoot')?.closest('table.steps')).toBeTruthy();
+    expect(page.querySelector('lm-stack-view .top [aria-label="Add a cue"]')).toBeNull();
     await press(button('Add a cue'));
     expect(connection.last('AddStackStep')).toEqual([step(3, 128, { target: 'memory', wait: 3 })]);
 

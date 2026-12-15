@@ -3,14 +3,15 @@ using DmxBox.Server.Stage;
 namespace DmxBox.Server.Library;
 
 /// <summary>
-/// A light of one of the two fixture libraries Lunet carries in itself: the Open Fixture Library
-/// (open-fixture-library.org, MIT license) or the library of QLC+ (qlcplus.org, Apache 2.0 license).
+/// A light of one of the lists Lunet carries in itself: the Open Fixture Library (open-fixture-library.org, MIT
+/// license), the library of QLC+ (qlcplus.org, Apache 2.0 license), or Jahoda, Lunet's own list of lights that
+/// neither has (<c>Library/jahoda.json</c>, written by hand from the lights' manuals).
 /// It is a maker's model with its modes, each a list of channels as the desk keeps them (see
 /// <see cref="FixtureChannel"/>): what <see cref="OflReader"/> and <see cref="QlcReader"/> make of the
 /// library's file.
 /// </summary>
 /// <remarks>Public only because the page asks for it.</remarks>
-/// <param name="Library"><see cref="Ofl"/> or <see cref="Qlc"/>.</param>
+/// <param name="Library"><see cref="Ofl"/>, <see cref="Qlc"/> or <see cref="Jahoda"/>.</param>
 /// <param name="Source">
 /// Where it is in its library, as <see cref="FixtureType.Source"/> keeps it: maker and model as the Open
 /// Fixture Library names their files ("american-dj/inno-pocket-spot"), or the file of QLC+ after
@@ -30,6 +31,12 @@ public sealed record LibraryLight(string Library, string Source, string Maker, s
 
     /// <summary>What the <see cref="Source"/> of a light of QLC+ starts with.</summary>
     public const string QlcPrefix = "qlcplus:";
+
+    /// <summary>Lunet's own list: lights neither library has, written by hand from their manuals.</summary>
+    public const string Jahoda = "jahoda";
+
+    /// <summary>What the <see cref="Source"/> of a light of Jahoda starts with: "jahoda:stairville/novaled-xbrick-rgbw".</summary>
+    public const string JahodaPrefix = "jahoda:";
 
     /// <summary>The longest name of a maker, a model or a mode, as <see cref="FixtureType.MaxTextLength"/>.</summary>
     public const int MaxText = FixtureType.MaxTextLength;

@@ -78,6 +78,21 @@ static bool button_pressed(button_t *b, uint32_t now) {
     return false;
 }
 
+// ---------------------------------------------------------------- the box's number
+// GP4 to GP11 with pull-ups: a pin wired to GND counts (config.h). Read once, at power-up.
+static uint8_t box_number(void) {
+    for (uint i = 0; i < 8; i++) {
+        gpio_init(PIN_BOX_N1 + i);
+        gpio_set_dir(PIN_BOX_N1 + i, GPIO_IN);
+        gpio_pull_up(PIN_BOX_N1 + i);
+    }
+    sleep_us(200);                           // the pull-ups need a moment
+    uint8_t n = 0;
+    for (uint i = 0; i < 8; i++)
+        if (!gpio_get(PIN_BOX_N1 + i)) n |= (uint8_t)(1u << i);
+    return n;
+}
+
 // ---------------------------------------------------------------- on-board LED
 // The Pico SDK knows the LED pin of the board it builds for (GP25 on a Pico
 // and a Pico 2). A Pico W has its LED on the radio chip instead of a normal
@@ -154,6 +169,17 @@ int main(void) {
         .mac = {0x02, uid.id[3], uid.id[4], uid.id[5], uid.id[6], uid.id[7]},
         .ip = NET_IP, .netmask = NET_NETMASK,
     };
+
+    // The addresses: NET_IP and NET_COMPUTER_IP, or with a number wired on GP4 to GP11 the box's own
+    // network, 10.1.n.1 for the box and 10.1.n.2 for the computer (config.h).
+    const uint8_t number = box_number();
+    uint8_t computer_ip[4] = NET_COMPUTER_IP;
+    if (number != 0) {
+        const uint8_t numbered[4] = {NET_NUMBERED_FIRST, NET_NUMBERED_SECOND, number, 1};
+        memcpy(cfg.ip, numbered, 4);
+        memcpy(computer_ip, numbered, 4);
+        computer_ip[3] = 2;
+    }
     uint8_t computer_mac[6];
     memcpy(computer_mac, cfg.mac, 6);
     computer_mac[5] ^= 0x01;
@@ -168,6 +194,8 @@ int main(void) {
     dhcp_config_t dhcp = {
         .server_ip = NET_IP, .client_ip = NET_COMPUTER_IP, .netmask = NET_NETMASK, .lease_s = NET_LEASE_S,
     };
+    memcpy(dhcp.server_ip, cfg.ip, 4);
+    memcpy(dhcp.client_ip, computer_ip, 4);
     dhcp_server_init(&dhcp);
 
     multicore_launch_core1(core1_main);   // DMX runs from here on, computer or not

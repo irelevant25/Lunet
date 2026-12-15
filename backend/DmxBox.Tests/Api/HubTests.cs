@@ -1,6 +1,8 @@
 using System.Globalization;
+using System.IO.Compression;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace DmxBox.Tests.Api;
 
@@ -361,7 +363,7 @@ public sealed class HubTests
         JsonElement desk = await NextDeskAsync(ui);
         Assert.Equal("Front left", desk.GetProperty("channelNotes")[0].GetString());
         Assert.Equal("", desk.GetProperty("memoryNotes")[1].GetString());
-        await AssertNextAsync(ui, "ProjectChanged", $"[{Project("show", Path.Combine(server.ProjectsFolder, "show.json"), unsaved: false)}]");
+        await AssertNextAsync(ui, "ProjectChanged", $"[{Project("show", Path.Combine(server.ProjectsFolder, "show.zip"), unsaved: false)}]");
     }
 
     [Fact]
@@ -471,7 +473,7 @@ public sealed class HubTests
             await AssertNextAsync(client, "ProjectChanged", $"[{newProject}]");
         }
 
-        Assert.True(File.Exists(Path.Combine(server.ProjectsFolder, "show.json")));   // the saved project stays on the disk
+        Assert.True(File.Exists(Path.Combine(server.ProjectsFolder, "show.zip")));   // the saved project stays on the disk
     }
 
     [Fact]
@@ -495,7 +497,7 @@ public sealed class HubTests
         await using TestServer server = await TestServer.StartAsync();
         await using HubClient ui = await server.ConnectAsync();
         await using HubClient other = await server.ConnectAsync();
-        string path = Path.Combine(server.ProjectsFolder, "show.json");
+        string path = Path.Combine(server.ProjectsFolder, "show.zip");
         string savedProject = Project("show", path, unsaved: false);
         string changedProject = Project("show", path, unsaved: true);
 
@@ -592,7 +594,7 @@ public sealed class HubTests
 
         // Saved under a name, it is a project like any other.
         JsonElement saved = await ui.InvokeAsync("SaveProject", "Hamlet");
-        Assert.Equal(Project("Hamlet", Path.Combine(server.ProjectsFolder, "Hamlet.json"), unsaved: false), saved.GetRawText());
+        Assert.Equal(Project("Hamlet", Path.Combine(server.ProjectsFolder, "Hamlet.zip"), unsaved: false), saved.GetRawText());
     }
 
     [Fact]
@@ -846,12 +848,11 @@ public sealed class HubTests
         await ui.InvokeAsync("SetNotes", "Cue 1 at the bell");
         await ui.InvokeAsync("SaveProject", "Evening");
 
-        // Export hands the project over as its file says it, and changes nothing.
+        // Export hands the project over as its file says it (the files of its parts in its ZIP, joined), and changes nothing.
         string file = (await ui.InvokeAsync("ExportProject")).GetString()!;
         Assert.Contains("\"format\": \"lumenet-project\"", file, StringComparison.Ordinal);
-        Assert.Equal(
-            File.ReadAllText(Path.Combine(server.ProjectsFolder, "Evening.json")).Replace("\r\n", "\n", StringComparison.Ordinal),
-            file.Replace("\r\n", "\n", StringComparison.Ordinal));
+        using (ZipArchive zip = ZipFile.OpenRead(Path.Combine(server.ProjectsFolder, "Evening.zip")))
+            Assert.True(JsonNode.DeepEquals(JsonNode.Parse(SoundPack.WholeProjectOf(zip)!), JsonNode.Parse(file)));
         Assert.False((await ui.InvokeAsync("Hello")).GetProperty("project").GetProperty("unsaved").GetBoolean());
 
         // Imported, it is the open project: called as asked, without a file, with nothing undone.
@@ -865,6 +866,31 @@ public sealed class HubTests
         // A file that is no project leaves the open one as it is.
         await AssertRefusedAsync("The project cannot be imported. The file is not a Lunet project.", ui, "ImportProjectFile", "Other", """{"format":"something"}""");
         Assert.Equal("Cue 1 at the bell", (await ui.InvokeAsync("GetNotes")).GetString());
+
+        // Parts of it into another project: in place of its own, as one step of undo; the rest, the faders, the
+        // name and the file stay.
+        await ui.InvokeAsync("NewProject");
+        await ui.InvokeAsync("SetChannel", 3, 0);
+        await ui.InvokeAsync("SetChannel", 5, 100);
+        await ui.InvokeAsync("SaveMemory", 2);
+        await ui.InvokeAsync("SetMemoryLevel", 2, 255);
+        await ui.InvokeAsync("ImportProjectParts", file, new[] { "notes", "nothing like it" });
+        Assert.Equal("Cue 1 at the bell", (await ui.InvokeAsync("GetNotes")).GetString());
+        Assert.Equal(100, (await ui.InvokeAsync("GetMemories")).GetProperty("2")[4].GetInt32());
+        Assert.False((await ui.InvokeAsync("GetMemories")).TryGetProperty("1", out _));
+        JsonElement hello = await ui.InvokeAsync("Hello");
+        Assert.Equal(255, hello.GetProperty("desk").GetProperty("memoryLevels")[1].GetInt32());
+        Assert.Equal("""{"name":"Untitled","path":null,"unsaved":true}""", hello.GetProperty("project").GetRawText());
+        Assert.Equal("""{"undo":"importing the notes","redo":null}""", (await ui.InvokeAsync("GetHistory")).GetRawText());
+
+        await ui.InvokeAsync("ImportProjectParts", file, new[] { "memories" });
+        Assert.Equal(200, (await ui.InvokeAsync("GetMemories")).GetProperty("1")[2].GetInt32());
+        Assert.False((await ui.InvokeAsync("GetMemories")).TryGetProperty("2", out _));   // the memories of the file, in place of its own
+        await ui.InvokeAsync("Undo");
+        Assert.Equal(100, (await ui.InvokeAsync("GetMemories")).GetProperty("2")[4].GetInt32());
+
+        await AssertRefusedAsync("Choose the parts of the project to take.", ui, "ImportProjectParts", file, new[] { "anything" });
+        await AssertRefusedAsync("The parts cannot be imported. The file is not a Lunet project.", ui, "ImportProjectParts", """{"format":"something"}""", new[] { "notes" });
     }
 
     [Fact]

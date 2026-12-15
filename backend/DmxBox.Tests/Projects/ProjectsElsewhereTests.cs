@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
@@ -61,12 +62,17 @@ public sealed class ProjectsElsewhereTests : IDisposable
 
         desk.SetChannelNote(6, "Wash");
         Assert.True(store.Current.Unsaved);
-        store.Save(null);   // back to its file on the stick, not into the projects folder
-        Assert.Contains("Wash", File.ReadAllText(concert));
+        store.Save(null);   // back beside its file on the stick, as a ZIP, not into the projects folder
+        string zipped = Path.ChangeExtension(concert, ".zip");
+        Assert.Equal(new ProjectInfo("Concert 2027", zipped, Unsaved: false), store.Current);
+        using (ZipArchive zip = ZipFile.OpenRead(zipped))
+            Assert.Contains("Wash", SoundPack.WholeProjectOf(zip), StringComparison.Ordinal);
+        Assert.DoesNotContain("Wash", File.ReadAllText(concert), StringComparison.Ordinal);   // the file of before stays as it was
+        Assert.Equal([zipped], store.List().Recent.Select(entry => entry.Path));   // its ZIP stands for it
         Assert.Empty(store.List().Projects);
 
         store.Save("Concert copy");   // under another name: into the projects folder
-        Assert.Equal(Path.Combine(Projects, "Concert copy.json"), store.Current.Path);
+        Assert.Equal(Path.Combine(Projects, "Concert copy.zip"), store.Current.Path);
 
         // Neither a file that is no project file nor one of the desk program's own opens.
         string text = Path.Combine(Stick, "notes.txt");
@@ -83,7 +89,7 @@ public sealed class ProjectsElsewhereTests : IDisposable
         store.Save("Hamlet");
         string concert = OnTheStick("Concert");
         store.LoadFile(concert);
-        Assert.Equal([concert, Path.Combine(Projects, "Hamlet.json")], store.List().Recent.Select(entry => entry.Path));
+        Assert.Equal([concert, Path.Combine(Projects, "Hamlet.zip")], store.List().Recent.Select(entry => entry.Path));
 
         store.Load("Hamlet");   // first again, and only once
         Assert.Equal(["Hamlet", "Concert"], store.List().Recent.Select(entry => entry.Name));

@@ -49,6 +49,7 @@
     <!-- The lists of lights of the fixture libraries, made by the make-lights command (Library/LightsCommand.cs):
          carried in the program, read as a resource (FixtureLibrary). Lunet.csproj takes them in too. -->
     <EmbeddedResource Include="Library\lights.json.gz" Condition="Exists('Library\lights.json.gz')" LogicalName="lunet-lights.json.gz" WithCulture="false" />
+    <EmbeddedResource Include="Library\jahoda.json" LogicalName="lunet-jahoda.json" WithCulture="false" />
   </ItemGroup>
 
 </Project>

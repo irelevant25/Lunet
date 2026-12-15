@@ -251,7 +251,9 @@ export class SequencesView {
     this.store.setSequenceSpeed(this.memory(), speedAt(position));
   }
 
+  /** A double click on the speed fader: back to 1x, as the faders of Main go back to where they start. */
   protected resetSpeed(): void {
+    if (!this.sequence() || this.locked()) return;
     this.store.setSequenceSpeed(this.memory(), 1);
   }
 
