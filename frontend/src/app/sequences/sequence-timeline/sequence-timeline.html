@@ -1,0 +1,114 @@
+<!-- The keys a sequence is gone through with, as the stack's: bigger than the other keys, GO the biggest; Learn after
+     them. GO is Stop, red, while the sequence goes on by itself. While Learn blinks, the first GO starts the sequence
+     at its first step and every GO after it times a step. -->
+<div class="keys">
+  <div class="transport" role="group" aria-label="Going through the sequence">
+    <button
+      lmLamp
+      type="button"
+      tone="prev"
+      aria-label="Back to the step before"
+      data-action="sequence.back"
+      [disabled]="!running() || learning()"
+      [attr.title]="moveNote()"
+      (click)="back()"
+    >
+      Back
+    </button>
+    <button
+      lmLamp
+      type="button"
+      class="play"
+      data-action="sequence.go"
+      [tone]="stops() ? 'stop' : 'play'"
+      [attr.aria-label]="stops() ? 'Stop' : 'GO'"
+      [level]="stops() ? 3 : 1"
+      [disabled]="played().length === 0"
+      [attr.title]="goNote()"
+      (click)="go()"
+    >
+      {{ stops() ? 'Stop' : 'GO' }}
+    </button>
+    <button
+      lmLamp
+      type="button"
+      tone="pause"
+      aria-label="Pause"
+      data-action="sequence.pause"
+      [level]="paused() ? 3 : 1"
+      [blink]="paused()"
+      [disabled]="!running() || learning()"
+      [attr.aria-pressed]="paused()"
+      [attr.title]="moveNote()"
+      (click)="pause()"
+    >
+      Pause
+    </button>
+    <button
+      lmLamp
+      type="button"
+      tone="next"
+      aria-label="Next step"
+      data-action="sequence.next"
+      [disabled]="!running() || learning()"
+      [attr.title]="moveNote()"
+      (click)="next()"
+    >
+      Next
+    </button>
+  </div>
+  <button
+    lmLamp
+    type="button"
+    tone="learn"
+    aria-label="Learn: GO times the steps"
+    data-action="sequence.learn"
+    [level]="learning() ? 3 : 1"
+    [blink]="learning()"
+    [attr.aria-pressed]="learning()"
+    [disabled]="!learning() && learnNote() !== ''"
+    [attr.title]="learning() ? null : learnNote() || null"
+    (click)="toggleLearn()"
+  >
+    Learn
+  </button>
+  <!-- where it is in the round while it runs, and how long a round lasts: "1.3 / 4.5 s", at its speed and the tempo;
+       at the right end of the row, over the end of the track, so that its numbers never move the track -->
+  <span class="length notranslate" translate="no" aria-hidden="true">
+    <span class="now" [class.idle]="!running()" [style.min-width.ch]="nowRoom()">{{ nowText() }}</span>
+    <span class="total">{{ lengthText() }}</span>
+  </span>
+</div>
+
+<!-- one round: a block for each step that is played, as long as its fade in and its wait, and the line where it stands -->
+<div class="round">
+  <div
+    class="track"
+    role="img"
+    [attr.aria-label]="said()"
+    (pointermove)="onPointerMove($event)"
+    (pointerleave)="onPointerLeave()"
+  >
+    @for (block of blocks(); track block.place) {
+      <span
+        class="block"
+        [class.on]="block.on"
+        [class.held]="block.held"
+        [style.left.%]="block.left"
+        [style.width.%]="block.width"
+        [attr.title]="block.title"
+      >
+        <span class="cue notranslate" translate="no">{{ block.cue }}</span>
+      </span>
+    }
+    @if (playhead() !== null) {
+      <span class="playhead" [style.left.%]="playhead()"></span>
+    }
+    <!-- where the pointer is: the time of the round there, as on the wave of a sound -->
+    @if (aim(); as aim) {
+      <span class="aim" [class.flip]="aim.part > 0.8" [style.left.%]="aim.part * 100" aria-hidden="true">
+        <span>{{ aim.time }}</span>
+      </span>
+    }
+  </div>
+</div>

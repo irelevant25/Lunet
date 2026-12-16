@@ -1,8 +1,12 @@
-/* One section over the whole view: the title with a sentence about the memory, the memory
-   keys, under them the sequence of the chosen memory, and the page keys at the right. */
+/* One section over the whole view, as the Effects view: the title with a sentence about the memory, the row of
+   memories with Copy and Del and the general section, and under it the sequence of the chosen memory. */
 :host {
+  /* the keys of the general section get flatter on a low window, down to this, as on Main */
+  --master-key-min: 22px;
+
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr); /* never wider than the window: the table scrolls in its box */
+  grid-template-rows: auto clamp(190px, calc(36vh / var(--zoom)), 400px) minmax(0, 1fr);
   gap: 8px;
   min-width: 0;
   min-height: 0;
@@ -19,7 +23,8 @@ header {
   min-width: 0;
 }
 
-h2 {
+h2,
+h3 {
   flex: none;
   margin: 0;
   color: var(--legend-dim);
@@ -40,38 +45,97 @@ h2 {
   white-space: nowrap;
 }
 
-/* the sequence takes the whole width, the page keys stand at the right edge, and at the very right
-   Copy and Del (the record section) in a column of their own, as on the main view */
-.body {
+/* the row of memories (a section of its own, inside this one), Copy and Del beside it, and the general section at
+   the right: as high as the row */
+.top {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   gap: var(--gap);
   min-height: 0;
 }
 
-.content {
+.top > * {
+  min-height: 0;
+}
+
+/* the title, and under it the chosen memory in the height that is left */
+.work {
   display: grid;
-  grid-template-rows: auto auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 10px;
+  min-height: 0;
+}
+
+/* the tools, the timeline (while there are steps), and the table, which takes what is left */
+.content {
+  display: flex;
+  flex-direction: column;
   gap: 12px;
   min-height: 0;
 }
 
-/* the memory keys, as many in a line as faders in a row, each with the two lines of its
-   memory's note under it. The keys are roomy, as big as their place in the line allows
-   (styles.css, which measures it against this box). */
-.keys {
-  container-type: inline-size;
-  display: grid;
-  grid-template-columns: repeat(var(--line), minmax(0, 1fr));
-  gap: var(--strip-gap);
-  padding: 0 var(--strip-gap);
+.table-box {
+  flex: 1 1 auto;
 }
 
-.key {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  min-width: 0;
+/* the name of the memory: its name and its field as the Name of an effect or a sound (shared/editor-form.css) */
+.name {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.name label {
+  color: var(--legend-dim);
+}
+
+.name input {
+  box-sizing: border-box;
+  width: 260px;
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--well);
+  color: var(--legend);
+  font: inherit;
+}
+
+/* the grip a step is dragged by, its number, and ▶, as on the stack */
+.grip {
+  width: 1%;
+  padding: 0 8px;
+  color: var(--legend-dim);
+  font-size: 16px;
+  line-height: 1;
+  text-align: center;
+  cursor: grab;
+  user-select: none; /* a handle: dragged, never selected */
+}
+
+.grip:active {
+  cursor: grabbing;
+}
+
+table.locked .grip {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.cue {
+  width: 76px;
+  min-width: 76px; /* "22.5" stays whole, also where the table is squeezed */
+}
+
+.cue input {
+  font-weight: 600;
+}
+
+/* play from this step: a small key in the green of GO */
+.go button {
+  border-color: color-mix(in srgb, var(--key-play) 45%, var(--edge));
+  color: var(--key-play);
 }
 
 /* Once, Loop and Random belong together; then the speed of the sequence, and Template after it. On a
@@ -184,31 +248,13 @@ table {
   white-space: nowrap;
 }
 
-/* the page keys, and Copy and Del of RECORD under them */
-.side {
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  justify-items: center;
-  gap: var(--gap);
-  min-height: 0;
-}
-
-/* The page keys in ONE column, from the top, as in the main view: each as big as every key, and
-   the column scrolls when they do not fit. */
-.rail {
-  display: grid;
-  grid-template-columns: var(--key-w);
-  grid-auto-rows: var(--key-h);
-  align-content: start;
-  gap: var(--strip-gap);
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
-}
-
-/* ---- mobile: the page keys lie under the title, everything is as long as it needs to be */
+/* ---- mobile: everything under each other, the page scrolls, as on the Effects view */
 :host-context(.mobile) {
   grid-template-rows: none;
+}
+
+:host-context(.mobile) .top {
+  grid-template-columns: minmax(0, 1fr);
 }
 
 :host-context(.mobile) header {
@@ -220,33 +266,16 @@ table {
   white-space: normal;
 }
 
-:host-context(.mobile) .body {
-  grid-template-columns: minmax(0, 1fr);
+/* the row of memories without a frame of its own: the strips of a small screen are made for the width inside one
+   frame (styles.css), and this row is already in the view's */
+:host-context(.mobile) lm-memory-section {
+  padding: 0;
+  border: 0;
+  background: none;
 }
 
-:host-context(.mobile) .side {
-  display: contents;
-}
-
-/* Copy and Del under the page keys, over the memory keys */
-:host-context(.mobile) lm-record-section {
-  order: -1;
-}
-
-:host-context(.mobile) .content {
+:host-context(.mobile) .work {
   grid-template-rows: none;
-}
-
-/* the page keys over the memory keys, apart from them: a line between */
-:host-context(.mobile) .rail {
-  order: -1;
-  grid-template-columns: repeat(var(--line), var(--strip));
-  grid-auto-rows: var(--key-h);
-  justify-content: space-between;
-  justify-items: center;
-  padding-bottom: 10px;
-  overflow: visible;
-  border-bottom: 1px solid var(--edge);
 }
 
 :host-context(.mobile) .tools {

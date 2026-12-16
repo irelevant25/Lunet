@@ -62,7 +62,7 @@
     class="note chooser"
     [class.chosen]="chosen()"
     [attr.aria-pressed]="chosen()"
-    [attr.aria-label]="'Edit ' + name() + (note() ? ', ' + note() : '')"
+    [attr.aria-label]="chooserName()"
     (click)="choose.emit()"
   >
     <span>{{ nameLines()[0] || '—' }}</span>
@@ -72,6 +72,35 @@
   <div class="note" [attr.title]="note() || null">
     <span>{{ nameLines()[0] }}</span>
     <span>{{ nameLines()[1] }}</span>
+  </div>
+} @else if (kind() === 'memory') {
+  <!-- a memory's name: one line, in the two lines under its key; a press on it opens a field to change it -->
+  <div class="note" [attr.title]="memoryName() || null">
+    @if (naming()) {
+      <input
+        type="text"
+        class="name-field"
+        autocomplete="off"
+        spellcheck="false"
+        [attr.maxlength]="nameLength"
+        [value]="memoryName()"
+        [attr.aria-label]="'Name of ' + name()"
+        (keydown.enter)="endName(true, $event)"
+        (keydown.escape)="endName(false, $event)"
+        (blur)="endName(true, $event)"
+      />
+    } @else {
+      <button
+        type="button"
+        class="name-show"
+        [disabled]="locked()"
+        [attr.aria-label]="nameSaid()"
+        (click)="startName()"
+      >
+        <span>{{ nameLines()[0] }}</span>
+        <span>{{ nameLines()[1] }}</span>
+      </button>
+    }
   </div>
 } @else {
   <div class="note" [attr.title]="noteTitle()">

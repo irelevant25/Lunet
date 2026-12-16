@@ -93,7 +93,10 @@ library.
   Load); the faders, Clear, Blackout, the master and Save stay free.
 - Undo covers stored changes only: 100 steps, cleared by New, Load and Import.
 - Sequences are worked out from the clock (`SequenceTimeline.At`): a change of speed rebases them and nothing
-  jumps. RATE: one step per beat, 30 to 300 BPM, 120 at first, not saved.
+  jumps. RATE: one step per beat, 30 to 300 BPM, 120 at first, not saved. Their steps are numbered as the stack's
+  cues (`SequenceNumbers`, kept rising); Learn holds the clock at a step until GO, Pause holds it, and Back and Next
+  go at once by a cut that drops what was on its way down (`Desk.SequenceSteps.cs`, `SequenceTimeline.At`).
+- A memory's note is its name: one line of up to 24 characters (`Note.OneLine`); a channel's note has two lines.
 - `UpdateStackStep` replaces the whole cue: the page sends every field of it.
 - Numbers are rounded half away from zero (`MidpointRounding.AwayFromZero`), as the page's JavaScript does.
 - Where things are kept: a device's settings in its browser (`lumenet-settings`; `keep()` stores the whole object,

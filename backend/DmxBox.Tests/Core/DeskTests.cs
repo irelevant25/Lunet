@@ -628,6 +628,22 @@ public sealed class DeskTests
     }
 
     [Fact]
+    public void AMemorysNameIsOneLineAndAChannelsNoteKeepsTwo()
+    {
+        var desk = new Desk();
+
+        // a memory has one name, as an effect or a sound: the two lines of a page of before are joined with a space
+        Assert.Equal("Chase left-right", desk.SetMemoryNote(1, "Chase\u2028left-right"));
+        Assert.Equal("PAR", desk.SetMemoryNote(2, "\u2028PAR"));
+        Assert.Equal("Warm wash", desk.SetMemoryNote(3, "Warm  wash"));
+        Assert.Equal(new string('a', 24), desk.SetMemoryNote(4, new string('a', 24)));
+        Assert.Equal("Chase left-right", desk.GetState().MemoryNotes[0]);
+
+        // a channel keeps the two lines of its note
+        Assert.Equal("Front\u2028left", desk.SetChannelNote(1, "Front\u2028left"));
+    }
+
+    [Fact]
     public void MemoryLooksListsWhatEveryStoredMemoryHolds()
     {
         var desk = new Desk();

@@ -8,6 +8,7 @@
 export interface DeskHubMethods {
   AddMixerTracks(playlist: string): number;
   AddSequenceStep(memory: number, step: StepSent): void;
+  AddSequenceStepAfter(memory: number, after: number, step: StepSent): number;
   AddStackStep(step: StepSent): number;
   AddStackStepAfter(afterId: number, step: StepSent): number;
   AllowLanInFirewall(): LanReach;
@@ -69,18 +70,22 @@ export interface DeskHubMethods {
   ImportStage(text: string): void;
   KeepEffect(number: number): void;
   LearnMidi(target: string | null): MidiState;
+  LearnSequence(memory: number, on: boolean): void;
   LoadExample(name: string): ProjectInfo;
   LoadMemory(memory: number): void;
   LoadProject(name: string): ProjectInfo;
   LoadRecentProject(path: string): ProjectInfo;
+  MoveSequenceStep(memory: number, step: number, after: number | null): void;
   MoveStackStep(id: number, afterId: number | null): void;
   NewLanPassword(): void;
   NewProject(): ProjectInfo;
   OpenNetworkSettings(): void;
   OpenProjectFile(): ProjectInfo | null;
+  PlaySequenceFrom(memory: number, step: number): void;
   PressConsoleClock(id: number): void;
   PreviewEffect(effect: EffectSent): EffectPreview;
   Redo(): string;
+  RenumberSequenceStep(memory: number, step: number, cue: string): void;
   RenumberStackStep(id: number, cue: string): void;
   ReportMidiFaders(faders: readonly MidiFaderPosition[]): void;
   ReportMidiLamps(lamps: readonly MidiLamp[]): void;
@@ -90,6 +95,10 @@ export interface DeskHubMethods {
   SaveProject(name: string | null): ProjectInfo;
   SearchRdm(box: string): void;
   SeekSound(number: number, seconds: number): SoundPlayback;
+  SequenceBack(memory: number): void;
+  SequenceGo(memory: number): void;
+  SequenceNext(memory: number): void;
+  SequencePause(memory: number): void;
   SetAutosave(on: boolean, seconds: number): AutosaveOptions;
   SetBackup(setup: BackupSetup): BackupView;
   SetBlackout(on: boolean): void;
@@ -864,6 +873,9 @@ export interface Playback {
   readonly stack: StackPlayback;
   readonly sequenceLevels?: ChannelLevels | null;
   readonly sequenceOn: Record<number, number[]>;
+  readonly sequenceTimes: Record<number, number>;
+  readonly sequenceLearning?: SequenceLearnView | null;
+  readonly sequencesPaused?: number[] | null;
   readonly crossfade?: StackCrossfade | null;
   readonly effects: EffectPlayback[];
   readonly effectLevels?: EffectLevels | null;
@@ -946,6 +958,11 @@ export interface Sequence {
   readonly steps: Step[];
   readonly random: boolean;
   readonly speed: number;
+}
+
+export interface SequenceLearnView {
+  readonly memory: number;
+  readonly step: number;
 }
 
 export interface SequenceSent {
@@ -1216,6 +1233,7 @@ export interface Step {
   readonly wait: number;
   readonly down: number;
   readonly color?: string | null;
+  readonly cue?: string | null;
   readonly add?: boolean;
   readonly continue?: boolean;
   readonly disabled?: boolean;
@@ -1231,6 +1249,7 @@ export interface StepSent {
   readonly wait: number;
   readonly down: number;
   readonly color?: string | null;
+  readonly cue?: string | null;
   readonly add?: boolean;
   readonly continue?: boolean;
   readonly disabled?: boolean;

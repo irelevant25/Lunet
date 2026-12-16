@@ -74,8 +74,6 @@ internal partial class Desk
     {
         if (step.At is not null)
             throw new DeskException("A step of a sequence cannot come at a moment of a sound: only a cue of the stack can.");
-        if (step.Muted)
-            throw new DeskException("A step of a sequence cannot be muted: only a cue of the stack can.");
         return step;
     }
 

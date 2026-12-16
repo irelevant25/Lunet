@@ -28,10 +28,10 @@ describe('the desk page: sequences', () => {
     const row = () => page.querySelectorAll('lm-sequences-view table.steps tbody tr')[0];
     const kind = () =>
       row().querySelector<HTMLSelectElement>(
-        'select[aria-label="Step 1, channel, memory, fixture, group, effect, sound or release"]',
+        'select[aria-label="Step 1.0, channel, memory, fixture, group, effect, sound or release"]',
       )!;
     const number = () =>
-      row().querySelector<HTMLSelectElement>('select[aria-label="Step 1, number of the channel"]')!;
+      row().querySelector<HTMLSelectElement>('select[aria-label="Step 1.0, number of the channel"]')!;
     expect([...kind().options].map((option) => option.text.trim())).toEqual([
       'Channel (U1)',
       'Channel (U2)',
@@ -83,12 +83,12 @@ describe('the desk page: sequences', () => {
     const rows = () => [...page.querySelectorAll('lm-sequences-view table.steps tbody tr')];
     const field = (row: number, label: string) =>
       rows()[row].querySelector<HTMLInputElement | HTMLSelectElement>(
-        `[aria-label^="Step ${row + 1}, ${label}"]`,
+        `[aria-label^="Step ${row + 1}.0, ${label}"]`,
       );
 
     // memory 1 is worked on first, and it is empty; memory 2 holds a look
     expect(page.querySelector('.summary')?.textContent).toContain('Memory 1 is empty');
-    await press(button('Work on memory 2'));
+    await press(button('Work on memory 2, Wash')); // its name, under its fader, chooses it
     expect(page.querySelector('lm-sequences-view .hint')?.textContent).toContain('Empty memory 2');
     expect(page.querySelector('lm-sequences-view table')).toBeNull();
 
@@ -131,15 +131,17 @@ describe('the desk page: sequences', () => {
     await press(button('Add a step'));
     expect(store.sequences()[3].steps.length).toBe(3);
     expect(store.sequences()[3].steps[2]).toEqual(step(7, 150, { wait: 0 }));
+    expect(connection.last('AddSequenceStep')).toEqual([3, step(7, 150, { wait: 0 })]); // the desk numbers it: 3.0
 
     await press(button('Loop'));
     expect(store.sequences()[3].loop).toBe(true);
     expect((connection.last('SetSequence')?.[1] as Sequence).loop).toBe(true);
 
-    await press(button('Move step 3 up'));
-    expect(store.sequences()[3].steps.map((item) => item.number)).toEqual([5, 7, 6]);
-    await press(button('Take step 1 out'));
-    expect(store.sequences()[3].steps.map((item) => item.number)).toEqual([7, 6]);
+    // moved by the desk, which numbers it as the stack numbers a cue that moves: after step 1.0
+    await press(button('Move step 3.0 up'));
+    expect(connection.last('MoveSequenceStep')).toEqual([3, 3, 1]);
+    await press(button('Take step 1.0 out'));
+    expect(store.sequences()[3].steps.map((item) => item.number)).toEqual([6, 7]);
   });
 
   it('the sequences view marks the step a running sequence is on, and starts one in an empty memory', async () => {
@@ -184,7 +186,7 @@ describe('the desk page: sequences', () => {
     const sent = () => (connection.last('SetSequence')?.[1] as Sequence).steps;
     const adds = (row: number) => rows()[row].querySelector<HTMLInputElement>('td.adds input');
     const kind = (row: number) =>
-      `select[aria-label="Step ${row}, channel, memory, fixture, group, effect, sound or release"]`;
+      `select[aria-label="Step ${row}.0, channel, memory, fixture, group, effect, sound or release"]`;
 
     // Add: the box of step 2; a step without it has no "add" at all
     expect(adds(1)?.checked).toBe(false);
@@ -194,7 +196,7 @@ describe('the desk page: sequences', () => {
 
     // a release: of the step above it at first, chosen by its number; it has no Add, no value and no up time
     await press(button('Add a step'));
-    expect(sent()[2]).toEqual(step(7, 100, { wait: 0 })); // like step 2, without its Add
+    expect(connection.last('AddSequenceStep')).toEqual([3, step(7, 100, { wait: 0 })]); // like step 2, without its Add
     await choose(kind(3), 'release');
     expect(sent()[2]).toEqual({
       target: 'release',
@@ -210,27 +212,24 @@ describe('the desk page: sequences', () => {
       'Channel 6 (U1) (Front left)',
     );
     const released = rows()[2].querySelector<HTMLSelectElement>(
-      'select[aria-label="Step 3, the one it takes down"]',
+      'select[aria-label="Step 3.0, the one it takes down"]',
     )!;
     released.dispatchEvent(new Event('focus'));
     expect([...released.options].map((option) => option.text.trim())).toEqual([
-      '1: Channel 5 (U1)',
-      '2: Channel 6 (U1) (Front left)',
+      '1.0: Channel 5 (U1)',
+      '2.0: Channel 6 (U1) (Front left)',
     ]);
 
-    // moved, a release goes on taking down its step; taken out, the steps after it are numbered anew
-    await press(button('Move step 2 down'));
+    // moved by the desk, which lets a release go on taking down its step (DmxBox.Tests: SequenceStepsTests)
+    await press(button('Move step 2.0 down'));
+    expect(connection.last('MoveSequenceStep')).toEqual([3, 2, 3]);
+    // taken out, a release goes on taking down its step at its new place
+    await press(button('Take step 1.0 out'));
     expect(sent().map((item) => [item.target, item.number])).toEqual([
-      ['channel', 5],
-      ['release', 3],
       ['channel', 6],
+      ['release', 1],
     ]);
-    await press(button('Take step 1 out'));
-    expect(sent().map((item) => [item.target, item.number])).toEqual([
-      ['release', 2],
-      ['channel', 6],
-    ]);
-    await press(button('Take step 2 out')); // the step it took down: it takes down none now
+    await press(button('Take step 1.0 out')); // the step it took down: it takes down none now
     expect(sent()).toEqual([{ target: 'release', number: 0, value: 100, up: 1, wait: 0, down: 1 }]);
     expect(rows()[0].querySelector('td.note')?.textContent?.trim()).toBe(
       'No step to take down: choose one',
@@ -240,6 +239,190 @@ describe('the desk page: sequences', () => {
     await choose(kind(1), 'effect');
     expect(sent()).toEqual([{ target: 'effect', number: 1, value: 100, up: 1, wait: 0, down: 1 }]);
     expect(rows()[0].querySelector('td.note')?.textContent?.trim()).toBe('No such effect yet');
+  });
+
+  it('the memories have faders: a key runs its memory, the key of an empty one and a name choose', async () => {
+    await show('/sequences');
+    // at the top as on the Effects view: the faders of the memories, Copy and Del, and the general section
+    expect(
+      page.querySelector('lm-sequences-view .top > lm-memory-section + lm-record-section + lm-general-section'),
+    ).toBeTruthy();
+    expect(page.querySelector('lm-sequences-view .work h3')?.textContent?.trim()).toBe('Memory 1');
+    await press(button('Memory 3 key')); // a memory that holds a sequence: up to full, as on the main view
+    await new Promise((resolve) => setTimeout(resolve, 40)); // sent like a fader move, a moment later
+    expect(connection.last('SetMemoryLevel')).toEqual([3, 255]);
+    expect(store.inspectedMemory()).toBe(1); // the one worked on stays
+
+    await press(button('Memory 9 key')); // an empty memory: chosen, to make a sequence in it
+    expect(store.inspectedMemory()).toBe(9);
+    await press(button('Work on memory 3')); // a name chooses
+    expect(store.inspectedMemory()).toBe(3);
+
+    const fader = page.querySelectorAll<HTMLElement>('lm-sequences-view lm-memory-section lm-fader')[2];
+    fader.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    await new Promise((resolve) => setTimeout(resolve, 40)); // sent like a fader move, a moment later
+    expect(connection.last('SetMemoryLevel')).toEqual([3, 255]);
+  });
+
+  it('the steps are numbered, played, put in and moved as the cues of the stack', async () => {
+    await show('/sequences');
+    await press(button('Work on memory 3'));
+    const rows = () => [...page.querySelectorAll<HTMLElement>('lm-sequences-view table.steps tbody tr')];
+    const numberField = (cue: string) =>
+      page.querySelector<HTMLInputElement>(`input[aria-label="Number of step ${cue}"]`)!;
+
+    // a number typed: the desk decides, and the field shows the old one until it answers
+    numberField('2.0').value = ' 0.5 ';
+    numberField('2.0').dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(connection.last('RenumberSequenceStep')).toEqual([3, 2, '0.5']);
+    expect(numberField('2.0').value).toBe('2.0');
+
+    // ▶ plays the sequence from a step; + puts a step after one, like it, which the desk numbers
+    await press(button('Play from step 2.0'));
+    expect(connection.last('PlaySequenceFrom')).toEqual([3, 2]);
+    await press(button('Add a step after step 1.0'));
+    expect(connection.last('AddSequenceStepAfter')).toEqual([3, 1, expect.objectContaining({ target: 'channel', number: 6 })]);
+
+    // Mute is a box of the steps of sounds only
+    expect(rows()[0].querySelector('td.mutes input')).toBeNull();
+
+    // dragged by its grip over the upper half of the first row: to the very top
+    const over = Object.assign(new Event('dragover', { bubbles: true, cancelable: true }), { clientY: -1 });
+    rows()[1].querySelector('td.grip')!.dispatchEvent(new Event('dragstart', { bubbles: true }));
+    rows()[0].dispatchEvent(over);
+    await fixture.whenStable();
+    expect(rows()[0].classList.contains('drop-before')).toBe(true);
+    rows()[0].dispatchEvent(new Event('drop', { bubbles: true, cancelable: true }));
+    await fixture.whenStable();
+    expect(connection.last('MoveSequenceStep')).toEqual([3, 2, null]);
+  });
+
+  it('the timeline shows a round of the sequence, and Learn with GO times its steps', async () => {
+    await show('/sequences');
+    await press(button('Work on memory 3'));
+    const blocks = () => [...page.querySelectorAll<HTMLElement>('lm-sequence-timeline .block')];
+    const playhead = () => page.querySelector<HTMLElement>('lm-sequence-timeline .playhead');
+
+    // step 1.0: up 1 s and wait 1 s; step 2.0: up 1 s, no wait: a round of 3 s
+    expect(blocks().map((block) => block.textContent?.trim())).toEqual(['1.0', '2.0']);
+    expect(blocks().map((block) => Math.round(parseFloat(block.style.width)))).toEqual([67, 33]);
+    const total = () => page.querySelector('lm-sequence-timeline .total')?.textContent?.trim();
+    const now = () => page.querySelector<HTMLElement>('lm-sequence-timeline .now');
+    expect(total()).toBe('3.0 s');
+    expect(playhead()).toBeNull(); // it does not run
+
+    // the pointer over the track: the time of the round there, as on the wave of a sound
+    const track = page.querySelector<HTMLElement>('lm-sequence-timeline .track')!;
+    Object.defineProperty(track, 'getBoundingClientRect', {
+      value: () => ({ left: 100, width: 300, top: 0, height: 30, right: 400, bottom: 30, x: 100, y: 0 }),
+    });
+    track.dispatchEvent(new MouseEvent('pointermove', { clientX: 250, bubbles: true }));
+    await fixture.whenStable();
+    expect(page.querySelector('lm-sequence-timeline .aim')?.textContent?.trim()).toBe('1.5 s'); // half of 3.0 s
+    expect(page.querySelector<HTMLElement>('lm-sequence-timeline .aim')?.style.left).toBe('50%');
+    track.dispatchEvent(new MouseEvent('pointerleave', { bubbles: true }));
+    await fixture.whenStable();
+    expect(page.querySelector('lm-sequence-timeline .aim')).toBeNull();
+    expect(now()?.classList.contains('idle')).toBe(true); // nor says where it is
+
+    connection.emit('PlaybackChanged', { ...connection.playback, sequenceSteps: { 3: 2 }, sequenceTimes: { 3: 2.4 } });
+    await fixture.whenStable();
+    expect(playhead()?.style.left).toBe('80%');
+    expect(blocks()[1].classList.contains('on')).toBe(true);
+    expect(now()?.classList.contains('idle')).toBe(false);
+    expect(now()?.textContent?.trim()).toBe('2.4 /'); // 2.4 s of a round of 3
+
+    // the times as the sequence really takes them: at 1.5× a round of 2 s; with Rate at 120 a step a beat, 1 s
+    connection.emit('SequenceSpeedChanged', 3, 1.5);
+    await fixture.whenStable();
+    expect(total()).toBe('2.0 s');
+    // a step says how long it lasts so, and its own time as in the table (up 1 s and wait 1 s)
+    expect(blocks()[0].title).toBe('Step 1.0: 1.3 s at 1.50× (2.0 s at 1×)');
+    expect(now()?.textContent?.trim()).toBe('1.6 /');
+    connection.emit('SequenceSpeedChanged', 3, 1);
+    connection.emit('RateChanged', true, 120);
+    await fixture.whenStable();
+    expect(total()).toBe('1.0 s');
+    connection.emit('RateChanged', false, 120);
+    await fixture.whenStable();
+
+    // Learn, as on the stack: it waits for GO, whose first press starts the sequence at its first step
+    await press(button('Learn: GO times the steps'));
+    expect(connection.last('LearnSequence')).toEqual([3, true]);
+    connection.emit('PlaybackChanged', { ...connection.playback, sequenceLearning: { memory: 3, step: 0 } });
+    await fixture.whenStable();
+    expect(button('GO').title).toBe('Starts the sequence at its first step');
+    expect(button('Next step').disabled).toBe(true); // GO goes through it while Learn blinks
+    await press(button('GO'));
+    expect(connection.last('SequenceGo')).toEqual([3]);
+    connection.emit('PlaybackChanged', {
+      ...connection.playback,
+      sequenceSteps: { 3: 1 },
+      sequenceTimes: { 3: 4 },
+      sequenceLearning: { memory: 3, step: 1 },
+    });
+    await fixture.whenStable();
+    expect(button('Learn: GO times the steps').getAttribute('aria-pressed')).toBe('true');
+    expect(blocks()[0].classList.contains('held')).toBe(true);
+    expect(blocks()[0].style.width).toBe('80%'); // the step Learn holds grows with the time it stands: 4 s of 5
+    expect(button('GO').title).toBe('The step that stands gets the time it stood, and the next one starts');
+    await press(button('Learn: GO times the steps'));
+    expect(connection.last('LearnSequence')).toEqual([3, false]);
+  });
+
+  it('Back, GO, Pause and Next go through a sequence as through the stack', async () => {
+    await show('/sequences');
+    await press(button('Work on memory 3'));
+    // in the stack's design: the same keys, GO the biggest
+    expect(
+      [...page.querySelectorAll('lm-sequence-timeline .transport button')].map((key) => key.getAttribute('data-action')),
+    ).toEqual(['sequence.back', 'sequence.go', 'sequence.pause', 'sequence.next']);
+    expect(page.querySelector('lm-sequence-timeline .transport button.play')?.textContent?.trim()).toBe('GO');
+
+    // it does not run: GO starts it, Back, Pause and Next wait
+    expect(button('Back to the step before').disabled).toBe(true);
+    expect(button('Pause').disabled).toBe(true);
+    expect(button('Next step').disabled).toBe(true);
+    expect(button('GO').title).toBe('Starts the sequence: its fader to full');
+    await press(button('GO'));
+    expect(connection.last('SequenceGo')).toEqual([3]);
+
+    connection.emit('MemoryLevelChanged', 3, 255); // GO raised its fader
+    connection.emit('PlaybackChanged', { ...connection.playback, sequenceSteps: { 3: 1 }, sequenceTimes: { 3: 0.5 } });
+    await fixture.whenStable();
+    // while it goes on by itself GO is Stop, red and lit: its fader to zero
+    const stop = button('Stop');
+    expect(stop.textContent?.trim()).toBe('Stop');
+    expect(stop.classList).toContain('tone-stop');
+    expect(stop.classList).toContain('level-3');
+    expect(stop.title).toBe('Stops the sequence: its fader to zero');
+    await press(stop);
+    await new Promise((resolve) => setTimeout(resolve, 40)); // sent like a fader move, a moment later
+    expect(connection.last('SetMemoryLevel')).toEqual([3, 0]);
+    await press(button('Next step'));
+    expect(connection.last('SequenceNext')).toEqual([3]);
+    await press(button('Back to the step before'));
+    expect(connection.last('SequenceBack')).toEqual([3]);
+    await press(button('Pause'));
+    expect(connection.last('SequencePause')).toEqual([3]);
+
+    connection.emit('PlaybackChanged', {
+      ...connection.playback,
+      sequenceSteps: { 3: 1 },
+      sequenceTimes: { 3: 0.5 },
+      sequencesPaused: [3],
+    });
+    await fixture.whenStable();
+    expect(button('Pause').getAttribute('aria-pressed')).toBe('true');
+    expect(button('GO').title).toBe('Goes on');
+    expect(button('GO').classList).toContain('level-1');
+
+    // played once and at its end it stands: GO is dark, and starts it again
+    connection.emit('PlaybackChanged', { ...connection.playback, sequenceSteps: { 3: 2 }, sequenceTimes: { 3: 3 } });
+    await fixture.whenStable();
+    expect(button('GO').classList).toContain('level-1');
+    expect(button('GO').title).toBe('Starts it again, at its first step');
   });
 
   it('random plays a sequence in a new order every round', async () => {
@@ -353,17 +536,20 @@ describe('the desk page: sequences', () => {
     const rows = () => [...page.querySelectorAll('lm-sequences-view table.steps tbody tr')];
     const numberOf = (row: number) =>
       rows()[row].querySelector<HTMLSelectElement>(
-        `select[aria-label="Step ${row + 1}, number of the channel"]`,
+        `select[aria-label="Step ${row + 1}.0, number of the channel"]`,
       );
     const second = numberOf(1);
     if (!second) throw new Error('no number field in step 2');
 
     // the note of the step's channel stands beside its number: step 2 is on channel 6
     const headers = [...page.querySelectorAll('lm-sequences-view table.steps thead th')];
-    expect(headers.map((header) => header.textContent?.trim()).slice(0, 7)).toEqual([
+    expect(headers.map((header) => header.textContent?.trim()).slice(0, 10)).toEqual([
+      'Drag to move',
       'Step',
+      'Go',
       'Add',
       'Continue',
+      'Mute',
       'Kind',
       'Number',
       'Notes',
@@ -404,7 +590,7 @@ describe('the desk page: sequences', () => {
 
     // a step switched to "memory": only the memories that hold a look are on offer, and it lands on one
     const kind = rows()[0].querySelector<HTMLSelectElement>(
-      'select[aria-label="Step 1, channel, memory, fixture, group, effect, sound or release"]',
+      'select[aria-label="Step 1.0, channel, memory, fixture, group, effect, sound or release"]',
     );
     if (!kind) throw new Error('no kind field in step 1');
     kind.value = 'memory';
@@ -412,7 +598,7 @@ describe('the desk page: sequences', () => {
     await fixture.whenStable();
     expect(store.sequences()[3].steps[0]).toEqual(step(2, 200, { target: 'memory' }));
     const memories = rows()[0].querySelector<HTMLSelectElement>(
-      'select[aria-label="Step 1, number of the memory"]',
+      'select[aria-label="Step 1.0, number of the memory"]',
     );
     memories?.dispatchEvent(new Event('focus'));
     expect([...(memories?.options ?? [])].map((option) => option.value)).toEqual(['2']);
@@ -426,7 +612,7 @@ describe('the desk page: sequences', () => {
     const rows = () => [
       ...page.querySelectorAll<HTMLElement>('lm-sequences-view table.steps tbody tr'),
     ];
-    await press(page.querySelector<HTMLInputElement>('input[aria-label="Step 2 is skipped"]'));
+    await press(page.querySelector<HTMLInputElement>('input[aria-label="Step 2.0 is skipped"]'));
     expect(connection.last('SetSequenceStepDisabled')).toEqual([3, 2, true]);
     expect(rows()[1].classList).toContain('skipped');
 

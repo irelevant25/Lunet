@@ -15,17 +15,20 @@
             [blink]="blinks(memory)"
             [note]="store.memoryNotes()[memory - 1]"
             [locked]="store.live()"
+            [choosable]="choosing()"
+            [chosen]="choosing() && store.inspectedMemory() === memory"
             (valueChange)="store.setMemoryLevel(memory, $event)"
             (noteChange)="store.setMemoryNote(memory, $event)"
-            (keyPress)="store.pressMemory(memory)"
+            (keyPress)="press(memory)"
             (keyHold)="store.holdKey('memory', memory, $event)"
+            (choose)="store.inspectedMemory.set(memory)"
           />
         }
       </div>
     }
   </div>
 
-  <nav class="rail" aria-label="Memory pages" lmDragScroll [lmPressedInSight]="store.firstMemory()">
+  <nav class="rail" aria-label="Memory pages" lmDragScroll [lmPressedInSight]="first()">
     @for (item of pages(); track item.first) {
       <button
         lmLamp

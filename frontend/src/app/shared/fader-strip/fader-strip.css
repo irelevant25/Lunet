@@ -146,6 +146,34 @@ lm-fader {
   background: var(--well);
 }
 
+/* A memory's name: its words in the two lines under the key, as an effect's; a press opens one field for it, as high
+   as the two lines, so that nothing around it moves. */
+.name-show {
+  display: grid;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: text;
+}
+
+.name-show:hover:not(:disabled) {
+  box-shadow: inset 0 -1px var(--legend-dim);
+}
+
+.name-show:disabled {
+  cursor: default;
+}
+
+.note input.name-field {
+  height: 32px;
+  background: var(--well);
+}
+
 /* while the stack is live a note cannot be changed: it is lettering only */
 .note input:read-only {
   border-bottom-color: transparent;

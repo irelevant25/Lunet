@@ -726,6 +726,11 @@ export const GUIDES: readonly Guide[] = [
         text: 'Red: it holds a look; red and yellow: a sequence. A press: to full.',
       },
       {
+        target: 'lm-main-view lm-memory-section button.name-show',
+        title: 'Memory name',
+        text: 'One line, shown in two under the key; a press changes it.',
+      },
+      {
         target: 'lm-main-view nav[aria-label="Memory pages"]',
         frame: true,
         title: 'Memory pages',
@@ -887,8 +892,8 @@ export const GUIDES: readonly Guide[] = [
       },
       {
         target: 'lm-memories-view lm-note-lines',
-        title: 'Note',
-        text: 'Two lines about it, also under its fader on Main.',
+        title: 'Name',
+        text: 'Its name, also under its fader on Main; a double click changes it.',
       },
       {
         target: 'lm-memories-view .summary',
@@ -927,17 +932,47 @@ export const GUIDES: readonly Guide[] = [
     title: 'Sequences',
     intro:
       'A memory can hold a sequence: steps that come on one after another, like a chase. It plays while the ' +
-      'fader of its memory is up on Main.',
+      'fader of its memory is up, here or on Main.',
     setup: {
       example: '2 Chases and sequences',
-      clicks: ['lm-sequences-view button[aria-label="Work on memory 3"]'],
+      // high enough for the whole table, Add step too, under the keys and the timeline
+      height: 1030,
+      calls: [['SetMemoryLevel', 3, 255]],
+      clicks: ['lm-sequences-view button[aria-label^="Work on memory 3,"]'],
     },
     items: [
       {
-        target: 'lm-sequences-view .keys',
+        target: 'lm-sequences-view lm-memory-section lm-fader-strip lm-fader',
+        title: 'Memory fader',
+        text: 'How much of it plays; up from zero, its sequence starts.',
+      },
+      {
+        target: 'lm-sequences-view [data-action="memory.1"]',
+        title: 'Memory key',
+        text: 'To full, or back to zero; red and yellow: a sequence. An empty one is chosen.',
+      },
+      {
+        target: 'lm-sequences-view button.note.chooser.chosen',
+        title: 'Its name',
+        text: 'A press works on it below.',
+      },
+      {
+        target: 'lm-sequences-view nav[aria-label="Memory pages"]',
         frame: true,
-        title: 'Memory keys',
-        text: 'The memory you work on. Red and yellow: it holds a sequence.',
+        title: 'Pages',
+        text: 'More memories, a page at a time.',
+      },
+      {
+        target: 'lm-sequences-view lm-record-section',
+        frame: true,
+        title: 'Copy, Del',
+        text: 'Copy a sequence to another memory, or empty a memory.',
+      },
+      {
+        target: 'lm-sequences-view lm-general-section',
+        frame: true,
+        title: 'General',
+        text: 'Clear, Rate (a step a beat), and the tempo with its Tempo key.',
       },
       {
         target: 'lm-sequences-view .summary',
@@ -945,7 +980,15 @@ export const GUIDES: readonly Guide[] = [
         text: 'The steps, how they play, and the step that runs.',
       },
       {
+        target: 'lm-sequences-view .tools .name',
+        frame: true,
+        title: 'Name',
+        text: 'The name of the memory; under its key in two lines.',
+      },
+      {
+        // nothing around it is free: the number on its corner
         target: 'lm-sequences-view [aria-label="How the sequence is played"]',
+        side: 'on',
         frame: true,
         title: 'Once, Loop, Random',
         text: 'Played once, round and round, or in a new order every round.',
@@ -962,15 +1005,44 @@ export const GUIDES: readonly Guide[] = [
         text: 'All its times shorter or longer; a double click brings it back to 1×.',
       },
       {
+        target: 'lm-sequences-view [aria-label="Going through the sequence"]',
+        frame: true,
+        title: 'Back, GO, Pause, Next',
+        text: 'As on the stack. GO starts it, and is Stop while it runs; Back, Next at once; Pause holds.',
+      },
+      {
+        target: 'lm-sequences-view [data-action="sequence.learn"]',
+        title: 'Learn',
+        text: 'Then GO starts the first step, and each GO times the step that stood.',
+      },
+      {
+        target: 'lm-sequences-view lm-sequence-timeline .track',
+        frame: true,
+        title: 'Timeline',
+        text: 'One round: each step as long as it lasts, and where the sequence is.',
+      },
+      {
         target: `${SEQUENCE_ROW}:first-child`,
         frame: true,
         title: 'A step',
         text: 'One row: something comes up, stays, and goes down again.',
       },
       {
-        target: `${SEQUENCE_ROW}:first-child td.adds`,
-        title: 'Add',
-        text: 'On top of what is on, instead of taking it down.',
+        target: [`${SEQUENCE_ROW}:first-child td.grip`, `${SEQUENCE_ROW}:first-child td.go`],
+        frame: true,
+        title: 'Drag, number, play',
+        text: 'As a cue of the stack:',
+        parts: [
+          { title: '⠿', text: 'Drag the step to another place.' },
+          { title: 'Number', text: '3.5 goes between 3 and 4.' },
+          { title: '▶', text: 'Plays the sequence from this step; its memory goes up.' },
+        ],
+      },
+      {
+        target: [`${SEQUENCE_ROW}:first-child td.adds`, `${SEQUENCE_ROW}:first-child td.mutes`],
+        frame: true,
+        title: 'Add, Continue, Mute',
+        text: 'On top of what is on; its sound plays on; its sound silent.',
       },
       {
         target: [`${SEQUENCE_ROW}:last-child td.kind`, `${SEQUENCE_ROW}:last-child td.number`],
@@ -984,24 +1056,24 @@ export const GUIDES: readonly Guide[] = [
         text: 'The note under its fader on Main, to read.',
       },
       {
-        target: `${SEQUENCE_ROW}:last-child > td:nth-child(7)`,
+        target: `${SEQUENCE_ROW}:last-child > td:nth-child(10)`,
         title: 'Value',
         text: 'How far it comes up, 0 to 255.',
       },
       {
         target: [
-          `${SEQUENCE_ROW}:last-child > td:nth-child(8)`,
-          `${SEQUENCE_ROW}:last-child > td:nth-child(10)`,
+          `${SEQUENCE_ROW}:last-child > td:nth-child(11)`,
+          `${SEQUENCE_ROW}:last-child > td:nth-child(13)`,
         ],
         frame: true,
         title: 'Up, Wait, Down',
         text: 'Seconds to come up, to stay, and to go down.',
       },
       {
-        target: `${SEQUENCE_ROW}:last-child td.row-keys`,
+        target: `${SEQUENCE_ROW}:last-child > td:nth-child(14)`,
         frame: true,
-        title: '▲ ▼ ✕',
-        text: 'Move the step up or down, or take it out.',
+        title: '▲ ▼ + ✕',
+        text: 'Move the step up or down, put one after it, or take it out.',
       },
       {
         target: `${SEQUENCE_ROW}:last-child td.skips`,
@@ -1012,18 +1084,6 @@ export const GUIDES: readonly Guide[] = [
         target: 'lm-sequences-view [data-action="sequence.add"]',
         title: '+ Add step',
         text: 'One more step at the end, like the last, on the next channel.',
-      },
-      {
-        target: 'lm-sequences-view .rail',
-        frame: true,
-        title: 'Pages',
-        text: 'More memory keys, a page at a time.',
-      },
-      {
-        target: 'lm-sequences-view lm-record-section',
-        frame: true,
-        title: 'Copy, Del',
-        text: 'Copy a sequence to another memory, or empty a memory.',
       },
     ],
   },

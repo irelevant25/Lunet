@@ -83,6 +83,117 @@ internal partial class DeskHub
     }
 
     /// <summary>
+    /// Puts a new step right after another step of a sequence (+ on its row), numbered to fit there, see
+    /// <see cref="Desk.AddSequenceStepAfter"/>.
+    /// </summary>
+    /// <param name="memory">Memory number, 1-128.</param>
+    /// <param name="after">The step it goes after, counted from 1.</param>
+    /// <param name="step">The new step.</param>
+    /// <returns>The new step's place in the sequence, from 1.</returns>
+    public async Task<int> AddSequenceStepAfter(int memory, int after, Step step)
+    {
+        int place;
+        using (_history.Change($"a step of the sequence in memory {memory}"))
+            place = _desk.AddSequenceStepAfter(memory, after, step);
+
+        await TellDeskAsync();
+        return place;
+    }
+
+    /// <summary>Moves a step of a sequence right after another one, or to the top (its grip, its arrows), see <see cref="Desk.MoveSequenceStep"/>.</summary>
+    /// <param name="memory">Memory number, 1-128.</param>
+    /// <param name="step">The step to move, counted from 1.</param>
+    /// <param name="after">The step it goes after; null for the top.</param>
+    public Task MoveSequenceStep(int memory, int step, int? after)
+    {
+        using (_history.Change($"moving a step of the sequence in memory {memory}"))
+            _desk.MoveSequenceStep(memory, step, after);
+
+        return TellDeskAsync();
+    }
+
+    /// <summary>Gives a step of a sequence the number its owner typed, see <see cref="Desk.RenumberSequenceStep"/>.</summary>
+    /// <param name="memory">Memory number, 1-128.</param>
+    /// <param name="step">The step, counted from 1.</param>
+    /// <param name="cue">The number, like "2.5".</param>
+    public Task RenumberSequenceStep(int memory, int step, string cue)
+    {
+        using (_history.Change($"the number of a step of the sequence in memory {memory}"))
+            _desk.RenumberSequenceStep(memory, step, cue);
+
+        return TellDeskAsync();
+    }
+
+    /// <summary>
+    /// Plays a sequence from one of its steps (▶ on its row): its memory's fader goes up to full while it is down, and
+    /// the sequence goes straight to that step. Nothing that is stored changes.
+    /// </summary>
+    /// <param name="memory">Memory number, 1-128.</param>
+    /// <param name="step">The step, counted from 1.</param>
+    public async Task PlaySequenceFrom(int memory, int step)
+    {
+        if (_desk.PlaySequenceFrom(memory, step))
+            await Clients.All.MemoryLevelChanged(memory, Desk.MaxLevel);
+
+        await Clients.All.PlaybackChanged(_desk.GetPlayback());
+    }
+
+    /// <summary>
+    /// Switches Learn of a sequence, as on the stack: it waits for GO, and then the sequence holds each step until
+    /// <see cref="SequenceGo"/>. See <see cref="Desk.LearnSequence"/>.
+    /// </summary>
+    /// <param name="memory">Memory number, 1-128.</param>
+    /// <param name="on">True to learn, false to stop.</param>
+    public Task LearnSequence(int memory, bool on)
+    {
+        _desk.LearnSequence(memory, on);
+        return Clients.All.PlaybackChanged(_desk.GetPlayback());
+    }
+
+    /// <summary>
+    /// GO of a sequence, as on the stack: the next step now, a paused sequence goes on, one whose fader is down starts;
+    /// while Learn blinks the step that stands gets the time it stood as its wait, see <see cref="Desk.SequenceGo"/>.
+    /// Learned waits in quick succession are one step of the history.
+    /// </summary>
+    /// <param name="memory">Memory number, 1-128.</param>
+    public async Task SequenceGo(int memory)
+    {
+        Desk.SequenceGoResult went;
+        using (_history.Change($"learning the times of the sequence in memory {memory}", $"learn {memory}"))
+            went = _desk.SequenceGo(memory);
+
+        if (went.Raised)
+            await Clients.All.MemoryLevelChanged(memory, Desk.MaxLevel);
+        if (went.Learned)
+            await TellDeskAsync();
+        await Clients.All.PlaybackChanged(_desk.GetPlayback());
+    }
+
+    /// <summary>Pause of a sequence, as on the stack: it stands, or goes on again, see <see cref="Desk.SequencePause"/>.</summary>
+    /// <param name="memory">Memory number, 1-128.</param>
+    public Task SequencePause(int memory)
+    {
+        _desk.SequencePause(memory);
+        return Clients.All.PlaybackChanged(_desk.GetPlayback());
+    }
+
+    /// <summary>Next of a sequence: the step after, at once, see <see cref="Desk.SequenceNext"/>.</summary>
+    /// <param name="memory">Memory number, 1-128.</param>
+    public Task SequenceNext(int memory)
+    {
+        _desk.SequenceNext(memory);
+        return Clients.All.PlaybackChanged(_desk.GetPlayback());
+    }
+
+    /// <summary>Back of a sequence: the step before, at once, see <see cref="Desk.SequenceBack"/>.</summary>
+    /// <param name="memory">Memory number, 1-128.</param>
+    public Task SequenceBack(int memory)
+    {
+        _desk.SequenceBack(memory);
+        return Clients.All.PlaybackChanged(_desk.GetPlayback());
+    }
+
+    /// <summary>
     /// Skips a step of a sequence or takes it back (Disabled), also while the stack is live, see
     /// <see cref="Desk.SetSequenceStepDisabled"/>.
     /// </summary>

@@ -369,6 +369,11 @@ export interface TimedStep {
   down: number;
   /** For a fixture or a group: the color its lights shine in, like "#ff2000"; missing or null for white. */
   color?: string | null;
+  /**
+   * Only for a step of a sequence: its number, like "2.1", as the stack numbers its cues; the steps stand in the
+   * order of their numbers. Missing from a desk program of before: its place numbers it.
+   */
+  cue?: string | null;
   /** True for a step that comes up on top of what is on and takes nothing down. Missing means false. */
   add?: boolean;
   /**
@@ -384,8 +389,9 @@ export interface TimedStep {
    */
   disabled?: boolean;
   /**
-   * Only for a cue of the stack that plays a sound: true for one whose sound plays unheard, as ever but
-   * for what goes out. It can be switched while the stack is live too. Missing means false.
+   * Only for a cue of the stack or a step of a sequence that plays a sound: true for one whose sound plays
+   * unheard, as ever but for what goes out. A cue of the stack can be switched while the stack is live too.
+   * Missing means false.
    */
   muted?: boolean;
   /**
@@ -492,6 +498,19 @@ export interface Playback {
    * steps that add). Missing from a desk program from before sequences could add.
    */
   sequenceOn?: Record<number, number[]>;
+  /**
+   * For each memory whose sequence is running: how far into its round it is, in the seconds of its steps' times
+   * (the timeline of the Sequences view). Played once, it stops at the end of the round; one that is being learned
+   * counts on past the step Learn holds. Missing from a desk program of before.
+   */
+  sequenceTimes?: Record<number, number>;
+  /**
+   * The sequence that is being learned, with its step that stands until GO (from 1; 0 while Learn waits for the first
+   * GO); missing while none is.
+   */
+  sequenceLearning?: { memory: number; step: number } | null;
+  /** The memories whose sequences are paused; missing while none is. */
+  sequencesPaused?: number[] | null;
   stack: StackPlayback;
   /** The stack's crossfade while one runs; missing while none does. */
   crossfade?: StackCrossfade | null;

@@ -637,7 +637,7 @@ internal static partial class QlcImport
                 return (Step.Memory, same);
             }
 
-            if (Reserve(TwoLines(scene.Name), scene) is not { } memory)
+            if (Reserve(NameOf(scene.Name), scene) is not { } memory)
                 return null;
 
             _looks[memory - 1] = look;
@@ -650,7 +650,7 @@ internal static partial class QlcImport
         // the chaser became; a step of a sequence of QLC+ plays a memory of its own look.
         private (string, int)? Chaser(QlcChaser chaser)
         {
-            if (Reserve(TwoLines(chaser.Name), chaser) is not { } memory)
+            if (Reserve(NameOf(chaser.Name), chaser) is not { } memory)
                 return null;
 
             _sequenceMemories.Add(memory);
@@ -775,7 +775,9 @@ internal static partial class QlcImport
             if (_memoryOfLook.TryGetValue(key, out int memory))
                 return (Step.Memory, memory);
 
-            if (Reserve(NoteOf(sequence, string.Create(CultureInfo.InvariantCulture, $"Step {step}")), null) is not { } made)
+            // the name of the sequence as far as it goes, then the step, whole
+            string stepName = string.Create(CultureInfo.InvariantCulture, $"Step {step}");
+            if (Reserve(NameOf(Fit(sequence, Note.MaxLength - stepName.Length - 1), stepName), null) is not { } made)
                 return null;
 
             _looks[made - 1] = look;
@@ -801,7 +803,7 @@ internal static partial class QlcImport
 
             if (parts.All(part => part is QlcScene))
             {
-                if (Reserve(TwoLines(collection.Name), collection) is not { } memory)
+                if (Reserve(NameOf(collection.Name), collection) is not { } memory)
                     return null;
 
                 byte[] look = new byte[Desk.MaxChannels];
@@ -818,7 +820,7 @@ internal static partial class QlcImport
                 return (Step.Memory, memory);
             }
 
-            if (Reserve(TwoLines(collection.Name), collection) is not { } holder)
+            if (Reserve(NameOf(collection.Name), collection) is not { } holder)
                 return null;
 
             _sequenceMemories.Add(holder);

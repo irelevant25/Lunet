@@ -252,8 +252,12 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   channel is above zero. A memory key is half lit when something is stored in it and fully lit when its
   fader is up. A page key is fully lit for the page that is shown and half lit for another page with
   something on it.
-* **Notes:** under each key are two lines to type into: which light or which look it is (11 characters per
-  line). Each line stays where it was typed; the second can be used without the first.
+* **Notes:** under each channel key are two lines to type into: which light it is (11 characters per line).
+  Each line stays where it was typed; the second can be used without the first.
+* **Names of the memories:** a memory has one name, as an effect or a sound has (up to 24 characters), which
+  stands in two lines under its key. A press on it opens a field to type it in: Enter, or a click anywhere
+  else, keeps it; Esc leaves the name as it was. (Until 2026-12-16 a memory had a note of two lines, as a
+  channel has; a project of before gets its two lines joined with a space.)
 * **Record** (under the master section) has Save mem, Edit mem, Rec seq, Copy and Del: press one, and the
   keys that can be used blink between their normal light and full.
   * **Save mem:** press a memory key, and the channel faders are stored there as a look.
@@ -373,8 +377,8 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
 
 ![The Memories view: the levels of memory 1, Warm, of example 9 for every channel](docs/screenshots/memories.png)
 
-* **The Memories view** shows what is stored. The memory keys along the top choose a memory, each with the
-  two lines of its note under it, and the table under them shows the level that memory holds for each of
+* **The Memories view** shows what is stored. The memory keys along the top choose a memory, each with its
+  name under it, and the table under them shows the level that memory holds for each of
   the 512 channels of a universe (the channel's number small in the corner of its cell), with each channel's
   note under its level, in rows of 32 (16 in a narrower window, 8 on a phone, with 8 memory keys on a
   page); in a project of several universes, U keys
@@ -389,8 +393,8 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   * **Record** under the page keys has **Copy** and **Del** for looks: Copy, the memory to copy, then the memory
     for the copy (one with a look, or an empty one), which the view then shows; Del, then the memory to
     empty. A memory that holds a sequence belongs to the Sequences view: its key says so here.
-  * **A double click changes it.** On the note under a memory key: two lines to type into, as under a fader
-    on Main (here and on the Sequences view). On a cell of the table: fields over the cell for the level
+  * **A double click changes it.** On the name under a memory key: a field for the name, as under a fader on
+    Main. On a cell of the table: fields over the cell for the level
     the memory gives that channel (0 to 255) and, under it, the two lines of the channel's note; the one
     double-clicked has the cursor. Enter, or a click anywhere else, keeps what was typed; Esc changes
     nothing. An empty memory gets a look with that one channel; the level of a memory that holds a sequence
@@ -775,8 +779,8 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     address needs (address 600 is in the second), up to 16: addresses above 8192 are left out, and the window
     says so. The note under a channel names the console channel on that address ("Ch 7"; under it the share,
     if the patch gives less than 100 %).
-  * **Notes under the memories:** the cue, submaster or group and the start of its label, like "Cue 4.5" over
-    "Spot on the".
+  * **Names of the memories:** the cue, submaster or group and the start of its label, like "Cue 4.5 Spot on
+    the" (24 characters at most, cut between two words).
   * **Not taken over:** lines that only one maker's consoles understand (they begin with `$`: moving lights,
     effects, macros), cue lists after the first, and cue numbers the stack cannot have (more than one digit
     after the dot, or above 999.9): those steps get the next free number, and the note keeps the cue's own.
@@ -1034,7 +1038,8 @@ In both tables the **kind** of a step says what it stands for: **Channel (U1)**,
 for each universe of the project, then Memory, Fixture, Group, **Effect** and **Release**. A channel step that is switched to another
 universe keeps its number there (113 of U1 becomes 113 of U2). The **number** of a step is chosen from a list.
 Each line of the list reads like `5: Front left`: the number, then the note that stands under that fader in
-the main view (its two lines with a space between them); a fader without a note shows its number alone. For a
+the main view (a channel's two lines with a space between them, a memory's name); a fader without a note shows its
+number alone. For a
 channel the list has the 512 channels of its universe; for a memory only the memories that hold something; for
 a fixture every light of the stage plan, by its address (`18 (U1): Spot 1`, the closed field showing the
 address), for a group every group (`G1: Back`).
@@ -1046,17 +1051,24 @@ channel, memory, fixture (by address) or group.
 ### The Sequences view
 
 A memory can hold a sequence in place of a look; its key is then red running into
-yellow. A sequence runs while the fader of its memory is up: it starts at its first step when the fader
-leaves zero, and the fader dims what it gives, like a look. It moves no fader; the channel faders show what
-it gives in red.
+yellow. A sequence runs while the fader of its memory is up, here or on Main: it starts at its first step
+when the fader leaves zero, and the fader dims what it gives, like a look. It moves no fader; the channel
+faders show what it gives in red.
 
 ![The Sequences view: Party medium of example 9, five steps (a mood, a position and three effects) played once, step 5 running](docs/screenshots/sequences.png)
 
-* Choose a memory with the keys along the top; the two lines of its note stand under each. **+ Add step**,
-  the last row of the table, puts in a step like the last one that is no release, on the next channel or
-  memory. Every change goes to the desk at once. Rec seq in the main view is the other way to put in steps:
-  by pressing keys.
-* **Record** under the page keys has **Copy** and **Del** for sequences: Copy, the memory with the sequence, then
+* **At the top, as on the Effects view:** the faders of the memories, a page of them as wide as the window
+  (the page keys at their right), so a sequence can be tried here; **Record** with Copy and Del; and
+  **General** with Clear, Rate and the tempo with its Tempo key, as on Main without the solo keys. A fader runs its
+  memory, and the key under it puts the fader to full and back to zero, as on Main. The name under a key
+  chooses the memory the view works on; the key of an empty memory chooses it too.
+* **Under them, the memory worked on** ("Memory 3"): **Name**, its one name (up to 24 characters, under its
+  key in two lines, in the same field as the name of an effect or a sound), then how its sequence is played,
+  its speed, Template, the keys that go through it with its timeline, and its steps.
+* **+ Add step**, the last row of the table, puts in a step like the last one that is no release, on the
+  next channel or memory. Every change goes to the desk at once. Rec seq in the main view is the other way
+  to put in steps: by pressing keys.
+* **Record** has **Copy** and **Del** for sequences: Copy, the memory with the sequence, then
   the memory for the copy (one with a sequence, or an empty one), which the view then works on; Del, then
   the memory to empty. A memory that holds a look belongs to the Memories view: its key says so here.
 * **Once**, **Loop** or **Random:** played once, the last step stays on; in a loop the first step follows
@@ -1081,6 +1093,36 @@ it gives in red.
     that holds them.
   * **Storm:** strikes up to High and faint flickers from Low, with dark pauses between, at random. The
     pauses are steps with the value 0: they give no light at all.
+* **The timeline** (under the keys, as wide as the table of the steps) shows one round of the sequence: each
+  step as a block as long as it
+  lasts (its up time and its wait), with its number where it fits, and over its right end where the
+  sequence is in the round and how long a round lasts, "1.3 / 4.5 s", in the seconds it really takes: at the
+  sequence's speed, and while Rate is lit a step a beat. While the sequence runs, the step that plays is
+  green and a white line stands where the sequence is. Disabled steps are left out. At random there is no
+  line, as the order is new every round, but the time in the round shows. The pointer over the timeline
+  shows the time of the round where it points, as on the wave of a sound, and on a step how long that step
+  lasts; at another speed also its own time, as in the table ("2.7 s at 0.75× (2.0 s at 1×)").
+* **Back, GO, Pause and Next** (over the timeline) go through the sequence as the stack's keys go
+  through its cues, and look the same. **GO** starts a sequence whose fader is down (the fader goes to
+  full, the first step comes), lets a paused one go on, and starts one played once again from its first
+  step once it stands at its end. While the sequence goes on by itself, GO is **Stop**, lit in red: it
+  takes the memory's fader to zero, which stops the sequence. GO stays dark while nothing moves: the fader
+  down, paused, or played once and at its end. **Pause** holds the sequence where it is, its
+  steps as they are, until Pause or GO; its sounds play on. **Next** and **Back** go to the step after or
+  the step before at once: the step is all the way up, and the steps that go are gone at once, not on
+  their way down. Back from the first step goes round to the last. A paused sequence stays paused at the
+  step Next or Back goes to. Back, Pause and Next work while the sequence runs (its fader is up), also
+  while the stack is live.
+* **Learn** (after Next) times the steps by hand, as Learn does on the stack. Pressed, it changes nothing
+  and blinks. The first GO then starts the sequence at its first step (its fader to full when it is
+  down), and the sequence holds each step until the next GO, which gives that step the time it stood,
+  less its up time, as its wait (to a tenth of a second) and starts the next step. So press GO on the
+  first beat, and on every change after it. After the GO of the last step, Learn goes out by itself;
+  pressed again, it stops sooner, and the fader at zero stops it. While it blinks, GO goes through the
+  sequence (Back, Pause and Next wait) and Rate does not time it. It does not work at random (the steps
+  have no place of their own there) or while the stack is live (nothing stored can be changed then). Undo
+  takes learned waits back. Settings, Keyboard can give Back, GO, Pause, Next and Learn shortcuts (under
+  Sequences view).
 * A wait of 0 means the next step starts as soon as this one is up.
 * **A sequence plays itself the way the stack is played** (see the Stack view): **Add** (the box after the
   step number) brings a step up on top of what is on; the next step without Add takes everything down, each
@@ -1089,7 +1131,7 @@ it gives in red.
   paler green. Where two steps that are on use the same channel, memory or effect, the later one's value
   counts, as in the stack.
 * **Release** takes one step of the sequence down, in the release's own down time, and leaves the rest. Its
-  number is the step it takes down, chosen from the other steps (`2: Channel 5 (U1)`). Moved, a step keeps
+  number is the step it takes down, chosen from the other steps (`2.0: Channel 5 (U1)`). Moved, a step keeps
   its release, which follows it to its new number; taken out, its release takes down none. At random, Add
   and Release follow the order of each round: a release that comes before its step in a round takes nothing
   down.
@@ -1101,11 +1143,27 @@ it gives in red.
   the steps after it, also into a new round of a loop, until it ends by itself or a release names its step;
   the memory's fader at zero stops it too. A step of a sound that still plays does not start it again; one
   whose sound is over plays it again from its start.
+* **Mute** (the box after Continue, only for a sound): the step plays its sound, but nothing of it is heard,
+  as a muted cue of the stack; its time runs as always. Unlike the stack's, it is changed only while the
+  stack is not live, as the rest of a sequence. A project with a muted step of a sequence is a file of
+  version 23.
 * **Disabled** (the box at the end of a row) skips a step: the sequence leaves it out of its rounds and
   plays the other steps. It can be switched while the stack is live too, but not for the step a running
   sequence plays just then; a running sequence goes on, its rounds shorter or longer from then on.
+* **Step numbers** look like the cue numbers of the stack (1.0, 2.0, 2.1) and follow the same rules: the
+  steps play in the order of their numbers, and a new step at the end gets the next whole number. Type a
+  number to move a step: 3.5 goes between 3.0 and 4.0, and a step that has that number already gives way.
+  Drag a step by its grip (⠿, at the start of its row) or move it with ▲ and ▼: it gets the number of the
+  step it now follows with the digit after the dot one higher, and the others keep theirs. **+** at the end
+  of a row puts a new step right after that one, numbered to fit there. A release keeps naming its step,
+  wherever that goes.
+* **▶** (after the number) plays the sequence from that step: its memory's fader goes to full when it is
+  down, and the sequence goes straight to the step, as Go to cue does on the stack. It works while the
+  stack is live too. A disabled step cannot be played from.
 * What still differs from the stack: many sequences can run at once, each dimmed by its memory's fader; a
-  sequence never moves a fader on the page; and a wait of 0 goes on at once, where the stack waits for GO.
+  sequence never moves a fader on the page; a wait of 0 goes on at once, where the stack waits for GO; and
+  a step has no At, as a sequence keeps its own time (its waits, its speed or the tempo): a cue of the stack
+  that comes at a moment of a sound can bring a sequence's memory up.
   A project whose sequences add, release or play effects is saved as version 8 of the project file, which an
   older Lunet refuses with a message instead of playing it wrong; one with sounds or steps of sounds as
   version 9.
@@ -1884,15 +1942,15 @@ zoomed page, a low window where the independents take two columns), its faders g
 pixels. Only a line that does not fit even then scrolls sideways, with a big scrollbar, and its faders stay
 at those 28 pixels: they never get narrower while there is a scrollbar anyway. What has no 32 faders
 to fit in a row keeps the size of a narrower window on a wider one too: the strips of the Fixtures view, and
-the memory keys at the top of the Memories and Sequences views (as big as their place in the line allows, a
-little room between them). The ranges on the page keys ("33-64") are at least 12 pixels high; a long one
+the memory keys at the top of the Memories view (as big as their place in the line allows, a little room
+between them). The ranges on the page keys ("33-64") are at least 12 pixels high; a long one
 breaks after its dash.
 
 ### Small screens
 
 In a window narrower than 1200 pixels or lower than 600 pixels (a phone, a tablet) the sections stand under
 each other and the page scrolls. The page keys lie under the section titles, in as many lines as they need;
-on the Memories and Sequences views a line parts them from the memory keys under them. The stack keeps its
+on the Memories and Sequences views a line parts them from what comes under them. The stack keeps its
 five keys in a column beside its wheel, also on a phone, and the independents and Record lie down, their
 keys at the left under the title (Edit first). Master, General and Sound each lie in a line or two, the name
 of each before its fader. On the Stack and Stage views, Stack stays in one line with Back, GO, Pause and
@@ -1901,7 +1959,7 @@ and the keys the next. Narrower than 800 pixels (a phone), a row of 16 faders is
 and the top bar takes three lines (up to 470 pixels its ten links stand in two rows of five; eleven, with
 Notes shown, stand in two rows of six from there up to 550 pixels, and in three rows below). The numbering does not change on Main: a page is
 still 32 channels or 16 memories. The Memories and Sequences views show a page of 8 memories there, in one
-line over the 8 columns of their tables, with 16 page keys. Narrower than 1366 pixels the top bar takes two lines, the links to the views under the rest.
+line (on the Memories view over the 8 columns of its table), with 16 page keys. Narrower than 1366 pixels the top bar takes two lines, the links to the views under the rest.
 The limits are in `frontend/src/app/desk/desk-types.ts`, and only there; the two rows of links are the top
 bar's own. They count the page's pixels: at a zoom of 120 % (Settings) a window of 1440 pixels has 1200.
 

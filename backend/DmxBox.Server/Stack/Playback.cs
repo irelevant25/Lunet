@@ -1,5 +1,11 @@
 namespace DmxBox.Server.Stack;
 
+/// <summary>A sequence that is being learned, for the UIs.</summary>
+/// <param name="Memory">Its memory, 1-128.</param>
+/// <param name="Step">Its step that stands until GO, counted from 1.</param>
+/// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
+public sealed record SequenceLearnView(int Memory, int Step);
+
 /// <summary>A step of the stack as the UI gets it: a <see cref="Step"/> with its name and its number.</summary>
 /// <param name="Id">Names the step for as long as the program runs; its number may change, this does not.</param>
 /// <param name="Cue">Its number in the order of the stack, written like "2.1".</param>
@@ -144,6 +150,24 @@ public sealed record Playback(
     /// order they came on. Several with steps that add; none after a release took the last one down.
     /// </summary>
     public Dictionary<int, int[]> SequenceOn { get; init; } = [];
+
+    /// <summary>
+    /// For each memory whose sequence is running: how far into its round it is, in the seconds of the sequence (its
+    /// steps' times): what the timeline of the Sequences view shows. Played once, it stops at the end of the round.
+    /// One that is being learned counts from where Learn started its round, on past the step Learn holds.
+    /// </summary>
+    public Dictionary<int, double> SequenceTimes { get; init; } = [];
+
+    /// <summary>
+    /// The sequence that is being learned (Learn on the Sequences view), with its step that stands (0 while Learn waits
+    /// for the first GO); left out while none is.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SequenceLearnView? SequenceLearning { get; init; }
+
+    /// <summary>The memories whose sequences are paused (Pause on the Sequences view); left out while none is.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int[]? SequencesPaused { get; init; }
 
     /// <summary>The stack's crossfade while one runs; left out while none does.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]

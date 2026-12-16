@@ -26,7 +26,7 @@ public sealed class PlaybackHubTests
 
         JsonElement sequences = await ui.InvokeAsync("GetSequences");
         Assert.Equal(
-            """{"7":{"loop":true,"steps":[{"target":"channel","number":5,"value":200,"up":1.5,"wait":0,"down":2}],"random":true,"speed":1.5}}""",
+            """{"7":{"loop":true,"steps":[{"target":"channel","number":5,"value":200,"up":1.5,"wait":0,"down":2,"cue":"1.0"}],"random":true,"speed":1.5}}""",
             sequences.GetRawText());
     }
 
@@ -176,7 +176,7 @@ public sealed class PlaybackHubTests
 
         JsonElement idle = await ui.InvokeAsync("GetPlayback");
         // no level for every channel: only those the sequences light (sequenceLevels), left out while none runs
-        Assert.Equal(["sequenceSteps", "stack", "sequenceOn", "effects", "sounds"], idle.EnumerateObject().Select(property => property.Name));
+        Assert.Equal(["sequenceSteps", "stack", "sequenceOn", "sequenceTimes", "effects", "sounds"], idle.EnumerateObject().Select(property => property.Name));
         Assert.Equal(
             """{"currentId":null,"nextId":null,"state":"idle","paused":false,"remaining":0,"live":false,"on":[]}""",
             idle.GetProperty("stack").GetRawText());

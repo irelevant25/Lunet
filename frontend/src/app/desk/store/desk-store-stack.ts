@@ -296,7 +296,7 @@ export abstract class DeskStoreStack extends DeskStoreSolo {
     this.stack.update((stack) => ({
       steps: stack.steps.map((old) =>
         old.id === id
-          ? { ...old, ...step, add: step.add, continue: step.continue, muted: step.muted }
+          ? { ...old, ...step, cue: old.cue, add: step.add, continue: step.continue, muted: step.muted }
           : old,
       ),
     }));
@@ -337,6 +337,61 @@ export abstract class DeskStoreStack extends DeskStoreSolo {
       this.say(error.message);
       void this.fetchSequencesAndStack();
     });
+  }
+
+  /**
+   * Puts a new step right after a step of a sequence (+ on its row), `after` counted from 1: the desk numbers it to
+   * fit there (after 2.0, with 3.0 behind it: 2.1) and tells every page.
+   */
+  addSequenceStepAfter(memory: number, after: number, step: TimedStep): void {
+    this.run('AddSequenceStepAfter', memory, after, step);
+  }
+
+  /**
+   * Moves a step of a sequence right after another one, or to the top (null), both counted from 1: it gets the
+   * number of the step it follows with the digit after the dot one higher, as on the stack.
+   */
+  moveSequenceStep(memory: number, step: number, after: number | null): void {
+    this.run('MoveSequenceStep', memory, step, after);
+  }
+
+  /** Gives a step of a sequence (counted from 1) the number its owner typed; a step that has it gives way. */
+  renumberSequenceStep(memory: number, step: number, cue: string): void {
+    this.run('RenumberSequenceStep', memory, step, cue);
+  }
+
+  /** Plays a sequence from one of its steps (from 1): its memory's fader up to full while it is down, then straight there. */
+  playSequenceFrom(memory: number, step: number): void {
+    this.run('PlaySequenceFrom', memory, step);
+  }
+
+  /** Switches Learn of a sequence, as on the stack: it waits for GO, and then holds each step until GO. */
+  learnSequence(memory: number, on: boolean): void {
+    this.run('LearnSequence', memory, on);
+  }
+
+  /**
+   * GO of a sequence, as on the stack: the next step now, a paused one goes on, one whose fader is down starts. While
+   * Learn blinks the first GO starts it at its first step, and each GO after it gives the step that stands the time it
+   * stood as its wait.
+   */
+  sequenceGo(memory: number): void {
+    this.run('SequenceGo', memory);
+  }
+
+  /** Back of a sequence: the step before, at once. */
+  sequenceBack(memory: number): void {
+    this.run('SequenceBack', memory);
+  }
+
+  /** Pause of a sequence: it stands where it is, or goes on again. */
+  sequencePause(memory: number): void {
+    this.run('SequencePause', memory);
+  }
+
+  /** Next of a sequence: the step after, at once. */
+  sequenceNext(memory: number): void {
+    this.run('SequenceNext', memory);
   }
 
   /**

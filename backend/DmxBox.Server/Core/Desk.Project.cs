@@ -137,10 +137,11 @@ internal partial class Desk
         PutConsole(project.Console ?? ConsolePlan.Empty);
         _notes = project.Notes;
 
+        _sequenceLearn = null;
         for (int index = 0; index < MemoryCount; index++)
         {
             _memories[index] = project.Looks[index] is { } look ? Widened(look) : null;
-            _sequences[index] = project.Sequences[index];
+            _sequences[index] = project.Sequences[index] is { } sequence ? sequence with { Steps = SequenceNumbers.Numbered(sequence.Steps) } : null;
         }
 
         ReplaceStack(project.Stack);

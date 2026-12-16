@@ -8,6 +8,12 @@ export const NOTE_LINE_SEPARATOR = '\u2028';
 /** Most characters in one line of a note. Two lines and the separator stay within the 24 the backend allows. */
 export const NOTE_LINE_LENGTH = 11;
 
+/**
+ * Most characters in the name of a memory: one line, as an effect or a sound has, shown in two lines under its key.
+ * (Memories had a note of two lines until 2026-12-16; the desk joins such a note's lines with a space.)
+ */
+export const MEMORY_NAME_LENGTH = 24;
+
 /** The two lines of a note. A note without a second line gives an empty second line. */
 export function splitNote(note: string): [string, string] {
   const at = note.indexOf(NOTE_LINE_SEPARATOR);

@@ -20,11 +20,23 @@ describe('the desk page: the Memories view', () => {
     ({ connection, fixture, page, store } = await startDeskPage());
   });
 
-  it('the memory keys of the memories view and the sequences view carry the notes of their memories', async () => {
-    connection.emit('MemoryNoteChanged', 4, 'Chase' + NOTE_LINE_SEPARATOR + 'blue');
+  it('the memory keys of the memories view and the sequences view carry the names of their memories', async () => {
+    connection.emit('MemoryNoteChanged', 4, 'Chase blue');
     await fixture.whenStable();
 
-    for (const view of ['/memories', '/sequences']) {
+    // the Sequences view: the faders of the memories, each name under its key in two lines, which chooses it
+    await show('/sequences');
+    const chooser = (memory: number) =>
+      [...page.querySelectorAll<HTMLButtonElement>('lm-sequences-view lm-memory-section .note.chooser')][memory - 1];
+    expect(page.querySelectorAll('lm-sequences-view lm-memory-section lm-fader-strip').length).toBe(32);
+    expect([...chooser(4).querySelectorAll('span')].map((line) => line.textContent?.trim())).toEqual(['Chase', 'blue']);
+    expect(chooser(4).getAttribute('aria-label')).toBe('Work on memory 4, Chase blue');
+    expect(chooser(1).getAttribute('aria-label')).toBe('Work on memory 1');
+    await press(chooser(4));
+    expect(store.inspectedMemory()).toBe(4);
+    expect(chooser(4).getAttribute('aria-pressed')).toBe('true');
+
+    for (const view of ['/memories']) {
       await show(view);
       const lines = (memory: number) =>
         [
@@ -41,8 +53,21 @@ describe('the desk page: the Memories view', () => {
     }
   });
 
-  it('a double click on the note of a memory key in Memories and Sequences changes it there', async () => {
-    for (const view of ['/memories', '/sequences']) {
+  it('the name of a memory is one field on Sequences, and a double click on it on Memories changes it there', async () => {
+    // the Sequences view: the Name of the memory worked on, one line as an effect's or a sound's
+    connection.emit('MemoryNoteChanged', 3, 'Chase blue');
+    await show('/sequences');
+    await press(button('Work on memory 3, Chase blue'));
+    const name = () => page.querySelector<HTMLInputElement>('input[aria-label="Name of memory 3"]')!;
+    expect(name().value).toBe('Chase blue');
+    expect(name().maxLength).toBe(24);
+    name().value = ' Chase   green ';
+    name().dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(connection.last('SetMemoryNote')).toEqual([3, 'Chase green']);
+    expect(name().value).toBe('Chase green');
+
+    for (const view of ['/memories']) {
       await show(view);
       const note = () => page.querySelectorAll<HTMLElement>('.keys lm-note-lines')[3];
       const doubleClick = async (target: Element) => {
@@ -50,24 +75,19 @@ describe('the desk page: the Memories view', () => {
         await fixture.whenStable();
       };
 
-      // the second line was double-clicked: two fields, the second one to type in
+      // a double click: one field for the whole name, to type in
       await doubleClick(note().querySelectorAll('.line')[1]);
       const fields = [...note().querySelectorAll<HTMLInputElement>('input')];
-      expect(fields.map((field) => field.getAttribute('aria-label'))).toEqual([
-        'Note for memory 4',
-        'Note for memory 4, second line',
-      ]);
-      expect(document.activeElement).toBe(fields[1]);
-      fields[0].value = 'Chase';
-      fields[1].value = view === '/memories' ? 'red' : 'green';
-      fields[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      expect(fields.map((field) => field.getAttribute('aria-label'))).toEqual(['Name of memory 4']);
+      expect(fields[0].maxLength).toBe(24);
+      expect(document.activeElement).toBe(fields[0]);
+      fields[0].value = 'Chase red';
+      fields[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
       await fixture.whenStable();
       expect(note().querySelectorAll('input').length).toBe(0);
-      expect(store.memoryNotes()[3]).toBe('Chase' + NOTE_LINE_SEPARATOR + fields[1].value);
-      expect(connection.calls).toContainEqual({
-        method: 'SetMemoryNote',
-        args: [4, 'Chase' + NOTE_LINE_SEPARATOR + fields[1].value],
-      });
+      expect(store.memoryNotes()[3]).toBe('Chase red');
+      expect(connection.calls).toContainEqual({ method: 'SetMemoryNote', args: [4, 'Chase red'] });
+      expect([...note().querySelectorAll('.line')].map((line) => line.textContent?.trim())).toEqual(['Chase', 'red']);
 
       // Escape leaves the note as it was
       await doubleClick(note());
@@ -76,7 +96,7 @@ describe('the desk page: the Memories view', () => {
         .querySelector('input')!
         .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
       await fixture.whenStable();
-      expect(store.memoryNotes()[3]).toBe('Chase' + NOTE_LINE_SEPARATOR + fields[1].value);
+      expect(store.memoryNotes()[3]).toBe('Chase red');
     }
 
     // While the stack is live nothing that is stored changes: no fields
@@ -232,39 +252,38 @@ describe('the desk page: the Memories view', () => {
     await press(button('Look at memory 2'));
     expect(store.inspectedMemory()).toBe(2);
 
+    // the Sequences view: Copy and Del take the keys under the faders, as on the main view
     await show('/sequences');
     expect(record('lm-sequences-view')).toEqual(['Copy sequence', 'Delete sequence']);
     await press(button('Copy sequence'));
-    await press(button('Work on memory 2'));
+    await press(button('Memory 2 key'));
     expect(store.notice()).toBe(
       'Memory 2 holds a look: here Copy copies sequences. Looks are on the Memories view.',
     );
-    await press(button('Work on memory 3'));
-    await press(button('Work on memory 2'));
+    await press(button('Memory 3 key'));
+    await press(button('Memory 2 key'));
     expect(store.notice()).toBe(
       'Memory 2 holds a look: a sequence is copied onto a sequence or an empty memory.',
     );
-    await press(button('Work on memory 8'));
+    await press(button('Memory 8 key'));
     expect(connection.last('CopyMemory')).toEqual([3, 8]);
     expect(store.inspectedMemory()).toBe(8);
 
     await press(button('Delete sequence'));
-    await press(button('Work on memory 2'));
+    await press(button('Memory 2 key'));
     expect(store.notice()).toBe(
       'Memory 2 holds a look: here Del deletes sequences. Looks are on the Memories view.',
     );
-    await press(button('Work on memory 8'));
+    await press(button('Memory 8 key'));
     expect(connection.last('DeleteMemory')).toEqual([8]);
   });
 
-  it('RECORD stands under the page keys of the Memories and Sequences views', async () => {
+  it('RECORD stands under the page keys of the Memories view, and beside the faders on the Sequences view', async () => {
     await show('/memories');
     expect(
       page.querySelector('lm-memories-view .side > nav.rail + lm-record-section'),
     ).toBeTruthy();
     await show('/sequences');
-    expect(
-      page.querySelector('lm-sequences-view .side > nav.rail + lm-record-section'),
-    ).toBeTruthy();
+    expect(page.querySelector('lm-sequences-view .top > lm-memory-section + lm-record-section')).toBeTruthy();
   });
 });

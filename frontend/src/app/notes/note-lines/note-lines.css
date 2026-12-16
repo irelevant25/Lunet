@@ -39,3 +39,8 @@ input.line {
 input.line:focus {
   outline-offset: 0;
 }
+
+/* the one field of the name, over both lines */
+input.field {
+  height: 32px;
+}

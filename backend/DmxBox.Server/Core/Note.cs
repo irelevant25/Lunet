@@ -38,6 +38,22 @@ internal static class Note
         return note;
     }
 
+    /// <summary>
+    /// Makes the name of a memory out of a text: a note of one line, as the name of an effect or a sound. A note of
+    /// two lines (memories had those until 2026-12-16, and a file of before has them) gets its lines joined with a
+    /// space; runs of spaces become one.
+    /// </summary>
+    /// <param name="text">The text as typed. No text at all counts as an empty one.</param>
+    /// <returns>The name. An empty one means "no name".</returns>
+    /// <exception cref="DeskException">The text cannot be a note. The message says why.</exception>
+    public static string OneLine(string? text)
+    {
+        string note = Clean(text);
+        return note.Contains(LineSeparator) || note.Contains("  ", StringComparison.Ordinal)
+            ? string.Join(' ', note.Split([LineSeparator, ' '], StringSplitOptions.RemoveEmptyEntries))
+            : note;
+    }
+
     // Control characters are no text, and a line break would tear the line under the fader apart.
     private static bool IsControlCharacter(char character)
     {

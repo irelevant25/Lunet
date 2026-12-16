@@ -104,7 +104,7 @@ public sealed class DeskSequenceTests
 
         Sequence started = _desk.GetSequences()[4];
         Assert.True(started.Loop);                   // a new sequence loops unless its owner says otherwise
-        Assert.Equal([new Step("channel", 1, 255, 1, 1, 1)], started.Steps);
+        Assert.Equal([new Step("channel", 1, 255, 1, 1, 1) { Cue = "1.0" }], started.Steps);   // the first number of a sequence
         Assert.True(_desk.GetState().MemorySequence[3]);
         Assert.Equal(before + 1, _desk.ProjectChanges);
 

@@ -24,6 +24,15 @@ internal static class ImportText
         return Note.Clean(second.Length == 0 ? first : first + NoteLineSeparator + second);
     }
 
+    /// <summary>
+    /// The name of a memory: one line of at most <see cref="Note.MaxLength"/> characters, its parts with a space
+    /// between them, cut between two words where it can be.
+    /// </summary>
+    public static string NameOf(string first, string second = "")
+    {
+        return Note.Clean(Fit(Tidy(first) + " " + Tidy(second), Note.MaxLength));
+    }
+
     /// <summary>A name over both lines of a note, broken between two words where it can be.</summary>
     public static string TwoLines(string text)
     {

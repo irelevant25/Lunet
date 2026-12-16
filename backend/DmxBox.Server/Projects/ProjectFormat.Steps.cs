@@ -30,11 +30,13 @@ internal static partial class ProjectFormat
             {
                 if (read[index].At is not null)
                     throw Bad($"Step {index + 1} {where} in the file comes at a moment of a sound: only a cue of the stack can.");
-                if (read[index].Muted)
-                    throw Bad($"Step {index + 1} {where} in the file is muted: only a cue of the stack can be.");
                 if (read[index].IsRelease && (read[index].Number > read.Length || read[index].Number == index + 1))
                     read[index] = read[index] with { Number = 0 };
             }
+
+            // their numbers as the file has them; the desk numbers the steps as they come in (SequenceNumbers.Numbered:
+            // where a file of before has none, or they do not rise, 1.0, 2.0 ... by their places)
+            read = [.. read.Select((step, index) => step with { Cue = steps[index]?.Cue })];
 
             sequences[number - 1] = new Sequence(entry.Loop ?? Sequence.DefaultLoop, read)
             {

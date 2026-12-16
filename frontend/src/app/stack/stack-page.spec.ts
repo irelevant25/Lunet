@@ -193,8 +193,8 @@ describe('the desk page: the stack', () => {
       page.querySelector<HTMLInputElement>('input[aria-label="Note for Channel 5 (U1)"]')?.readOnly,
     ).toBe(true);
     expect(
-      page.querySelector<HTMLInputElement>('input[aria-label="Note for Memory 2"]')?.readOnly,
-    ).toBe(true);
+      page.querySelector<HTMLButtonElement>('button.name-show[aria-label$="ame of Memory 2"]')?.disabled,
+    ).toBe(true); // a memory's name: no field to type in
     store.pressFunction('save'); // a press that gets through anyway starts nothing
     expect(store.mode()).toEqual(IDLE);
     // what a show needs is not locked
@@ -215,10 +215,11 @@ describe('the desk page: the stack', () => {
     expect(button('Add a step').disabled).toBe(true);
     expect(button('Once').disabled).toBe(true);
     expect(fields('lm-sequences-view').length).toBeGreaterThan(0);
-    // all but the boxes Disabled: a step of a sequence can be skipped during a show
+    // all but the boxes Disabled (a step of a sequence can be skipped during a show) and ▶ (a sequence can be
+    // played from a step, as by its fader)
     expect(
       fields('lm-sequences-view')
-        .filter((field) => !field.closest('td.skips'))
+        .filter((field) => !field.closest('td.skips, td.go'))
         .every((field) => field.disabled),
     ).toBe(true);
     expect(page.querySelectorAll('lm-sequences-view td.skips input:not(:disabled)').length).toBe(2);
@@ -437,7 +438,7 @@ describe('the desk page: the stack', () => {
     await show('/sequences');
     await press(button('Work on memory 3'));
     const sequenceKind = page.querySelector<HTMLSelectElement>(
-      'select[aria-label="Step 1, channel, memory, fixture, group, effect, sound or release"]',
+      'select[aria-label="Step 1.0, channel, memory, fixture, group, effect, sound or release"]',
     );
     expect([...(sequenceKind?.options ?? [])].map((option) => option.value)).toContain('release');
   });

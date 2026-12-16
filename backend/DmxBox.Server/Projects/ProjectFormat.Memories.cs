@@ -65,7 +65,7 @@ internal static partial class ProjectFormat
     }
 
     // One note per fader, empty where the file lists none. "fader" says which faders these
-    // are, "channel" or "memory", for the messages.
+    // are, "channel" or "memory", for the messages. A memory's note is its name, in one line.
     private static string[] NotesOf(SortedDictionary<int, string?>? listed, int faderCount, string fader)
     {
         string[] notes = new string[faderCount];
@@ -79,6 +79,8 @@ internal static partial class ProjectFormat
                 throw Bad($"The file has a note for {fader} {number}; these numbers go from 1 to {faderCount}.");
 
             notes[number - 1] = NoteOf(text, fader, number);
+            if (fader == "memory")
+                notes[number - 1] = Note.OneLine(notes[number - 1]);
         }
 
         return notes;

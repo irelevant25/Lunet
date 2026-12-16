@@ -42,7 +42,8 @@ desk sends over USB to the DMX512 cable of the lights.
   and clocks, laid out by yourself on a grid of the size each page needs. Looks one at a time in a group, colors for the groups at a touch,
   flashes while held, the tempo, a clock of the song; on a tablet too. A **Stage** on a page chooses lights, and
   **presets** give only the chosen ones a color, a position or an effect, live.
-* **Sequences**, made by hand or from a template (chase, wave, strobe, fire, storm), and a **stack**: the cues
+* **Sequences**, made by hand or from a template (chase, wave, strobe, fire, storm), on a timeline whose
+  steps Learn times by hand, and a **stack**: the cues
   of a show with their fades and waits, played one after the other with GO, at moments of the music, or at times of a timecode (MIDI or Art-Net);
   a cue sheet to print.
 * **Effects** worked out live from a shape: circles and swings of moving heads, chases and pulses, rainbows
@@ -241,6 +242,9 @@ every channel of a universe, with each channel's name.
 
 A memory can hold a sequence instead of a look: steps of channels, memories, fixtures, groups, effects and
 sounds, each with its up, wait and down times, played once, in a loop or at random while its fader is up.
+The view has the faders of the memories at its top, as the Effects view has its effects, and under them the
+memory chosen: its name, the stack's Back, GO, Pause and Next with its timeline (where it is, and Learn: GO on
+each change times the steps by hand), and its steps, numbered, moved and played from as the cues of the stack.
 
 ### Stack
 

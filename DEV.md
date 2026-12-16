@@ -782,6 +782,55 @@ state as soon as a box answers.
   A sequence without Add, releases or effects plays exactly as before. One frame needs the moment of a
   sequence for its light, its effects and the attributes: `KnownMoment` keeps it while the sequence, its
   time and its seed are the same. The page gets the steps that are on in `Playback.SequenceOn`.
+* **The steps of a sequence are numbered as the cues of the stack** (2026-12-16, at the owner's word):
+  `Step.Cue` ("1.0", "2.1"), `SequenceNumbers` (`Numbered`, `WithNew`, `Inserted`, `Moved`, `Renumbered`,
+  with the stack's `CueNumbers` rules) keeps them rising and re-sorts the steps by them, remapping a release's
+  `Number` (the place of the step it takes down) as the places change. `SetSequence` and `PutProject` number
+  the steps; a file writes the numbers only when they are not 1.0, 2.0 … (`AreThePlaces`), so the examples did
+  not change; an older desk plays such a file in the same order. Hub: `AddSequenceStepAfter` (+ of a row),
+  `MoveSequenceStep` (the grip, ▲ ▼), `RenumberSequenceStep` (a typed number), `PlaySequenceFrom` (▶: the
+  memory's fader to full when it is down, then the start of the clock set so that the step begins now,
+  `SequenceTimeline.StartOf`; also while the stack is live), `LearnSequence` and `SequenceGo`.
+* **Back, GO, Pause and Next of a sequence** (`Desk.SequenceSteps.cs`, 2026-12-16 at the owner's word). On the
+  page GO is Stop (tone `stop`, red, lit) while the sequence goes on by itself and is not learned: it sends the
+  memory's fader to zero (`setMemoryLevel`); dark while nothing moves (a sequence played once at its end:
+  `sequenceTimes` at its round's length). In the desk GO
+  (`GoOn`) starts a sequence whose fader is down (`StartAnew`), lets a paused one go on, or sets the clock just
+  inside the next turn (`SequenceTimeline.TurnAt`, `TurnApart` against sums that are not exact; played once,
+  past its last step it starts again). Pause keeps the time in `_sequencePauses` (`SequenceTime` returns it).
+  Next and Back go at once (`GoAtOnce`): the clock at the end of the turn's come-in, and `_sequenceCuts` the
+  start of that turn, which `SequenceTimeline.At` takes as a cut: a step that went down by then is gone, not
+  going. A paused sequence stays paused at the new place. Back, Pause and Next need a running sequence (its fader
+  up) that is not learned; none of them changes the project. `Playback.SequencesPaused` lights Pause.
+* **Learn of a sequence** (`SequenceLearn`): as Learn of the stack, a key that blinks and GO. Pressed, it waits
+  (`Step` -1, no hold; the clock rebased, as the beat stops timing it); the first GO starts the sequence at its
+  first step (`StartAnew`) and holds the clock at the end of that step (`HoldAt`: `SequenceTime` stops there,
+  `TimeSinceStart` runs on); each GO after it gives the step the time it stood less its come-in as its wait (to
+  0.1 s, away from zero) and starts the next; after the last step Learn ends. Refused at random and while the
+  stack is live; the fader at zero, Store over it and a new project end it; while it runs Rate does not time that
+  sequence (`SpeedOf`). Each learned wait is a step of Undo, joined within 2 s (`SequenceGoResult.Learned`).
+  `Playback.SequenceTimes` (memory: seconds into the round, sent while its fader is up) and
+  `Playback.SequenceLearning` (memory, step) feed the page's timeline (`lm-sequence-timeline`): a block a step,
+  its number where it fits (a number too wide wraps onto a hidden line), the white line, and "1.3 / 4.5 s" in
+  real seconds (the speed, and while Rate is lit a step a beat, as `SpeedOf` counts); under the pointer the time
+  of the round there (`aim`, as `sound-wave`'s `hover`); a step's tooltip its real length, and at another pace its
+  length at 1× as well. It stands under the keys, as wide as the table (1180
+  pixels at most, `.round`); the time stands at the right end of the row of keys, over the end of the track, so that
+  the track keeps its width whatever the speed makes of the numbers.
+* **The Sequences view's top** is the Effects view's (2026-12-16, at the owner's word): Main's
+  `lm-memory-section` with `choosing` (a row as wide as the window, `viewMemoriesPerPage` and `viewFirstMemory`;
+  names choose `inspectedMemory`, the key of an empty memory too; Copy and Del of its own record section first),
+  `lm-record-section subject="sequence"` and `lm-general-section [solo]="false"`; under them "Memory N", its Name
+  (the field of the editors' Name, `shared/editor-form.css`, copied into the view's styles: that file would style
+  the table's fields too), Once / Loop / Random, the speed, Template, the keys and the timeline
+  (`lm-sequence-timeline`: the stack's sizes of `stack-keys.css`), and the table.
+* **A memory has one name** (2026-12-16, at the owner's word): its note is one line of up to 24 characters, as an
+  effect's or a sound's name (`MEMORY_NAME_LENGTH`), shown in two lines under its key (`inTwoLines`). The desk
+  keeps it so (`Note.OneLine` in `SetMemoryNote` and for a file's `memoryNotes`: a note of two lines of before
+  gets its lines joined with a space), and the imports name memories in one line (`ImportText.NameOf`). Channels
+  keep their notes of two lines. On Main the name is a key that opens one field (`lm-fader-strip`, `naming`); on
+  Memories a double click does (`lm-note-lines`); on Sequences it is the Name field. An older desk reads such a
+  name as a first line.
 * **Boxes:** `BoxNetwork` keeps a `BoxLink` (a thread of its own, 40 rounds a second) for every box it looks
   for: the one of `Box:Host`, the ones the project lists (`boxes` in the project file), and 10.1.n.1 for
   every adapter of the PC with an address 10.1.n.x, where a box with the number n on its switch gives the PC
@@ -1325,8 +1374,9 @@ its own without a device, so that playing, ending and the positions work the sam
   play on. `SoundMixer` takes a paused voice to silence within one read and then skips it, so it holds its
   place; `UiTrackPlayer` sends MEDIA_PAUSE and MEDIA_PLAY, once each (`_held`; not yet tried on the
   owner's mixer).
-* **Muted cues** (`Step.Muted`, "muted": true, version 11): only a cue of the stack that plays a sound; a
-  muted step of a sequence is refused (`AsSequenceStep`, and in a file). The sound plays unheard:
+* **Muted cues** (`Step.Muted`, "muted": true, version 11): a cue of the stack that plays a sound, and since
+  2026-12-16 a step of a sequence too (version 23: an older desk refused one). In a sequence `AddSequenceSounds`
+  marks the sound `Unheard` when its step starts it. In the stack the sound plays unheard:
   `MarkUnheardSounds` (in `Enter`, after `LeaveEndedSounds` and in `SetStackStepMuted`) sets
   `SoundRun.Unheard` from the cue that holds the sound (`HoldersOf`), and `SettleSound` sends level 0 while
   it is set; a stop or the end of the sound clears it, and a sound no cue holds keeps it on its way down.
@@ -1716,8 +1766,8 @@ pixels; on a phone it is 32 pixels, 8 from the edges, and the page has room at i
 
 **Translators of the browser** (Chrome's, Edge's) leave alone what says `translate="no"` (the standard) and has the
 class `notranslate` (Google's): every key that shows a number (the key of a fader strip, the memory keys of
-Memories and Sequences, the page keys, the universe keys, the independents, the fixture keys, Bars of the
-console, 1× of Sequences, the moment of a cue) and the Console view as a whole, whose texts are its owner's. A
+Memories, the page keys, the universe keys, the independents, the fixture keys, Bars of the
+console, the moment of a cue) and the Console view as a whole, whose texts are its owner's. A
 new key with a number gets both.
 
 ### Lunet.exe and its releases
@@ -1803,7 +1853,7 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1219 tests; how phones and tablets reach the PC as Windows has it, with a pretend
+`dotnet test backend/DmxBox.sln` (1229 tests; how phones and tablets reach the PC as Windows has it, with a pretend
 Windows: the network's profile, and Windows Firewall's rules for the program or for its port, a block rule winning
 and the default where no rule speaks; projects from anywhere through a pretend Open window: the file kept, Save
 back to it, ten recent ones, the last project and the autosave only for a file among them; effects on the beat:
@@ -2207,6 +2257,20 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **Back, GO, Pause and Next of a sequence, Learn from the first GO (2026-12-16):** the backend's 1229 tests and
+  the page's 445 pass, with lint. On a test copy in Edge with example 2, pressed in the page: Learn moved nothing
+  (the fader at 0); the first GO raised it and started step 1; two more GOs gave steps 1 and 2 waits of 1.6 and
+  0.8 s; Pause held the time at 2.91; Next went to step 6 at 3.0 and Back to step 5 at 2.8, both still paused; GO
+  went on; Undo took the waits back. The keys at 1366, 1600, 1920 and on a phone (in one line), nothing sideways.
+* **Sequences as the stack, a top as the Effects view's, one name a memory (2026-12-16):** the backend's 1227 tests
+  and the page's 444 pass, with lint. On a test copy (port 5081) in Edge with example 2: the Sequences view at 1366,
+  1600 and 1920 (16, 16 and 32 faders) and on a phone (8), with Record and General beside the faders, "Memory 3"
+  over its Name, nothing scrolling sideways; Learn with GO gave steps 1.0 and 2.0 the waits 1.5 and 0.7 and went
+  out after the last; ▶ of 4.0, a typed 0.5 and + after 1.0 (1.1) went to the desk; the timeline said "0.5 /
+  1.2 s" while memory 3 ran, and with example 9's Party medium under Rate at 128 BPM "2.3 / 2.3 s". On Main a
+  press on the name of memory 3 opened one field with "Chase left-right". The examples were saved again through
+  the desk: only their memories' names changed (two lines joined), and examples 1, 8 and 9 show them in the same
+  two lines as before.
 * **One ZIP per project (2026-12-16):** Save writes "Show.zip", the same file as Export and a backup (version 3:
   a JSON per part of the project, and the sound files); Load, the list and the recent ones take it and a
   "Show.json" of before; Export and Import list the parts of a project, and Import takes single parts into the open

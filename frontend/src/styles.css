@@ -70,6 +70,7 @@
   --key-random: #ffb020;
   --key-sequence-add: #ffb020;
   --key-template: #ffb020;
+  --key-stop: #ff5247;
   --key-normal-speed: #ffb020;
   --key-stage-clear: #f1f3f6;
   --key-stage-edit: #ffb020;
@@ -165,10 +166,10 @@ html:not(.mobile) lm-fixtures-view {
   --readout: max(11px, var(--key-w) * 0.31);
 }
 
-/* The memory keys at the top of the Memories and Sequences views are roomy too, but each no wider
-   than its place in the line less 4px (100cqw: the box of the keys), so that some room stays
-   between them. */
-html:not(.mobile) :is(lm-memories-view, lm-sequences-view) > .body > .content > .keys [lmLamp] {
+/* The memory keys at the top of the Memories view are roomy too, but each no wider than its place in
+   the line less 4px (100cqw: the box of the keys), so that some room stays between them. (The
+   Sequences view has the faders of the memories there, as the rows of the main view.) */
+html:not(.mobile) lm-memories-view > .body > .content > .keys [lmLamp] {
   --key-w: min(var(--roomy-key), (100cqw - (var(--line) + 1) * var(--strip-gap)) / var(--line) - 4px);
   --key-h: calc(var(--key-w) * 0.86);
   --key-number: max(11px, var(--key-w) * 0.36);

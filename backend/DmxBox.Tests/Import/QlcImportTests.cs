@@ -158,7 +158,7 @@ public class QlcImportTests
         Assert.Equal(
             [(Step.Memory, 6, 0.0, 0.5, 0.0), (Step.Memory, 1, 0.1, Step.MaxSeconds, 0.0)],
             fades.Steps.Select(step => (step.Target, step.Number, step.Up, step.Wait, step.Down)));
-        Assert.Equal("Fades" + Line + "Step 2", show.Content.MemoryNotes[5]);
+        Assert.Equal("Fades Step 2", show.Content.MemoryNotes[5]);
         Assert.Equal([(12, 77)], Levels(show.Content.Looks[5]!));
         Assert.Equal("Fades bound", show.Content.MemoryNotes[6]);
         Assert.Contains("Steps of chasers that wait for a press: 1. In a sequence they wait 999.9 seconds.", show.Report);
@@ -171,7 +171,7 @@ public class QlcImportTests
         Sequence motion = show.Content.Sequences[7]!;
 
         // The scene and the EFX; the chaser in it is left out, as a sequence does not play a sequence.
-        Assert.Equal("Look with" + Line + "motion", show.Content.MemoryNotes[7]);
+        Assert.Equal("Look with motion", show.Content.MemoryNotes[7]);
         Assert.False(motion.Loop);
         Assert.Equal(
             [(Step.Memory, 1, false, 0.0), (Step.EffectTarget, 1, true, 0.0)],

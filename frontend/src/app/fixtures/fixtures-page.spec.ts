@@ -331,7 +331,7 @@ describe('the desk page: fixtures', () => {
     await show('/sequences');
     await press(button('Work on memory 3'));
     const kind = page.querySelector<HTMLSelectElement>(
-      'select[aria-label="Step 1, channel, memory, fixture, group, effect, sound or release"]',
+      'select[aria-label="Step 1.0, channel, memory, fixture, group, effect, sound or release"]',
     )!;
     expect([...kind.options].map((option) => option.text.trim())).toEqual([
       'Channel (U1)',
@@ -362,7 +362,7 @@ describe('the desk page: fixtures', () => {
     // its color: the colors of the Fixtures page. A press only chooses, the window shows it; Use gives it to the step.
     const colorWindow = page.querySelector<HTMLDialogElement>('lm-step-color-dialog dialog')!;
     const sent = connection.calls.length;
-    await press(button('Step 1, color'));
+    await press(button('Step 1.0, color'));
     await press(
       page.querySelector<HTMLButtonElement>('lm-step-color-dialog button[aria-label="Blue"]'),
     );
@@ -380,7 +380,7 @@ describe('the desk page: fixtures', () => {
 
     // Cancel leaves the step as it was
     const before = connection.calls.length;
-    await press(button('Step 1, color'));
+    await press(button('Step 1.0, color'));
     expect(textOf('lm-step-color-dialog .chosen')).toBe('Chosen: #ff0000'); // it opens on the step's color
     await press(button('White, no color'));
     expect(textOf('lm-step-color-dialog .chosen')).toBe('Chosen: white, no color');

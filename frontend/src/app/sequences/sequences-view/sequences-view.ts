@@ -1,4 +1,4 @@
-import { Component, computed, inject, viewChild } from '@angular/core';
+import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
 import {
   DEFAULT_LOOP,
@@ -7,22 +7,19 @@ import {
   TimedStep,
   firstStep,
   stepAfter,
-  stripNumbers,
 } from '../../desk/desk-types';
-import { heldMemory, itemWaits, memoryBlinks } from '../../desk/function-mode';
-import { LampLevel } from '../../desk/lamps';
-import { storedMemoryPages } from '../../memories/memory-pages';
-import { DragScroll } from '../../shared/drag-scroll';
-import { PressedInSight } from '../../shared/pressed-in-sight';
+import { MEMORY_NAME_LENGTH, noteInOneLine } from '../../desk/notes';
+import { GeneralSection } from '../../main/general-section/general-section';
+import { MemorySection } from '../../main/memory-section/memory-section';
 import { SPEED_KEY_STEP, SPEED_POSITIONS, speedAt, speedPosition, speedText } from '../speed';
 import { tracksPlaylist } from '../../sounds/sounds';
 import { StepChoices, channelChoices, effectChoices, lightChoices, soundChoices, stepChoices } from '../../stack/step-choices';
 import { Fader } from '../../shared/fader/fader';
-import { LampButton, LampTone } from '../../shared/lamp-button/lamp-button';
-import { NoteLines } from '../../notes/note-lines/note-lines';
+import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { RecordSection } from '../../shared/record-section/record-section';
 import { StepColorDialog } from '../../stack/step-color-dialog/step-color-dialog';
 import { StepRow } from '../../stack/step-row/step-row';
+import { SequenceTimeline } from '../sequence-timeline/sequence-timeline';
 import { TemplateDialog } from '../template-dialog/template-dialog';
 
 /** How a sequence is played: once, in a loop, or in a loop with a new random order every round. */
@@ -39,8 +36,12 @@ const PLAY_MODES: readonly { mode: PlayMode; lines: readonly string[]; name: str
 ];
 
 /**
- * The Sequences view: the steps of the sequence a memory holds. A memory key chooses the
- * memory; the table under the keys is its sequence, and every change goes to the desk at once.
+ * The Sequences view: the steps of the sequence a memory holds. At its top, as the Effects view has its effects, the
+ * faders of the memories (Main's memory section: a fader's key runs its memory, up to full and back to zero, its name
+ * chooses the memory to work on, and so does the key of an empty memory), Copy and Del, and the general section
+ * (Clear, Rate and the tempo). Under them the memory that is worked on: its name, how its sequence is played, its
+ * speed and Template; its timeline with GO and Learn; and the table of its steps, numbered as the stack numbers its
+ * cues (a grip to drag a step, ▶ to play from it, + to put one after it). Every change goes to the desk at once.
  *
  * A sequence runs while the fader of its memory is up, in the main view, and plays itself the way
  * the stack is played. Each step brings a channel, a memory, a fixture or a group up to its value
@@ -52,7 +53,17 @@ const PLAY_MODES: readonly { mode: PlayMode; lines: readonly string[]; name: str
  * While the stack is live the view only shows: nothing that is stored can be changed then.
  */
 @Component({
-  imports: [DragScroll, Fader, LampButton, NoteLines, PressedInSight, RecordSection, StepColorDialog, StepRow, TemplateDialog],
+  imports: [
+    Fader,
+    GeneralSection,
+    LampButton,
+    MemorySection,
+    RecordSection,
+    SequenceTimeline,
+    StepColorDialog,
+    StepRow,
+    TemplateDialog,
+  ],
   selector: 'lm-sequences-view',
   styleUrl: './sequences-view.css',
   templateUrl: './sequences-view.html',
@@ -63,28 +74,14 @@ export class SequencesView {
   private readonly colorDialog = viewChild.required(StepColorDialog);
 
   protected readonly playModes = PLAY_MODES;
+  protected readonly nameLength = MEMORY_NAME_LENGTH;
+
+  /** The step being dragged by its grip, by its place from 0; null while none is. */
+  private readonly dragged = signal<number | null>(null);
+  /** Where a dragged step would go: before or after the row at `index`. */
+  protected readonly dropMark = signal<{ index: number; after: boolean } | null>(null);
   protected readonly speedPositions = SPEED_POSITIONS;
   protected readonly speedKeyStep = SPEED_KEY_STEP;
-
-  /**
-   * The memory numbers on the page that is shown: as many as faders stand in a row on this window.
-   * What Settings says about the main view does not count here.
-   */
-  protected readonly numbers = computed(() =>
-    stripNumbers(this.store.viewFirstMemory(), this.store.viewMemoriesPerPage()).filter(
-      (number) => number <= this.store.shownMemories(),
-    ),
-  );
-
-  /** The page keys: full for the page that is shown, half for a page with a stored memory. */
-  protected readonly pages = computed(() =>
-    storedMemoryPages(
-      this.store.memoryStored(),
-      this.store.viewMemoriesPerPage(),
-      this.store.viewFirstMemory(),
-      this.store.shownMemories(),
-    ),
-  );
 
   /** The memory that is worked on. The Memories view looks at the same one. */
   protected readonly memory = this.store.inspectedMemory;
@@ -147,7 +144,7 @@ export class SequencesView {
     release: this.steps().flatMap((step, index) =>
       step.target === 'release'
         ? []
-        : [{ number: index + 1, text: `${index + 1}: ${this.store.stepWithNote(step)}`, short: String(index + 1) }],
+        : [{ number: index + 1, text: `${this.cueOf(step, index)}: ${this.store.stepWithNote(step)}`, short: this.cueOf(step, index) }],
     ),
   }));
 
@@ -171,38 +168,42 @@ export class SequencesView {
     const speed = this.speed() === 1 ? '' : ` at ${this.speedText()} speed`;
     const what = `Memory ${memory} holds a sequence of ${count} ${count === 1 ? 'step' : 'steps'}, played ${how}${speed}.`;
     const running = this.runningStep();
-    return running
-      ? `${what} It is running: step ${running}.${live}`
+    const step = this.steps()[running - 1];
+    return running && step
+      ? `${what} It is running: step ${this.cueOf(step, running - 1)}.${live}`
       : `${what} It runs while the fader of memory ${memory} is up.${live}`;
   });
 
-  /**
-   * A memory key chooses the memory to work on; while Copy or Del waits for a memory, it is that
-   * memory (Copy and Del of this view keep to sequences). A copy that was made is worked on.
-   */
-  protected press(memory: number): void {
-    const mode = this.store.mode();
-    const copying = mode.kind === 'copy-target' && !mode.of && mode.from !== memory;
-    if (!this.store.pressViewMemory(memory)) this.memory.set(memory);
-    else if (copying && this.store.mode().kind === 'idle') this.memory.set(memory);
+  /** The name of the memory that is worked on: one line, under its fader in two. */
+  protected readonly name = computed(() => noteInOneLine(this.store.memoryNotes()[this.memory() - 1] ?? ''));
+
+  /** The name was changed: the browser reports it when the field is left or Enter pressed. */
+  protected setName(event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const typed = field.value.trim().replace(/\s+/g, ' ');
+    field.value = typed;
+    this.store.setMemoryNote(this.memory(), typed);
   }
 
-  /** Full for the memory that is worked on and the one Copy copies, half for any other that holds something. */
-  protected keyLamp(memory: number): LampLevel {
-    if (memory === this.memory() || memory === heldMemory(this.store.mode())) return 3;
-    return this.store.memoryStored()[memory - 1] ? 2 : 1;
+  /** The number of a step, "2.1"; one from a desk program of before has its place's. */
+  protected cueOf(step: TimedStep, index: number): string {
+    return step.cue ?? `${index + 1}.0`;
   }
 
-  /** While Copy or Del waits: the keys it can take. */
-  protected keyBlinks(memory: number): boolean {
-    const mode = this.store.mode();
-    return itemWaits(mode) && memoryBlinks(mode, memory, this.store.memoryContent(memory));
+  /** A number typed for a step: the desk decides, and the field shows the old one until it answers. */
+  protected renumber(index: number, event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const typed = field.value.trim();
+    const cue = this.cueOf(this.steps()[index], index);
+    field.value = cue;
+    if (typed !== '' && typed !== cue) this.store.renumberSequenceStep(this.memory(), index + 1, typed);
   }
 
-  /** Red, or red running into yellow for a memory that holds a sequence. */
-  protected keyTone(memory: number): LampTone {
-    return this.store.memorySequence()[memory - 1] ? 'sequence' : 'memory';
+  protected finish(event: Event): void {
+    (event.target as HTMLInputElement).blur();
   }
+
+
 
   /**
    * The note under the fader of the step's channel or memory, the name of its fixture, group or
@@ -226,6 +227,11 @@ export class SequencesView {
     this.store.setSequenceStepDisabled(this.memory(), index, (event.target as HTMLInputElement).checked);
   }
 
+  /** The Mute box of a step of a sound: checked, its sound plays unheard, and its timing stays. */
+  protected setMuted(index: number, event: Event): void {
+    this.changeStep(index, { ...this.steps()[index], muted: (event.target as HTMLInputElement).checked });
+  }
+
   /** The Continue box of a step of a sound: checked, its sound plays on through the steps after it. */
   protected setContinue(index: number, event: Event): void {
     this.changeStep(index, { ...this.steps()[index], continue: (event.target as HTMLInputElement).checked });
@@ -233,7 +239,7 @@ export class SequencesView {
 
   /** The color of a step of a fixture or a group was pressed: the window asks for another. */
   protected pickColor(index: number, step: TimedStep): void {
-    this.colorDialog().open(`Color of step ${index + 1}`, step.color ?? null, (color) => this.changeStep(index, { ...step, color }));
+    this.colorDialog().open(`Color of step ${this.cueOf(step, index)}`, step.color ?? null, (color) => this.changeStep(index, { ...step, color }));
   }
 
   protected setMode(mode: PlayMode): void {
@@ -264,21 +270,79 @@ export class SequencesView {
   protected addStep(): void {
     const steps = this.steps();
     const pattern = steps.filter((step) => step.target !== 'release').at(-1);
-    this.save([...steps, pattern ? stepAfter(pattern, this.store.stage(), this.store.channelCount()) : firstStep(1)]);
+    const step = pattern ? stepAfter(pattern, this.store.stage(), this.store.channelCount()) : firstStep(1);
+    // a new sequence is played as the view shows; a step at the end of one gets the next whole number from the desk
+    if (!this.sequence()) this.save([step]);
+    else this.store.addSequenceStep(this.memory(), withoutNumber(step));
+  }
+
+  /** + on a row: a step right after it, like the step it follows (or the last before it that is no release). */
+  protected addAfter(index: number): void {
+    const pattern = this.steps().slice(0, index + 1).filter((step) => step.target !== 'release').at(-1);
+    const step = pattern ? stepAfter(pattern, this.store.stage(), this.store.channelCount()) : firstStep(1);
+    this.store.addSequenceStepAfter(this.memory(), index + 1, withoutNumber(step));
   }
 
   protected changeStep(index: number, step: TimedStep): void {
     this.save(this.steps().map((old, at) => (at === index ? step : old)));
   }
 
-  /** Moves a step one place up (-1) or down (+1). A release goes on taking down the step it named. */
-  protected moveStep(index: number, by: -1 | 1): void {
-    const steps = [...this.steps()];
-    const other = index + by;
-    if (other < 0 || other >= steps.length) return;
-    [steps[index], steps[other]] = [steps[other], steps[index]];
-    const [first, second] = [index + 1, other + 1];
-    this.save(releasesFollowing(steps, (number) => (number === first ? second : number === second ? first : number)));
+  /**
+   * One place up: right after the step that stands two places above, or at the very top. The desk numbers it as the
+   * stack numbers a cue that moves, and a release goes on taking down the step it named.
+   */
+  protected moveUp(index: number): void {
+    if (index === 0) return;
+    this.store.moveSequenceStep(this.memory(), index + 1, index >= 2 ? index - 1 : null);
+  }
+
+  /** One place down: right after the step that follows. */
+  protected moveDown(index: number): void {
+    if (index >= this.steps().length - 1) return;
+    this.store.moveSequenceStep(this.memory(), index + 1, index + 2);
+  }
+
+  protected onDragStart(event: DragEvent, index: number): void {
+    if (this.locked()) {
+      event.preventDefault(); // nothing that is stored changes while the stack is live
+      return;
+    }
+
+    const row = (event.target as HTMLElement).closest('tr');
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = 'move';
+      event.dataTransfer.setData('text/plain', this.cueOf(this.steps()[index], index));
+      if (row) event.dataTransfer.setDragImage(row, 16, 16);
+    }
+    this.dragged.set(index);
+  }
+
+  /** Over the upper half of a row the step would go before it, over the lower half after it. */
+  protected onDragOver(event: DragEvent, index: number): void {
+    if (this.dragged() === null) return;
+    event.preventDefault(); // without this the browser allows no drop here
+
+    const row = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const after = event.clientY > row.top + row.height / 2;
+    const mark = this.dropMark();
+    if (mark?.index !== index || mark.after !== after) this.dropMark.set({ index, after });
+  }
+
+  protected onDrop(event: DragEvent, index: number): void {
+    event.preventDefault();
+    const from = this.dragged();
+    const mark = this.dropMark();
+    this.onDragEnd();
+    if (from === null || !mark) return;
+
+    // the place of the step it goes after, from 1; 0 is the very top
+    const after = mark.after ? index + 1 : index;
+    if (after !== from + 1) this.store.moveSequenceStep(this.memory(), from + 1, after === 0 ? null : after);
+  }
+
+  protected onDragEnd(): void {
+    this.dragged.set(null);
+    this.dropMark.set(null);
   }
 
   /** Takes a step out. A release of it releases nothing from then on; one of a step after it follows that step. */
@@ -305,6 +369,11 @@ function releasesFollowing(steps: readonly TimedStep[], renumbered: (number: num
   return steps.map((step) =>
     step.target === 'release' && step.number > 0 ? { ...step, number: renumbered(step.number) } : step,
   );
+}
+
+/** A new step: the desk gives it its number. */
+function withoutNumber(step: TimedStep): TimedStep {
+  return { ...step, cue: undefined };
 }
 
 /** A step as the desk keeps it: `add` only where it is true, and never for a release. */

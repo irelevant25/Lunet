@@ -187,6 +187,11 @@ export const DESK_ACTIONS: readonly DeskAction[] = [
   { id: 'sequence.random', group: 'Sequences view', label: 'Random', run: null },
   { id: 'sequence.add', group: 'Sequences view', label: 'Add step', run: null },
   { id: 'sequence.template', group: 'Sequences view', label: 'Template', run: null },
+  { id: 'sequence.back', group: 'Sequences view', label: 'Back', run: null },
+  { id: 'sequence.go', group: 'Sequences view', label: 'GO, Stop', run: null },
+  { id: 'sequence.pause', group: 'Sequences view', label: 'Pause', run: null },
+  { id: 'sequence.next', group: 'Sequences view', label: 'Next', run: null },
+  { id: 'sequence.learn', group: 'Sequences view', label: 'Learn', run: null },
 
   // Keep and ↺ work on the effect the view shows.
   {

@@ -37,12 +37,12 @@
   "memoryNotes": {
     "1": "Washes",
     "2": "Lamp row",
-    "3": "Chase\u2028left-right",
+    "3": "Chase left-right",
     "4": "Bounce",
-    "5": "Sparkle\u2028random",
-    "6": "Washes and\u2028row",
-    "7": "Intro\u2028once",
-    "8": "Slow\u2028breath"
+    "5": "Sparkle random",
+    "6": "Washes and row",
+    "7": "Intro once",
+    "8": "Slow breath"
   },
   "independents": [
     1,

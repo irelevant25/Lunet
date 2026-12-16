@@ -9,22 +9,20 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { NOTE_LINE_LENGTH, joinNote, noteInOneLine, splitNote } from '../../desk/notes';
+import { MEMORY_NAME_LENGTH, inTwoLines, noteInOneLine } from '../../desk/notes';
 
 /**
- * A note under a key: its two lines, in the lettering of the note fields under the faders of
- * the main view. A line that is too long for the key is cut off; the pointer on the note shows
- * all of it.
+ * The name of a memory under its key: one line, shown in two as under the faders of the main view. A line that is too
+ * long for the key is cut off; the pointer on the name shows all of it.
  *
- * Where the owner may change the note (editable), a double click turns the two lines into two
- * fields, the one clicked with the focus: Enter, or a click anywhere else, keeps what was typed;
- * Escape leaves the note as it was. Not while it is locked (the stack is live).
+ * Where the owner may change it (editable), a double click turns it into a field: Enter, or a click anywhere else,
+ * keeps what was typed; Escape leaves the name as it was. Not while it is locked (the stack is live).
  */
 @Component({
   host: {
     '[attr.title]': 'title()',
     '[class.editable]': 'editable() && !locked()',
-    '(dblclick)': 'startEditing($event)',
+    '(dblclick)': 'startEditing()',
   },
   selector: 'lm-note-lines',
   styleUrl: './note-lines.css',
@@ -34,38 +32,39 @@ export class NoteLines {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
 
-  /** The note as the desk keeps it: two lines in one text. Empty: two empty lines. */
+  /** The name as the desk keeps it (a note of two lines from before 2026-12-16 is shown in one). */
   readonly note = input('');
   /** True where a double click may change the note. */
   readonly editable = input(false);
   /** True while the note cannot be changed: the stack is live. */
   readonly locked = input(false);
-  /** What a screen reader calls the first field, like "Note for memory 5". */
-  readonly label = input('Note');
-  /** The note as it was typed, when typing ends with something else than before. */
+  /** What a screen reader calls the field, like "Name of memory 5". */
+  readonly label = input('Name');
+  /** The name as it was typed, when typing ends with something else than before. */
   readonly noteChange = output<string>();
 
-  protected readonly lines = computed(() => splitNote(this.note()));
-  protected readonly lineLength = NOTE_LINE_LENGTH;
-  /** True while the two lines are fields. */
+  /** The name in one line. */
+  protected readonly name = computed(() => noteInOneLine(this.note()));
+  /** The name in the two lines it stands in under the key. */
+  protected readonly lines = computed(() => inTwoLines(this.name()));
+  protected readonly nameLength = MEMORY_NAME_LENGTH;
+  /** True while the name is a field. */
   protected readonly editing = signal(false);
 
-  /** The whole note in one line, for the pointer, and what a double click does where it can. */
+  /** The whole name, for the pointer, and what a double click does where it can. */
   protected readonly title = computed(() => {
     if (this.editing()) return null;
-    const whole = noteInOneLine(this.note());
+    const whole = this.name();
     if (!this.editable() || this.locked()) return whole || null;
-    return whole ? `${whole} (double click to change it)` : 'Double click to write a note';
+    return whole ? `${whole} (double click to change it)` : 'Double click to give it a name';
   });
 
-  protected startEditing(event: MouseEvent): void {
+  protected startEditing(): void {
     if (!this.editable() || this.locked() || this.editing()) return;
-    const clicked = (event.target as Element).closest('.line');
-    const line = clicked && clicked === this.host.lastElementChild ? 1 : 0;
     this.editing.set(true);
     afterNextRender(
       () => {
-        const field = this.host.querySelectorAll('input')[line];
+        const field = this.host.querySelector('input');
         field?.focus();
         field?.select();
       },
@@ -84,18 +83,15 @@ export class NoteLines {
     }
   }
 
-  /** Leaving the fields keeps what was typed; going from one line to the other does not. */
-  protected onFocusOut(event: FocusEvent): void {
-    const next = event.relatedTarget as Node | null;
-    if (next && this.host.contains(next)) return;
+  /** Leaving the field keeps what was typed. */
+  protected onFocusOut(): void {
     this.finish(true);
   }
 
   private finish(keep: boolean): void {
     if (!this.editing()) return;
-    const [first, second] = Array.from(this.host.querySelectorAll('input'));
-    const note = joinNote(first?.value ?? '', second?.value ?? '');
+    const typed = (this.host.querySelector('input')?.value ?? '').trim().replace(/\s+/g, ' ');
     this.editing.set(false);
-    if (keep && !this.locked() && note !== joinNote(...this.lines())) this.noteChange.emit(note);
+    if (keep && !this.locked() && typed !== this.name()) this.noteChange.emit(typed);
   }
 }

@@ -181,7 +181,7 @@ public sealed class ExampleProjectTests : IDisposable
         Assert.Contains(sequences, sequence => sequence.Steps.Any(step => step.Target == Step.Memory));
 
         Assert.Contains(content.ChannelNotes, note => note.Contains(SecondLine));
-        Assert.Contains(content.MemoryNotes, note => note.Contains(SecondLine));
+        Assert.Contains(content.MemoryNotes, note => note.Contains(' '));   // a memory's name is one line
         Assert.NotEqual(Desk.DefaultIndependents(), content.Independents);
         Assert.NotEqual(Desk.DefaultMemoryIndependents(), content.MemoryIndependents);
 

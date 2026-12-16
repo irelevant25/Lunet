@@ -110,17 +110,20 @@ internal partial class Desk
         return note;
     }
 
-    /// <summary>Writes the note under the fader of a memory. It belongs to the fader, not to the look: deleting or copying the memory leaves it.</summary>
+    /// <summary>
+    /// Writes the name of a memory, the note under its fader: one line (<see cref="Note.OneLine"/>). It belongs to the
+    /// fader, not to the look: deleting or copying the memory leaves it.
+    /// </summary>
     /// <param name="memory">Memory number, 1-128.</param>
-    /// <param name="text">The text as typed. An empty one takes the note away.</param>
-    /// <returns>The note as it is stored: the text without the spaces at its ends.</returns>
+    /// <param name="text">The text as typed. An empty one takes the name away.</param>
+    /// <returns>The name as it is stored: the text in one line, without the spaces at its ends.</returns>
     /// <exception cref="DeskException">
     /// The text is too long for a note or has a control character in it, or the stack is live.
     /// </exception>
     public string SetMemoryNote(int memory, string? text)
     {
         RequireMemory(memory);
-        string note = Note.Clean(text);
+        string note = Note.OneLine(text);
 
         lock (_lock)
         {

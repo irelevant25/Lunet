@@ -79,7 +79,7 @@ internal sealed partial class Desk
             {
                 bool stackMoves = !_paused && (_moves.Count > 0 || _crossfade is not null || _phase is Fading or Waiting);
                 return stackMoves || SequencesMove(Now) || EffectsRun() || SoundsPlay() || RunningTimecode is not null || ComingBack(Now)
-                    || _fades.Count > 0;
+                    || _fades.Count > 0 || _sequenceLearn is not null;
             }
         }
     }
@@ -141,6 +141,9 @@ internal sealed partial class Desk
             return new Playback(Array.ConvertAll(levels, level => (int)level), stepsOn, stack)
             {
                 SequenceOn = onSteps,
+                SequenceTimes = SequenceTimesNow(now),
+                SequenceLearning = _sequenceLearn is { } learn ? new SequenceLearnView(learn.Memory, learn.Step + 1) : null,
+                SequencesPaused = PausedSequencesNow() is { Length: > 0 } paused ? paused : null,
                 Crossfade = CrossfadeForUi(),
                 Effects = EffectPlaybacksNow(now),
                 EffectLevels = EffectLevelsForUi(now),

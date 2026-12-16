@@ -23,6 +23,13 @@ internal sealed partial class Desk
     // speed moves this, so that the sequence goes on from where it is.
     private readonly double[] _sequenceStarts = new double[MemoryCount];
 
+    // Where Pause holds each sequence, in its seconds; null for one that runs (Desk.SequenceSteps.cs).
+    private readonly double?[] _sequencePauses = new double?[MemoryCount];
+
+    // Where each sequence went to a step at once (Back, Next), in its seconds: what was on its way down then is gone.
+    // Null since it started anew, or went on otherwise.
+    private readonly double?[] _sequenceCuts = new double?[MemoryCount];
+
     // The seed of each start, which chooses the orders of a sequence played at random: every
     // start plays other orders.
     private readonly int[] _sequenceSeeds = new int[MemoryCount];
@@ -81,9 +88,10 @@ internal sealed partial class Desk
         if (steps.Length > Sequence.MaxSteps)
             throw TooManySteps();
 
+        // The numbers the steps bring, where they rise from step to step; else 1.0, 2.0 ... by their places.
         Sequence checkedSequence = sequence with
         {
-            Steps = Array.ConvertAll(steps, step => AsSequenceStep((step ?? throw new DeskException("A step is missing.")).Checked())),
+            Steps = SequenceNumbers.Numbered(Array.ConvertAll(steps, step => AsSequenceStep((step ?? throw new DeskException("A step is missing.")).Checked()))),
             Speed = Sequence.CheckedSpeed(sequence.Speed),
         };
         RequireReleasesFit(checkedSequence.Steps);
@@ -301,7 +309,7 @@ internal sealed partial class Desk
             if (old.Steps.Length >= Sequence.MaxSteps)
                 throw TooManySteps();
 
-            Step[] steps = [.. old.Steps, checkedStep];
+            Step[] steps = SequenceNumbers.WithNew(old.Steps, checkedStep);
             RequireReleasesFit(steps);
             StoreSequence(memory, old with { Steps = steps });
             CountLookChange();
@@ -325,9 +333,13 @@ internal sealed partial class Desk
         }
     }
 
-    // Call with the lock held. A sequence that is put into a memory whose fader is up starts now.
+    // Call with the lock held. A sequence that is put into a memory whose fader is up starts now; one that was being
+    // learned is not any more.
     private void StoreSequence(int memory, Sequence sequence)
     {
+        if (_sequenceLearn?.Memory == memory)
+            _sequenceLearn = null;
+
         _sequences[memory - 1] = sequence;
         StartSequence(memory - 1);
     }
@@ -339,11 +351,24 @@ internal sealed partial class Desk
         _sequenceStarts[index] = Now;
         _sequenceSeeds[index] = System.Random.Shared.Next();
         _soundStepsSeen[index] = (-1, -1);
+        _sequencePauses[index] = null;
+        _sequenceCuts[index] = null;
     }
 
     // Call with the lock held. The time of the sequence at "index": seconds since its start,
-    // counted at the speed it plays at.
+    // counted at the speed it plays at. One that is paused stands where Pause holds it; one that is being learned
+    // stands at the end of its step until GO (Desk.SequenceSteps.cs).
     private double SequenceTime(int index, double now)
+    {
+        if (_sequencePauses[index] is double held)
+            return held;
+
+        double time = TimeSinceStart(index, now);
+        return _sequenceLearn is { } learn && learn.Memory == index + 1 ? Math.Min(time, learn.HoldAt) : time;
+    }
+
+    // Call with the lock held. The time of the sequence at "index" as its clock runs, also past where Learn holds it.
+    private double TimeSinceStart(int index, double now)
     {
         return (now - _sequenceStarts[index]) * SpeedOf(index);
     }
@@ -355,7 +380,8 @@ internal sealed partial class Desk
     {
         Sequence? sequence = _sequences[index];
         double own = sequence?.Speed ?? 1;
-        return _rateOn && sequence is not null ? own * SequenceTimeline.AverageStep(sequence) * _bpm / 60 : own;
+        bool learned = _sequenceLearn?.Memory == index + 1;   // the presses of GO time it, not the beat
+        return _rateOn && sequence is not null && !learned ? own * SequenceTimeline.AverageStep(sequence) * _bpm / 60 : own;
     }
 
     // Call with the lock held. A look is not turned into a sequence unasked: its owner empties
@@ -399,6 +425,11 @@ internal sealed partial class Desk
             StartSequence(memory - 1);
             ClaimMemory(memory);
         }
+
+        if (level == 0 && _sequenceLearn?.Memory == memory)
+            _sequenceLearn = null;   // the sequence stops, and with it its Learn
+        if (level == 0)
+            _sequencePauses[memory - 1] = null;   // and a pause: it starts anew when the fader goes up
 
         _memoryLevels[memory - 1] = level;
     }
@@ -531,6 +562,10 @@ internal sealed partial class Desk
                 Step started = sequence.Steps[moment.Current];
                 if (started is { IsSound: true, Value: > 0 } && _soundRuns[started.Number - 1] is { Ended: true, Voice: false } over)
                     over.Ended = false;
+
+                // the step that starts a sound says whether it is heard, as a cue of the stack does
+                if (started is { IsSound: true, Value: > 0 })
+                    _soundRuns[started.Number - 1].Unheard = started.Muted;
             }
         }
     }
@@ -550,11 +585,15 @@ internal sealed partial class Desk
     {
         double elapsed = SequenceTime(index, now);
         int seed = _sequenceSeeds[index];
-        if (_moments[index] is { } known && ReferenceEquals(known.Sequence, sequence) && known.Elapsed == elapsed && known.Seed == seed)
+        double cut = _sequenceCuts[index] ?? double.NegativeInfinity;
+        if (_moments[index] is { } known && ReferenceEquals(known.Sequence, sequence) && known.Elapsed == elapsed
+            && known.Seed == seed && known.Cut == cut)
+        {
             return known.Moment;
+        }
 
-        SequenceTimeline.Moment moment = SequenceTimeline.At(sequence, elapsed, seed);
-        _moments[index] = new KnownMoment(sequence, elapsed, seed, moment);
+        SequenceTimeline.Moment moment = SequenceTimeline.At(sequence, elapsed, seed, cut);
+        _moments[index] = new KnownMoment(sequence, elapsed, seed, cut, moment);
         return moment;
     }
 
@@ -643,7 +682,7 @@ internal sealed partial class Desk
     }
 
     // A moment of a sequence, with what it was worked out from: it holds while these are the same.
-    private sealed record KnownMoment(Sequence Sequence, double Elapsed, int Seed, SequenceTimeline.Moment Moment);
+    private sealed record KnownMoment(Sequence Sequence, double Elapsed, int Seed, double Cut, SequenceTimeline.Moment Moment);
 
     // What the steps of one sequence give, each worked out once for one moment: their light, and
     // the effects they play.

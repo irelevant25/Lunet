@@ -45,7 +45,11 @@ internal static class SequenceTimeline
     /// <param name="sequence">The sequence.</param>
     /// <param name="elapsed">Seconds since the sequence started.</param>
     /// <param name="seed">Chooses the orders of a sequence played at random.</param>
-    public static Moment At(Sequence sequence, double elapsed, int seed = 0)
+    /// <param name="cut">
+    /// Where the sequence went to a step at once (Back, Next), in the same seconds: every step that went down by then
+    /// is gone, not on its way down.
+    /// </param>
+    public static Moment At(Sequence sequence, double elapsed, int seed = 0, double cut = double.NegativeInfinity)
     {
         Step[] steps = sequence.Steps;
         int[] played = InTurn(steps);
@@ -53,7 +57,7 @@ internal static class SequenceTimeline
             return Moment.None;
 
         elapsed = Math.Max(0, elapsed);
-        var replay = new Replay(steps, elapsed);
+        var replay = new Replay(steps, elapsed, cut);
         if (!sequence.Loops)
         {
             replay.Round(played, start: 0, PlaceAt(steps, played, elapsed), round: 0);
@@ -200,6 +204,102 @@ internal static class SequenceTimeline
         return Math.Max(1, (4 * steps + 64) / steps);
     }
 
+    /// <summary>
+    /// How far into its round a sequence is at "elapsed", in its seconds: in a loop the time since its round
+    /// started; played once, the time since its start, at most a round (its last step stays). 0 without steps.
+    /// </summary>
+    /// <param name="sequence">The sequence.</param>
+    /// <param name="elapsed">Seconds since the sequence started.</param>
+    public static double InRound(Sequence sequence, double elapsed)
+    {
+        int[] played = InTurn(sequence.Steps);
+        if (played.Length == 0)
+            return 0;
+
+        (_, double inRound, double length) = Where(sequence.Steps, played, Math.Max(0, elapsed));
+        return sequence.Loops ? inRound : Math.Min(Math.Max(0, elapsed), length);
+    }
+
+    /// <summary>
+    /// For a sequence played in turn (once or in a loop): the step it played last at "elapsed", by its place in the
+    /// list, and when that step started, counted from the start of its round. (-1, 0) without steps.
+    /// </summary>
+    /// <param name="sequence">The sequence.</param>
+    /// <param name="elapsed">Seconds since the sequence started.</param>
+    public static (int Step, double Start) InTurnAt(Sequence sequence, double elapsed)
+    {
+        Step[] steps = sequence.Steps;
+        int[] played = InTurn(steps);
+        if (played.Length == 0)
+            return (-1, 0);
+
+        double time = Math.Max(0, elapsed);
+        if (sequence.Loops)
+            (_, time, _) = Where(steps, played, time);
+
+        int place = PlaceAt(steps, played, time);
+        double start = 0;
+        for (int at = 0; at < place; at++)
+            start += LengthOf(steps[played[at]]);
+
+        return (played[place], start);
+    }
+
+    /// <summary>
+    /// The turn a sequence stands in at "elapsed": the step, by its place in the list, when its turn started, and when
+    /// the next turn starts, in seconds since the sequence started (at random in the order of its round). Played once,
+    /// past its end it stands in its last turn. (0, 0, -1) without steps.
+    /// </summary>
+    /// <param name="sequence">The sequence.</param>
+    /// <param name="elapsed">Seconds since the sequence started.</param>
+    /// <param name="seed">Chooses the orders of a sequence played at random.</param>
+    public static (int Step, double Start, double End) TurnAt(Sequence sequence, double elapsed, int seed)
+    {
+        Step[] steps = sequence.Steps;
+        int[] played = InTurn(steps);
+        if (played.Length == 0)
+            return (-1, 0, 0);
+
+        (long round, double inRound, double length) = Where(steps, played, Math.Max(0, elapsed));
+        if (!sequence.Loops && round > 0)
+            (round, inRound) = (0, length);
+
+        int[] order = OrderOf(sequence, seed, round);
+        int place = PlaceAt(steps, order, inRound);
+        double start = round * length;
+        for (int at = 0; at < place; at++)
+            start += LengthOf(steps[order[at]]);
+
+        return (order[place], start, start + LengthOf(steps[order[place]]));
+    }
+
+    /// <summary>How long a round of the sequence lasts, in its seconds: every step that is played once. 0 without steps.</summary>
+    /// <param name="sequence">The sequence.</param>
+    public static double RoundLength(Sequence sequence)
+    {
+        return InTurn(sequence.Steps).Sum(step => LengthOf(sequence.Steps[step]));
+    }
+
+    /// <summary>
+    /// When a step starts in the first round of a sequence, counted from its start: what a sequence goes to when it
+    /// is played from that step. A sequence played at random has the order of its first round with "seed".
+    /// </summary>
+    /// <param name="sequence">The sequence.</param>
+    /// <param name="step">The step, by its place in the list, from 0; one that is skipped starts nowhere: 0.</param>
+    /// <param name="seed">Chooses the orders of a sequence played at random.</param>
+    public static double StartOf(Sequence sequence, int step, int seed)
+    {
+        double start = 0;
+        foreach (int at in OrderOf(sequence, seed, 0))
+        {
+            if (at == step)
+                return start;
+            start += LengthOf(sequence.Steps[at]);
+        }
+
+        return 0;
+    }
+
     // Which round "elapsed" falls in, how far into it, and how long a round is. Every round is
     // equally long whatever its order: it plays every step that is played once.
     private static (long Round, double InRound, double Length) Where(Step[] steps, int[] played, double elapsed)
@@ -278,13 +378,13 @@ internal static class SequenceTimeline
 
     // How long a step takes to come in: its up time, or for a release its down time (the time
     // its step takes to go down).
-    private static double ComeIn(Step step)
+    internal static double ComeIn(Step step)
     {
         return step.IsRelease ? step.Down : step.Up;
     }
 
     // From the start of a step to the start of the next one.
-    private static double LengthOf(Step step)
+    internal static double LengthOf(Step step)
     {
         return Math.Max(ComeIn(step) + step.Wait, ShortestStep);
     }
@@ -324,7 +424,7 @@ internal static class SequenceTimeline
 
     // Goes through the steps in the order they are played, up to the moment, and keeps what the
     // moment needs.
-    private sealed class Replay(Step[] steps, double elapsed)
+    private sealed class Replay(Step[] steps, double elapsed, double cut)
     {
         private readonly List<Going[]> _going = [];   // for each step that took everything down: what is still going down
         private List<int> _on = [];
@@ -357,7 +457,7 @@ internal static class SequenceTimeline
         private void Play(int index, Step step, double start, bool afresh)
         {
             (List<int> after, bool tookAll) = OnAfter(steps, _on, index, step, afresh);
-            if (tookAll && _on.Count > 0)
+            if (tookAll && _on.Count > 0 && start > cut)   // by the cut, what goes is gone at once
             {
                 // Every step that was on goes down from here (but those that play on): it was all
                 // the way up when it went.

@@ -69,6 +69,16 @@ public sealed record Step(string Target, int Number, int Value, double Up, doubl
     public string? Color { get; init; }
 
     /// <summary>
+    /// Only for a step of a sequence: its number, like "2.1", by the rules of the numbers of the stack's cues
+    /// (<see cref="CueNumbers"/>): a new step at the end gets the next whole number, one put after another gets that
+    /// one's number with the digit after the dot one higher. The steps stand in the order of their numbers. The
+    /// stack keeps the numbers of its cues itself (<see cref="StackStep.Cue"/>). Null for a step from a page or a
+    /// file of before: its place numbers it (the third: 3.0). The UIs get the field only when it is set.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Cue { get; init; }
+
+    /// <summary>
     /// True for a step that comes up on top of what is on and takes nothing down. A step without
     /// it takes down every step that is on (in the stack: unless it uses the same fader itself).
     /// False for a release; the UIs get the field only when it is true.
@@ -94,10 +104,10 @@ public sealed record Step(string Target, int Number, int Value, double Up, doubl
     public bool Disabled { get; init; }
 
     /// <summary>
-    /// Only for a cue of the stack that plays a sound: true for one whose sound plays unheard. It runs as
-    /// ever (its fader, its moments, its end), but nothing of it goes out, for a rehearsal of the light
-    /// without it. It can be switched while the stack is live too. A step of a sequence has none; the UIs
-    /// get the field only when it is true.
+    /// Only for a cue of the stack or a step of a sequence that plays a sound: true for one whose sound plays
+    /// unheard. It runs as ever (its fader, its moments, its end), but nothing of it goes out, for a rehearsal
+    /// of the light without it, or a show where the sound is not wanted and its timing is. A cue of the stack
+    /// can be switched while the stack is live too. The UIs get the field only when it is true.
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Muted { get; init; }

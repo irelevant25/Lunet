@@ -272,12 +272,28 @@ describe('the desk page', () => {
     expect(field.value).toBe('Front left');
     expect(connection.calls).toContainEqual({ method: 'SetChannelNote', args: [5, 'Front left'] });
 
-    const memoryField = page.querySelector<HTMLInputElement>('input[aria-label="Note for Memory 2"]');
-    if (!memoryField) throw new Error('no note field for memory 2');
-    memoryField.value = 'Blue wash';
-    memoryField.dispatchEvent(new Event('change'));
+    // a memory has one name, as an effect or a sound: a press on it opens one field for it
+    const nameOfTwo = () => page.querySelector<HTMLButtonElement>('button.name-show[aria-label$="ame of Memory 2"]')!;
+    await press(nameOfTwo());
+    const memoryField = page.querySelector<HTMLInputElement>('input[aria-label="Name of Memory 2"]');
+    if (!memoryField) throw new Error('no name field for memory 2');
+    expect(document.activeElement).toBe(memoryField);
+    expect(memoryField.maxLength).toBe(24);
+    memoryField.value = ' Blue  wash ';
+    memoryField.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await fixture.whenStable();
     expect(connection.calls).toContainEqual({ method: 'SetMemoryNote', args: [2, 'Blue wash'] });
+    expect(page.querySelector('input[aria-label="Name of Memory 2"]')).toBeNull();
+    const shown = button('Blue wash: name of Memory 2');
+    expect([...shown.querySelectorAll('span')].map((line) => line.textContent?.trim())).toEqual(['Blue', 'wash']);
+
+    // Escape leaves the name as it was
+    await press(shown);
+    const again = page.querySelector<HTMLInputElement>('input[aria-label="Name of Memory 2"]')!;
+    again.value = 'Gone';
+    again.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await fixture.whenStable();
+    expect(store.memoryNotes()[1]).toBe('Blue wash');
 
     // the second line is a field of its own; the two lines travel as one text
     const second = page.querySelector<HTMLInputElement>(

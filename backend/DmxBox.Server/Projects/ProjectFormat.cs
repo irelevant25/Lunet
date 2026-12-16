@@ -136,20 +136,25 @@ namespace DmxBox.Server.Projects;
 /// channel: a dimmer whose brightness ends at 136, above which the light runs programs of its own). An older
 /// program would send that channel to full and take the light out of its brightness, so a project with such a
 /// kind of light says version 22.
+/// Version 23 has a muted step of a sequence ("muted" on a step of a sound: it plays unheard, and its timing stays).
+/// An older program refuses such a step, so a project with one says version 23. The numbers of a sequence's steps
+/// ("cue", like "2.1", as the stack's cues have them) need no version: they are written only where they are not
+/// those of their places, and an older program numbers the steps by their places, in the same order.
 /// </remarks>
 internal static partial class ProjectFormat
 {
     private const string FormatName = "lumenet-project";
 
-    // The newest version this program reads, and the one it writes for a project with a kind of light with a channel
-    // that gives light only up to a value of its own (see the remarks). Version 21 has a light whose pan or tilt is
+    // The newest version this program reads, and the one it writes for a project with a muted step of a sequence (see
+    // the remarks). Version 22 has a kind of light with a channel that gives light only up to a value of its own; version 21 has a light whose pan or tilt is
     // held between limits, or presets on the console. Version 20 has a console page of its own size; version 19 has a light at no place or at several of the plan; version 18 has an effect on the beat; version 17 has a sound louder than its file; version 16 has a layer of an effect that is switched off; version 15 an effect of Effects 2; version 14 more than 8 universes
     // or a memory, an effect or a sound numbered beyond 128, 64 and 64; version 13 an Open DMX USB, a console's
     // Sound to light, a button of the beat or a clock without its click or hold; version 12 a console; version 11
     // muted cues; version 10 cues at moments of sounds; version 9 sounds; version 8 sequences that add, release
     // or play effects; version 7 effects; version 6 a stack with steps that add or release; version 5 the
     // universes and the boxes.
-    private const int CurrentVersion = 22;
+    private const int CurrentVersion = 23;
+    private const int VersionWithTops = 22;
     private const int VersionWithLimitsAndPresets = 21;
     private const int VersionWithPageSizes = 20;
     private const int VersionWithPlaces = 19;
@@ -213,7 +218,9 @@ internal static partial class ProjectFormat
         bool axisLimits = project.Stage?.Lights.Any(light => light.HasAxisLimits) == true;
         bool presets = project.Console?.HasVersion21Parts == true;
         bool tops = project.Stage?.Types.Any(type => type.Channels.Any(channel => channel.Top is not null)) == true;
-        int version = tops ? CurrentVersion
+        bool mutedInSequences = project.Sequences.Any(sequence => sequence is not null && sequence.Steps.Any(step => step.Muted));
+        int version = mutedInSequences ? CurrentVersion
+            : tops ? VersionWithTops
             : axisLimits || presets ? VersionWithLimitsAndPresets
             : pageSizes ? VersionWithPageSizes
             : placesApart ? VersionWithPlaces
@@ -272,7 +279,10 @@ internal static partial class ProjectFormat
                     Loop = sequence.Loop,
                     Random = sequence.Random,
                     Speed = sequence.Speed,
-                    Steps = sequence.Steps.Select(step => FileStep(step, cue: null, places)).ToList<ProjectFileStep?>(),
+                    // their numbers where they are not those of their places (1.0, 2.0 ...), which a file of before means
+                    Steps = sequence.Steps
+                        .Select(step => FileStep(step, SequenceNumbers.AreThePlaces(sequence.Steps) ? null : step.Cue, places))
+                        .ToList<ProjectFileStep?>(),
                 });
             }
         }

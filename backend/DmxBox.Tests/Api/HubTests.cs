@@ -576,7 +576,7 @@ public sealed class HubTests
         // Every UI gets the new desk and the new project, as after loading one.
         JsonElement desk = await NextDeskAsync(other);
         Assert.True(Flags(desk.GetProperty("memoryStored"))[0]);
-        Assert.Equal("Cue 1" + (char)0x2028 + "Dawn", Texts(desk.GetProperty("memoryNotes"))[0]);
+        Assert.Equal("Cue 1 Dawn", Texts(desk.GetProperty("memoryNotes"))[0]);
         await AssertNextAsync(other, "ProjectChanged", $"[{imported}]");
         JsonElement step = Assert.Single((await ui.InvokeAsync("GetStack")).GetProperty("steps").EnumerateArray());
         Assert.Equal(

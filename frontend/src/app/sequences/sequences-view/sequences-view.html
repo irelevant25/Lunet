@@ -3,36 +3,20 @@
   <p class="summary" role="status">{{ summary() }}</p>
 </header>
 
-<div class="body">
-  <div class="content">
-    <div class="keys" role="group" aria-label="Memory to work on">
-      @for (number of numbers(); track number) {
-        <div class="key">
-          <button
-            lmLamp
-            type="button"
-            translate="no"
-            class="number notranslate"
-            [tone]="keyTone(number)"
-            [level]="keyLamp(number)"
-            [blink]="keyBlinks(number)"
-            [attr.aria-pressed]="number === memory()"
-            [attr.aria-label]="'Work on memory ' + number"
-            (click)="press(number)"
-          >
-            {{ number }}
-          </button>
-          <lm-note-lines
-            [note]="store.memoryNotes()[number - 1]"
-            [editable]="true"
-            [locked]="store.live()"
-            [label]="'Note for memory ' + number"
-            (noteChange)="store.setMemoryNote(number, $event)"
-          />
-        </div>
-      }
-    </div>
+<!-- the faders of the memories, a page of them as wide as the window, Copy and Del beside them and the general
+     section at the right, as the Effects view has its effects: a fader's key runs its memory (up to full and back to
+     zero), its name chooses the memory to work on, and so does the key of an empty memory -->
+<div class="top">
+  <lm-memory-section [choosing]="true" />
+  <lm-record-section subject="sequence" />
+  <!-- Clear and Rate with its tempo, as on Main but without the solo keys: while Rate is lit a sequence takes a
+       step a beat -->
+  <lm-general-section [solo]="false" />
+</div>
 
+<section class="work" aria-labelledby="sequence-title">
+  <h3 id="sequence-title">Memory {{ memory() }}</h3>
+  <div class="content">
     @if (holdsLook()) {
       <p class="hint">
         A look is not turned into a sequence by itself. Empty memory {{ memory() }} with Del in
@@ -40,6 +24,23 @@
       </p>
     } @else {
       <div class="tools">
+        <!-- The name of the memory: one, as an effect or a sound has, and in the same field; under its fader it stands
+             in two lines -->
+        <div class="name">
+          <label for="sequence-name">Name</label>
+          <input
+            id="sequence-name"
+            type="text"
+            autocomplete="off"
+            spellcheck="false"
+            [attr.maxlength]="nameLength"
+            [value]="name()"
+            [readOnly]="locked()"
+            [attr.aria-label]="'Name of memory ' + memory()"
+            (change)="setName($event)"
+            (keydown.enter)="finish($event)"
+          />
+        </div>
         <div class="group" role="group" aria-label="How the sequence is played">
           @for (item of playModes; track item.mode) {
             <button
@@ -96,17 +97,31 @@
         </div>
       </div>
 
+      @if (steps().length > 0) {
+        <lm-sequence-timeline
+          [memory]="memory()"
+          [steps]="steps()"
+          [speed]="speed()"
+          [once]="mode() === 'once'"
+          [random]="mode() === 'random'"
+          [locked]="locked()"
+        />
+      }
+
       <div class="table-box">
-        <table class="steps">
+        <table class="steps" [class.locked]="locked()">
           <caption>
             The steps of the sequence in memory
             {{ memory() }}
           </caption>
           <thead>
             <tr>
+              <th scope="col"><span class="for-readers">Drag to move</span></th>
               <th scope="col">Step</th>
+              <th scope="col" title="Play the sequence from this step; while its memory is down, it goes up">Go</th>
               <th scope="col" title="On top of what is on, taking nothing down">Add</th>
               <th scope="col" title="A sound plays on through the steps after it, until its end or a release">Continue</th>
+              <th scope="col" title="The sound plays, but nothing of it is heard; its timing stays">Mute</th>
               <th scope="col">Kind</th>
               <th scope="col">Number</th>
               <th scope="col">Notes</th>
@@ -114,7 +129,7 @@
               <th scope="col">Up (s)</th>
               <th scope="col">Wait (s)</th>
               <th scope="col">Down (s)</th>
-              <th scope="col"><span class="for-readers">Move or take out</span></th>
+              <th scope="col"><span class="for-readers">Move, add a step after, or take out</span></th>
               <th scope="col" title="Skipped: the stack and the sequence pass over the step; it can be switched while the stack is live, not for the step that is on">Disabled</th>
             </tr>
           </thead>
@@ -123,7 +138,7 @@
               <tr
                 lmStepRow
                 [step]="step"
-                [label]="'Step ' + ($index + 1)"
+                [label]="'Step ' + cueOf(step, $index)"
                 [choices]="choices()"
                 [self]="$index + 1"
                 [note]="noteOf(step)"
@@ -132,10 +147,50 @@
                 [class.current]="runningStep() === $index + 1"
                 [class.skipped]="step.disabled === true"
                 [attr.title]="step.disabled ? 'Disabled: the sequence passes over this step' : null"
+                [class.drop-before]="dropMark()?.index === $index && !dropMark()?.after"
+                [class.drop-after]="dropMark()?.index === $index && dropMark()?.after"
                 (stepChange)="changeStep($index, $event)"
                 (colorPick)="pickColor($index, step)"
+                (dragover)="onDragOver($event, $index)"
+                (drop)="onDrop($event, $index)"
               >
-                <th before scope="row">{{ $index + 1 }}</th>
+                <!-- For the mouse. The arrow keys at the end of the row do the same for everyone else. -->
+                <td
+                  before
+                  class="grip"
+                  aria-hidden="true"
+                  [attr.draggable]="locked() ? null : 'true'"
+                  [attr.title]="locked() ? null : 'Drag to move this step'"
+                  (dragstart)="onDragStart($event, $index)"
+                  (dragend)="onDragEnd()"
+                >
+                  ⠿
+                </td>
+                <td before class="cue">
+                  <input
+                    type="text"
+                    inputmode="decimal"
+                    maxlength="5"
+                    autocomplete="off"
+                    [disabled]="locked()"
+                    [value]="cueOf(step, $index)"
+                    [attr.aria-label]="'Number of step ' + cueOf(step, $index)"
+                    (change)="renumber($index, $event)"
+                    (keydown.enter)="finish($event)"
+                  />
+                </td>
+                <!-- Go: the sequence plays from this step; while its memory is down, it goes up to full -->
+                <td before class="row-keys go">
+                  <button
+                    type="button"
+                    [attr.aria-label]="'Play from step ' + cueOf(step, $index)"
+                    title="Play the sequence from this step"
+                    [disabled]="step.disabled === true"
+                    (click)="store.playSequenceFrom(memory(), $index + 1)"
+                  >
+                    ▶
+                  </button>
+                </td>
                 <!-- Add: on top of what is on. A release has none: it takes down only the step it names. -->
                 <td before class="adds">
                   @if (step.target !== 'release') {
@@ -143,7 +198,7 @@
                       type="checkbox"
                       [checked]="step.add === true"
                       [disabled]="locked()"
-                      [attr.aria-label]="'Step ' + ($index + 1) + ' adds on top of what is on'"
+                      [attr.aria-label]="'Step ' + cueOf(step, $index) + ' adds on top of what is on'"
                       (change)="setAdd($index, $event)"
                     />
                   }
@@ -155,32 +210,53 @@
                       type="checkbox"
                       [checked]="step.continue === true"
                       [disabled]="locked()"
-                      [attr.aria-label]="'Step ' + ($index + 1) + ' plays its sound on through the steps after it'"
+                      [attr.aria-label]="'Step ' + cueOf(step, $index) + ' plays its sound on through the steps after it'"
                       (change)="setContinue($index, $event)"
+                    />
+                  }
+                </td>
+                <!-- Mute: the sound of the step plays unheard, and its timing stays. Only a step of a sound has it. -->
+                <td before class="mutes">
+                  @if (step.target === 'sound') {
+                    <input
+                      type="checkbox"
+                      [checked]="step.muted === true"
+                      [disabled]="locked()"
+                      [attr.aria-label]="'Step ' + cueOf(step, $index) + ' plays its sound unheard'"
+                      (change)="setMuted($index, $event)"
                     />
                   }
                 </td>
                 <td after class="row-keys">
                   <button
                     type="button"
-                    [attr.aria-label]="'Move step ' + ($index + 1) + ' up'"
+                    [attr.aria-label]="'Move step ' + cueOf(step, $index) + ' up'"
                     [disabled]="$first || locked()"
-                    (click)="moveStep($index, -1)"
+                    (click)="moveUp($index)"
                   >
                     ▲
                   </button>
                   <button
                     type="button"
-                    [attr.aria-label]="'Move step ' + ($index + 1) + ' down'"
+                    [attr.aria-label]="'Move step ' + cueOf(step, $index) + ' down'"
                     [disabled]="$last || locked()"
-                    (click)="moveStep($index, 1)"
+                    (click)="moveDown($index)"
                   >
                     ▼
                   </button>
                   <button
                     type="button"
+                    class="add"
+                    [attr.aria-label]="'Add a step after step ' + cueOf(step, $index)"
+                    [disabled]="full() || locked()"
+                    (click)="addAfter($index)"
+                  >
+                    +
+                  </button>
+                  <button
+                    type="button"
                     class="delete"
-                    [attr.aria-label]="'Take step ' + ($index + 1) + ' out'"
+                    [attr.aria-label]="'Take step ' + cueOf(step, $index) + ' out'"
                     [disabled]="locked()"
                     (click)="deleteStep($index)"
                   >
@@ -193,14 +269,14 @@
                     type="checkbox"
                     [checked]="step.disabled === true"
                     [disabled]="runningStep() === $index + 1"
-                    [attr.aria-label]="'Step ' + ($index + 1) + ' is skipped'"
+                    [attr.aria-label]="'Step ' + cueOf(step, $index) + ' is skipped'"
                     (change)="setDisabled($index, $event)"
                   />
                 </td>
               </tr>
             } @empty {
               <tr>
-                <td class="empty" colspan="12">
+                <td class="empty" colspan="15">
                   No steps yet. Add step under this puts in the first one, Template makes a whole
                   fire, chase or storm, and Rec seq in the main view records them key by key.
                 </td>
@@ -210,7 +286,7 @@
           <!-- Add step at the end of the table, where the new step comes -->
           <tfoot>
             <tr>
-              <td class="add-row" colspan="12">
+              <td class="add-row" colspan="15">
                 <button
                   lmLamp
                   type="button"
@@ -230,31 +306,7 @@
       </div>
     }
   </div>
-
-  <!-- the page keys, and RECORD under them -->
-  <div class="side">
-    <nav class="rail" aria-label="Memory pages" lmDragScroll [lmPressedInSight]="store.viewFirstMemory()">
-      @for (item of pages(); track item.first) {
-        <button
-          lmLamp
-          type="button"
-          translate="no"
-          class="range notranslate"
-          tone="memory"
-          [level]="item.lamp"
-          [attr.aria-pressed]="item.shown"
-          [attr.aria-label]="'Memories ' + item.first + ' to ' + item.last"
-          [attr.data-action]="'page.memory.' + ($index + 1)"
-          (click)="store.showMemoryPage(item.first)"
-        >
-          {{ item.first }}-<wbr />{{ item.last }}
-        </button>
-      }
-    </nav>
-
-    <lm-record-section subject="sequence" />
-  </div>
-</div>
+</section>
 
 <lm-template-dialog />
 <lm-step-color-dialog />

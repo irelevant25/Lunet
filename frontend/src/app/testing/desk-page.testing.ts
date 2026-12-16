@@ -652,8 +652,8 @@ export async function startDeskPage(firstStart = false): Promise<DeskPage> {
   // the stack has two steps, and is not live: no step is on
   connection.stack = {
     steps: [
-      { id: 11, cue: '1.0', ...step(7, 255, { wait: 0 }) },
-      { id: 12, cue: '2.0', ...step(2, 128, { target: 'memory', wait: 3 }) },
+      { id: 11, ...step(7, 255, { wait: 0 }), cue: '1.0' },
+      { id: 12, ...step(2, 128, { target: 'memory', wait: 3 }), cue: '2.0' },
     ],
   };
   connection.playback.stack = { ...NOT_LIVE };

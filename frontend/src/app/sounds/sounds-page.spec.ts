@@ -585,7 +585,7 @@ describe('the desk page: sounds', () => {
     expect(row(0).querySelector('td.continues input')).toBeNull(); // a channel plays on nothing
 
     const kind = row(0).querySelector<HTMLSelectElement>(
-      'select[aria-label="Step 1, channel, memory, fixture, group, effect, sound or release"]',
+      'select[aria-label="Step 1.0, channel, memory, fixture, group, effect, sound or release"]',
     )!;
     kind.value = 'sound';
     kind.dispatchEvent(new Event('change'));
@@ -594,7 +594,7 @@ describe('the desk page: sounds', () => {
     expect(sent()).toMatchObject({ target: 'sound', number: 5, value: 200 }); // its number stays where it can
     expect(row(0).querySelector('td.note')?.textContent?.trim()).toBe('No such sound yet');
     const number = row(0).querySelector<HTMLSelectElement>(
-      'select[aria-label="Step 1, number of the sound"]',
+      'select[aria-label="Step 1.0, number of the sound"]',
     )!;
     number.dispatchEvent(new Event('focus'));
     await fixture.whenStable();
@@ -610,7 +610,7 @@ describe('the desk page: sounds', () => {
     // Continue: it plays on through the steps after it
     await press(
       row(0).querySelector<HTMLInputElement>(
-        'input[aria-label="Step 1 plays its sound on through the steps after it"]',
+        'input[aria-label="Step 1.0 plays its sound on through the steps after it"]',
       ),
     );
     expect(sent()).toMatchObject({ target: 'sound', number: 2, continue: true });
@@ -627,8 +627,8 @@ describe('the desk page: sounds', () => {
     connection.emit('SoundsChanged', [aSound(2, { name: 'Rain' })]);
     connection.emit('StackChanged', {
       steps: [
-        { id: 11, cue: '1.0', ...step(2, 255, { target: 'sound', wait: 0 }), continue: true },
-        { id: 12, cue: '2.0', ...step(2, 128, { target: 'memory', wait: 3 }) },
+        { id: 11, ...step(2, 255, { target: 'sound', wait: 0 }), cue: '1.0', continue: true },
+        { id: 12, ...step(2, 128, { target: 'memory', wait: 3 }), cue: '2.0' },
       ],
     });
     await show('/stack');
@@ -680,8 +680,8 @@ describe('the desk page: sounds', () => {
     connection.emit('SoundsChanged', [aSound(2, { name: 'Rain' })]);
     connection.emit('StackChanged', {
       steps: [
-        { id: 11, cue: '1.0', ...step(2, 255, { target: 'sound', wait: 0 }) },
-        { id: 12, cue: '2.0', ...step(2, 128, { target: 'memory', wait: 3 }) },
+        { id: 11, ...step(2, 255, { target: 'sound', wait: 0 }), cue: '1.0' },
+        { id: 12, ...step(2, 128, { target: 'memory', wait: 3 }), cue: '2.0' },
       ],
     });
     await show('/stack');

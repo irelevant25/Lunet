@@ -26,7 +26,7 @@ public class ShowImportTests
         Assert.Equal(255, looks[1]![1]);
         Assert.Equal(128, looks[1]![2]);
         Assert.Equal(2, looks.Count(look => look is not null));
-        Assert.Equal(["Cue 1" + SecondLine + "Front", "Cue 2" + SecondLine + "Back"], show.Content.MemoryNotes[..2]);
+        Assert.Equal(["Cue 1 Front", "Cue 2 Back"], show.Content.MemoryNotes[..2]);
 
         // the down of a step is that of the cue after it; after the last comes the first
         Assert.Equal(
@@ -118,7 +118,7 @@ public class ShowImportTests
         ImportedShow show = Import("Cue 1\nChan 1 FL\nCue 2\nText Blackout\nDown 3");
 
         Assert.Equal(new byte[512], show.Content.Looks[1]);
-        Assert.Equal("Cue 2" + SecondLine + "Blackout", show.Content.MemoryNotes[1]);
+        Assert.Equal("Cue 2 Blackout", show.Content.MemoryNotes[1]);
     }
 
     [Fact]
@@ -202,7 +202,7 @@ public class ShowImportTests
             """);
 
         Assert.Equal(
-            ["Cue 1", "Sub 1" + SecondLine + "Haze", "Sub 2", "Group 10" + SecondLine + "blue wash"],
+            ["Cue 1", "Sub 1 Haze", "Sub 2", "Group 10 blue wash"],
             show.Content.MemoryNotes[..4]);
         Assert.Equal([3, 2, 1, 0], show.Content.Looks.Take(4).Select(look => Array.IndexOf(look!, (byte)255)).ToArray());
         Assert.Contains("Memory 1 holds the cue, 2 to 3 the submasters and 4 the group.", show.Report);
@@ -261,7 +261,7 @@ public class ShowImportTests
     }
 
     [Fact]
-    public void NotesAreTwoLinesOfElevenCharacters()
+    public void MemoriesGetNamesOfOneLineOfTwentyFourCharacters()
     {
         ImportedShow show = Import("""
             Cue 1
@@ -274,7 +274,8 @@ public class ShowImportTests
             """);
 
         Assert.Equal(
-            ["Cue 1" + SecondLine + "Lights up", "Cue 3" + SecondLine + "Scéna ⇇", "Cue 1234.56" + SecondLine + "Intermissio"],
+            // cut between two words where the cut leaves at least half
+            ["Cue 1 Lights up on the", "Cue 3 Scéna ⇇", "Cue 1234.567"],
             show.Content.MemoryNotes[..3]);
     }
 
@@ -373,13 +374,13 @@ public class ShowImportTests
         Assert.Equal(0, content.Looks[1]![2]);     // DMX 3 has no channel
         Assert.Equal(204, content.Looks[2]![4]);   // 80 %
         Assert.Equal(
-            ["Mem 1" + SecondLine + "WARM FRONT", "Mem 2" + SecondLine + "BACK", "Mem 25" + SecondLine + "ČERVEN"],
+            ["Mem 1 WARM FRONT", "Mem 2 BACK", "Mem 25 ČERVEN"],
             content.MemoryNotes[..3]);
 
         // after them the empty memory 6 that a step plays, and the steps with levels of their own
         Assert.Null(content.Looks[3]);
         Assert.Equal("Mem 6", content.MemoryNotes[3]);
-        Assert.Equal("Cue 3" + SecondLine + "STORM", content.MemoryNotes[4]);
+        Assert.Equal("Cue 3 STORM", content.MemoryNotes[4]);
         Assert.Equal(102, content.Looks[4]![3]);   // 40 %
         Assert.Equal("Ch 4", content.MemoryNotes[5]);
         Assert.Equal(255, content.Looks[5]![3]);
@@ -409,7 +410,7 @@ public class ShowImportTests
         Assert.Equal(
             [new Step(Step.Memory, 3, 255, 1, 0, 0.5), new Step(Step.Memory, 1, 255, 0.5, 2, 1), new Step(Step.Memory, 3, 255, 1, 0, 1)],
             fire.Steps);
-        Assert.Equal("Seq 1" + SecondLine + "FIRE", content.MemoryNotes[6]);
+        Assert.Equal("Seq 1 FIRE", content.MemoryNotes[6]);
 
         // One Shot runs once; its step of a single channel plays the memory made for it
         Sequence once = content.Sequences[7]!;

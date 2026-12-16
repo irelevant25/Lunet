@@ -46,7 +46,7 @@
             [note]="store.memoryNotes()[memory - 1]"
             [editable]="true"
             [locked]="store.live()"
-            [label]="'Note for memory ' + memory"
+            [label]="'Name of memory ' + memory"
             (noteChange)="store.setMemoryNote(memory, $event)"
           />
         </div>

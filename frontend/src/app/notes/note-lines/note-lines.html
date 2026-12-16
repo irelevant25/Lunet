@@ -1,25 +1,15 @@
 @if (editing()) {
+  <!-- one field, as high as the two lines, so that nothing around it moves -->
   <input
-    class="line"
+    class="line field"
     type="text"
     autocomplete="off"
     spellcheck="false"
-    [attr.maxlength]="lineLength"
-    [value]="lines()[0]"
+    [attr.maxlength]="nameLength"
+    [value]="name()"
     [attr.aria-label]="label()"
     (keydown)="onKey($event)"
-    (focusout)="onFocusOut($event)"
-  />
-  <input
-    class="line"
-    type="text"
-    autocomplete="off"
-    spellcheck="false"
-    [attr.maxlength]="lineLength"
-    [value]="lines()[1]"
-    [attr.aria-label]="label() + ', second line'"
-    (keydown)="onKey($event)"
-    (focusout)="onFocusOut($event)"
+    (focusout)="onFocusOut()"
   />
 } @else {
   <span class="line">{{ lines()[0] }}</span>

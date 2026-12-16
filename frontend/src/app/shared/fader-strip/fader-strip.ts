@@ -1,6 +1,17 @@
-import { Component, computed, input, model, output } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  input,
+  model,
+  output,
+  signal,
+} from '@angular/core';
 import { LampLevel } from '../../desk/lamps';
-import { NOTE_LINE_LENGTH, inTwoLines, joinNote, splitNote } from '../../desk/notes';
+import { MEMORY_NAME_LENGTH, NOTE_LINE_LENGTH, inTwoLines, joinNote, noteInOneLine, splitNote } from '../../desk/notes';
 import { CycleBar, CycleOf } from '../cycle-bar';
 import { Fader } from '../fader/fader';
 import { LampButton, LampTone } from '../lamp-button/lamp-button';
@@ -61,8 +72,13 @@ export class FaderStrip {
   readonly sequence = input(false);
   protected readonly faderTone = computed<LampTone>(() => this.kind());
   protected readonly keyTone = computed<LampTone>(() => (this.sequence() ? 'sequence' : this.faderTone()));
-  /** An effect or a sound has its name under its key, as lettering; channels and memories a note to type. */
-  protected readonly named = computed(() => this.kind() === 'effect' || this.kind() === 'sound');
+  /**
+   * An effect or a sound has its name under its key, as lettering; channels and memories a note to type, but a memory
+   * on the Sequences view its name as lettering too, which chooses it (see choosable).
+   */
+  protected readonly named = computed(
+    () => this.kind() === 'effect' || this.kind() === 'sound' || (this.kind() === 'memory' && this.choosable()),
+  );
   /**
    * The key under the fader was pressed. What that does is the section's business: the fader to
    * full and back to zero, or what the lit record key wants.
@@ -98,9 +114,65 @@ export class FaderStrip {
 
   protected readonly name = computed(() => this.called() ?? `${KIND_NAMES[this.kind()]} ${this.number()}`);
 
-  /** An effect's or a sound's name in two lines, as it stands under its key. */
-  protected readonly nameLines = computed(() => inTwoLines(this.note()));
-  /** An effect on the Effects view, a sound on the Sounds view: its name is a button that chooses it for the editor. */
+  /** An effect's, a sound's or a memory's name in two lines, as it stands under its key. */
+  protected readonly nameLines = computed(() =>
+    inTwoLines(this.kind() === 'memory' ? this.memoryName() : this.note()),
+  );
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
+
+  /** A memory's name: one line (a note of two lines from before 2026-12-16 joined with a space). */
+  protected readonly memoryName = computed(() => noteInOneLine(this.note()));
+  protected readonly nameLength = MEMORY_NAME_LENGTH;
+  /** True while a memory's name is a field to type in. */
+  protected readonly naming = signal(false);
+  /** What a screen reader calls a memory's name: its words first, as they stand under the key. */
+  protected readonly nameSaid = computed(() => {
+    const words = this.memoryName();
+    return words ? `${words}: name of ${this.name()}` : `Name of ${this.name()}`;
+  });
+
+  /** A press on a memory's name: a field to type it in, what it says chosen. Not while the stack is live. */
+  protected startName(): void {
+    if (this.locked() || this.naming()) return;
+    this.naming.set(true);
+    afterNextRender(
+      () => {
+        const field = this.host.querySelector<HTMLInputElement>('input.name-field');
+        field?.focus();
+        field?.select();
+      },
+      { injector: this.injector },
+    );
+  }
+
+  /**
+   * Enter, or leaving the field, keeps what was typed; Escape the name as it was. The name shows again, and after a
+   * key it has the focus back.
+   */
+  protected endName(keep: boolean, event: Event): void {
+    if (!this.naming()) return;
+    const typed = (event.target as HTMLInputElement).value.trim().replace(/\s+/g, ' ');
+    this.naming.set(false);
+    if (keep && !this.locked() && typed !== this.memoryName()) this.note.set(typed);
+    if (event.type === 'keydown') {
+      event.preventDefault();
+      afterNextRender(() => this.host.querySelector<HTMLButtonElement>('button.name-show')?.focus(), {
+        injector: this.injector,
+      });
+    }
+  }
+  /** What a screen reader calls the chooser: "Edit Effect 3, Fire"; a memory "Work on memory 3, Chase", as its key was called. */
+  protected readonly chooserName = computed(() => {
+    const said = this.kind() === 'memory' ? noteInOneLine(this.note()) : this.note();
+    const start = this.kind() === 'memory' ? `Work on memory ${this.number()}` : `Edit ${this.name()}`;
+    return said ? `${start}, ${said}` : start;
+  });
+  /**
+   * An effect on the Effects view, a sound on the Sounds view, a memory on the Sequences view: its name is a button
+   * that chooses it for the editor.
+   */
   readonly choosable = input(false);
   /** The effect or sound the editor works on. */
   readonly chosen = input(false);

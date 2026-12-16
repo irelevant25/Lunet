@@ -468,12 +468,13 @@ public sealed class ProjectStoreTests : IDisposable
     {
         File.WriteAllText(
             JsonOf("edited"),
-            ProjectWithNotes("""{ "1": "  Front left ", "2": "", "3": "   " }""", """{ "128": "Finale\n" }"""));
+            ProjectWithNotes("""{ "1": "  Front left ", "2": "", "3": "   ", "4": "Front\u2028left" }""", """{ "127": "Big\u2028finale", "128": "Finale\n" }"""));
 
         _store.Load("edited");
 
         DeskState state = _desk.GetState();
-        Assert.Equal(["Front left", "", ""], state.ChannelNotes[..3]);
+        Assert.Equal(["Front left", "", "", "Front\u2028left"], state.ChannelNotes[..4]);
+        Assert.Equal("Big finale", state.MemoryNotes[126]);   // a memory's note of two lines, from before 2026-12-16: one name
         Assert.Equal("Finale", state.MemoryNotes[127]);
     }
 
@@ -572,7 +573,7 @@ public sealed class ProjectStoreTests : IDisposable
     [Fact]
     public void FileOfANewerVersionIsRefused()
     {
-        AssertRefused("version 23", """{ "format": "lumenet-project", "version": 23, "memories": [] }""");
+        AssertRefused("version 24", """{ "format": "lumenet-project", "version": 24, "memories": [] }""");
     }
 
     [Fact]

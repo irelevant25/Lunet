@@ -214,7 +214,7 @@ internal static class ShowImport
             int emptyFound = 0;
             foreach (int memory in empty)
             {
-                if (Reserve(NoteOf("Mem " + memory, "")) is not { } found)
+                if (Reserve(NameOf("Mem " + memory)) is not { } found)
                     break;
 
                 _memoryOf[memory] = found;
@@ -232,7 +232,7 @@ internal static class ShowImport
             foreach (AsciiSequence sequence in sequences)
             {
                 List<(AsciiCue Cue, int Memory)> targets = Targets(stepsOf[sequence]);
-                if (targets.Count == 0 || Reserve(NoteOf("Seq " + (sequence.Index + 1), sequence.BestLabel())) is not { } found)
+                if (targets.Count == 0 || Reserve(NameOf("Seq " + (sequence.Index + 1), sequence.BestLabel())) is not { } found)
                     continue;
 
                 if (sequence.Mode == AsciiSequence.Manual)
@@ -427,7 +427,7 @@ internal static class ShowImport
         }
 
         // Puts looks into the memories that are left, in this order, and gives back those that
-        // found one, each with its memory. "name" gives the first line of the note.
+        // found one, each with its memory. "name" gives the start of the memory's name.
         private List<(T Look, int Memory)> Store<T>(IReadOnlyList<T> looks, Func<T, string> name)
             where T : AsciiLook
         {
@@ -438,7 +438,7 @@ internal static class ShowImport
                     break;
 
                 _looks[_memory] = LookOf(look);
-                _memoryNotes[_memory] = NoteOf(name(look), look.BestLabel());
+                _memoryNotes[_memory] = NameOf(name(look), look.BestLabel());
                 stored.Add((look, _memory + 1));
                 _memory++;
             }

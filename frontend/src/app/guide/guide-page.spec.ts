@@ -57,14 +57,13 @@ describe('the desk page: the guides', () => {
     expect(tabs()).toEqual(['Sequences', 'Top bar']);
     expect(picture()).toBe('guide/sequences.webp');
     expect(textOf('lm-guide-dialog .intro')).toContain(
-      'It plays while the fader of its memory is up on Main.',
+      'It plays while the fader of its memory is up, here or on Main.',
     );
     expect(lines().length).toBe(guideOf('sequences')?.items.length);
-    expect(lines()[0]).toBe(
-      '1: Memory keys The memory you work on. Red and yellow: it holds a sequence.',
-    );
+    expect(lines()[0]).toBe('1: Memory fader How much of it plays; up from zero, its sequence starts.');
+    expect(lines()[5]).toBe('6: General Clear, Rate (a step a beat), and the tempo with its Tempo key.');
     expect(lines()).toContain(
-      '14: + Add step One more step at the end, like the last, on the next channel.',
+      '24: + Add step One more step at the end, like the last, on the next channel.',
     );
 
     // the top bar's guide: a picture of the bar alone

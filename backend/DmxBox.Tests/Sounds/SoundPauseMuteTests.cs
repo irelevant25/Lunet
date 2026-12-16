@@ -242,11 +242,12 @@ public sealed class SoundPauseMuteTests
     }
 
     [Fact]
-    public void AStepOfASequenceCannotBeMutedAndTheFileKeepsMutedCues()
+    public void OnlyASoundIsMutedAndTheFileKeepsMutedCues()
     {
-        DeskException error = Assert.Throws<DeskException>(
-            () => _desk.SetSequence(3, new Sequence(false, [SoundStep(1) with { Muted = true }])));
-        Assert.Contains("only a cue of the stack", error.Message, StringComparison.Ordinal);
+        // a sound step of a sequence can be muted too (since 2026-12-16), see SequenceStepsTests
+        _desk.SetSequence(3, new Sequence(false, [SoundStep(1) with { Muted = true }]));
+        Assert.True(_desk.GetSequences()[3].Steps[0].Muted);
+        _desk.SetSequence(3, new Sequence(false, [SoundStep(1)]));
         Assert.False((ChannelStep(1) with { Muted = true }).Checked().Muted);   // only a sound is muted
 
         // a muted cue makes the project a file of version 11; without one it stays as it was

@@ -247,9 +247,43 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   and its faders, and gets the universes a part reaches into.
 - **Sequences:** no 1x key; a double click on the speed fader puts it back to 1x, as on Main (the owner), and
   Template stands where the 1x key stood (the owner).
-- **Sequences like the stack** (the owner's idea; my view: the grip, + after a step, Mute and a play key on each
-  step, but the numbers 1, 2, 3 stay and no At): after the release, and talked through with the owner before
-  anything is built ("before implementing the sequences change, discuss it with me").
+- **Sequences like the stack**, talked through and then decided by the owner: "add only couple of features so it
+  is not so different": the grip to drag a step, + to insert after a step, Mute, Go to cue ("it should start it
+  from there by rising the memory and going to that step"), and the stack's numbers ("I would change it to the same
+  as stack has so it is more consistent"). No At: a sequence keeps its own time (the owner: "You are probably
+  right"). Decided here, as open: ▶ works while the stack is live, Mute is locked then (as the rest of a sequence);
+  a file writes the numbers only when they are not 1.0, 2.0 …; a muted step makes it version 23.
+- **A timeline and Learn on the Sequences view** (the owner: "so I can see the lifespan/timeline of a sequence";
+  "the learn should behave similar how it works on stack so users do not have to learn in twice"): a block a step,
+  the line where it is, and Learn blinking with GO: each GO gives the step the time it stood as its wait. Decided
+  here: Learn goes through one round and puts the fader up when it is down; refused at random and while the stack
+  is live; Rate does not time a sequence while it learns; waits to 0.1 s. Then the owner: "I do not see the
+  current time in sequence track only the total time": "1.3 / 4.5 s", both in the seconds the round really takes
+  (its speed, and Rate's beat).
+- **The Sequences view's memories have faders and are run there** (the owner: "effects and sounds can be enabled
+  on their own page but sequences cannot"), and then **its top is the Effects view's** (the owner: "the whole top
+  design with faders, records, general should be there as well, similar how effects has it. Only the design under
+  the faders can stay"): Main's memory section, Record, General (Clear, Rate, the tempo). No PULSE there (asked:
+  "No Pulse"). Decided here: the title over the rest is "Memory N".
+- **The stack's keys on the Sequences view, and Learn from the first GO** (the owner: "Learn si pressable whenever
+  in stack. It should be like that in sequences as well"; "the first step can be fast and there is no way for me to
+  catch it with learn"; "you can add similar buttons to the sequences as well ... back, go (already there), pause,
+  next, ideally similar or same design as stack has"): Back, GO, Pause and Next in the stack's sizes, Learn after
+  them. Learn moves nothing; the first GO starts step 1, each GO after it times a step. Decided here: GO starts a
+  sequence whose fader is down and goes round after the last step of one played once; Next and Back go at once (as
+  the stack's), a paused sequence stays paused at the new step; Back, Pause and Next wait while Learn blinks; Pause
+  holds the light, its sounds play on. And the Name field is the editors' (the owner: "The name input has label NAME
+  and different design of an input compare to effects or sounds pages"). Then GO as Stop (the owner: "the go can
+  change to stop when light up and change color to red"; "it can light down when the sequences is defined as once"):
+  Stop, red and lit, while the sequence goes on by itself, takes its fader to zero; GO is dark while nothing moves.
+  Decided here: while Learn blinks GO stays GO; Stop is a color of its own in Settings (Sequences view). Then the
+  track: the time where the pointer is (the owner: "Similar to waveform on sounds page"), and its place (the owner:
+  "Put the track above the step table and under the buttons with a width of a table").
+- **A memory has one name** (the owner: "with a name as a single input, I know that the memories has two, but now
+  they will have only one"; asked, "One name everywhere"): up to 24 characters, as an effect's or a sound's, shown
+  in two lines under its key; Main opens one field on a press, Memories on a double click as before. Channels keep
+  their notes of two lines. A project of before gets its memories' two lines joined with a space; the examples
+  were saved again so.
 
 ## Waiting for the owner
 
@@ -264,6 +298,5 @@ Offered or half done, each waiting for their word; ask before building.
 - A hint for memories hidden above the number a device shows (after the import of a big show).
 - Renaming the SETTINGS heading of a light's panel (it is not the Settings view), for example "Modes and presets".
 - Each device remembering its chosen universe across a reload of the page.
-- Sequences like the stack: to talk through with the owner after the release of 2026-12-16 (see that day).
 - Open on 2026-12-03 and not looked at since: whether SAVE stores what the faders show; a crossfade that holds;
   black in color effects; names of lights cut at the edge of the plan.
