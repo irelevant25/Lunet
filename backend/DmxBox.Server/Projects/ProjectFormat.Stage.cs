@@ -70,6 +70,8 @@ internal static partial class ProjectFormat
                 PanHigh = light.PanHigh ?? StageLight.NoLimit,
                 TiltLow = light.TiltLow ?? 0,
                 TiltHigh = light.TiltHigh ?? StageLight.NoLimit,
+                HomePan = light.HomePan ?? 0,
+                HomeTilt = light.HomeTilt ?? 0,
                 Mark = light.Mark ?? 0,
                 Note = light.Note ?? "",
             };
@@ -163,6 +165,8 @@ internal static partial class ProjectFormat
                 PanHigh = light.HasAxisLimits ? light.PanHigh : null,
                 TiltLow = light.HasAxisLimits ? light.TiltLow : null,
                 TiltHigh = light.HasAxisLimits ? light.TiltHigh : null,
+                HomePan = light.HasHome ? light.HomePan : null,
+                HomeTilt = light.HasHome ? light.HomeTilt : null,
                 Mark = light.Mark > 0 ? light.Mark : null,
             }).ToList<ProjectFileLight?>(),
             // the picture and how it shows only for a plan that has one

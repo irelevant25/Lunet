@@ -11,6 +11,7 @@ import {
   libraryFixture,
   libraryIndex,
 } from '../fixtures/fixture-library';
+import { NEW_HEAD_HOME } from '../fixtures/fixtures';
 import { LIGHT_TYPES, LightType, channelRange, lettersOf, formOf } from '../stage/stage-lights';
 import { blockerAt, freeAddress, lastChannel, nextMark, nextName } from './patch';
 
@@ -208,6 +209,8 @@ export class PatchState {
     }
     let typeId: number | null = null;
     if (kind.type) ({ plan, typeId } = withType(plan, kind.type.fixture, kind.type.mode));
+    // a head rests in the middle of its pan and tilt, so that hung facing the audience it swings both ways
+    const head = /[PT]/.test(kind.channels);
     const light: StageLight = {
       id: Math.max(this.store.nextLightId(), ...plan.lights.map((other) => other.id + 1)),
       name: nextName(plan.lights, baseName(item, kind.type?.fixture)),
@@ -217,6 +220,7 @@ export class PatchState {
       places: [],
       type: typeId,
       mark: nextMark(plan.lights),
+      ...(head ? { homePan: NEW_HEAD_HOME, homeTilt: NEW_HEAD_HOME } : {}),
     };
     this.store.setStage({ ...plan, lights: [...plan.lights, light] });
     this.chosenId.set(light.id);

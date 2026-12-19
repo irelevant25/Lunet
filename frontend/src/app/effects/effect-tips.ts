@@ -7,8 +7,21 @@ import { EffectAttribute, EffectKind } from './effects';
 export const EFFECT_TIPS = {
   addLayer:
     'Adds a layer: a shape of its own on lights of its own, which plays with the effect. Up to 3 besides the effect itself.',
-  disabled:
-    'Keeps the layer as it is, but it gives nothing while the effect plays. The preview still shows it.',
+  layerOn:
+    'Lit: the layer plays. Dark: it is disabled, kept as it is but giving nothing while the effect plays. An effect alone is never disabled.',
+  moveLayer:
+    'The layers mix in this order: a layer that adds, masks or subtracts works on the layers above it. Every layer keeps how fast it runs: the one that comes first takes the effect\'s speed, the others a share of it.',
+  removeLayer:
+    'Takes the layer out of the effect. Layer 1 out: layer 2 takes its place, and the effect keeps its name, speed, fades and runs. The only layer out: the effect goes, as Del takes it out.',
+  shapeTab: 'What the layer is: its kind and shape, its lights, its size, and what its shape needs.',
+  timingTab:
+    'How the layer runs: its speed against the effect, its direction, spread and order, how it mixes, where it starts and what of the sound it follows.',
+  alone:
+    'All layers: the whole effect on the plan, as it plays. Layer alone: only the layer chosen in the list, at its speed.',
+  map: 'Where the heads point, pan across and tilt down: the path of each head and a dot where it is now. A press or a drag puts the center of a movement there.',
+  fromMiddle:
+    'How pan and tilt are written: 0 to 100 % from the edge of the range, or -50 to +50 % from its middle, the middle 0 (pan left and tilt up below 0). Kept on this device.',
+  toMiddle: 'Puts the center back in the middle of the range: pan and tilt 50 %, or 0 from the middle.',
   name: 'The name under the key of the effect.',
   shape:
     'What it does in each cycle: the path of a movement, the wave of an intensity, how the colors go, the pattern. Flicker, smooth random, a random movement, sparkle, plasma, fire and rain take new values every cycle: the preview repeats one round of them.',
@@ -62,7 +75,7 @@ export const EFFECT_TIPS = {
   angle:
     'Which way it runs over the stage plan: 0 to the right, 90 to the front, 180 to the left, 270 to the back. Fire rises this way from where its lights start: on one row of lights, turn it along the row.',
   center:
-    'Its own: the heads go around a pan and a tilt of their own, in per cent of their range; a press or a drag on the preview moves it. Otherwise they go around where each head points.',
+    'Its own center: the heads go around a pan and a tilt of their own, in per cent of their range; a press or a drag on the map moves it, ↺ Middle puts it back in the middle. Otherwise they go around where each head points.',
   point:
     'A point: it starts from a point of the plan of its own, in squares from the left and from the back of the stage, not from the middle of its lights.',
   colors: 'The colors it goes through, in this order. Without any, red and blue.',

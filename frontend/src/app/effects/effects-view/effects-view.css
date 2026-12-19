@@ -57,43 +57,20 @@ h3 {
   min-height: 0;
 }
 
-/* the title, and under it the chosen effect in the height that is left */
+/* the chosen effect in the height that is left: the editor, whose columns go by the width of this (effect-work);
+   an empty one: its title, and under it the kinds to make it as */
 .work {
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  gap: 10px;
-  min-height: 0;
-}
-
-/* The editor at the left, as wide as it needs; the preview and the live values right beside it in the
-   width that is left (up to 560 pixels; on a big screen the room left over stays at the right, not
-   between them). The editor's fields scroll only when the room is too low for them; the preview stays
-   where it is, as high as the room over the live values allows. */
-.edit {
-  display: grid;
-  grid-template-columns: max-content minmax(240px, 1fr);
   grid-template-rows: minmax(0, 1fr);
-  justify-content: start;
-  gap: 16px 28px;
+  min-width: 0;
   min-height: 0;
+  container: effect-work / inline-size;
 }
 
-/* the preview, and right under it the live values; the preview lower when the room is */
-.side {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-width: 560px;
-  min-height: 0;
-}
-
-lm-effect-preview {
-  flex: 0 1 auto;
-  min-height: 0;
-}
-
-lm-effect-live {
-  flex: none;
+.work.empty {
+  grid-template-rows: auto auto;
+  align-content: start;
+  gap: 10px;
 }
 
 /* the kinds to make an empty effect as: right under the title, not in the middle of the room under it */
@@ -163,11 +140,5 @@ lm-effect-live {
 }
 
 :host-context(.mobile) .work {
-  grid-template-rows: none;
-}
-
-/* the page scrolls, and the preview with the live values comes under the editor */
-:host-context(.mobile) .edit {
-  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: none;
 }

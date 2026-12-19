@@ -1256,7 +1256,7 @@ export const GUIDES: readonly Guide[] = [
         target: 'lm-patch-light .fields',
         frame: true,
         title: 'The light chosen',
-        text: 'Its name, mode, address, color, gel and limit; Copy after it, Take out.',
+        text: 'Its name, mode, address, color, gel and limit (a head: its limits and home); Copy after it, Take out.',
       },
       {
         target: 'lm-patch-light .placed',
@@ -1422,7 +1422,8 @@ export const GUIDES: readonly Guide[] = [
     intro:
       'Effects play patterns on the lights by themselves: chases, rainbows, movements. Each has a fader, and the ' +
       'editor under the faders makes it.',
-    setup: { example: '5 Effects' },
+    // Circle on a circle: heads, so that the map of where they point shows
+    setup: { example: '5 Effects', clicks: ['lm-effects-view button.chooser[aria-label^="Edit Effect 13,"]'] },
     items: [
       {
         target: 'lm-effect-section lm-fader-strip lm-fader',
@@ -1467,19 +1468,44 @@ export const GUIDES: readonly Guide[] = [
         target: 'lm-effects-view [aria-label="The effect"]',
         frame: true,
         title: 'The effect',
-        text: 'Its name, fade in and out, speed, and how often it runs.',
+        text: 'Its name, speed, fade in and out, and how often it runs.',
       },
       {
-        target: 'lm-effects-view [aria-label="The layers of the effect"]',
+        target: 'lm-effects-view lm-effect-layers',
         frame: true,
         title: 'Layers',
-        text: 'An effect can mix several; + Layer adds one.',
+        text: 'Layer 1 is its own; + Layer adds one. The eye disables one, ▲ ▼ move it, ✕ takes it out.',
+      },
+      {
+        target: 'lm-effects-view lm-effect-plan canvas.plan',
+        side: 'on',
+        frame: true,
+        title: 'Preview',
+        text: 'The whole effect on the stage plan as it plays, or one layer alone.',
+      },
+      {
+        target: ['lm-effects-view lm-effect-plan .map-box', 'lm-effects-view [aria-label="Pan and tilt written"]'],
+        frame: true,
+        title: 'Pan and tilt',
+        text: 'Where the heads point. A press there, or Pan and Tilt, moves the center: from the edge (0–100 %) or from the middle (±50 %).',
+      },
+      {
+        target: 'lm-effects-view lm-effect-live',
+        frame: true,
+        title: 'Live',
+        text: 'Speed, size and spread while it plays; Keep stores them, ↺ goes back.',
+      },
+      {
+        target: 'lm-effects-view lm-effect-layer-fields [role="tablist"]',
+        frame: true,
+        title: 'Shape, Timing',
+        text: 'The layer in two tabs: what it is, and how it runs (speed, direction, spread, order, mixing, start, sound).',
       },
       {
         target: ['lm-effects-view #effect-kind', 'lm-effects-view #effect-shape'],
         frame: true,
         title: 'Kind and shape',
-        text: 'Dimmer, color, movement or any part of a light, and its pattern.',
+        text: 'Movement, intensity, color or a pattern, and its shape.',
       },
       {
         target: 'lm-effects-view div.lights',
@@ -1491,31 +1517,7 @@ export const GUIDES: readonly Guide[] = [
         target: ['lm-effects-view #effect-size', 'lm-effects-view #effect-rotation'],
         frame: true,
         title: 'Size',
-        text: 'How big, how wide and high, and turned how far.',
-      },
-      {
-        target: ['lm-effects-view #effect-spread', 'lm-effects-view #effect-direction'],
-        frame: true,
-        title: 'Over the lights',
-        text: 'How it goes over the lights: spread, order, blocks, wings, direction.',
-      },
-      {
-        target: ['lm-effects-view #effect-blend', 'lm-effects-view #effect-follows'],
-        frame: true,
-        title: 'Mixing',
-        text: 'How it mixes with the rest, where it starts, what it follows.',
-      },
-      {
-        target: 'lm-effects-view lm-effect-preview',
-        frame: true,
-        title: 'Preview',
-        text: 'What it does on the lights, as it runs.',
-      },
-      {
-        target: 'lm-effects-view [aria-label="Live values of effect 1"]',
-        frame: true,
-        title: 'Live',
-        text: 'Speed, size and spread while it plays; Keep stores them, ↺ goes back.',
+        text: 'How big, how wide and high; the knob turns it.',
       },
     ],
   },

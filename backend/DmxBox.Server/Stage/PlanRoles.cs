@@ -33,6 +33,7 @@ internal sealed class PlanRoles
         var attributeParts = new List<int[]>();
         var limits = new List<LimitRule>();
         var axisLimits = new List<AxisLimit>();
+        var axisHomes = new List<AxisHome>();
         var tops = new List<TopRule>();
         foreach (StageLight light in plan.Lights)
         {
@@ -80,11 +81,18 @@ internal sealed class PlanRoles
                 FixtureType? type = light.Type is int id ? plan.Types.FirstOrDefault(kind => kind.Id == id) : null;
                 axisLimits.AddRange(AxisLimit.For(light, type));
             }
+
+            if (light.HasHome)
+            {
+                FixtureType? type = light.Type is int id ? plan.Types.FirstOrDefault(kind => kind.Id == id) : null;
+                axisHomes.AddRange(AxisHome.For(light, type));
+            }
         }
 
         AttributeParts = [.. attributeParts];
         Limits = [.. limits];
         AxisLimits = [.. axisLimits];
+        AxisHomes = [.. axisHomes];
         Tops = [.. tops];
     }
 
@@ -93,6 +101,9 @@ internal sealed class PlanRoles
 
     /// <summary>The pans and tilts held between limits of their lights: applied last of all to what goes out.</summary>
     public AxisLimit[] AxisLimits { get; }
+
+    /// <summary>The pans and tilts that rest at a home of their lights while nothing gives them anything.</summary>
+    public AxisHome[] AxisHomes { get; }
 
     /// <summary>For each channel (channel 1 at index 0): true for an attribute of a light, false for a channel that gives light.</summary>
     public bool[] Attribute { get; } = new bool[Desk.MaxChannels];
@@ -299,6 +310,54 @@ internal sealed record LimitRule(byte Cap, int[] Stopped, int[][] Cells)
             foreach (int channel in cell)
                 levels[channel] = (byte)Math.Round(levels[channel] * (double)Cap / strongest, MidpointRounding.AwayFromZero);
         }
+    }
+}
+
+/// <summary>
+/// Where a pan or a tilt of a light rests (<see cref="StageLight.HomePan"/>): the axis (its coarse channel, and its
+/// fine one when it has one) goes there while what the faders, memories and sequences give it is 0, coarse and fine.
+/// </summary>
+/// <param name="Coarse">Its channel (channel 1 at 0).</param>
+/// <param name="Fine">Its fine channel; -1 for none.</param>
+/// <param name="Value">Where it rests, as a 16-bit value, 0-65535.</param>
+internal sealed record AxisHome(int Coarse, int Fine, int Value)
+{
+    /// <summary>The homes of a light's pan and tilt; none for an axis that rests at 0, or a light without the axis.</summary>
+    /// <param name="light">The light, with <see cref="StageLight.HasHome"/>.</param>
+    /// <param name="type">Its kind of the library, for its fine channels; null for a light of letters.</param>
+    public static IEnumerable<AxisHome> For(StageLight light, FixtureType? type)
+    {
+        int first = light.Address - 1;
+        AxisHome? Of(char letter, int home)
+        {
+            int coarse = light.Channels.IndexOf(letter);
+            if (coarse < 0 || home <= 0)
+                return null;
+
+            int fine = type is null ? -1 : Array.FindIndex(type.Channels, channel => channel.Code == "F" && channel.Fine == coarse);
+            return new AxisHome(first + coarse, fine >= 0 ? first + fine : -1, (int)Math.Round(home * 65535 / 100.0, MidpointRounding.AwayFromZero));
+        }
+
+        if (Of('P', light.HomePan) is { } pan)
+            yield return pan;
+        if (Of('T', light.HomeTilt) is { } tilt)
+            yield return tilt;
+    }
+
+    /// <summary>Puts the axis at its home in "levels" where it is 0, coarse and fine: with a fine channel to the 16-bit value, else to the nearest level.</summary>
+    public void Apply(byte[] levels)
+    {
+        if (levels[Coarse] != 0 || (Fine >= 0 && levels[Fine] != 0))
+            return;
+
+        if (Fine >= 0)
+        {
+            levels[Coarse] = (byte)(Value >> 8);
+            levels[Fine] = (byte)(Value & 0xff);
+            return;
+        }
+
+        levels[Coarse] = (byte)Math.Round(Value / 257.0, MidpointRounding.AwayFromZero);
     }
 }
 

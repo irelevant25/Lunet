@@ -12,25 +12,16 @@
   <lm-pulse-section />
 </div>
 
-<section class="work" aria-labelledby="effect-title">
-  <h3 id="effect-title">Effect {{ chosen() }}</h3>
-
+<section class="work" [class.empty]="!effect()" aria-labelledby="effect-title">
   @if (effect(); as current) {
-    <!-- the editor at the left (its fields scroll only when they must); beside it the preview of the
-         layer shown and, under it, the live values of the effect's run -->
-    <div class="edit">
-      <lm-effect-editor [effect]="current" [(layer)]="layer" />
-      <div class="side">
-        <lm-effect-preview
-          [effect]="previewed() ?? current"
-          [playback]="playback()"
-          [factor]="factor()"
-          [liveValues]="layer() === 0"
-        />
-        <lm-effect-live [effect]="current" [playback]="playback()" />
-      </div>
-    </div>
+    <!-- the editor in three columns: the effect and its layers, the preview on the plan with the live values of
+         the effect's run under it (in its middle), and the fields of the layer chosen -->
+    <lm-effect-editor [effect]="current" [(layer)]="layer">
+      <lm-effect-plan [effect]="current" [layer]="layer()" [playback]="playback()" />
+      <lm-effect-live [effect]="current" [playback]="playback()" />
+    </lm-effect-editor>
   } @else {
+    <h3 id="effect-title">Effect {{ chosen() }}</h3>
     <div class="make" role="group" [attr.aria-label]="'Make effect ' + chosen()">
       <p>Make effect {{ chosen() }} as</p>
       @for (item of kinds; track item.kind) {

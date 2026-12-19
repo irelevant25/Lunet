@@ -116,6 +116,11 @@ export interface DeskSettingsData {
   readonly stageStack: boolean;
   /** The ? key of the guides in the bottom right corner: shown (at first), or hidden; its shortcut opens the guides either way. */
   readonly guideKey: boolean;
+  /**
+   * How pan and tilt are shown where an effect's movement is placed (the map of the Effects view): false from the
+   * edge, 0 to 100 per cent (at first); true from the middle, -50 to +50 per cent, the middle of the range 0.
+   */
+  readonly panTiltFromMiddle: boolean;
 }
 
 /**
@@ -146,6 +151,7 @@ export const DEFAULT_SETTINGS: DeskSettingsData = {
   stagePanel: true,
   stageStack: true,
   guideKey: true,
+  panTiltFromMiddle: false,
 };
 
 /** The settings of the Settings view, as Export writes them: all but the shortcuts, which Keyboard has. */
@@ -174,6 +180,7 @@ export function settingsPart(settings: DeskSettingsData): SettingsPart {
     stagePanel: settings.stagePanel,
     stageStack: settings.stageStack,
     guideKey: settings.guideKey,
+    panTiltFromMiddle: settings.panTiltFromMiddle,
   };
 }
 
@@ -251,6 +258,10 @@ export function settingsOf(raw: unknown): DeskSettingsData {
     stageStack:
       typeof kept['stageStack'] === 'boolean' ? kept['stageStack'] : DEFAULT_SETTINGS.stageStack,
     guideKey: typeof kept['guideKey'] === 'boolean' ? kept['guideKey'] : DEFAULT_SETTINGS.guideKey,
+    panTiltFromMiddle:
+      typeof kept['panTiltFromMiddle'] === 'boolean'
+        ? kept['panTiltFromMiddle']
+        : DEFAULT_SETTINGS.panTiltFromMiddle,
   };
 }
 
@@ -340,6 +351,7 @@ export class DeskSettings {
   readonly stagePanel = computed(() => this.data().stagePanel);
   readonly stageStack = computed(() => this.data().stageStack);
   readonly guideKey = computed(() => this.data().guideKey);
+  readonly panTiltFromMiddle = computed(() => this.data().panTiltFromMiddle);
   /** The settings of the Settings view, without the shortcuts: what Export writes as "settings". */
   readonly settingsPart = computed(() => settingsPart(this.data()));
 
@@ -503,6 +515,11 @@ export class DeskSettings {
   /** The ? key of the guides in the bottom right corner: shown, or hidden (its shortcut still opens them). */
   setGuideKey(shown: boolean): void {
     this.change({ guideKey: shown });
+  }
+
+  /** Pan and tilt shown from the middle of their range (-50 to +50 per cent), or from its edge (0 to 100). */
+  setPanTiltFromMiddle(fromMiddle: boolean): void {
+    this.change({ panTiltFromMiddle: fromMiddle });
   }
 
   setSoundRows(rows: RowCount): void {

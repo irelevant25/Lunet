@@ -35,6 +35,7 @@ describe('the settings this browser keeps', () => {
       stagePanel: true,
       stageStack: true,
       guideKey: true,
+      panTiltFromMiddle: false,
     });
     // a device that chose its views keeps them, Notes among them; one that never did has those of the start
     expect(parseSettings(JSON.stringify({ hiddenViews: [] })).hiddenViews).toEqual([]);
@@ -230,6 +231,7 @@ describe('the settings this browser keeps', () => {
       stagePanel: true,
       stageStack: true,
       guideKey: true,
+      panTiltFromMiddle: false,
     });
     expect(parseSettings(JSON.stringify({ channelSize: 12 })).channelSize).toBe('auto');
     expect(parseSettings(JSON.stringify({ stagePanel: false })).stagePanel).toBe(false);
@@ -239,6 +241,9 @@ describe('the settings this browser keeps', () => {
     // the ? key of the guides: shown, unless this device hid it
     expect(parseSettings(JSON.stringify({ guideKey: false })).guideKey).toBe(false);
     expect(parseSettings(JSON.stringify({ guideKey: 'no' })).guideKey).toBe(true);
+    // pan and tilt from the edge of their range, unless this device writes them from the middle
+    expect(parseSettings(JSON.stringify({ panTiltFromMiddle: true })).panTiltFromMiddle).toBe(true);
+    expect(parseSettings(JSON.stringify({ panTiltFromMiddle: 'yes' })).panTiltFromMiddle).toBe(false);
     expect(parseSettings(JSON.stringify({ wheelSize: 9 })).wheelSize).toBe(9);
     // none, 1, 2 or 4 rows of each kind of faders on the main view
     expect(parseSettings(JSON.stringify({ memoryRows: 0 })).memoryRows).toBe(0);

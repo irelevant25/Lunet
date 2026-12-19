@@ -1,0 +1,89 @@
+<div class="head">
+  <h4 id="effect-layers-title">Layers</h4>
+  @if (canAdd()) {
+    <button type="button" class="add" [title]="tips.addLayer" [disabled]="locked()" (click)="added.emit()">
+      + Layer
+    </button>
+  }
+</div>
+
+<ol class="list" aria-labelledby="effect-layers-title">
+  @for (row of rows(); track row.index) {
+    <li class="row" [class.chosen]="row.index === at()" [class.off]="row.off">
+      <!-- lit: the layer plays; dark: it is disabled -->
+      <button
+        type="button"
+        class="eye"
+        [attr.aria-pressed]="!row.off"
+        [attr.aria-label]="'Layer ' + (row.index + 1) + ' plays'"
+        [title]="tips.layerOn"
+        [disabled]="locked() || !canToggle()"
+        (click)="toggled.emit(row.index)"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z" />
+          <circle cx="12" cy="12" r="2.6" />
+          @if (row.off) {
+            <path class="strike" d="M4 20L20 4" />
+          }
+        </svg>
+      </button>
+
+      <button
+        type="button"
+        class="layer"
+        [attr.aria-pressed]="row.index === at()"
+        [title]="row.index + 1 + ' ' + row.name + ': ' + row.said"
+        (click)="chosen.emit(row.index)"
+      >
+        <lm-effect-glyph [kind]="row.kind" [shape]="row.shape" />
+        <span class="words">
+          <span class="name"
+            ><span class="number" translate="no">{{ row.index + 1 }}</span> {{ row.name
+            }}{{ row.off ? ' (disabled)' : '' }}</span
+          >
+          <span class="said">{{ row.said }}</span>
+        </span>
+        @if (row.factor; as factor) {
+          <span class="tag" translate="no" [title]="tips.speedFactor">{{ factor }}</span>
+        }
+        @if (row.mix; as mix) {
+          <span class="tag mix">{{ mix }}</span>
+        }
+      </button>
+
+      <span class="moves">
+        <button
+          type="button"
+          class="move"
+          [attr.aria-label]="'Move layer ' + (row.index + 1) + ' up'"
+          [title]="tips.moveLayer"
+          [disabled]="locked() || !row.canUp"
+          (click)="moved.emit({ from: row.index, to: row.index - 1 })"
+        >
+          ▲
+        </button>
+        <button
+          type="button"
+          class="move"
+          [attr.aria-label]="'Move layer ' + (row.index + 1) + ' down'"
+          [title]="tips.moveLayer"
+          [disabled]="locked() || !row.canDown"
+          (click)="moved.emit({ from: row.index, to: row.index + 1 })"
+        >
+          ▼
+        </button>
+      </span>
+      <button
+        type="button"
+        class="out"
+        [attr.aria-label]="'Take layer ' + (row.index + 1) + ' out'"
+        [title]="tips.removeLayer"
+        [disabled]="locked()"
+        (click)="removed.emit(row.index)"
+      >
+        ✕
+      </button>
+    </li>
+  }
+</ol>

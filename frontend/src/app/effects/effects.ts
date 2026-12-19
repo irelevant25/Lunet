@@ -193,30 +193,19 @@ export interface EffectLevels {
   levels: number[];
 }
 
-/** One round of an effect, sampled for the preview. */
-export interface EffectPreview {
-  kind: EffectKind;
+/**
+ * One round of a whole effect, its layers mixed as the desk program mixes them, sampled for the preview on the
+ * plan: what the channels of its lights get at each moment.
+ */
+export interface EffectLightsPreview {
+  /** The moments of the round. */
   frames: number;
-  items: EffectPreviewItem[];
-  /** How many cycles the round takes: 2 for an effect that runs there and back (1 when missing). */
-  cycles?: number;
-}
-
-/** A light, or a pixel (a cell of a light), of a preview. */
-export interface EffectPreviewItem {
-  light: number;
-  /** For a pixel its cell, from 0; -1 for a light. */
-  cell: number;
-  /** Where it is on the plan, in squares. */
-  x: number;
-  y: number;
-  /** A movement: pan and tilt at each moment, 0 to 1. */
-  pan: number[];
-  tilt: number[];
-  /** An intensity or a pixel: how bright, 0 to 1. */
-  levels: number[];
-  /** A color or a pixel: "#ff2000" at each moment. */
-  colors: string[];
+  /** The channels of the effect's lights, counted from 1 through the universes. */
+  channels: number[];
+  /** At each moment, the value of each of those channels, 0 to 255. */
+  values: number[][];
+  /** How many cycles of the effect the round takes (a layer at half its speed takes two). */
+  cycles: number;
 }
 
 /** A control of a playback, as SetEffectControl takes it: the keys, the fader, the live values. */

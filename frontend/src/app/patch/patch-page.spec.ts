@@ -332,6 +332,8 @@ describe('the desk page: the Patch view', () => {
       address: 1,
       channels: 'PFTFD',
       type: 1,
+      homePan: 50, // a new head rests in the middle of its range
+      homeTilt: 50,
     });
     expect(said()).toBe('Head 1 is on channels 1 to 5 (U1).');
 
@@ -351,6 +353,7 @@ describe('the desk page: the Patch view', () => {
       channels: 'PTD',
       type: store.stage().lights[0].type,
       places: [],
+      homePan: 50,
     });
     await press(button('Violet'));
     expect(store.stage().lights[1].mark).toBe(4);
@@ -468,6 +471,37 @@ describe('the desk page: the Patch view', () => {
       '10%',
       '50%',
     ]);
+  });
+
+  it('a moving head rests at a home of its own: the Home fields set it, and a fader that gives the pan something takes it', async () => {
+    await patchWith(stageLight(1, 'Spot', 1, 'PTD', null, 2, 2));
+    await show('/patch');
+    await press(page.querySelector<HTMLButtonElement>('lm-patch-map .light[data-light="1"]'));
+    const field = (name: string) => `lm-patch-light input[aria-label="${name}, in per cent"]`;
+    // a head of a project from before rests at 0, as it did
+    expect(page.querySelector<HTMLInputElement>(field('Pan at rest'))!.value).toBe('0');
+    expect(store.output().slice(0, 2)).toEqual([0, 0]);
+
+    await type(field('Pan at rest'), '50');
+    await type(field('Tilt at rest'), '25');
+    const spot = () => store.stage().lights.find((light) => light.id === 1)!;
+    expect([spot().homePan, spot().homeTilt]).toEqual([50, 25]);
+    expect((connection.last('SetStage')?.[0] as StagePlan).lights[0]).toMatchObject({
+      homePan: 50,
+      homeTilt: 25,
+    });
+
+    // what goes out: at its home while nothing gives it anything (8 bits: levels 128 and 64)
+    await fixture.whenStable();
+    expect(store.output().slice(0, 2)).toEqual([128, 64]);
+    // a fader that gives the pan something takes it; the tilt stays at home
+    store.setChannel(1, 200);
+    await fixture.whenStable();
+    expect(store.output().slice(0, 2)).toEqual([200, 64]);
+
+    // beyond 100: 100
+    await type(field('Pan at rest'), '150');
+    expect(page.querySelector<HTMLInputElement>(field('Pan at rest'))!.value).toBe('100');
   });
 
   it('the patch cannot be changed while the stack is live', async () => {

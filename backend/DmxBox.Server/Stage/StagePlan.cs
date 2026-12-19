@@ -546,6 +546,21 @@ public sealed record StageLight(int Id, string Name, int Address, string Channel
     public bool HasAxisLimits => PanLow > 0 || PanHigh < NoLimit || TiltLow > 0 || TiltHigh < NoLimit;
 
     /// <summary>
+    /// Where a moving head's pan rests, in per cent of its range (0 to 100): while nothing gives its pan anything (its
+    /// faders at zero, no memory, no sequence holding it), it points there, and a movement around where it points goes
+    /// around there. A head hung so that the middle of its range faces the audience rests there at 50, and can swing
+    /// both ways. 0 rests at the edge, as every head did before homes; a head added on the Patch view gets 50.
+    /// </summary>
+    public int HomePan { get; init; }
+
+    /// <summary>Where a moving head's tilt rests, in per cent of its range (0 to 100), see <see cref="HomePan"/>.</summary>
+    public int HomeTilt { get; init; }
+
+    /// <summary>True when its pan or its tilt rests anywhere but at 0.</summary>
+    [JsonIgnore]
+    public bool HasHome => HomePan > 0 || HomeTilt > 0;
+
+    /// <summary>
     /// The note under its key on the Fixtures page, as the owner typed it there: two lines in one
     /// text, with the rules of the notes under the faders. Empty for none: then the page shows the
     /// name there, dimmed.
@@ -577,6 +592,7 @@ public sealed record StageLight(int Id, string Name, int Address, string Channel
             && Id == other.Id && Name == other.Name && Address == other.Address && Channels == other.Channels && Color == other.Color
             && Type == other.Type && Limit == other.Limit && Note == other.Note && Mark == other.Mark
             && PanLow == other.PanLow && PanHigh == other.PanHigh && TiltLow == other.TiltLow && TiltHigh == other.TiltHigh
+            && HomePan == other.HomePan && HomeTilt == other.HomeTilt
             && (Places ?? []).SequenceEqual(other.Places ?? []);
     }
 
@@ -608,6 +624,8 @@ public sealed record StageLight(int Id, string Name, int Address, string Channel
             throw new DeskException($"{where} can have its pan held between 0 and {NoLimit} per cent, the lower limit first, not {PanLow} to {PanHigh}.");
         if (TiltLow < 0 || TiltHigh > NoLimit || TiltLow > TiltHigh)
             throw new DeskException($"{where} can have its tilt held between 0 and {NoLimit} per cent, the lower limit first, not {TiltLow} to {TiltHigh}.");
+        if (HomePan < 0 || HomePan > NoLimit || HomeTilt < 0 || HomeTilt > NoLimit)
+            throw new DeskException($"{where} can rest at a pan and a tilt of 0 to {NoLimit} per cent, not {HomePan} and {HomeTilt}.");
         if (Mark < 0 || Mark > Marks)
             throw new DeskException($"{where} can have color 1 to {Marks} on the Patch view, or 0 for the one its number gives, not {Mark}.");
         if (Address < 1 || Address > Desk.MaxChannels)

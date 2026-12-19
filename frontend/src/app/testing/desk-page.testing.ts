@@ -29,7 +29,7 @@ import {
   UNIVERSE_SIZE,
   Welcome,
 } from '../desk/desk-types';
-import { Effect } from '../effects/effects';
+import { Effect, EffectLightsPreview } from '../effects/effects';
 import { FoundMixer, newSound, Sound, SoundOutput, SoundSetup } from '../sounds/sounds';
 import {
   type MidiMapping,
@@ -137,6 +137,9 @@ export class FakeConnection {
       live: false,
     },
   };
+
+  /** A round of a whole effect, as the backend answers "PreviewEffectLights"; null for none. */
+  effectLights: EffectLightsPreview | null = null;
 
   /** LAN as the backend answers "GetLanAccess": this page runs on the PC, and LAN is off. */
   lan: LanAccess = { local: true, on: false, addresses: ['192.168.1.20:5080'], password: null };
@@ -376,7 +379,7 @@ export class FakeConnection {
     if (method === 'GetMixerPlaylists') return this.mixerPlaylists;
     if (method === 'GetMixerTracks') return this.mixerTracks[args[0] as string] ?? [];
     if (method === 'FindMixers') return this.mixersFound;
-    if (method === 'PreviewEffect') return null;
+    if (method === 'PreviewEffectLights') return this.effectLights;
     if (method === 'GetMidi') return this.midi;
     if (method === 'WatchMidi') return args[0] ? this.midiLines : undefined;
     if (method === 'GetBackup') return this.backup;

@@ -48,7 +48,8 @@ desk sends over USB to the DMX512 cable of the lights.
   a cue sheet to print.
 * **Effects** worked out live from a shape: circles and swings of moving heads, chases and pulses, rainbows
   and color chases, and patterns over the cells of LED bars by where they are on the stage. Each has a key and
-  a fader, live speed, size and spread, and a preview; on Main and in the stack too.
+  a fader, live speed, size and spread, up to four layers, and a preview on the stage plan with a map of where
+  the heads point; on Main and in the stack too.
 * **Sounds:** music and other sounds from files, mixed by the desk program and played on a sound device of the
   PC, each with a key and a fader, its own level in decibels, fades, pan, speed, pitch, echo and reverb; a
   volume for all, MUTE and LISTEN on a second device; in the stack and in sequences, where a sound can play on
@@ -105,7 +106,7 @@ lighting software such as QLC+ can use it.
 * **Sound:** music and sound files, also as cues; Soundcraft Ui mixers
 * **After a crash:** starts again by itself, and the show continues where it stood
 * **Busking:** presets of colors, positions and effects for the lights chosen on the console; PULSE flashes on
-  the hits of the music; pan and tilt held between limits of each head
+  the hits of the music; pan and tilt held between limits of each head, which rests at a home of its own
 * **Opens shows from:** ETC, Strand and AVAB consoles (USITT ASCII), QLC+
 * **Lights to choose from:** 653 in the Open Fixture Library, 1,782 in the QLC+ library, and Lunet's own list,
   built in
@@ -281,11 +282,14 @@ moving head points and all its channels on the faders of Main, with the wheels a
 
 ### Effects
 
-![The Effects view: example 5 with three effects running, and effect 2, Fire, with its three layers in the editor and its preview](docs/screenshots/effects.png)
+![The Effects view: example 5 with three effects running; effect 2, Fire, with its three layers at the left, the fire on the wall in the preview, and the fields of layer 1 at the right](docs/screenshots/effects.png)
 
 Effects worked out live, each with a key and a fader: movements of the moving heads, chases, pulses, rainbows
-and patterns over the cells of LED bars, in up to four layers. Speed, size and spread change while they run; the
-preview shows them. A bar on the key of a running effect shows where it is in its cycle, and PULSE flashes on the
+and patterns over the cells of LED bars, in up to four layers that can be disabled and put in another order.
+The editor has keys with a picture of each shape, faders and knobs. The preview shows the whole effect, or one
+layer, on the stage plan, and beside it a map of where the heads point: a press there moves the center of a
+movement, and pan and tilt can be written from the edge (0 to 100 %) or from the middle (±50 %). Speed, size
+and spread change while they run. A bar on the key of a running effect shows where it is in its cycle, and PULSE flashes on the
 hits of the music, whenever they rise above the level of its fader.
 
 ### Sounds

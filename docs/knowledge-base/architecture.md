@@ -39,9 +39,14 @@ library.
 - **Two ways of mixing.** Channels that give light mix highest-wins. The attributes of a light (where it points,
   its color wheel, the rest, each part on its own: `PlanRoles.AttributePartsOf`) go to the fader that took them
   last (`Desk.Attributes.cs`): a channel fader when it moves, a memory fader when it leaves zero.
+- **The home of a head** (`StageLight.HomePan/HomeTilt`, `PlanRoles.AxisHomes`): where a pan or tilt that gets 0
+  from the faders, memories and sequences rests, put in at the end of `PutAttributes`, before the effects and the
+  limits; the page mirrors it in the store's `attributesTaken`.
 - **Effects** (`Effects/`, `Desk.Effects.cs`, `Desk.EffectFrames.cs`): movements, intensity waves, colors and
   pixel patterns, up to four layers each, on top of the faders; the one started last has the last word. A run
-  gets a number when it starts (`EffectRun.Claim`).
+  gets a number when it starts (`EffectRun.Claim`). The Effects view's preview asks `PreviewEffectLights`: the
+  effect played away from the output through the same `EffectFrame` code, the channels of its lights at each
+  moment of a round, which the page draws as the Stage view does (`effect-plan`).
 - **Presets of the console** (`VirtualConsole/ConsolePreset.cs`) go to the lights chosen on a Stage control of the
   console, live: an effect runs a copy on them (`Desk.LiveEffects.cs`); a color or a position takes them out of the
   effects of that part that ran before, copies and effects started by their keys alike, until such an effect
@@ -57,7 +62,8 @@ library.
   14 more than 8 universes or numbers beyond 128 memories, 64 effects, 64 sounds, 15 Effects 2, 16 a layer switched
   off, 17 a sound louder than its file, 18 an effect on the beat, 19 a light at no place or at several, 20 a console
   page of its own size, 21 pan and tilt limits, presets, a Stage control, a button of a preset, 22 a kind of light
-  with a channel that gives light only up to a value of its own.
+  with a channel that gives light only up to a value of its own, 23 a muted step of a sequence, 24 a head with a
+  home.
 - **Hidden `lumenet-` markers** (the file formats `lumenet-project` and `lumenet-export`, localStorage
   `lumenet-settings`, the LAN cookie, the simulators' pipes) keep their old name on purpose, so that files and
   devices from before the rename keep working.

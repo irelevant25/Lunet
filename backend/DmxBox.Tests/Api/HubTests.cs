@@ -1061,9 +1061,9 @@ public sealed class HubTests
         await ui.InvokeAsync("SetStage", plan);
         const string kept =
             """{"width":20,"depth":12,"lights":[""" +
-            """{"id":1,"name":"LED bar","address":30,"channels":"RGBRGB","color":null,"places":[{"x":8,"y":1,"angle":90,"shape":"square","width":4,"depth":1}],"type":null,"limit":100,"panLow":0,"panHigh":100,"tiltLow":0,"tiltHigh":100,"note":"","mark":0},""" +
-            """{"id":2,"name":"Back blue 1","address":6,"channels":"D","color":"#2060ff","places":[{"x":2,"y":1.5,"angle":0,"shape":"round","width":1,"depth":1},{"x":5,"y":1.5,"angle":0,"shape":"round","width":1,"depth":1}],"type":null,"limit":100,"panLow":0,"panHigh":100,"tiltLow":0,"tiltHigh":100,"note":"","mark":0},""" +
-            """{"id":3,"name":"Hazer","address":40,"channels":"X","color":null,"places":[],"type":null,"limit":100,"panLow":0,"panHigh":100,"tiltLow":0,"tiltHigh":100,"note":"","mark":0}]""" +
+            """{"id":1,"name":"LED bar","address":30,"channels":"RGBRGB","color":null,"places":[{"x":8,"y":1,"angle":90,"shape":"square","width":4,"depth":1}],"type":null,"limit":100,"panLow":0,"panHigh":100,"tiltLow":0,"tiltHigh":100,"homePan":0,"homeTilt":0,"note":"","mark":0},""" +
+            """{"id":2,"name":"Back blue 1","address":6,"channels":"D","color":"#2060ff","places":[{"x":2,"y":1.5,"angle":0,"shape":"round","width":1,"depth":1},{"x":5,"y":1.5,"angle":0,"shape":"round","width":1,"depth":1}],"type":null,"limit":100,"panLow":0,"panHigh":100,"tiltLow":0,"tiltHigh":100,"homePan":0,"homeTilt":0,"note":"","mark":0},""" +
+            """{"id":3,"name":"Hazer","address":40,"channels":"X","color":null,"places":[],"type":null,"limit":100,"panLow":0,"panHigh":100,"tiltLow":0,"tiltHigh":100,"homePan":0,"homeTilt":0,"note":"","mark":0}]""" +
             ""","pictureId":null,"pictureOpacity":0.6,"pictureOver":"stage","types":[],"groups":[]}""";
         await AssertNextAsync(other, "StageChanged", $"[{kept}]");
         await AssertNextAsync(other, "ProjectChanged", """[{"name":"Untitled","path":null,"unsaved":true}]""");

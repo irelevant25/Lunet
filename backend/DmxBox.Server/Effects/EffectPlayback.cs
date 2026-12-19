@@ -61,6 +61,19 @@ public sealed record EffectPreview(string Kind, int Frames, EffectPreviewItem[] 
     public int Cycles { get; init; } = 1;
 }
 
+/// <summary>
+/// One round of a whole effect as its lights show it, for the preview on the plan of the Effects view (see
+/// Desk.PreviewEffectLights): the levels of the channels of the lights it works on, at each moment of the round.
+/// </summary>
+/// <param name="Frames">How many moments the round has.</param>
+/// <param name="Channels">The channels of the effect's lights, channel 1 as 1.</param>
+/// <param name="Values">For each moment, the level of each of those channels, 0 to 255.</param>
+public sealed record EffectLightsPreview(int Frames, int[] Channels, int[][] Values)
+{
+    /// <summary>How many cycles of the effect the round takes: as many as its slowest layer takes to come round.</summary>
+    public int Cycles { get; init; } = 1;
+}
+
 /// <summary>A light or a pixel of an effect's preview.</summary>
 /// <param name="Light">The light of the plan.</param>
 /// <param name="Cell">For a pixel, its cell of the light, from 0; -1 for a light.</param>

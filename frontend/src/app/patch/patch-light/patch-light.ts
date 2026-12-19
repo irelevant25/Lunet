@@ -229,6 +229,15 @@ export class PatchLight {
     this.state.change(light, { [key]: value });
   }
 
+  /** Where its pan or its tilt rests, 0 to 100 per cent; an empty field puts it back at 0, the edge. */
+  protected setHome(light: StageLight, key: 'homePan' | 'homeTilt', event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const typed = Math.round(Number(field.value));
+    const value = Math.min(NO_LIMIT, Math.max(0, Number.isFinite(typed) && field.value.trim() !== '' ? typed : 0));
+    field.value = String(value);
+    this.state.change(light, { [key]: value });
+  }
+
   protected setMark(light: StageLight, mark: number): void {
     this.state.change(light, { mark });
   }

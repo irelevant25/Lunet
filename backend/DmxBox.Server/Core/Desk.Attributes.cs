@@ -90,6 +90,7 @@ internal sealed partial class Desk
 
     // Call with the lock held. Puts the attributes of the lights into "output": what the fader
     // that took each part last gives it. The memories in "leftOut" (held with SOLO DOWN) take nothing.
+    // A pan or a tilt with a home of its light that gets 0 (coarse and fine) rests at its home.
     private void PutAttributes(byte[] output, double now, HashSet<Fader>? leftOut)
     {
         foreach (int[] part in _roles.AttributeParts)
@@ -103,6 +104,9 @@ internal sealed partial class Desk
                 output[channel] = held ?? _channels[channel];
             }
         }
+
+        foreach (AxisHome home in _roles.AxisHomes)
+            home.Apply(output);
     }
 
     // Call with the lock held. For the UIs: what the running sequences give the attributes, the

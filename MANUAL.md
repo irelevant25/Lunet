@@ -614,6 +614,14 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     for them flattens there), and positions you aimed inside them stay exactly where they were. A head with
     fine channels is held to their 16 bits. The pad of the Fixtures panel frames where the head may point. A
     project with such a light is saved as file version 21, which an older Lunet does not open.
+  * **Home** (a moving head, on the Patch view, beside its limits): where its pan and its tilt rest while nothing
+    gives them anything (their faders at zero, after Clear too, and no memory, sequence or cue holding them),
+    and what a movement around where the head points goes around. A head added on the Patch view rests in the
+    middle, pan and tilt at 50 per cent: hung so that it faces the audience there, it can swing both ways, and a
+    circle on the audience needs no turn round first. 0 rests at the edge, as every head did before homes (a head
+    of an older project keeps resting there until its Home is set). A pan or a tilt at 0 from a fader or a memory
+    (and its fine channel at 0) is the home; the limits still hold it. A project with a head that has a home is
+    saved as file version 24, which Lunet 0.1.83 and older cannot open.
   * On Main the note fields of a fixture's channels show, dimmed, what the plan says each channel is
     ("Spot 1", "Pan") where no note was typed; the lists of steps name the channels so too. A band in the
     light's color stands over the channel faders of each light of the patch, from its first channel to its
@@ -1313,7 +1321,7 @@ rainbow, bars move over the cells of LED bars. It works on the lights of a group
 plan; a pixel effect works on every cell of its lights, by where the cell is on the stage. A project has up to
 512 effects (the views show 64 at first; see [Settings](#settings)). The desk program plays them, so every output, every device and the Stage view get the same. An effect can have up to three layers besides itself, each a shape of its own on lights of its own, and any of them can follow the sound (see [Layers](#layers) and [Following the sound](#following-the-sound)).
 
-![The Effects view: example 5 with three effects running, and effect 2, Fire, with its three layers in the editor and its preview](docs/screenshots/effects.png)
+![The Effects view: example 5 with three effects running; effect 2, Fire, with its three layers at the left, the fire on the wall in the preview, and the fields of layer 1 at the right](docs/screenshots/effects.png)
 
 ### The Effects view
 
@@ -1341,7 +1349,7 @@ plan; a pixel effect works on every cell of its lights, by where the cell is on 
   Intensity, Color and Pixel, and the effect is made with the first shape of its kind, on every light of the
   plan that can do it, at a speed that suits it. (On Main, the key of a number without an effect only says
   so.)
-* **Live** (under the preview): the speed, size and spread of this run of the effect, with all its layers,
+* **Live** (in the middle, under the preview): the speed, size and spread of this run of the effect, with all its layers,
   on lying faders. They change the run only, not the effect, and work also while the stack is live; nothing
   of it is saved or undone. **↺** takes the effect's own values again, **Keep** stores these in the effect
   (and in its layers the sizes and spreads they play at). The speed fader goes in octaves: twice as fast is
@@ -1349,36 +1357,75 @@ plan; a pixel effect works on every cell of its lights, by where the cell is on 
   room stays when it says nothing, so that nothing moves). For an effect
   on the beat the speed fader goes through its beats instead (every 32 beats to every ¼ beat), and the line
   says how fast it runs at the tempo.
-* **The editor** changes the effect. At its top are the effect's own fields, the same whichever layer is
-  shown: its **name**, its **speed** in BPM, its **fade** times (**In** and **Out**), how it **runs** (in a
-  loop, or there and back) and how many **times**. Under them is a tab for each layer: **Layer 1** is the
-  effect's own shape, the others its layers (see [Layers](#layers)). **+ Layer** adds one, **Take layer 2
-  out** (and so on) takes the one shown out. **Take layer 1 out** lets layer 2 take its place, with
-  everything it has, while the effect keeps its number, name, speed, fades and how it runs (a name after its
-  shape follows the new shape); an effect without other layers goes, as Del takes it out.
-  * **The card** under the tabs has the fields of the layer shown, in two columns. At the left what it is:
-    **Disabled** while the effect has layers, its kind and shape, its lights (**These**: a list of the lights
-    of the plan that can do what it does, with All and None; or **A group**), its size, and what its shape
-    needs besides (how long a pulse is on, how wide bars are, an angle, a center, a point, colors, the width,
-    height and rotation of a movement, the points of a drawn one). At the right how it runs: its speed (the
-    effect's for layer 1, a share of it for the others), its spread, order, blocks and wings, its direction,
-    how it **mixes**, where it **starts** and what of the sound it **follows**.
+* **The editor** under the row changes the effect, in three columns.
+  * **At the left, the effect itself,** the same whichever layer is chosen: its **name**, its **speed**
+    (**BPM** and the number, or **On the beat** and a key for each count of beats), its **fade** times (**In**
+    and **Out**), how it **runs** (in a loop, or there and back) and how many **times** (0: for ever).
+  * **Under it, Layers:** a row for each layer, in the order they mix. Layer 1 is the effect's own shape, the
+    others its layers (see [Layers](#layers)). A row shows a picture of the shape, its name, kind and lights,
+    how fast it runs against the effect (**2×**) and how it mixes when not as usual (**Adds**). A press on a
+    row chooses the layer whose fields show at the right. On each row:
+    * **The eye** lets the layer play, or disables it (see [Layers](#layers)); an effect alone cannot be
+      disabled.
+    * **▲** and **▼** move it up or down. Every layer keeps how fast it really runs: the one that comes first
+      takes the effect's speed, the others a share of it (a layer at 2× coming first makes the effect twice
+      as fast, and the old layer 1 a layer at ½×), and the **times** follow, so that the effect runs as long as
+      before. A layer moved up and back again is as it was; only a speed that cannot be written to a tenth of a
+      BPM is rounded (a third of 10 BPM is 3.3). A move that would take a speed out of its range (the effect
+      0.5 to 600 BPM, a layer ¼ to 4 times the effect) cannot be made, and its key is dim. The effect keeps its
+      name (one after its shape follows the new layer 1), fades and runs. A move while the effect runs makes its
+      layers jump once.
+    * **✕** takes it out. Layer 1 out lets layer 2 take its place, with everything it has, while the effect
+      keeps its number, name, speed, fades and how it runs; the only layer out takes the effect out, as Del
+      does.
+
+    **+ Layer** adds one, up to four in all.
+  * **In the middle, the preview,** and under it **Live** (see above).
+  * **At the right, the layer chosen,** in two tabs, so that not every field shows at once (the tab chosen stays
+    while other layers and effects are chosen). **Shape:** its **kind** and its **shape** as keys (a picture on
+    each shape), its lights (**These**: a list of the lights of the plan that can do what it does, with All and
+    None; or a key for each group), its size, and what its shape needs besides (how long a pulse is on, how wide
+    bars are, an angle, a point, colors, the width, height and rotation of a movement, the points of a drawn one).
+    **Timing:** its speed (the effect's for layer 1, a share of it for the others), its direction, spread,
+    order, blocks and wings, how it **mixes**, where it **starts** and what of the sound it **follows**.
+  * **A choice of a few** is a row of keys, the one chosen lit. **An amount** is a lying fader with its value
+    beside it: size, width, height, the width of bars, how long a pulse is on, the spread, how much the sound
+    changes, the lowest and highest of an attribute. **What goes round** is a knob: the angle of a line or a
+    pattern, the rotation of a movement, and where it starts in its cycle. Drag a knob round (a finger turns it
+    from where it is), or turn it with the arrow keys a step at a time (past the end it goes on round); a double
+    click puts it back to 0. The wheel turns a fader or a knob of these fields only after a press on it, so that
+    the wheel scrolls the column without changing what it passes. A number of its own is typed: the speed, fades,
+    times, blocks, wings, swings, a point.
   * **Every field says what it is for** when the pointer rests on its name or on the field.
   * Every change is stored at once, and is a step of Undo. An effect still called after its shape takes the
     name of a shape chosen next. (Record beside the row copies an effect and takes it out.) While the stack is
-    live the editor is locked. On a PC only the fields of the card scroll, and only when the window is too
-    low for them: the effect's fields, the tabs, the preview and the live values stay in sight.
-* **The preview** (at the right) is one round of the layer shown as the desk program plays it (a cycle; two
-  for an effect that runs there and back; for bars, rings and a checker of several colors as many as their
-  colors take to come round): a movement as the
-  path of each head over its pan (across) and tilt (down) with a dot where it is now; an intensity as a bar
-  for each light; a color as a swatch for each light, at full; a pattern as the cells of its lights where
-  they are on the plan. While the effect runs, the preview goes with it, at the live speed, size and spread,
-  and once it has run its times it stands at the end of its last cycle, as the lights do. For a
-  movement around a center of its own a cross shows the center, and a press or a drag on the preview puts it
-  there (not while the stack is live); the pointer over it says the pan and tilt a press there gives ("Pan 50 %,
-  Tilt 25 %"), as the Pan and Tilt of the center have them. It never flashes more than 3 times a second: a faster effect is shown
-  slower, and the line under it says so. With reduced motion (a setting of the device) it stands still.
+    live the editor is locked. On a PC each column scrolls on its own, and only when the window is too low
+    for it; on a narrower window the fields of the layer go under the other two, and on a phone everything is
+    under each other and the page scrolls.
+* **The preview** (in the middle) is the effect on the stage plan, as the desk program plays it: every light
+  of the plan where it is, lit as the effect lights it (the lights of the effect with an edge in the effect
+  color, the others dark), and a head with its beam where it points, dashed while it gives no light. **All
+  layers** shows the whole effect, its layers mixed as they play; **Layer 2 alone** (and so on) only the layer
+  chosen, at its share of the speed, also while it is disabled. It shows the part of the plan where the lights
+  are. It goes smoothly through one round of the effect: a cycle, or as many as its layers take to come round
+  together (two for an effect that runs there and back, two for a layer at 1.5×; at most 8). It plays the
+  effect at full, without the sound a layer follows. While the effect runs, the preview goes with it, at the live speed, size and spread, and once it has
+  run its times it stands at the end of its last cycle, as the lights do. A head starts from where it points
+  now.
+  * **The map** beside the plan, while heads of the effect move or the layer chosen is a movement: where each
+    head points, pan across and tilt down, with its path over the round and a dot where it is now. The pointer
+    over it says the pan and tilt there ("Pan 50 %, Tilt 25 %"). For a movement chosen that goes around a
+    center of its own, a cross shows the center, and a press or a drag on the map puts it there (not while the
+    stack is live).
+  * **The center** under the preview, for a movement chosen that mixes as usual: **Its own center** (or
+    around where each head points), its **Pan** and **Tilt** to type, and **↺ Middle**, which puts it back in
+    the middle of the range.
+  * **0–100 %** and **±50 %** over the map: pan and tilt written from the edge of the range (0 to 100 %), or
+    from its middle (-50 to +50 %: the middle is 0, pan to the left and tilt up below it), where a head added on
+    the Patch view rests (its **Home**). The map, the center and its fields show them so; each device keeps its
+    own choice.
+  * It never flashes more than 3 times a second: a faster effect is shown slower, and the line under it says
+    so. With reduced motion (a setting of the device) it stands still.
 
 ### Kinds and shapes
 
@@ -1388,9 +1435,10 @@ plan; a pixel effect works on every cell of its lights, by where the cell is on 
   point, drag one to move it, double-click it to take it out, or Tab to it and move it with the arrows;
   **A smooth curve** goes round them smoothly instead of in straight lines). **Size** is how big, as a share
   of each head's own range (10 % of a pan of 540° is 54°); **Width** and **Height** make the shape wider
-  than high or the other way, as a share of its size, and **Rotation** turns it clockwise. It moves around where the head points, or with **Center: its own** around
-  a pan and a tilt of its own, in per cent of the range: a new movement goes around the middle (50 and 50),
-  and a press or a drag on its preview moves the center. In 16 bits where the head's kind from the fixture
+  than high or the other way, as a share of its size, and **Rotation** turns it clockwise. It moves around where the head points (at rest: its **Home**, see the
+  Patch view), or around a center of its own (**Its own center**, under the preview), a pan and a tilt in per cent
+  of the range: a new movement goes around the middle (50 and 50), and a press or a drag on the map of the
+  preview moves the center. In 16 bits where the head's kind from the fixture
   library has fine channels.
 * **Intensity** (every light that gives light): sine, ramp up, ramp down, pulse (on for a share of each
   cycle), flicker (a new random level every cycle), triangle (up and down evenly), steps (four steps up)
@@ -1462,18 +1510,19 @@ size, spread and everything else an effect has, and how it mixes, but no number,
 times: those are the effect's. The effect's key and fader play all its layers, and so do a sequence and a
 cue that play the effect.
 
-* **Speed** of a layer: a quarter, half, the same, twice, 3 or 4 times the effect's. **Starts at** sets it
-  apart: a layer at the same speed that starts at 50 % runs half a cycle behind a layer 1 that starts at 0 %.
+* **Speed** of a layer: a quarter, half, the same, twice, 3 or 4 times the effect's (after a layer is moved,
+  a share between them can show too, such as 1.5×). **Starts at** sets it apart: a layer at the same speed that starts at 50 % runs half a cycle behind a layer 1 that starts at 0 %.
 * The layers mix in their order: a layer that masks masks what the effect itself and the layers before it
   give (see [How an effect mixes with the rest](#how-an-effect-mixes-with-the-rest)). A rainbow on a wall of
   LED bars with a layer of white and black bars that masks shows the rainbow in moving bars.
 * The live size and spread of the effect scale the sizes and spreads of its layers as they do its own, in
   proportion: a live size of 50 for an effect of 100 halves them. Keep stores them so.
-* The tabs over the card of the editor choose the layer its fields and the preview show.
-* **Disabled**, the first field of the layer shown, keeps a layer as it is but lets it give nothing while
-  the effect plays: to see the effect without it, or to keep it for later. Its tab then says
-  **(disabled)** and is dashed. Layer 1, the effect itself, can be disabled too while the effect has other
-  layers; an effect alone never is. The preview still shows a disabled layer, as it would play.
+* The rows of **Layers** in the editor choose the layer whose fields show; **▲** and **▼** change the order,
+  and every layer keeps how fast it runs (see [The Effects view](#the-effects-view)).
+* **The eye** on a layer's row disables the layer: it stays as it is but gives nothing while the effect plays,
+  to see the effect without it, or to keep it for later. Its row then says **(disabled)**, dimmed, with its eye
+  dark. Layer 1, the effect itself, can be disabled too while the effect has other layers; an effect alone
+  never is. The preview shows the effect without it, and the layer as it would play with **Layer 2 alone**.
 
 ### Following the sound
 
@@ -1540,7 +1589,8 @@ The Stage view shows what the effects give, as for any light, about 30 times a s
 A head with pan and tilt shows a short beam: turned by its pan (with the pan in the middle it points to the
 audience, and the 540° of a usual head turn it round one and a half times) and longer the more it tilts, in
 the color of its light, dashed while the light is dark. It is a sketch, not the real beam (the plan does not
-know how a head hangs): the preview of the Effects view shows a movement exactly. A change of a light in a
+know how a head hangs): the map beside the preview of the Effects view shows exactly where a head points, in per
+cent of its pan and tilt. A change of a light in a
 running effect shows at once and then stays at least a sixth of a second, so a light never flashes more than
 3 times a second there; a light whose effect flashes faster gets the mark ⚡ with how many times a second it
 really does, and flashes on the screen at most twice a second, as a strobe does.

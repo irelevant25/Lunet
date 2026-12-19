@@ -3,8 +3,8 @@ import {
   Effect,
   EFFECT_INDEPENDENT_COUNT,
   EffectControl,
+  EffectLightsPreview,
   EffectPlayback,
-  EffectPreview,
   MAX_EFFECTS,
 } from '../../effects/effects';
 import {
@@ -116,10 +116,13 @@ export abstract class DeskStoreEffects extends DeskStoreFaders {
       .catch((error: Error) => this.say(error.message));
   }
 
-  /** One cycle of an effect as the desk program would play it, for the preview; null if it cannot be had. */
-  async previewEffect(effect: Effect): Promise<EffectPreview | null> {
+  /**
+   * A round of a whole effect, its layers mixed, as the channels of its lights would get it, for the preview on
+   * the plan; null if it cannot be had (an older desk program).
+   */
+  async previewEffectLights(effect: Effect): Promise<EffectLightsPreview | null> {
     try {
-      return (await this.connection.invoke('PreviewEffect', effect)) ?? null;
+      return (await this.connection.invoke('PreviewEffectLights', effect)) ?? null;
     } catch {
       return null;
     }

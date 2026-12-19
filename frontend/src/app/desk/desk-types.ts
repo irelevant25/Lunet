@@ -199,6 +199,13 @@ export interface StageLight {
   tiltLow?: number;
   tiltHigh?: number;
   /**
+   * Where a moving head's pan and tilt rest, in per cent of their range (missing: 0, as every head did before
+   * homes): while nothing gives them anything it points there, and a movement around where it points goes around
+   * there. A head added on the Patch view rests in the middle, 50 and 50.
+   */
+  homePan?: number;
+  homeTilt?: number;
+  /**
    * The note under its key on the Fixtures page, two lines as the notes under the faders; empty
    * (or missing, from an older desk program) for none: then the page shows the name there, dimmed.
    */

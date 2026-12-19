@@ -1,0 +1,108 @@
+<div class="head">
+  <h4 [title]="tips.alone">Preview</h4>
+  @if (hasLayers()) {
+    <div class="choices" role="group" aria-label="What the preview shows" [title]="tips.alone">
+      <button type="button" class="choice" [attr.aria-pressed]="!shownAlone()" (click)="showAll(false)">
+        All layers
+      </button>
+      <button type="button" class="choice" [attr.aria-pressed]="shownAlone()" (click)="showAll(true)">
+        Layer {{ layerNumber() }} alone
+      </button>
+    </div>
+  }
+  @if (mapShown()) {
+    <div class="choices" role="group" aria-label="Pan and tilt written" [title]="tips.fromMiddle">
+      <button type="button" class="choice" translate="no" [attr.aria-pressed]="!fromMiddle()" (click)="setFromMiddle(false)">
+        0–100 %
+      </button>
+      <button type="button" class="choice" translate="no" [attr.aria-pressed]="fromMiddle()" (click)="setFromMiddle(true)">
+        ±50 %
+      </button>
+    </div>
+  }
+</div>
+
+<!-- the plan, and beside it the map of where the heads point, square, as high as the room -->
+<div class="room">
+  <canvas #plan class="plan" role="img" [attr.aria-label]="description()"></canvas>
+  @if (mapShown()) {
+    <div class="map-box">
+      <canvas
+        #map
+        class="map"
+        role="img"
+        aria-label="Where the heads point: pan across, tilt down"
+        [class.movable]="movable()"
+        [title]="tips.map"
+        (pointerdown)="onDown($event)"
+        (pointermove)="onMove($event)"
+        (pointerup)="onUp($event)"
+        (pointercancel)="onUp($event)"
+        (pointerleave)="onLeave()"
+      ></canvas>
+      <!-- the pan and tilt under the pointer, by it: over the map, which stands at the top left of its box -->
+      @if (aim(); as aim) {
+        <span class="aim" [class.flip]="aim.flip" [style.left.px]="aim.x" [style.top.px]="aim.y" aria-hidden="true">{{
+          aim.text
+        }}</span>
+      }
+    </div>
+  }
+</div>
+
+@if (note()) {
+  <p class="note">{{ note() }}</p>
+}
+
+<!-- the center of the movement chosen: its own (typed, or pressed on the map) or around where each head points -->
+@if (centerShown()) {
+  <div class="center" role="group" [attr.aria-label]="'The center of layer ' + layerNumber()" [title]="tips.center">
+    <label class="own"
+      ><input
+        id="effect-own-center"
+        type="checkbox"
+        [checked]="center() !== null"
+        [disabled]="locked()"
+        (change)="onOwn($event)"
+      />
+      Its own center</label
+    >
+    @if (center(); as center) {
+      <label
+        >Pan
+        <input
+          id="effect-center-pan"
+          type="number"
+          step="0.5"
+          [attr.min]="fromMiddle() ? -50 : 0"
+          [attr.max]="fromMiddle() ? 50 : 100"
+          [attr.aria-label]="'Pan of the center, per cent' + (fromMiddle() ? ' from the middle' : '')"
+          [value]="shownValue(center.pan)"
+          [disabled]="locked()"
+          (change)="onCenterField('centerPan', $event)"
+      /></label>
+      <label
+        >Tilt
+        <input
+          id="effect-center-tilt"
+          type="number"
+          step="0.5"
+          [attr.min]="fromMiddle() ? -50 : 0"
+          [attr.max]="fromMiddle() ? 50 : 100"
+          [attr.aria-label]="'Tilt of the center, per cent' + (fromMiddle() ? ' from the middle' : '')"
+          [value]="shownValue(center.tilt)"
+          [disabled]="locked()"
+          (change)="onCenterField('centerTilt', $event)"
+      /></label>
+      <button
+        type="button"
+        class="middle"
+        [title]="tips.toMiddle"
+        [disabled]="locked() || (center.pan === 50 && center.tilt === 50)"
+        (click)="toMiddle()"
+      >
+        ↺ Middle
+      </button>
+    }
+  </div>
+}

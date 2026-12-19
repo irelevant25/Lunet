@@ -1,0 +1,86 @@
+/* A knob as big as its owner makes it (52 pixels at first), its value in its middle. --knob is its color: the
+   effect color at first. A dial has a ring all round, with a mark where its values start. */
+:host {
+  --knob: var(--effect);
+
+  display: inline-block;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  cursor: ns-resize;
+  touch-action: none; /* a drag turns it; it never scrolls the page */
+  user-select: none;
+}
+
+:host(.dial) {
+  cursor: grab;
+}
+
+:host(:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+:host(.disabled) {
+  opacity: 0.5;
+  cursor: default;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.track,
+.arc {
+  fill: none;
+  stroke-width: 8;
+  stroke-linecap: round;
+}
+
+.track {
+  stroke: var(--well);
+}
+
+/* a dial's ring, in the knob's color but dim: all of it is the way round */
+:host(.dial) .track {
+  stroke: color-mix(in srgb, var(--knob) 30%, var(--well));
+}
+
+.arc {
+  stroke: var(--knob);
+}
+
+.mark {
+  stroke: var(--legend-dim);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.body {
+  fill: var(--panel);
+  stroke: var(--edge);
+  stroke-width: 1.5;
+}
+
+.needle {
+  stroke: var(--knob);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+/* the value over the needle, readable on it */
+.read {
+  fill: #fff;
+  paint-order: stroke;
+  stroke: var(--panel);
+  stroke-width: 4px;
+  font-size: 24px;
+  font-stretch: 87.5%;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: central;
+}

@@ -332,6 +332,14 @@ internal sealed class ProjectFileLight
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? TiltHigh { get; set; }
 
+    /// <summary>Where its pan and its tilt rest, in per cent (version 24). Written only for a head with a home.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? HomePan { get; set; }
+
+    /// <summary>See <see cref="HomePan"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? HomeTilt { get; set; }
+
     /// <summary>Its color on the Patch view, 1 to 8. Written only for a light that has one; none means the one its place in the list gives.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Mark { get; set; }

@@ -1,0 +1,694 @@
+<h4 class="title">{{ title() }}</h4>
+
+<!-- two tabs, so that not every field shows at once: what the layer is, and how it runs -->
+<div class="tabs" role="tablist" aria-label="The fields of the layer">
+  <button
+    type="button"
+    role="tab"
+    id="effect-tab-shape"
+    class="tab"
+    aria-controls="effect-panel"
+    [attr.aria-selected]="tab() === 'shape'"
+    [attr.tabindex]="tab() === 'shape' ? 0 : -1"
+    [title]="tips.shapeTab"
+    (click)="tab.set('shape')"
+    (keydown)="onTabKey($event)"
+  >
+    Shape
+  </button>
+  <button
+    type="button"
+    role="tab"
+    id="effect-tab-timing"
+    class="tab"
+    aria-controls="effect-panel"
+    [attr.aria-selected]="tab() === 'timing'"
+    [attr.tabindex]="tab() === 'timing' ? 0 : -1"
+    [title]="tips.timingTab"
+    (click)="tab.set('timing')"
+    (keydown)="onTabKey($event)"
+  >
+    Timing
+  </button>
+</div>
+
+<div
+  id="effect-panel"
+  class="panel"
+  role="tabpanel"
+  [attr.aria-labelledby]="tab() === 'shape' ? 'effect-tab-shape' : 'effect-tab-timing'"
+>
+  @if (tab() === 'shape') {
+    <!-- its kind and its shape, a key for each, a picture of each shape; then its lights, its size and what its
+         shape needs -->
+    <div class="row wide">
+      <span class="name" id="effect-kind-name" [title]="kindTip()">Kind</span>
+      <div class="keys" id="effect-kind" role="group" aria-labelledby="effect-kind-name" [title]="kindTip()">
+        @for (item of kinds; track item.kind) {
+          <button
+            type="button"
+            class="key"
+            [attr.aria-pressed]="item.kind === kind()"
+            [disabled]="locked()"
+            (click)="chooseKind(item.kind)"
+          >
+            {{ item.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="row wide">
+      <span class="name" id="effect-shape-name" [title]="tips.shape">Shape</span>
+      <div class="shapes" id="effect-shape" role="group" aria-labelledby="effect-shape-name" [title]="tips.shape">
+        @for (item of shapes(); track item.shape) {
+          <button
+            type="button"
+            class="shape"
+            [attr.aria-pressed]="item.shape === shape()"
+            [attr.data-shape]="item.shape"
+            [disabled]="locked()"
+            (click)="chooseShape(item.shape)"
+          >
+            <lm-effect-glyph [kind]="kind()" [shape]="item.shape" />
+            <span class="shape-name">{{ item.label }}</span>
+          </button>
+        }
+      </div>
+    </div>
+
+      @if (attributeShown()) {
+        <div class="row">
+          <span class="name" id="effect-attribute-name" [title]="tips.attribute">Moves</span>
+          <div
+            class="keys"
+            id="effect-attribute"
+            role="group"
+            aria-labelledby="effect-attribute-name"
+            [title]="tips.attribute"
+          >
+            @for (item of attributes; track item.attribute) {
+              <button
+                type="button"
+                class="key"
+                [attr.aria-pressed]="item.attribute === attribute()"
+                [attr.data-attribute]="item.attribute"
+                [disabled]="locked()"
+                (click)="chooseAttribute(item.attribute)"
+              >
+                {{ item.label }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+
+      @if (rangeShown()) {
+        <div class="row">
+          <span class="name" [title]="tips.range">Lowest</span>
+          <div class="slide">
+            <lm-fader
+              id="effect-low"
+              orientation="horizontal"
+              [wheelWhenFocused]="true"
+              tone="effect"
+              label="Where the bottom of the wave puts the channel"
+              [title]="tips.range"
+              [class.off]="locked()"
+              [inert]="locked()"
+              [max]="100"
+              [value]="value().low"
+              [valueText]="value().low + ' per cent'"
+              (valueChange)="slide('low', $event)"
+            />
+            <span class="value">{{ value().low }} %</span>
+          </div>
+        </div>
+        <div class="row">
+          <span class="name" [title]="tips.range">Highest</span>
+          <div class="slide">
+            <lm-fader
+              id="effect-high"
+              orientation="horizontal"
+              [wheelWhenFocused]="true"
+              tone="effect"
+              label="Where the top of the wave puts the channel"
+              [title]="tips.range"
+              [class.off]="locked()"
+              [inert]="locked()"
+              [max]="100"
+              [value]="value().high"
+              [valueText]="value().high + ' per cent'"
+              (valueChange)="slide('high', $event)"
+            />
+            <span class="value">{{ value().high }} %</span>
+          </div>
+        </div>
+      }
+
+      <div class="row">
+        <span class="name" id="effect-lights-name" [title]="tips.lights">Lights</span>
+        <div class="lights">
+          <div class="keys" id="effect-lights" role="group" aria-labelledby="effect-lights-name" [title]="tips.lights">
+            <button
+              type="button"
+              class="key"
+              [attr.aria-pressed]="group() === null"
+              [disabled]="locked()"
+              (click)="useLights()"
+            >
+              These
+            </button>
+            @for (item of groups(); track item.id) {
+              <button
+                type="button"
+                class="key"
+                [attr.aria-pressed]="group() === item.id"
+                [disabled]="locked()"
+                (click)="useGroup(item.id)"
+              >
+                {{ item.name || 'Group ' + item.id }}
+              </button>
+            }
+          </div>
+          @if (group() === null) {
+            <div class="list">
+              @for (light of fitting(); track light.id) {
+                <label [title]="(light.name || 'Light') + ' ' + address(light)">
+                  <input
+                    type="checkbox"
+                    [checked]="current().lights.includes(light.id)"
+                    [disabled]="locked()"
+                    (change)="toggleLight(light.id, $event)"
+                  />
+                  {{ light.name || 'Light' }} <span class="dim">{{ address(light) }}</span>
+                </label>
+              } @empty {
+                <p class="dim">No light of the stage plan can do this. Lights are added on the Patch view.</p>
+              }
+            </div>
+            <div class="keys">
+              <button type="button" class="text" [disabled]="locked()" (click)="allLights()">All</button>
+              <button type="button" class="text" [disabled]="locked()" (click)="noLights()">None</button>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="row">
+        <span class="name" [title]="sizeTip()">Size</span>
+        <div class="slide">
+          <lm-fader
+            id="effect-size"
+            orientation="horizontal"
+            [wheelWhenFocused]="true"
+            tone="effect"
+            label="Size"
+            [title]="sizeTip()"
+            [class.off]="locked()"
+            [inert]="locked()"
+            [max]="100"
+            [value]="current().size"
+            [valueText]="current().size + ' per cent'"
+            (valueChange)="slide('size', $event)"
+          />
+          <span class="value">{{ current().size }} %</span>
+        </div>
+      </div>
+
+      @if (movement()) {
+        <div class="row">
+          <span class="name" [title]="tips.width">Width</span>
+          <div class="slide">
+            <lm-fader
+              id="effect-width"
+              orientation="horizontal"
+              [wheelWhenFocused]="true"
+              tone="effect"
+              label="Width"
+              [title]="tips.width"
+              [class.off]="locked()"
+              [inert]="locked()"
+              [max]="100"
+              [value]="value().width"
+              [valueText]="value().width + ' per cent'"
+              (valueChange)="slide('width', $event)"
+            />
+            <span class="value">{{ value().width }} %</span>
+          </div>
+        </div>
+        <div class="row">
+          <span class="name" [title]="tips.height">Height</span>
+          <div class="slide">
+            <lm-fader
+              id="effect-height"
+              orientation="horizontal"
+              [wheelWhenFocused]="true"
+              tone="effect"
+              label="Height"
+              [title]="tips.height"
+              [class.off]="locked()"
+              [inert]="locked()"
+              [max]="100"
+              [value]="value().height"
+              [valueText]="value().height + ' per cent'"
+              (valueChange)="slide('height', $event)"
+            />
+            <span class="value">{{ value().height }} %</span>
+          </div>
+        </div>
+      }
+
+      @if (dutyShown()) {
+        <div class="row">
+          <span class="name" [title]="dutyTip()">{{ shape() === 'bars' ? 'Bar width' : 'On for' }}</span>
+          <div class="slide">
+            <lm-fader
+              id="effect-duty"
+              orientation="horizontal"
+              [wheelWhenFocused]="true"
+              tone="effect"
+              [label]="shape() === 'bars' ? 'Bar width' : 'On for'"
+              [title]="dutyTip()"
+              [class.off]="locked()"
+              [inert]="locked()"
+              [max]="99"
+              [value]="current().duty"
+              [valueText]="current().duty + ' per cent'"
+              (valueChange)="slide('duty', $event, 1)"
+            />
+            <span class="value">{{ current().duty }} %</span>
+          </div>
+        </div>
+      }
+
+      <!-- what goes round: a knob each, side by side -->
+      @if (rotationShown() || angleShown()) {
+        <div class="row">
+          @if (rotationShown()) {
+            <span class="name" [title]="tips.rotation">Rotation</span>
+            <lm-knob
+              id="effect-rotation"
+              label="Rotation"
+              unit="°"
+              [title]="tips.rotation"
+              [dial]="true"
+              [wheelWhenFocused]="true"
+              [zero]="-90"
+              [max]="359"
+              [reset]="0"
+              [value]="value().rotation"
+              [disabled]="locked()"
+              (valueChange)="slide('rotation', $event)"
+            />
+          } @else {
+            <span class="name" [title]="angleTip()">Angle</span>
+            <lm-knob
+              id="effect-angle"
+              label="Angle"
+              unit="°"
+              [title]="angleTip()"
+              [dial]="true"
+              [wheelWhenFocused]="true"
+              [zero]="0"
+              [max]="359"
+              [reset]="0"
+              [value]="current().angle"
+              [disabled]="locked()"
+              (valueChange)="slide('angle', $event)"
+            />
+          }
+        </div>
+      }
+
+      @if (swingsShown()) {
+        <div class="row">
+          <span class="name" [title]="tips.swings">Swings</span>
+          <div class="pair">
+            <label [title]="tips.swings"
+              >Pan
+              <input
+                id="effect-pan-swings"
+                type="number"
+                min="1"
+                [attr.max]="maxSwings"
+                aria-label="How many times the pan swings in a cycle"
+                [title]="tips.swings"
+                [value]="value().panSwings"
+                [disabled]="locked()"
+                (change)="onNumber('panSwings', $event, 1, maxSwings)"
+            /></label>
+            <label [title]="tips.swings"
+              >Tilt
+              <input
+                id="effect-tilt-swings"
+                type="number"
+                min="1"
+                [attr.max]="maxSwings"
+                aria-label="How many times the tilt swings in a cycle"
+                [title]="tips.swings"
+                [value]="value().tiltSwings"
+                [disabled]="locked()"
+                (change)="onNumber('tiltSwings', $event, 1, maxSwings)"
+            /></label>
+          </div>
+        </div>
+      }
+
+      @if (drawn()) {
+        <div class="row">
+          <span class="name" [title]="tips.points">Points</span>
+          <div class="path">
+            <lm-effect-path [points]="points()" [smooth]="value().smooth" [disabled]="locked()" (changed)="onPoints($event)" />
+            <label [title]="tips.smooth"
+              ><input type="checkbox" [checked]="value().smooth" [disabled]="locked()" (change)="onSmooth($event)" />
+              A smooth curve through them</label
+            >
+          </div>
+        </div>
+      }
+
+      @if (pointShown()) {
+        <div class="row">
+          <span class="name" [title]="tips.point">From</span>
+          <div class="pair">
+            <label [title]="tips.point"
+              ><input
+                type="checkbox"
+                [checked]="current().pointX != null"
+                [disabled]="locked()"
+                (change)="onPoint($event)"
+              />
+              A point</label
+            >
+            @if (current().pointX != null) {
+              <label [title]="tips.point"
+                >Across
+                <input
+                  type="number"
+                  step="0.5"
+                  aria-label="Squares from the left of the stage"
+                  [value]="current().pointX"
+                  [disabled]="locked()"
+                  (change)="onNumber('pointX', $event, -100, 100, 2)"
+              /></label>
+              <label [title]="tips.point"
+                >Back
+                <input
+                  type="number"
+                  step="0.5"
+                  aria-label="Squares from the back of the stage"
+                  [value]="current().pointY"
+                  [disabled]="locked()"
+                  (change)="onNumber('pointY', $event, -100, 100, 2)"
+              /></label>
+            }
+          </div>
+        </div>
+      }
+
+      @if (colorsShown()) {
+        <div class="row">
+          <span class="name" id="effect-colors" [title]="colorsTip()">Colors</span>
+          <div class="colors" role="group" aria-labelledby="effect-colors">
+            @for (color of current().colors; track $index) {
+              <span class="color">
+                <input
+                  type="color"
+                  [attr.aria-label]="'Color ' + ($index + 1)"
+                  [value]="color"
+                  [disabled]="locked()"
+                  (change)="onColor($index, $event)"
+                />
+                <button
+                  type="button"
+                  class="delete"
+                  [attr.aria-label]="'Take color ' + ($index + 1) + ' out'"
+                  [disabled]="locked()"
+                  (click)="removeColor($index)"
+                >
+                  ✕
+                </button>
+              </span>
+            } @empty {
+              <span class="dim">The usual ones</span>
+            }
+            <button
+              type="button"
+              class="text"
+              [disabled]="locked() || current().colors.length >= maxColors"
+              (click)="addColor()"
+            >
+              + Color
+            </button>
+          </div>
+        </div>
+      }
+
+      @if (randomShown()) {
+        <div class="row">
+          <span class="name" [title]="tips.random">Random</span>
+          <div>
+            <button type="button" class="text" [title]="tips.random" [disabled]="locked()" (click)="newSeed()">
+              Choose anew
+            </button>
+          </div>
+        </div>
+      }
+  } @else {
+    <!-- its speed against the effect, which way and how spread out it runs, how it mixes, where it starts, what
+         of the sound it follows -->
+      <div class="row">
+        @if (at() === 0) {
+          <span class="name" [title]="tips.layerOneSpeed">Speed</span>
+          <span class="dim plain" [title]="tips.layerOneSpeed">The effect's</span>
+        } @else {
+          <span class="name" id="effect-speed-factor-name" [title]="tips.speedFactor">Speed</span>
+          <div
+            class="keys"
+            id="effect-speed-factor"
+            role="group"
+            aria-labelledby="effect-speed-factor-name"
+            [title]="tips.speedFactor"
+          >
+            @for (item of factors(); track item.factor) {
+              <button
+                type="button"
+                class="key"
+                translate="no"
+                [attr.aria-pressed]="item.factor === value().speedFactor"
+                [title]="item.title"
+                [attr.data-factor]="item.factor"
+                [disabled]="locked()"
+                (click)="chooseFactor(item.factor)"
+              >
+                {{ item.label }}
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="row">
+        <span class="name" id="effect-direction-name" [title]="tips.direction">Direction</span>
+        <div class="keys" id="effect-direction" role="group" aria-labelledby="effect-direction-name" [title]="tips.direction">
+          <button
+            type="button"
+            class="key"
+            [attr.aria-pressed]="current().direction === 'forward'"
+            [disabled]="locked()"
+            (click)="chooseDirection('forward')"
+          >
+            → Forward
+          </button>
+          <button
+            type="button"
+            class="key"
+            [attr.aria-pressed]="current().direction === 'back'"
+            [disabled]="locked()"
+            (click)="chooseDirection('back')"
+          >
+            ← Back
+          </button>
+        </div>
+      </div>
+
+      @if (inRun()) {
+        <div class="row">
+          <span class="name" [title]="tips.spread">Spread</span>
+          <div class="slide">
+            <lm-fader
+              id="effect-spread"
+              orientation="horizontal"
+              [wheelWhenFocused]="true"
+              tone="effect"
+              label="Spread"
+              [title]="tips.spread"
+              [class.off]="locked()"
+              [inert]="locked()"
+              [max]="100"
+              [value]="current().spread"
+              [valueText]="current().spread + ' per cent'"
+              (valueChange)="slide('spread', $event)"
+            />
+            <span class="value">{{ current().spread }} %</span>
+          </div>
+        </div>
+
+        <div class="row">
+          <span class="name" id="effect-order-name" [title]="tips.order">Order</span>
+          <div class="keys" id="effect-order" role="group" aria-labelledby="effect-order-name" [title]="tips.order">
+            @for (item of orders; track item.order) {
+              <button
+                type="button"
+                class="key"
+                [attr.aria-pressed]="item.order === current().order"
+                [attr.data-order]="item.order"
+                [disabled]="locked()"
+                (click)="chooseOrder(item.order)"
+              >
+                {{ item.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="row">
+          <label class="name" for="effect-blocks" [title]="tips.blocks">Blocks</label>
+          <input
+            id="effect-blocks"
+            type="number"
+            min="1"
+            max="64"
+            class="number"
+            [title]="tips.blocks"
+            [value]="current().blocks"
+            [disabled]="locked()"
+            (change)="onNumber('blocks', $event, 1, 64)"
+          />
+        </div>
+
+        <div class="row">
+          <label class="name" for="effect-wings" [title]="tips.wings">Wings</label>
+          <input
+            id="effect-wings"
+            type="number"
+            min="1"
+            max="8"
+            class="number"
+            [title]="tips.wings"
+            [value]="current().wings"
+            [disabled]="locked()"
+            (change)="onNumber('wings', $event, 1, 8)"
+          />
+        </div>
+      }
+
+      <div class="row">
+        <span class="name" id="effect-blend-name" [title]="blendTip()">Mixes</span>
+        <div class="keys" id="effect-blend" role="group" aria-labelledby="effect-blend-name" [title]="blendTip()">
+          @for (item of blends(); track item.blend) {
+            <button
+              type="button"
+              class="key"
+              [attr.aria-pressed]="item.blend === blend()"
+              [attr.data-blend]="item.blend"
+              [disabled]="locked()"
+              (click)="chooseBlend(item.blend)"
+            >
+              {{ item.label }}
+            </button>
+          }
+        </div>
+      </div>
+
+      <div class="row">
+        <span class="name" [title]="tips.offset">Starts at</span>
+        <lm-knob
+          id="effect-offset"
+          label="Starts at"
+          unit="%"
+          [title]="tips.offset"
+          [dial]="true"
+          [wheelWhenFocused]="true"
+          [zero]="-90"
+          [max]="99"
+          [reset]="0"
+          [value]="value().offset"
+          [valueText]="value().offset + ' per cent of its cycle'"
+          [disabled]="locked()"
+          (valueChange)="slide('offset', $event)"
+        />
+      </div>
+
+      <div class="row">
+        <span class="name" id="effect-follows-name" [title]="tips.follows">Follows</span>
+        <div class="keys" id="effect-follows" role="group" aria-labelledby="effect-follows-name" [title]="tips.follows">
+          @for (item of followsChoices; track item.follows) {
+            <button
+              type="button"
+              class="key"
+              [attr.aria-pressed]="item.follows === value().follows"
+              [attr.data-follows]="item.follows"
+              [disabled]="locked()"
+              (click)="chooseFollows(item.follows)"
+            >
+              {{ item.label }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (value().follows !== '') {
+        <div class="row">
+          <label class="name" for="effect-input" [title]="tips.input">Of the sound</label>
+          <lm-sound-input-select
+            selectId="effect-input"
+            [title]="tips.input"
+            [value]="value().input"
+            [disabled]="locked()"
+            (changed)="onInput($event)"
+          />
+        </div>
+
+        <div class="row">
+          <span class="name" id="effect-changes-name" [title]="tips.changes">Changes</span>
+          <div class="keys" id="effect-changes" role="group" aria-labelledby="effect-changes-name" [title]="tips.changes">
+            @for (item of changesChoices(); track item.changes) {
+              <button
+                type="button"
+                class="key"
+                [attr.aria-pressed]="item.changes === value().changes"
+                [attr.data-changes]="item.changes"
+                [disabled]="locked()"
+                (click)="chooseChanges(item.changes)"
+              >
+                {{ item.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="row">
+          <span class="name" [title]="tips.depth">How much</span>
+          <div class="slide">
+            <lm-fader
+              id="effect-depth"
+              orientation="horizontal"
+              [wheelWhenFocused]="true"
+              tone="effect"
+              label="How much"
+              [title]="tips.depth"
+              [class.off]="locked()"
+              [inert]="locked()"
+              [max]="100"
+              [value]="value().depth"
+              [valueText]="value().depth + ' per cent'"
+              (valueChange)="slide('depth', $event)"
+            />
+            <span class="value">{{ value().depth }} %</span>
+          </div>
+        </div>
+      }
+  }
+</div>

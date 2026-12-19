@@ -742,6 +742,14 @@ state as soon as a box answers.
   them. The page mirrors it (`axisLimitsOf`, `applyAxisLimits` in fixtures.ts, at the end of the store's
   `output`), and the position pad frames the window (`bounds`). Project file version 21 only with such a light.
   Tests: `AxisLimitTests`, the Patch page's test of a moving head's limits.
+  **The home of a head** (2026-12-19, the owner's choice "a home for each head"): `StageLight.HomePan/HomeTilt` in
+  per cent (0: rests at the edge, as before; a head added on Patch gets 50 and 50, `NEW_HEAD_HOME`), set beside the
+  limits in the bar of the light. `PlanRoles.AxisHomes` (`AxisHome`: coarse, fine, the home as a 16-bit value)
+  are applied at the end of `PutAttributes`: an axis that the faders, memories and sequences leave at 0, coarse
+  and fine, goes to its home, before the effects (a movement around where the head points goes around it, and
+  `WhereHeadsPoint` has it) and before the limits, which still hold it. The page mirrors it (`axisHomesOf`,
+  `applyAxisHomes` at the end of the store's `attributesTaken`). Project file version 24 only with a head that
+  has one. Tests: `AxisHomeTests`, the Patch page's test of a head's home.
   Out of Edit, the Stage view shows a light chosen in the panel of the
   Fixtures view (`lm-fixture-panel` in place of `lm-stage-panel`); its faders (`lm-light-faders`) are the strips of
   Main (`lm-fader-strip`, with `valueText` for what a screen reader says of a value), on both views.
@@ -1144,8 +1152,10 @@ time. The rules of how it mixes with the rest stand at the top of `Desk.Effects.
     `Height` and `Rotation` act on every shape. `UsesPan`/`UsesTilt` count a rotation.
   * **Timing:** `EffectEngine.RunAt` turns the cycles since the start into those a shape takes: the
     `Offset` added, held at the end once it has run its `Times`, there and back with `Run` "bounce".
-    `PreviewEffect` samples a round (`RoundOf`: two cycles there and back, 96 frames) and says so in
-    `EffectPreview.Cycles`; it loops whatever the times.
+    `PreviewEffect` (the desk only; the tests read the shapes with it) samples a round light by light
+    (`RoundOf`: two cycles there and back, 96 frames) and says so in `EffectPreview.Cycles`; it loops
+    whatever the times. `PreviewEffectLights` (the hub's, for the Effects view) plays a whole effect, its
+    layers mixed: see the pages below.
   * **Attributes:** an intensity with `Attribute` (zoom, focus, iris, gobo, goborotation, prism, strobe,
     temperature, frost) finds its channel by the name of the library's channel (`EffectAttributes`), the
     strobe also at the letter S, and puts it between `Low` and `High` in `EffectFrame.PutAttributes`, after
@@ -1205,11 +1215,21 @@ time. The rules of how it mixes with the rest stand at the top of `Desk.Effects.
   over the faders it shows; the Stage view takes them for the lights. What the sequences give comes the same
   way, only the channels they light (`Playback.SequenceLevels`, a `ChannelLevels`); `Playback.Levels`, with
   every channel, stays in the desk program (`JsonIgnore`), and the page makes its own list of every channel
-  from it (`DeskStore.sequenceLevels`). `PreviewEffect` gives one cycle in 48 frames (where the heads point, the level
-  and color of every light or cell) for the preview of the Effects view, which shows it at no more than 2.5
-  flashes a second, drawing between two frames (`between`, `colorBetween` in `effect-preview.ts`: a dot moves every
-  frame of the screen, not 48 times a cycle); over a movement's preview the pointer shows the center a press there
-  gives (`aim`). On the Stage view a change of a light in an effect shows at once and then stays at least
+  from it (`DeskStore.sequenceLevels`). **The preview** of the Effects view asks `PreviewEffectLights`
+  (`Desk.PreviewEffectLights`): the effect, all its layers (or one layer alone as an effect of its own, `layerAsEffect`)
+  with the live size and spread of its run, played away from the output through the same `EffectFrame` as the
+  lights (`PutLight`, then `PutAttributes` and the limits of the heads), from zero but the pan and tilt where the
+  heads point now (`WhereHeadsPoint`). The rigs, the start and the limits are taken under the lock, the frames
+  worked out after it, so the output is not held up. It answers the channels of the effect's lights and their
+  values at each moment of a round: `LightsRoundOf` cycles (the fewest up to 8 in which every layer makes whole
+  rounds of its own; else the longest, at most 8), 12 to 48 moments a cycle (192 at most). The page (`effect-plan`, `effect-plan-drawing.ts`) turns them once into how
+  each light looks at each moment (`lookOf`, `wheelColorOf`, `shutterClosed`, `beamWayOf`, `positionOf`), and draws
+  between two moments on two canvases: the plan as the Stage view draws it (glow, lenses, beams), and a map of
+  pan and tilt with the path of each head, its dot and the center of the movement chosen. It shows at no more than
+  2.5 flashes a second (`flashesPerSecond` of what it shows). Over the map the pointer shows the pan and tilt
+  there (`aim`), from the edge or from the middle (`DeskSettings.panTiltFromMiddle`, a device setting); a press
+  there moves the center of the layer chosen (`withLayerChange`). Its timing is `cyclesAt` and `momentOfRound`;
+  only the answer to its last question counts (`asked`), and the plan is drawn around the lights (`shownPart`). On the Stage view a change of a light in an effect shows at once and then stays at least
   167 ms (the time starts at a change, so that a short flash is never lost between two looks); while the
   effect flashes more than 3 times a second, once a second, with "⚡" and its real rate over it. A head with
   pan and tilt shows a beam there (`beamOf` in `stage-view.ts`): turned 90° + (pan - 0.5) × 540° (the middle
@@ -1217,12 +1237,19 @@ time. The rules of how it mixes with the rest stand at the top of `Desk.Effects.
   The plan knows neither how a head hangs nor its real ranges, so the beam is a sketch.
 * **The page's parts:** `desk/effects.ts` (the types, in the first download), `desk/effect-shapes.ts` (the
   shapes, speeds and new effects, loaded only by the views that come later), `effect-tips.ts` (what each
-  field of the editor is for, its tooltip), `effects-view`, `effect-editor` (the effect's own fields, the
-  tabs of its layers and a card with the fields of the layer shown, in two columns of one width; the form it
-  shares with the sound editor is `shared/editor-form.css`, named in the styleUrls of both),
-  `effect-live` (under the preview), `effect-preview`, and `effect-section`, the row of effect faders that the
-  Effects view and Main share. On Main it is deferred, so that the first download stays under its warning
-  limit of 520 kB (`angular.json`).
+  field of the editor is for, its tooltip), `effects-view`, `effect-editor` (three columns: the effect's own
+  fields over `effect-layers`, the list of layers with the eye, ▲ ▼ and ✕; in the middle what the view gives it,
+  `effect-plan` and `effect-live`; at the right `effect-layer-fields`, the fields of the layer chosen as rows of
+  keys, faders and knobs; the inputs and keys look as the sound editor's, `shared/editor-form.css`, named in the
+  styleUrls), `effect-layering.ts` (pure: a change of a layer routed to the effect or the layer, a layer moved
+  with every speed kept, `withLayerMoved`, a layer taken out), `effect-glyphs.ts` and `effect-glyph` (the picture
+  of each shape), `shared/knob` (a knob: an arc, or a dial for what goes round), and `effect-section`, the row of
+  effect faders that the Effects view and Main share; on Main that row is deferred, so that the first download
+  stays under its warning limit of 520 kB (`angular.json`). The editor's columns follow the width of the view's
+  `.work` (`container: effect-work`): under 1,120 pixels the fields of the layer go under the other two. The layer's
+  fields are in two tabs (`tab`: Shape, Timing; the arrows, Home and End go between them), only the one chosen
+  in the page. The faders
+  and knobs of the layer's fields take the wheel only while focused (`wheelWhenFocused`), as their column scrolls.
 * **Project file version 7:** `effects` (the lights and the group of each by their places in the plan's
   lists, like the steps), `effectIndependents`, and steps with `"target": "effect"`. Only a project with
   any of them says version 7; others stay version 5 or 6, which older desks read.
@@ -1855,7 +1882,7 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1229 tests; how phones and tablets reach the PC as Windows has it, with a pretend
+`dotnet test backend/DmxBox.sln` (1243 tests; how phones and tablets reach the PC as Windows has it, with a pretend
 Windows: the network's profile, and Windows Firewall's rules for the program or for its port, a block rule winning
 and the default where no rule speaks; projects from anywhere through a pretend Open window: the file kept, Save
 back to it, ten recent ones, the last project and the autosave only for a file among them; effects on the beat:
@@ -1953,7 +1980,7 @@ download checked by size and SHA-256, the stream of its steps, a GitHub that doe
 run.cmd; Pause of the stack's sounds (a paused voice of the mixer, the mixer's player paused once), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (417 tests of the page; the guides: a ? on every view, H opens and closes them, a
+`npm test -- --watch=false` (460 tests of the page; the guides: a ? on every view, H opens and closes them, a
 guide for each tab of Settings, the ? hidden by Settings; Settings, LAN: the network and the firewall with Allow and
 Network settings, Check again with "Checking…" and when it checked, or what went wrong; Load's tabs Recent, Lunet
 folder and Examples, Open file only on the PC and nothing more on the page while Windows' Open window is open, Save
@@ -1961,11 +1988,14 @@ back to a project's own file; the console's slider through the beats of an effec
 (`[solo]="false"`);
 a sound's level over both columns, to +10 dB with 0 dB at
 195 of 255 places as on a mixer's fader; the sound editor in two columns, what plays and how it
-sounds, a tooltip for every field and no hints beside them; the effect's own fields over its layers, each layer's in two
-columns in a card under its tab, a tooltip for every field, the live values under the preview and no long
-sentences left, no spread for the sound to change in a pattern; Take layer 1 out (the next layer in its place,
-or the effect out); Disabled of a layer and of the effect itself, the first field
-under the layers, and none for an effect alone; Play, Pause and Stop of the Sounds view; the fields of Effects 2 in the editor (how it mixes,
+sounds, a tooltip for every field and no hints beside them; the effect editor in three columns (the effect and
+its layers, the preview and the live values, the layer's fields), a tooltip for every field, no long sentences,
+no spread for the sound to change in a pattern; ✕ of layer 1 (the next layer in its place, or the effect out);
+the eye of a layer and of the effect itself, and none for an effect alone; ▲ and ▼ with every layer's speed kept,
+and up and back again as it was (`effect-layering.spec.ts`); keys, faders and knobs of the layer (a dial past its
+end, a double click to 0); the map: a press for the center, the pan and tilt under the pointer, from the middle
+(±50 %), Pan typed and ↺ Middle; the preview of all layers or one alone, as PreviewEffectLights is asked; the
+drawing: looks between two moments, the part of the plan shown, the timing (`effect-plan-drawing.spec.ts`); Play, Pause and Stop of the Sounds view; the fields of Effects 2 in the editor (how it mixes,
 rain and fire on their way, a drawn movement and its points with the mouse and the keyboard, width, runs and
 times, an intensity on a zoom, the layers with their speed and the sound they follow), and the flashes of a
 layer; the width a watcher of sizes tells an element; the window of a show that stopped (Continue, Start clean,
@@ -2259,6 +2289,13 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **The Effects view's editor in three columns, the preview on the plan, a home for each head (2026-12-19):** the
+  backend's 1243 tests and the page's 460 pass, with lint. On a test copy (port 5081) in Edge with example 5: the editor at 1366, 1600 and 1920
+  wide and on a phone (under each other, nothing sideways); effect 2, Fire, with its three layers mixed on the
+  wall of the plan, effect 13 with the paths of the four heads on the map and their dashed beams, the pan and tilt
+  under the pointer from the middle ("Pan −21.5 %, Tilt −10.8 %"), a knob turned by the wheel and back. A test
+  project of two Inno Color Beam LED (13 channels, at 7 and 20) was made on the test copy for the owner's own
+  lights; its effect 5 showed both heads lit by the rainbow with their beams.
 * **Back, GO, Pause and Next of a sequence, Learn from the first GO (2026-12-16):** the backend's 1229 tests and
   the page's 445 pass, with lint. On a test copy in Edge with example 2, pressed in the page: Learn moved nothing
   (the fader at 0); the first GO raised it and started step 1; two more GOs gave steps 1 and 2 waits of 1.6 and

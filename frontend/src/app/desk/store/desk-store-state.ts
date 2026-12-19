@@ -47,6 +47,7 @@ import {
 } from '../desk-types';
 import { FunctionMode, IDLE } from '../function-mode';
 import {
+  applyAxisHomes,
   applyAxisLimits,
   applyLimits,
   AttributePart,
@@ -318,6 +319,8 @@ export abstract class DeskStoreState {
           : own[channel];
       }
     }
+    // a pan or a tilt that gets nothing rests at the home of its head
+    applyAxisHomes(shown, this.roles().axisHomes);
   }
 
   /**

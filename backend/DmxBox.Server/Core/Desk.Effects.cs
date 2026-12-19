@@ -306,10 +306,118 @@ internal sealed partial class Desk
     }
 
     /// <summary>
+    /// One round of a whole effect as its lights show it, for the preview on the plan of the Effects view: the effect
+    /// alone, all its layers mixed as the desk mixes them while it runs (a layer that is off gives nothing), at full
+    /// and in a loop, the heads moving from where they point now (every other channel starts dark); a pan or a tilt
+    /// with limits stays within them. Each moment holds the levels of every channel of the lights it works on. The
+    /// round lasts as many cycles of the effect as its layers take to come round together (at most 8, see
+    /// LightsRoundOf), at 48 moments a cycle (fewer in a longer round, to stay small). What it needs of the desk is
+    /// taken at once; the round itself is worked out after that, without holding up the output.
+    /// </summary>
+    /// <param name="effect">The effect, whether or not it is stored; for one layer alone, that layer as an effect.</param>
+    /// <exception cref="DeskException">Something about it cannot be used.</exception>
+    public EffectLightsPreview PreviewEffectLights(Effect? effect)
+    {
+        Effect shown = (effect ?? throw new DeskException("The effect is missing.")).Checked() with { Times = 0 };
+        int round = LightsRoundOf(shown);
+        int frames = round * Math.Min(48, Math.Max(12, 192 / round));
+
+        EffectRig[] rigs;
+        int[] channels;
+        byte[] start;
+        AxisLimit[] limits;
+        lock (_lock)
+        {
+            rigs = [.. shown.AllLayers.Select(layer => EffectRig.Of(_stage, layer))];
+            EffectTarget[] targets = [.. rigs.SelectMany(rig => rig.Targets)];
+            int count = Channels;
+            channels = [.. targets
+                .SelectMany(target => Enumerable.Range(target.First, target.Light.Channels.Length))
+                .Where(channel => channel >= 0 && channel < count)
+                .Distinct()
+                .Order()];
+
+            // where the heads point now, as the movements go from there; everything else starts dark
+            byte[] where = WhereHeadsPoint(Now);
+            start = new byte[count];
+            foreach (EffectTarget target in targets)
+            {
+                foreach (int channel in new[] { target.Pan, target.PanFine, target.Tilt, target.TiltFine })
+                {
+                    if (channel >= 0 && channel < count)
+                        start[channel] = where[channel];
+                }
+            }
+
+            limits = _roles.AxisLimits;
+        }
+
+        int[][] values = new int[frames][];
+        for (int frame = 0; frame < frames; frame++)
+        {
+            double cycles = (double)frame / frames * round;
+            var layers = new List<EffectNow>();
+            int at = -1;
+            foreach (Effect layer in shown.AllLayers)
+            {
+                at++;
+                if (layer.Disabled)
+                    continue;
+
+                double layerCycles = EffectEngine.LayerRunAt(shown, layer, cycles);
+                layers.Add(new EffectNow(layer, rigs[at], 0, layerCycles, 1, layer.Size, layer.Spread / 100.0) { Layer = at });
+            }
+
+            byte[] output = (byte[])start.Clone();
+            var lights = new EffectFrame(layers);
+            lights.PutLight(output, touched: null);
+            lights.PutAttributes(output, touched: null);
+            foreach (AxisLimit limit in limits)
+                limit.Apply(output);
+
+            values[frame] = [.. channels.Select(channel => (int)output[channel])];
+        }
+
+        return new EffectLightsPreview(frames, [.. channels.Select(channel => channel + 1)], values) { Cycles = round };
+    }
+
+    /// <summary>The longest round the preview on the plan shows, in cycles of the effect.</summary>
+    private const int MostPreviewCycles = 8;
+
+    // The cycles of an effect after which its layers come round together, as far as the preview on the plan goes: the
+    // fewest, up to 8, in which every layer that plays makes whole rounds of its own (a layer at 1.5 times its effect
+    // makes 3 in 2; one at a quarter takes 4 for one). Where no number up to 8 does (a layer at 0.33 times), the
+    // longest round of a layer, at most 8: the preview then jumps once a round.
+    private static int LightsRoundOf(Effect effect)
+    {
+        (double Round, double Factor)[] layers = [.. effect.AllLayers
+            .Where(layer => !layer.Disabled)
+            .Select(layer => (EffectEngine.RoundOf(layer with { Run = effect.Run }), layer.SpeedFactor))];
+        if (layers.Length == 0)
+            return 1;
+
+        for (int cycles = 1; cycles <= MostPreviewCycles; cycles++)
+        {
+            if (layers.All(layer => IsWhole(cycles * layer.Factor / layer.Round)))
+                return cycles;
+        }
+
+        double longest = layers.Max(layer => layer.Round / layer.Factor);
+        return Math.Clamp((int)Math.Ceiling(longest - 1e-9), 1, MostPreviewCycles);
+    }
+
+    // True for a whole number of rounds, one or more.
+    private static bool IsWhole(double rounds)
+    {
+        return rounds > 1 - 1e-9 && Math.Abs(rounds - Math.Round(rounds)) < 1e-6;
+    }
+
+    /// <summary>
     /// One round of an effect (a cycle, two when it runs there and back, more where its colors take longer
-    /// to come round: see EffectEngine.RoundOf), sampled for the preview
-    /// of the Effects view, at its full level and in a loop whatever its times: the effect as given,
-    /// whether or not it is stored. A movement starts from where each head points now.
+    /// to come round: see EffectEngine.RoundOf), sampled light by light (pixel by pixel), at its full level
+    /// and in a loop whatever its times: the effect as given, whether or not it is stored. A movement starts
+    /// from where each head points now. The tests read the shapes with it; the Effects view shows a whole
+    /// effect on the plan with <see cref="PreviewEffectLights"/>.
     /// </summary>
     /// <param name="effect">The effect.</param>
     /// <exception cref="DeskException">Something about it cannot be used.</exception>

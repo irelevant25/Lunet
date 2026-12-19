@@ -187,6 +187,49 @@
         }
         <span class="unit" aria-hidden="true">%</span>
       </span>
+
+      <!-- where it rests while nothing moves it; in the middle, a head hung facing the audience swings both ways -->
+      <span
+        class="axes"
+        role="group"
+        aria-label="Where its pan and tilt rest, in per cent"
+        title="Home: where the head points while nothing moves it, and what a movement around where it points goes around. 50 is the middle of the range: a head hung facing the audience at 50 swings both ways. 0 rests at the edge."
+      >
+        Home
+        @if (axes.pan) {
+          <span class="axis">
+            Pan
+            <input
+              class="number"
+              type="number"
+              min="0"
+              [max]="noLimit"
+              step="1"
+              aria-label="Pan at rest, in per cent"
+              [value]="light.homePan ?? 0"
+              [disabled]="state.locked()"
+              (change)="setHome(light, 'homePan', $event)"
+            />
+          </span>
+        }
+        @if (axes.tilt) {
+          <span class="axis">
+            Tilt
+            <input
+              class="number"
+              type="number"
+              min="0"
+              [max]="noLimit"
+              step="1"
+              aria-label="Tilt at rest, in per cent"
+              [value]="light.homeTilt ?? 0"
+              [disabled]="state.locked()"
+              (change)="setHome(light, 'homeTilt', $event)"
+            />
+          </span>
+        }
+        <span class="unit" aria-hidden="true">%</span>
+      </span>
     }
 
     <div class="marks" role="group" aria-label="Its color on the map and the faders">

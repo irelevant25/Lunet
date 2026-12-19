@@ -1,0 +1,261 @@
+/* The fields of a layer: its title, two tabs, and the fields of the tab chosen under them. Each field is a row: its
+   name at the left, the field at the right. The inputs and keys look as in the other editors
+   (shared/editor-form.css). */
+:host {
+  --name-w: 76px;
+
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+}
+
+.title {
+  margin: 0;
+  color: color-mix(in srgb, var(--effect) 75%, #fff);
+  font-size: 12px;
+  font-stretch: 75%;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* the tabs, the one chosen open into the fields under it */
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid color-mix(in srgb, var(--effect) 45%, var(--edge));
+}
+
+.tab {
+  min-height: 30px;
+  margin-bottom: -1px;
+  padding: 4px 16px;
+  border: 1px solid var(--edge);
+  border-bottom-color: transparent;
+  border-radius: 4px 4px 0 0;
+  background: none;
+  color: var(--legend-dim);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.tab[aria-selected='true'] {
+  border-color: color-mix(in srgb, var(--effect) 45%, var(--edge));
+  border-bottom-color: var(--panel);
+  background: var(--panel);
+  color: #fff;
+}
+
+.tab:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.panel {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  min-width: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: var(--name-w) minmax(0, 1fr);
+  align-items: center;
+  gap: 5px 10px;
+  min-height: 30px;
+}
+
+/* the name of a field: at the top of a field that is higher than a line */
+.name {
+  align-self: start;
+  padding-top: 6px;
+  color: var(--legend-dim);
+  line-height: 1.2;
+}
+
+.plain {
+  padding: 4px 0;
+}
+
+/* ---- keys for a choice of a few: the one chosen lit in the effect color */
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+}
+
+.key {
+  min-height: 28px;
+  padding: 2px 9px;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--well);
+  color: var(--legend);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.key[aria-pressed='true'] {
+  border-color: var(--effect);
+  background: var(--effect);
+  color: #16101f;
+}
+
+/* ---- the shapes: a key with a picture each, in rows as wide as the room allows */
+.shapes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 4px;
+  min-width: 0;
+}
+
+.shape {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  min-width: 0;
+  min-height: 50px;
+  padding: 3px 2px;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--well);
+  color: var(--legend);
+  font: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.shape[aria-pressed='true'] {
+  border-color: var(--effect);
+  background: color-mix(in srgb, var(--effect) 22%, var(--well));
+  color: #fff;
+}
+
+.shape-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- a fader and its value beside it */
+.slide {
+  display: grid;
+  grid-template-columns: minmax(60px, 1fr) 5ch;
+  align-items: center;
+  gap: 8px;
+}
+
+.slide lm-fader {
+  height: 26px;
+}
+
+.value {
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.off {
+  opacity: 0.45;
+}
+
+lm-knob {
+  justify-self: start;
+}
+
+/* ---- the lights: the keys, and the list of the lights to choose from, two in a row */
+.lights,
+.path {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 2px 10px;
+  max-height: 130px;
+  padding: 6px 8px;
+  overflow-y: auto;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--well);
+  scrollbar-width: thin;
+}
+
+.list label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list p {
+  margin: 0;
+}
+
+.colors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.color {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+input[type='color'] {
+  width: 38px;
+  height: 28px;
+  padding: 0 2px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--well);
+}
+
+button.delete {
+  min-height: 28px;
+  padding: 2px 6px;
+  border: 1px solid var(--danger);
+  border-radius: 4px;
+  background: none;
+  color: var(--danger);
+  font: inherit;
+  cursor: pointer;
+}
+
+.pair label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* a number of its own in a row: as wide as the numbers of the pairs, at the left */
+input.number {
+  justify-self: start;
+  width: 5em;
+}
+
+lm-sound-input-select {
+  min-width: 0;
+}
+
+/* ---- a phone: bigger keys for a finger */
+:host-context(.mobile) .key,
+:host-context(.mobile) .tab {
+  min-height: 34px;
+}

@@ -307,9 +307,13 @@ public sealed class EffectProjectTests
         Assert.Equal(2, playback.GetProperty("effects")[0].GetProperty("number").GetInt32());
         Assert.Contains(1, playback.GetProperty("effectLevels").GetProperty("channels").EnumerateArray().Select(channel => channel.GetInt32()));
 
-        JsonElement preview = await ui.InvokeAsync("PreviewEffect", new { number = 2, name = "Pulse", kind = "intensity", shape = "pulse", lights = new[] { 1 } });
+        // the preview of the Effects view: a round of the effect on the channels of its light, not stored
+        JsonElement preview = await ui.InvokeAsync("PreviewEffectLights", new { number = 2, name = "Pulse", kind = "intensity", shape = "pulse", lights = new[] { 1 } });
         Assert.Equal(48, preview.GetProperty("frames").GetInt32());
-        Assert.Equal(48, preview.GetProperty("items")[0].GetProperty("levels").GetArrayLength());
+        Assert.Equal([1, 2, 3, 4], preview.GetProperty("channels").EnumerateArray().Select(channel => channel.GetInt32()));
+        Assert.Equal(48, preview.GetProperty("values").GetArrayLength());
+        Assert.Contains(preview.GetProperty("values").EnumerateArray(), values => values[0].GetInt32() == 0);
+        Assert.Contains(preview.GetProperty("values").EnumerateArray(), values => values[0].GetInt32() == 255);
 
         var refused = await Assert.ThrowsAsync<HubCallException>(() => ui.InvokeAsync("SetEffectControl", 2, "size", 150));
         Assert.Contains("0 to 100 per cent", refused.Message, StringComparison.Ordinal);

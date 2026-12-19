@@ -55,6 +55,56 @@ export interface PlanRoles {
   readonly limits: readonly LimitRule[];
   /** The pans and tilts held between limits of their lights (see AxisLimit). */
   readonly axisLimits: readonly AxisLimit[];
+  /** The pans and tilts that rest at a home of their lights (see AxisHome). */
+  readonly axisHomes: readonly AxisHome[];
+}
+
+/**
+ * Where a pan or a tilt of a light rests, as the desk program has it (PlanRoles.cs): its channel and its fine one
+ * (-1 for none), channel 1 at 0, and the home as a 16-bit value, 0 to 65535. It goes there while what the faders,
+ * memories and sequences give it is 0, coarse and fine.
+ */
+export interface AxisHome {
+  readonly coarse: number;
+  readonly fine: number;
+  readonly value: number;
+}
+
+/** A head added on the Patch view rests in the middle of its pan and tilt, in per cent. */
+export const NEW_HEAD_HOME = 50;
+
+/** True when a light's pan or tilt rests anywhere but at 0. */
+export function hasHome(light: StageLight): boolean {
+  return (light.homePan ?? 0) > 0 || (light.homeTilt ?? 0) > 0;
+}
+
+/** The homes of a light's pan and tilt; none for an axis that rests at 0, or a light without the axis. */
+export function axisHomesOf(light: StageLight, type: FixtureType | undefined): AxisHome[] {
+  const first = light.address - 1;
+  const homes: AxisHome[] = [];
+  for (const [letter, home] of [
+    ['P', light.homePan ?? 0],
+    ['T', light.homeTilt ?? 0],
+  ] as const) {
+    const coarse = light.channels.indexOf(letter);
+    if (coarse < 0 || home <= 0) continue;
+    const fine = type ? type.channels.findIndex((channel) => channel.code === 'F' && channel.fine === coarse) : -1;
+    homes.push({ coarse: first + coarse, fine: fine >= 0 ? first + fine : -1, value: Math.round((home * 65535) / 100) });
+  }
+  return homes;
+}
+
+/** Puts the pans and tilts in `levels` (changed in place) at their homes where they are 0, as the desk program does. */
+export function applyAxisHomes(levels: number[], homes: readonly AxisHome[]): void {
+  for (const home of homes) {
+    if (levels[home.coarse] !== 0 || (home.fine >= 0 && levels[home.fine] !== 0)) continue;
+    if (home.fine >= 0) {
+      levels[home.coarse] = Math.floor(home.value / 256);
+      levels[home.fine] = home.value % 256;
+    } else {
+      levels[home.coarse] = Math.round(home.value / 257);
+    }
+  }
 }
 
 /**
@@ -117,6 +167,7 @@ export function rolesOf(plan: StagePlan): PlanRoles {
   const stepAttributes = new Map<number, StepAttributes>();
   const limits: LimitRule[] = [];
   const axisLimits: AxisLimit[] = [];
+  const axisHomes: AxisHome[] = [];
   for (const light of plan.lights) {
     const first = light.address - 1;
     const letters = light.channels;
@@ -132,8 +183,9 @@ export function rolesOf(plan: StagePlan): PlanRoles {
     }
     if ((light.limit ?? NO_LIMIT) < NO_LIMIT) limits.push(limitRule(light, device));
     if (hasAxisLimits(light)) axisLimits.push(...axisLimitsOf(light, typeOf(plan, light)));
+    if (hasHome(light)) axisHomes.push(...axisHomesOf(light, typeOf(plan, light)));
   }
-  return { attribute, attributeParts, stepAttributes, limits, axisLimits };
+  return { attribute, attributeParts, stepAttributes, limits, axisLimits, axisHomes };
 }
 
 /**

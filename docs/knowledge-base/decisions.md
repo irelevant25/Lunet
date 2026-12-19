@@ -284,6 +284,37 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   in two lines under its key; Main opens one field on a press, Memories on a double click as before. Channels keep
   their notes of two lines. A project of before gets its memories' two lines joined with a space; the examples
   were saved again so.
+- **The Effects view's editor redesigned, 2026-12-19** (the owner: "The WHOLE effect page needs redesign ... on left
+  side there were a general stuff with layers, in middle the preview and on right side the layer setup. Under the
+  preview options for live preview only. Using icons where it make sense instead of dropdowns. Using knobs instead of
+  inputs where it makes sense and using faders instead of inputs where it make sense", after a concept of theirs;
+  "I should be able to move the layers up and down"; "the delete button should be in the layers lists"). Asked: the
+  preview shows **the whole effect on the plan, all layers mixed** ("The concept's, all layers"), with a switch to
+  one layer alone and the map of pan and tilt beside it; "change where the movement ... should be drawn" is **the
+  center** of a movement ("Where it is: its center"): a press or a drag on the map, Pan and Tilt to type, a key back
+  to the middle. Then "a default position in middle on 50% which would be the 0% and left 50% and right 50%": pan
+  and tilt written from the edge (0–100 %) or from the middle (±50 %), a switch over the map. Decided here: the
+  desk plays the preview through the same code as the lights (`PreviewEffectLights`), and the old preview of one
+  layer by light left the hub; the part of the plan where the lights are shows, the lights of the effect edged in
+  its color, the others dark, at full and without the sound a layer follows, a round at most 8 cycles; all layers show as they play (a disabled one not), a layer alone also when disabled; the center's fields
+  sit under the preview, not with the layer's fields; ±50 % is a setting of each device, shown on the Effects view
+  only so far; a knob for what goes round (angle, rotation, starts at), a fader for an amount, a typed number for
+  the speed, fades, times, blocks, wings, swings and a point; the beats as a key each; a layer moved keeps its real
+  speed (the first takes the effect's, the others a share of it; a move past a speed's range is not possible, on
+  the beat the unused speed is only held within its range) and the times follow so that it runs as long, while a
+  running effect's layers jump once; ✕ on layer 1 keeps the rule of before (the next layer runs at the effect's
+  speed); the eye replaces Disabled; the wheel turns a fader or a knob of the layer's fields only after a press on
+  it (their column scrolls); a finger turns a dial from where it is. Then the right column in **two tabs** (the
+  owner: "Order should be as dropdown. Same goes for follows. Or keep them as they are but the right side needs
+  some kind of nav bar or tabs"; asked, "Tabs"): Shape and Timing, the keys kept; decided here: the tab stays while
+  other layers are chosen, only its fields in the page.
+- **A home for each head** (the owner: "the whole point of 50% as default is not for the user experience only ...
+  when on stage the lights base position are face to audience and I want to make a circle, they need to do 360 at
+  first ... if default, 0 pan, are face to audience, then the light can go only one side"; asked, "A home for each
+  head"): a home pan and tilt in per cent beside the limits on Patch, 50 and 50 for a head added there. Decided
+  here: a head of an older project keeps resting at 0 (its home 0) until it is set; an axis at 0, coarse and fine,
+  from the faders, a memory or a sequence is the home (a recorded position plays back as it was seen); effects
+  come after it, the limits last; file version 24 only with a home; the examples keep their heads at 0.
 
 ## Waiting for the owner
 
@@ -291,6 +322,9 @@ Offered or half done, each waiting for their word; ask before building.
 
 - Effects 2, step 5.0: the tempo from a MIDI clock as an option of Sound to light (approved, not started).
 - Effects on the beat are on trial: their verdict.
+- Whether the Line shape of a movement goes, now that Pan swing and Line were told apart (Line at 0° is a pan
+  swing, at 90° a tilt swing; any angle between): no word yet, so it stays.
+- Pan and tilt from the middle (±50 %) also on the console's pad and the Fixtures view, or only on the Effects view.
 - Whether Windows' Open window of the Load window takes the keys at once (only their screen can show it).
 - The Patch view's last step: lights found over RDM added with one press, and a new address sent to a light over RDM.
 - A hang timeout for the release workflow's tests (the Linux tests hung once).

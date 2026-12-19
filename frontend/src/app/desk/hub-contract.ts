@@ -83,7 +83,7 @@ export interface DeskHubMethods {
   OpenProjectFile(): ProjectInfo | null;
   PlaySequenceFrom(memory: number, step: number): void;
   PressConsoleClock(id: number): void;
-  PreviewEffect(effect: EffectSent): EffectPreview;
+  PreviewEffectLights(effect: EffectSent): EffectLightsPreview;
   Redo(): string;
   RenumberSequenceStep(memory: number, step: number, cue: string): void;
   RenumberStackStep(id: number, cue: string): void;
@@ -475,6 +475,13 @@ export interface EffectLevels {
   readonly levels: number[];
 }
 
+export interface EffectLightsPreview {
+  readonly frames: number;
+  readonly channels: number[];
+  readonly values: number[][];
+  readonly cycles: number;
+}
+
 export interface EffectPlayback {
   readonly number: number;
   readonly running: boolean;
@@ -488,24 +495,6 @@ export interface EffectPlayback {
   readonly bpm: number;
   readonly beats: number | null;
   readonly changed: boolean;
-}
-
-export interface EffectPreview {
-  readonly kind: 'movement' | 'intensity' | 'color' | 'pixel';
-  readonly frames: number;
-  readonly items: EffectPreviewItem[];
-  readonly cycles: number;
-}
-
-export interface EffectPreviewItem {
-  readonly light: number;
-  readonly cell: number;
-  readonly x: number;
-  readonly y: number;
-  readonly pan: number[];
-  readonly tilt: number[];
-  readonly levels: number[];
-  readonly colors: string[];
 }
 
 export interface EffectSent {
@@ -1158,6 +1147,8 @@ export interface StageLight {
   readonly panHigh: number;
   readonly tiltLow: number;
   readonly tiltHigh: number;
+  readonly homePan: number;
+  readonly homeTilt: number;
   readonly note: string;
   readonly mark: number;
 }
@@ -1175,6 +1166,8 @@ export interface StageLightSent {
   readonly panHigh?: number;
   readonly tiltLow?: number;
   readonly tiltHigh?: number;
+  readonly homePan?: number;
+  readonly homeTilt?: number;
   readonly note?: string;
   readonly mark?: number;
 }

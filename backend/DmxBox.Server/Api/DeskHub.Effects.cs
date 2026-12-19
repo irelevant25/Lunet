@@ -93,11 +93,14 @@ internal partial class DeskHub
         return playback;
     }
 
-    /// <summary>One cycle of an effect sampled for the preview of the Effects view, see <see cref="Desk.PreviewEffect"/>.</summary>
-    /// <param name="effect">The effect, as the editor has it; it need not be stored.</param>
-    public EffectPreview PreviewEffect(Effect effect)
+    /// <summary>
+    /// One round of a whole effect as its lights show it, all layers mixed, for the preview on the plan of the Effects
+    /// view, see <see cref="Desk.PreviewEffectLights"/>.
+    /// </summary>
+    /// <param name="effect">The effect, as the editor has it (or one layer of it as an effect); it need not be stored.</param>
+    public EffectLightsPreview PreviewEffectLights(Effect effect)
     {
-        return _desk.PreviewEffect(effect);
+        return _desk.PreviewEffectLights(effect);
     }
 
     // After a change of the effects: every UI gets them again, and the playback of the one that

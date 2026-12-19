@@ -98,6 +98,11 @@ export class Fader {
    * the music is now, under the level of PULSE that the cap sets. Null (every other fader) for none.
    */
   readonly meter = input<number | null>(null);
+  /**
+   * True where the room around the fader scrolls (the fields of an editor): the wheel moves it only while it has the
+   * focus (after a press on it, or Tab), and scrolls the room otherwise, so that a scroll changes nothing it passes.
+   */
+  readonly wheelWhenFocused = input(false);
 
   /** Page Up and Page Down: 16 levels on a level fader, four steps on another scale. */
   private readonly pageStep = computed(() => (this.step() === 1 ? PAGE_STEP : this.step() * 4));
@@ -167,6 +172,8 @@ export class Fader {
     // scrolls down must not change every fader the pointer passes over.
     const page = this.host.nativeElement.ownerDocument.documentElement;
     if (page.classList.contains('mobile')) return;
+    if (this.wheelWhenFocused() && this.host.nativeElement.ownerDocument.activeElement !== this.host.nativeElement)
+      return;
 
     event.preventDefault(); // the wheel moves the fader, not the page
 
