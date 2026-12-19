@@ -278,12 +278,15 @@ export function shapeLabel(kind: EffectKind, shape: string): string {
   return EFFECT_SHAPES[kind]?.find((item) => item.shape === shape)?.label ?? shape;
 }
 
-/** The colors of a new chase, fade or pattern of each kind (empty: the shape's own). */
+/**
+ * The colors of a new chase, fade or pattern of each kind (empty: the shape's own): pure, as the Red of the color
+ * window, so that a red gives a light no green.
+ */
 const NEW_COLORS: Readonly<Record<EffectKind, string[]>> = {
   movement: [],
   intensity: [],
   color: [],
-  pixel: ['#ff2000'],
+  pixel: ['#ff0000'],
 };
 
 /**

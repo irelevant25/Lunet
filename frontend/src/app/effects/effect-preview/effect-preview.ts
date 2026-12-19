@@ -82,6 +82,12 @@ export class EffectPreviewPanel {
   );
   private dragging = false;
 
+  /**
+   * Where the pointer is over a movement's preview, as a press there would make the center: its pan and tilt in per
+   * cent, and where to write them over the preview; null while it is elsewhere.
+   */
+  protected readonly aim = signal<{ x: number; y: number; flip: boolean; text: string } | null>(null);
+
   /** Shown slower than it runs: it would flash more than 3 times a second. */
   private readonly slowedBy = computed(() => {
     const flashes = flashesPerSecond(this.effect(), this.bpm());
@@ -164,6 +170,29 @@ export class EffectPreviewPanel {
 
   protected onMove(event: PointerEvent): void {
     if (this.dragging) this.moveCenter(event);
+    this.showAim(event);
+  }
+
+  protected onLeave(): void {
+    this.aim.set(null);
+  }
+
+  // The pan and tilt a press here gives the center, over the preview by the pointer: in the square of the heads'
+  // range only (while a drag goes on, at its edge too).
+  private showAim(event: PointerEvent): void {
+    const place = this.movable() ? this.centerOf(event) : null;
+    if (!place || (!place.inside && !this.dragging)) {
+      this.aim.set(null);
+      return;
+    }
+    const box = this.canvas().nativeElement.getBoundingClientRect();
+    const x = event.clientX - box.left;
+    this.aim.set({
+      x,
+      y: event.clientY - box.top,
+      flip: x > box.width * 0.6,
+      text: `Pan ${place.pan} %, Tilt ${place.tilt} %`,
+    });
   }
 
   protected onUp(event: PointerEvent): void {
@@ -176,19 +205,27 @@ export class EffectPreviewPanel {
   }
 
   // The center where the pointer is, in the square of the heads' range that drawMovement draws:
-  // pan across, tilt down, in per cent with one decimal, as the editor's fields have them.
-  private moveCenter(event: PointerEvent): void {
+  // pan across, tilt down, in per cent with one decimal, as the editor's fields have them; and whether the pointer
+  // is inside that square. Null where the preview has no room for the square.
+  private centerOf(event: PointerEvent): { pan: number; tilt: number; inside: boolean } | null {
     const box = this.canvas().nativeElement.getBoundingClientRect();
     const side = Math.min(box.width, box.height) - MARGIN;
-    if (side <= 0) return;
+    if (side <= 0) return null;
     const left = box.left + (box.width - side) / 2;
     const top = box.top + (box.height - side) / 2;
+    const across = (event.clientX - left) / side;
+    const down = (event.clientY - top) / side;
     const share = (value: number) => Math.round(Math.min(1, Math.max(0, value)) * 1000) / 10;
+    const inside = across >= 0 && across <= 1 && down >= 0 && down <= 1;
+    return { pan: share(across), tilt: share(down), inside };
+  }
+
+  private moveCenter(event: PointerEvent): void {
+    const place = this.centerOf(event);
+    if (!place) return;
     const effect = this.effect();
-    const centerPan = share((event.clientX - left) / side);
-    const centerTilt = share((event.clientY - top) / side);
-    if (effect.centerPan === centerPan && effect.centerTilt === centerTilt) return;
-    this.store.setEffect({ ...effect, centerPan, centerTilt });
+    if (effect.centerPan === place.pan && effect.centerTilt === place.tilt) return;
+    this.store.setEffect({ ...effect, centerPan: place.pan, centerTilt: place.tilt });
   }
 
   /** Where the effect is in its cycle now: with its playback while it runs, by its speed otherwise. */
@@ -225,9 +262,12 @@ export class EffectPreviewPanel {
     const preview = this.preview();
     if (!preview || preview.items.length === 0 || preview.frames === 0) return;
 
-    // A round of two cycles (there and back) is shown over both.
+    // A round of two cycles (there and back) is shown over both; between two of its samples the drawing goes
+    // smoothly from the one to the other.
     const round = this.phase(performance.now()) / (preview.cycles ?? 1);
-    const at = Math.floor((round - Math.floor(round)) * preview.frames) % preview.frames;
+    const exact = (round - Math.floor(round)) * preview.frames;
+    const at = Math.floor(exact) % preview.frames;
+    const at2: Between = { at, next: (at + 1) % preview.frames, part: exact - Math.floor(exact) };
     switch (preview.kind) {
       case 'movement': {
         const effect = this.effect();
@@ -235,19 +275,50 @@ export class EffectPreviewPanel {
           effect.centerPan != null && effect.centerTilt != null
             ? { pan: effect.centerPan / 100, tilt: effect.centerTilt / 100 }
             : null;
-        drawMovement(paint, preview, at, width, height, ratio, center);
+        drawMovement(paint, preview, at2, width, height, ratio, center);
         break;
       }
       case 'intensity':
-        drawBars(paint, preview, at, width, height);
+        drawBars(paint, preview, at2, width, height);
         break;
       case 'color':
-        drawSwatches(paint, preview, at, width, height);
+        drawSwatches(paint, preview, at2, width, height);
         break;
       default:
-        drawPixels(paint, preview, at, width, height);
+        drawPixels(paint, preview, at2, width, height);
     }
   }
+}
+
+/** The moment between two samples of the cycle: the one before, the one after, and how far it is from the first. */
+interface Between {
+  readonly at: number;
+  readonly next: number;
+  readonly part: number;
+}
+
+/** A value at the moment, between its two samples. */
+function between(values: readonly number[], when: Between, none = 0): number {
+  const from = values[when.at] ?? none;
+  const to = values[when.next] ?? from;
+  return from + (to - from) * when.part;
+}
+
+/** A color at the moment, mixed from its two samples ("#rrggbb"; any other stays the one before). */
+function colorBetween(colors: readonly string[], when: Between, none: string): string {
+  const from = colors[when.at] ?? none;
+  const a = rgbOf(from);
+  const b = rgbOf(colors[when.next] ?? from);
+  if (!a || !b) return from;
+  const [red, green, blue] = a.map((value, index) => Math.round(value + (b[index] - value) * when.part));
+  return `rgb(${red} ${green} ${blue})`;
+}
+
+function rgbOf(color: string): [number, number, number] | null {
+  const hex = /^#([0-9a-f]{6})$/i.exec(color);
+  if (!hex) return null;
+  const value = parseInt(hex[1], 16);
+  return [value >> 16, (value >> 8) & 255, value & 255];
 }
 
 /**
@@ -257,7 +328,7 @@ export class EffectPreviewPanel {
 function drawMovement(
   paint: CanvasRenderingContext2D,
   preview: EffectPreview,
-  at: number,
+  at: Between,
   width: number,
   height: number,
   ratio: number,
@@ -304,7 +375,7 @@ function drawMovement(
   preview.items.forEach((item) => {
     if (item.pan.length === 0) return;
     paint.beginPath();
-    paint.arc(left + item.pan[at] * side, top + item.tilt[at] * side, 5 * ratio, 0, Math.PI * 2);
+    paint.arc(left + between(item.pan, at) * side, top + between(item.tilt, at) * side, 5 * ratio, 0, Math.PI * 2);
     paint.fill();
   });
 }
@@ -313,7 +384,7 @@ function drawMovement(
 function drawBars(
   paint: CanvasRenderingContext2D,
   preview: EffectPreview,
-  at: number,
+  at: Between,
   width: number,
   height: number,
 ): void {
@@ -321,7 +392,7 @@ function drawBars(
   const slot = width / count;
   const gap = Math.min(6, slot * 0.2);
   preview.items.forEach((item, index) => {
-    const level = item.levels[at] ?? 0;
+    const level = between(item.levels, at);
     paint.fillStyle = '#23272e';
     paint.fillRect(index * slot + gap / 2, 0, slot - gap, height);
     paint.fillStyle = `rgb(255 244 214 / ${0.25 + level * 0.75})`;
@@ -333,7 +404,7 @@ function drawBars(
 function drawSwatches(
   paint: CanvasRenderingContext2D,
   preview: EffectPreview,
-  at: number,
+  at: Between,
   width: number,
   height: number,
 ): void {
@@ -342,7 +413,7 @@ function drawSwatches(
   const rows = Math.ceil(count / columns);
   const cell = Math.min(width / columns, height / rows);
   preview.items.forEach((item, index) => {
-    paint.fillStyle = item.colors[at] ?? '#000000';
+    paint.fillStyle = colorBetween(item.colors, at, '#000000');
     const x = (index % columns) * cell;
     const y = Math.floor(index / columns) * cell;
     paint.fillRect(x + 2, y + 2, cell - 4, cell - 4);
@@ -353,7 +424,7 @@ function drawSwatches(
 function drawPixels(
   paint: CanvasRenderingContext2D,
   preview: EffectPreview,
-  at: number,
+  at: Between,
   width: number,
   height: number,
 ): void {
@@ -368,8 +439,8 @@ function drawPixels(
   const top = (height - spanY * scale) / 2;
   const size = Math.max(3, scale * 0.8);
   for (const item of preview.items) {
-    paint.globalAlpha = Math.max(0.08, item.levels[at] ?? 0);
-    paint.fillStyle = item.colors[at] ?? '#ffffff';
+    paint.globalAlpha = Math.max(0.08, between(item.levels, at));
+    paint.fillStyle = colorBetween(item.colors, at, '#ffffff');
     paint.fillRect(
       left + (item.x - minX) * scale - size / 2,
       top + (item.y - minY) * scale - size / 2,

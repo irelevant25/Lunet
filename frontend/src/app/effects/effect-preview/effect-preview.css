@@ -3,6 +3,7 @@
    place leaves above the line, and wider than a screen: the drawing fits itself into any box. Without a
    line the box takes that room too. */
 :host {
+  position: relative; /* for the pan and tilt by the pointer, over the canvas */
   display: grid;
   grid-template-rows: minmax(0, auto) auto;
   align-content: start;
@@ -19,6 +20,25 @@ canvas {
   border-radius: 4px;
   background: var(--well);
   user-select: none; /* a press or a drag selects no text */
+}
+
+/* by the pointer, above it to its right (to its left in the right part), as the time over the wave of a sound */
+.aim {
+  position: absolute;
+  padding: 1px 4px;
+  border-radius: 2px;
+  background: var(--well);
+  color: var(--legend);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: translate(10px, calc(-100% - 6px));
+  pointer-events: none;
+}
+
+.aim.flip {
+  transform: translate(calc(-100% - 10px), calc(-100% - 6px));
 }
 
 /* a movement: a press or a drag on it moves the center the heads go around */

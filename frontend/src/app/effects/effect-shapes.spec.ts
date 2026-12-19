@@ -76,7 +76,7 @@ describe('effects on the page', () => {
     expect(newEffect(4, 'intensity', plan)).toMatchObject({ centerPan: null, centerTilt: null });
     expect(newEffect(4, 'intensity', plan).lights).toEqual([1, 2, 4, 5]); // the hazer gives no light
     expect(newEffect(5, 'color', plan).lights).toEqual([1, 4, 5]); // the head of the library turns its color wheel
-    expect(newEffect(6, 'pixel', plan)).toMatchObject({ shape: 'gradient', colors: ['#ff2000'] });
+    expect(newEffect(6, 'pixel', plan)).toMatchObject({ shape: 'gradient', colors: ['#ff0000'] }); // pure red: no green
   });
 
   it('a light fits a kind as the desk program sees it', () => {

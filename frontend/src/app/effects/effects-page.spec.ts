@@ -78,6 +78,19 @@ describe('the desk page: effects', () => {
     expect(speed.value).toBe('128');
   });
 
+  it('+ Color adds pure red, then pure blue, as the color window has them: a red gives a light no green', async () => {
+    connection.emit('EffectsChanged', [anEffect(1, { kind: 'pixel', shape: 'gradient', colors: [], blend: '' })]);
+    await show('/effects');
+    await press(button('+ Color'));
+    await wait(200);
+    expect((connection.last('SetEffect')?.[0] as Effect).colors).toEqual(['#ff0000']);
+    connection.emit('EffectsChanged', [anEffect(1, { kind: 'pixel', shape: 'gradient', colors: ['#ff0000'], blend: '' })]);
+    await fixture.whenStable();
+    await press(button('+ Color'));
+    await wait(200);
+    expect((connection.last('SetEffect')?.[0] as Effect).colors).toEqual(['#ff0000', '#0000ff']);
+  });
+
   it('the editor chooses how an effect mixes, and rain and fire take their way at first', async () => {
     connection.emit('EffectsChanged', [
       anEffect(1, { kind: 'pixel', shape: 'gradient', colors: ['#ff2000'], blend: '' }),
@@ -426,6 +439,18 @@ describe('the desk page: effects', () => {
       new MouseEvent('pointerdown', { bubbles: true, button: 0, clientX: 58, clientY: 158 }),
     );
     canvas.dispatchEvent(new MouseEvent('pointerup', { bubbles: true }));
+
+    // the pointer over it, without a press: the pan and tilt a press there would give, by the pointer
+    canvas.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 108, clientY: 58 }));
+    await fixture.whenStable();
+    expect(page.querySelector('lm-effect-preview .aim')?.textContent?.trim()).toBe('Pan 50 %, Tilt 25 %');
+    canvas.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 4, clientY: 4 })); // off the square
+    await fixture.whenStable();
+    expect(page.querySelector('lm-effect-preview .aim')).toBeNull();
+    canvas.dispatchEvent(new MouseEvent('pointermove', { bubbles: true, clientX: 108, clientY: 58 }));
+    canvas.dispatchEvent(new MouseEvent('pointerleave', { bubbles: true }));
+    await fixture.whenStable();
+    expect(page.querySelector('lm-effect-preview .aim')).toBeNull();
     canvas.getBoundingClientRect = real;
     await wait(200);
     expect(connection.last('SetEffect')?.[0]).toMatchObject({

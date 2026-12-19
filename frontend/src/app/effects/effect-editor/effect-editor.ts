@@ -486,10 +486,11 @@ export class EffectEditor {
     this.update({ colors });
   }
 
+  /** + Color: pure red, then pure blue, by turns, as the Red and Blue of the color window (a red gives no green). */
   protected addColor(): void {
     const colors = this.current().colors;
     if (colors.length < MAX_EFFECT_COLORS)
-      this.update({ colors: [...colors, colors.length % 2 === 0 ? '#ff2000' : '#2060ff'] });
+      this.update({ colors: [...colors, colors.length % 2 === 0 ? '#ff0000' : '#0000ff'] });
   }
 
   protected removeColor(index: number): void {

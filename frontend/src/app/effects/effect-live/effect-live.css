@@ -59,8 +59,14 @@ lm-fader {
 
 /* only while Rate makes the effect run at another speed: how fast it really runs */
 .explain {
+  min-height: 1.35em; /* a line, also while it says nothing */
   margin: 0;
   color: var(--legend-dim);
   font-size: 13px;
   line-height: 1.35;
+}
+
+/* on a phone the line can take two */
+:host-context(.mobile) .explain {
+  min-height: 2.7em;
 }

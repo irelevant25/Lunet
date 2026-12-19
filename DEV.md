@@ -1207,7 +1207,9 @@ time. The rules of how it mixes with the rest stand at the top of `Desk.Effects.
   every channel, stays in the desk program (`JsonIgnore`), and the page makes its own list of every channel
   from it (`DeskStore.sequenceLevels`). `PreviewEffect` gives one cycle in 48 frames (where the heads point, the level
   and color of every light or cell) for the preview of the Effects view, which shows it at no more than 2.5
-  flashes a second. On the Stage view a change of a light in an effect shows at once and then stays at least
+  flashes a second, drawing between two frames (`between`, `colorBetween` in `effect-preview.ts`: a dot moves every
+  frame of the screen, not 48 times a cycle); over a movement's preview the pointer shows the center a press there
+  gives (`aim`). On the Stage view a change of a light in an effect shows at once and then stays at least
   167 ms (the time starts at a change, so that a short flash is never lost between two looks); while the
   effect flashes more than 3 times a second, once a second, with "⚡" and its real rate over it. A head with
   pan and tilt shows a beam there (`beamOf` in `stage-view.ts`): turned 90° + (pan - 0.5) × 540° (the middle

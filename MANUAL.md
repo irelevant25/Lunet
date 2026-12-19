@@ -1345,7 +1345,8 @@ plan; a pixel effect works on every cell of its lights, by where the cell is on 
   on lying faders. They change the run only, not the effect, and work also while the stack is live; nothing
   of it is saved or undone. **↺** takes the effect's own values again, **Keep** stores these in the effect
   (and in its layers the sizes and spreads they play at). The speed fader goes in octaves: twice as fast is
-  always the same way further. While Rate is lit, a line says how fast the effect really runs. For an effect
+  always the same way further. While Rate is lit, a line under them says how fast the effect really runs (its
+  room stays when it says nothing, so that nothing moves). For an effect
   on the beat the speed fader goes through its beats instead (every 32 beats to every ¼ beat), and the line
   says how fast it runs at the tempo.
 * **The editor** changes the effect. At its top are the effect's own fields, the same whichever layer is
@@ -1375,7 +1376,8 @@ plan; a pixel effect works on every cell of its lights, by where the cell is on 
   they are on the plan. While the effect runs, the preview goes with it, at the live speed, size and spread,
   and once it has run its times it stands at the end of its last cycle, as the lights do. For a
   movement around a center of its own a cross shows the center, and a press or a drag on the preview puts it
-  there (not while the stack is live). It never flashes more than 3 times a second: a faster effect is shown
+  there (not while the stack is live); the pointer over it says the pan and tilt a press there gives ("Pan 50 %,
+  Tilt 25 %"), as the Pan and Tilt of the center have them. It never flashes more than 3 times a second: a faster effect is shown
   slower, and the line under it says so. With reduced motion (a setting of the device) it stands still.
 
 ### Kinds and shapes
@@ -1417,7 +1419,8 @@ plan; a pixel effect works on every cell of its lights, by where the cell is on 
   * **Colors:** bars and rings take the colors in turn but the last, which lies between them: bars of the
     first color on the second, with three colors bars of the first two in turn on the third, with one color
     on black. A gradient, plasma, a wipe, a checker, a spiral and fire go through all of them; sparkles and
-    drops each take one of them.
+    drops each take one of them. A new pattern starts in pure red, and **+ Color** gives pure red and pure blue
+    by turns, as the Red and Blue of the color window: a red gives a light no green.
 * A device such as a hazer takes no part in effects.
 
 ### Speed, spread and order

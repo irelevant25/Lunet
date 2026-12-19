@@ -80,6 +80,6 @@
     </button>
   </div>
 </div>
-@if (runsAt(); as said) {
-  <p class="explain">{{ said }}</p>
-}
+<!-- always there, as high as its lines can get (two on a phone), so that nothing moves when it says something else
+     or nothing -->
+<p class="explain" [attr.aria-hidden]="runsAt() ? null : 'true'">{{ runsAt() }}</p>
