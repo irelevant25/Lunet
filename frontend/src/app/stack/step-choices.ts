@@ -13,8 +13,6 @@ export interface StepChoice {
   readonly text: string;
   /** What the closed field shows, where that is not the number: a fixture's address, "G2" for a group. */
   readonly short?: string;
-  /** A track of the mixer's playlist that is no sound yet: chosen, it becomes one (a number below 0 until then). */
-  readonly track?: string;
 }
 
 /**
@@ -45,30 +43,9 @@ export function effectChoices(effects: readonly { number: number; name: string }
   });
 }
 
-/**
- * The choices for the sounds, as for the effects: "2: Rain", or the number alone; files and tracks of
- * the mixer alike, as each plays where it belongs. While the mixer answers (a playlist is given), the
- * tracks of its playlist that are no sounds yet come after them, "Overture.mp3 (new sound)": chosen, a
- * track becomes a sound in the lowest free number.
- */
-export function soundChoices(
-  sounds: readonly { number: number; name: string; playlist?: string | null; file?: string }[],
-  count: number,
-  tracks: readonly string[] = [],
-  playlist = '',
-): StepChoice[] {
-  const known = effectChoices(sounds, count);
-  if (!playlist) return known;
-  const fresh = tracks.filter((track) => !sounds.some((sound) => sound.playlist === playlist && sound.file === track));
-  return [
-    ...known,
-    ...fresh.map((track, index) => ({
-      number: -(index + 1),
-      text: `${track.normalize('NFC')} (new sound)`,
-      short: 'new',
-      track,
-    })),
-  ];
+/** The choices for the sounds, as for the effects: "2: Rain", or the number alone. */
+export function soundChoices(sounds: readonly { number: number; name: string }[], count: number): StepChoice[] {
+  return effectChoices(sounds, count);
 }
 
 /**

@@ -1,0 +1,86 @@
+<div class="form">
+  <label for="stage-height">Height</label>
+  <span class="pair">
+    <input
+      id="stage-height"
+      class="number"
+      type="number"
+      min="0"
+      [max]="maxStageHeight"
+      step="0.1"
+      title="How high the stage stands over the floor of the hall, in meters, for the 3D view (0: no raised stage)"
+      [value]="store.stage().stageHeight ?? 0.6"
+      (change)="setStageHeight($event)"
+    />
+    <span class="unit" aria-hidden="true">m over the hall (a square is 50 cm)</span>
+  </span>
+</div>
+
+<h4 id="trusses-title">Trusses</h4>
+<div class="list" role="group" aria-labelledby="trusses-title">
+  @for (truss of trusses(); track truss.id) {
+    <button type="button" class="truss" [attr.aria-pressed]="chosen() === truss.id" (click)="chosen.set(chosen() === truss.id ? null : truss.id)">
+      <span class="name">{{ nameOf(truss) }}</span>
+      <span class="line">{{ truss.length }} m · {{ supportOf(truss) }} · {{ truss.height }} m</span>
+    </button>
+  }
+  <button type="button" class="add" [disabled]="trusses().length >= maxTrusses" (click)="add()">+ Truss</button>
+</div>
+
+@if (truss(); as truss) {
+  <div class="form chosen-truss">
+    <label for="truss-name">Name</label>
+    <input id="truss-name" type="text" maxlength="24" [placeholder]="'Truss ' + truss.id" [value]="truss.name" (change)="setName(truss, $event)" />
+
+    <span class="label" id="truss-support">Holds it</span>
+    <span class="pair" role="group" aria-labelledby="truss-support">
+      @for (one of supports; track one.support) {
+        <button type="button" [title]="one.title" [attr.aria-pressed]="truss.support === one.support" (click)="setSupport(truss, one.support)">
+          {{ one.label }}
+        </button>
+      }
+    </span>
+
+    <label for="truss-length">{{ truss.support === 'upright' ? 'Tall' : 'Length' }}</label>
+    <span class="pair">
+      <input id="truss-length" class="number" type="number" step="0.5" [min]="minLength" [max]="maxLength" [value]="truss.length" (change)="setNumber(truss, 'length', $event)" />
+      <span class="unit" aria-hidden="true">m</span>
+    </span>
+
+    <label for="truss-height">{{ truss.support === 'upright' ? 'Its foot' : 'Its bottom' }}</label>
+    <span class="pair">
+      <input
+        id="truss-height"
+        class="number"
+        type="number"
+        step="0.1"
+        [min]="minHeight"
+        [max]="maxHeight"
+        [disabled]="truss.support === 'floor'"
+        title="How high it is, in meters from the floor of the stage: the bottom of a truss that lies (lights hang under it), the foot of an upright one"
+        [value]="truss.height"
+        (change)="setNumber(truss, 'height', $event)"
+      />
+      <span class="unit" aria-hidden="true">m</span>
+    </span>
+
+    <span class="label">Turned</span>
+    <span class="pair">
+      <button type="button" aria-label="Turn left by 15°" (click)="turn(truss, -15)">⟲</button>
+      <button type="button" aria-label="Turn right by 15°" (click)="turn(truss, 15)">⟳</button>
+      <span>{{ truss.angle }}°</span>
+    </span>
+
+    <label for="truss-x">Where</label>
+    <span class="pair">
+      <input id="truss-x" class="number" type="number" step="0.5" aria-label="Across, in squares from the left edge of the stage" [value]="truss.x" (change)="setNumber(truss, 'x', $event)" />
+      <input class="number" type="number" step="0.5" aria-label="From the back, in squares from the back edge of the stage" [value]="truss.y" (change)="setNumber(truss, 'y', $event)" />
+      <span class="unit" aria-hidden="true">squares</span>
+    </span>
+  </div>
+  <p class="hint">
+    {{ held() === 0 ? 'No light is on it yet.' : held() === 1 ? '1 light is on it, and moves with it.' : held() + ' lights are on it, and move with it.' }}
+    A light goes onto it with its Truss field; in 3D a truss has arrows and a ring, and is dragged to move it.
+  </p>
+  <button type="button" class="remove" (click)="remove(truss)">Take {{ nameOf(truss) }} away</button>
+}

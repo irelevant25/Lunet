@@ -313,7 +313,7 @@ public sealed class ExampleProjectTests : IDisposable
     }
 
     [Fact]
-    public void ThePatchExamplePutsLightsOfBothListsOnTwoUniversesAndSomeAtSeveralPlacesOfThePlan()
+    public void ThePatchExamplePutsLightsOfBothListsOnTwoUniversesAndSomeAtSeveralPlacesOfThePlanInThreeD()
     {
         _store.OpenExample("3 Patch and stage");
         StagePlan stage = _desk.Stage;
@@ -340,6 +340,16 @@ public sealed class ExampleProjectTests : IDisposable
         Assert.Equal(4, Light("House light").Places.Length);
         Assert.Empty(Light("Spare par").Places);
         Assert.Equal(8, stage.Lights.Select(light => light.Mark).Distinct().Count()); // all eight colors
+
+        // The rig in 3D: the heads and pars hang on the back truss on chains, the front lights on the front truss on
+        // towers, the house light under the roof, the LED bars stand on a truss on the floor of the stage.
+        Assert.Equal(["Back truss", "Front truss", "Floor truss"], stage.Trusses.Select(truss => truss.Name));
+        Assert.Equal([Truss.Chains, Truss.Towers, Truss.Floor], stage.Trusses.Select(truss => truss.Support));
+        Assert.All(new[] { "Head left", "Par 1", "Par 4" }, name => Assert.Equal((1, StageLight.Hanging), (Light(name).Places[0].Truss ?? 0, Light(name).Places[0].Hang)));
+        Assert.All(Light("Front left").Places, place => Assert.Equal(2, place.Truss));
+        Assert.All(Light("House light").Places, place => Assert.Equal((6.0, -90), (place.Height ?? 0, place.Tilt ?? 0)));
+        Assert.Equal((3, (string?)null, 0.29), (Light("Bar left").Places[0].Truss ?? 0, Light("Bar left").Places[0].Hang, Light("Bar left").Places[0].Height ?? 0));
+        Assert.Contains("\"version\": 25", ProjectFormat.WriteText(_desk.GetProject().Content), StringComparison.Ordinal);
     }
 
     [Fact]

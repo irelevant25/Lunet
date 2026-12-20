@@ -66,9 +66,7 @@ import {
 import {
   DEFAULT_SOUND_DECIBELS,
   ListenView,
-  MixerView,
   NO_LISTEN,
-  NO_MIXER,
   Sound,
   SOUND_INDEPENDENT_COUNT,
   SoundOutput,
@@ -177,11 +175,6 @@ export abstract class DeskStoreState {
   readonly soundMute = signal(false);
   /** The device of the sound as the desk program last told this page (only a page on the PC hears of it). */
   readonly soundOutputNews = signal<SoundOutput | null>(null);
-  /** The Soundcraft Ui mixer of the tracks: whether it answers, what it is, its playlist. Every page hears of it. */
-  readonly mixer = signal<MixerView>(NO_MIXER);
-  /** The tracks of the playlist chosen in Settings (or every track), while the mixer answers: the steps and the Sounds view offer them. */
-  readonly playlistTracks = signal<readonly string[]>([]);
-  protected playlistAsked = 0;
   /** LISTEN ON: what goes out plays on the device to listen on as well. Every page hears of it. */
   readonly listen = signal<ListenView>(NO_LISTEN);
   /** Sound to light: on or off, and what each open sound input hears. Every page hears of it. */

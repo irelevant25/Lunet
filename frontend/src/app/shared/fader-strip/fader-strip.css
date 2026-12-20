@@ -13,6 +13,17 @@
   grid-template-rows: 4px auto minmax(0, 1fr) auto auto;
 }
 
+/* on the Patch view, a row under the band for the marker of what the channel does (see RoleBadge) */
+:host(.banded.badged) {
+  grid-template-rows: 4px 20px auto minmax(0, 1fr) auto auto;
+}
+
+.role {
+  display: grid;
+  place-items: center;
+  height: 20px;
+}
+
 lm-fader {
   justify-self: stretch;
 }

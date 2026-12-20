@@ -73,8 +73,7 @@ public sealed record Sound(int Number, string Name, string File, string Hash)
 
     /// <summary>
     /// Its level, in decibels: <see cref="MinDecibels"/> (nothing) through 0 dB (its file as it is) to
-    /// <see cref="MaxLevelDecibels"/>; its fader at full gives this. A track of the mixer plays at this level on
-    /// PLAYER L/R (whose fader goes to +10 dB too).
+    /// <see cref="MaxLevelDecibels"/>; its fader at full gives this.
     /// </summary>
     public double Decibels { get; init; }
 
@@ -121,24 +120,8 @@ public sealed record Sound(int Number, string Name, string File, string Hash)
     /// <summary>How big the room of the reverb is, 0 to 100 per cent.</summary>
     public int Room { get; init; } = 50;
 
-    /// <summary>
-    /// For a track of the USB player of a Soundcraft Ui mixer (see <see cref="UiTrackPlayer"/>):
-    /// the playlist it is in, a folder of the stick as the mixer names it; null for a sound of a file of
-    /// the desk program. A track has its name on the stick as <see cref="File"/> and no <see cref="Hash"/>,
-    /// and plays as it is: of its settings only its level (sent to PLAYER L/R) and the fades count.
-    /// </summary>
-    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
-    public string? Playlist { get; init; }
-
-    /// <summary>True for a track of the mixer's USB player.</summary>
-    internal bool IsTrack => Playlist is not null;
-
-    /// <summary>True when the other sound plays the same: the same file of the desk program, or the same track of the mixer.</summary>
-    internal bool SameSource(Sound? other) =>
-        other is not null && other.Hash == Hash && other.Playlist == Playlist && (Playlist is null || other.File == File);
-
-    /// <summary>The longest name of a playlist or a track of the mixer.</summary>
-    public const int MaxTrackNameLength = 300;
+    /// <summary>True when the other sound plays the same: the same file of the desk program.</summary>
+    internal bool SameSource(Sound? other) => other is not null && other.Hash == Hash;
 
     /// <summary>The sound as the desk keeps it: every part checked, texts trimmed, numbers rounded.</summary>
     /// <returns>A sound the desk can keep.</returns>
@@ -149,9 +132,6 @@ public sealed record Sound(int Number, string Name, string File, string Hash)
             throw new DeskException($"A sound has a number from 1 to {MaxSounds}, not {Number}.");
 
         string where = $"Sound {Number}";
-        if (IsTrack)
-            return CheckedTrack(where);
-
         string hash = (Hash ?? "").Trim().ToLowerInvariant();
         if (!SoundStore.IsHash(hash))
             throw new DeskException($"{where} needs a file of the desk program.");
@@ -188,29 +168,6 @@ public sealed record Sound(int Number, string Name, string File, string Hash)
             FadeOut = Fade(FadeOut, where, "fade out"),
             Speed = Math.Round(Speed, 2),
             EchoTime = Math.Round(EchoTime, 2),
-        };
-    }
-
-    // A track of the mixer: its playlist and name as the mixer has them (sent back to it exactly), its
-    // level and fades; the rest the player cannot do, so it is as on a new sound.
-    private Sound CheckedTrack(string where)
-    {
-        static bool Usable(string? text) =>
-            !string.IsNullOrEmpty(text) && text.Length <= MaxTrackNameLength && !text.Any(char.IsControl) && !text.Contains('^');
-
-        if (!Usable(Playlist) || !Usable(File))
-            throw new DeskException($"{where}: a track of the mixer needs its playlist and its name, as the mixer lists them.");
-        CheckDecibels(where);
-
-        var fresh = new Sound(Number, Name, File!, "");
-        return fresh with
-        {
-            Name = PlanText.Checked(Name, MaxNameLength, where, "a name"),
-            Playlist = Playlist,
-            Seconds = Math.Max(0, Math.Round(Seconds, 3)),
-            Decibels = Tenth(Decibels),
-            FadeIn = Fade(FadeIn, where, "fade in"),
-            FadeOut = Fade(FadeOut, where, "fade out"),
         };
     }
 

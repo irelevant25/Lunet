@@ -216,7 +216,7 @@ function partOf(letters: string, offset: number, kind: FixtureChannel | undefine
 
 // The channel a fine channel refines, as a place from the address: the one the library names, or
 // else the nearest before it that is not fine (PTFF: a pan, a tilt and their fine parts); -1 for none.
-function coarseOf(letters: string, offset: number, kind: FixtureChannel | undefined): number {
+export function coarseOf(letters: string, offset: number, kind: FixtureChannel | undefined): number {
   if (kind?.fine != null) return kind.fine < letters.length ? kind.fine : -1;
   let before = offset - 1;
   while (before >= 0 && letters[before] === 'F') before--;

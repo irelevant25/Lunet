@@ -1,0 +1,33 @@
+/* The 3D of a place, under its shape and size in the panel of Edit: the fields of the panel's form. */
+:host {
+  display: block;
+}
+
+h4 {
+  margin: 4px 0 8px;
+  color: var(--legend-dim);
+  font-size: 12px;
+  font-stretch: 75%;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* a check box and its words in the field's column */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.check input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+}
+
+/* the keys of the trusses: as many rows as they need */
+.choices {
+  flex-wrap: wrap;
+}

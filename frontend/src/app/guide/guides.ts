@@ -123,7 +123,7 @@ const SETTINGS_GUIDES: readonly Guide[] = [
         parts: [
           { title: 'General', text: 'how this device shows the desk, and the start.' },
           { title: 'LAN', text: "phones and tablets in the network, and Windows' firewall." },
-          { title: 'Sound', text: 'the sound device of the PC, and a Soundcraft mixer.' },
+          { title: 'Sound', text: 'the sound device of the PC, and what PULSE hears.' },
           { title: 'Colors', text: 'the colors of the keys.' },
           { title: 'Keyboard', text: 'shortcuts for the keys of the desk.' },
           { title: 'MIDI', text: 'controllers with faders and keys, OSC and timecode.' },
@@ -257,8 +257,7 @@ const SETTINGS_GUIDES: readonly Guide[] = [
     ...SETTINGS,
     tab: { id: 'sound', title: 'Sound' },
     intro:
-      'Where the sounds of the desk play: a device of the PC, headphones to listen on, and a Soundcraft Ui ' +
-      'mixer on the network; and what PULSE hears.',
+      'Where the sounds of the desk play: a device of the PC, and headphones to listen on; and what PULSE hears.',
     setup: {
       example: '1 Looks and cues',
       // the desk that makes the pictures has no sound device
@@ -280,12 +279,6 @@ const SETTINGS_GUIDES: readonly Guide[] = [
         target: 'lm-sound-output #sound-listen-device',
         title: 'Listen on',
         text: 'Where LISTEN plays the sounds once more: headphones, the PC.',
-      },
-      {
-        target: ['lm-sound-output #sound-mixer', 'lm-sound-output .mixer button'],
-        frame: true,
-        title: 'Mixer',
-        text: 'A Soundcraft Ui by its address, or Find; the tracks of its stick play too.',
       },
       {
         target: 'lm-sound-output p.state',
@@ -1269,7 +1262,7 @@ export const GUIDES: readonly Guide[] = [
         target: 'lm-patch-faders .strip',
         frame: true,
         title: 'Faders',
-        text: 'The channel faders of Main, under the colors of their lights.',
+        text: 'The channel faders of Main, under the colors of their lights; a mark says what each does: a circle of its color, a square with a picture.',
       },
     ],
   },
@@ -1277,8 +1270,8 @@ export const GUIDES: readonly Guide[] = [
     path: 'stage',
     title: 'Stage',
     intro:
-      'The stage seen from above, every light in the color it gives now at each of its places, with the stack ' +
-      'beside it. A light chosen on the plan shows its faders at the right.',
+      'The stage seen from above, or in 3D, every light in the color it gives now at each of its places, with the ' +
+      'stack beside it. A light chosen on the plan shows its faders at the right.',
     setup: {
       example: '3 Patch and stage',
       calls: [['SetStackLive', true]],
@@ -1327,6 +1320,12 @@ export const GUIDES: readonly Guide[] = [
         text: 'A click shows its faders at the right. A light at several places is one light: all do the same.',
       },
       {
+        target: 'lm-stage-view .dimensions',
+        frame: true,
+        title: '2D, 3D',
+        text: 'The plan from above, or the stage in 3D: the lights at their heights, the trusses, the beams in the air; a drag turns it.',
+      },
+      {
         target: 'lm-stage-view [data-action="master.clear"]',
         title: 'Clear',
         text: 'Every light of the plan to zero.',
@@ -1336,7 +1335,7 @@ export const GUIDES: readonly Guide[] = [
         side: 'below',
         distance: 31,
         title: 'Edit',
-        text: 'Brings the lights of the patch onto the plan, sizes the stage, puts a picture under it.',
+        text: 'Brings the lights of the patch onto the plan, sizes the stage, puts a picture under it; the trusses and each light in 3D.',
       },
       {
         target: [

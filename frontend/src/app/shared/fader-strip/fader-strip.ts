@@ -15,6 +15,8 @@ import { MEMORY_NAME_LENGTH, NOTE_LINE_LENGTH, inTwoLines, joinNote, noteInOneLi
 import { CycleBar, CycleOf } from '../cycle-bar';
 import { Fader } from '../fader/fader';
 import { LampButton, LampTone } from '../lamp-button/lamp-button';
+import { RoleBadge } from '../role-badge/role-badge';
+import type { ChannelRole } from '../../patch/channel-roles';
 import type { ChannelMark } from '../../patch/patch';
 
 /** A key that is used in no step. One shared list, so that the keys have nothing to redraw. */
@@ -31,9 +33,10 @@ const KIND_NAMES = { channel: 'Channel', memory: 'Memory', effect: 'Effect', sou
   host: {
     '[class.up]': 'value() > 0',
     '[class.banded]': "kind() === 'channel'",
+    '[class.badged]': 'badged()',
     '[style.--strip-lamp]': "'var(--key-' + faderTone() + ')'",
   },
-  imports: [CycleBar, Fader, LampButton],
+  imports: [CycleBar, Fader, LampButton, RoleBadge],
   selector: 'lm-fader-strip',
   styleUrl: './fader-strip.css',
   templateUrl: './fader-strip.html',
@@ -47,6 +50,12 @@ export class FaderStrip {
    * the fader shows, from the light's first channel to its last; null for a free channel.
    */
   readonly mark = input<ChannelMark | null>(null);
+  /**
+   * For a channel on the Patch view: a row over the level for the marker of what the channel does, on every
+   * strip, so that the faders stand level; `role` is that marker, null for a channel of no light.
+   */
+  readonly badged = input(false);
+  readonly role = input<ChannelRole | null>(null);
   /** What a screen reader says for the level, when it says more than the number: "32, Open"; null for the number. */
   readonly valueText = input<string | null>(null);
   /** What the key prints in place of the number: a channel's number in its universe, 113 for channel 625. */

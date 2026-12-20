@@ -1,15 +1,7 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
 import { uploadSoundFile } from '../sound-files';
-import {
-  SOUND_FILE_ENDINGS,
-  isTrack,
-  newSound,
-  newTrack,
-  timeText,
-  trackText,
-  tracksPlaylist,
-} from '../sounds';
+import { SOUND_FILE_ENDINGS, newSound, timeText } from '../sounds';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { RecordSection } from '../../shared/record-section/record-section';
 import { SoundEditor } from '../sound-editor/sound-editor';
@@ -22,9 +14,7 @@ import { SoundWaveStrip } from '../sound-wave/sound-wave';
  * and Del beside them and the sound section (MUTE and the volume of all sounds); under them the sound
  * chosen by its name: Play and Pause in one key and Stop, where it is, and its editor (the device the
  * sounds play on is in Settings). An empty number takes files: Choose files…, or files dropped onto the
- * view. Several fill it and the next empty numbers, in the order of their names; none is replaced. While a
- * Soundcraft Ui mixer answers, it takes a track of the mixer's USB stick too: of the playlist chosen in
- * Settings, or any of its tracks.
+ * view. Several fill it and the next empty numbers, in the order of their names; none is replaced.
  */
 @Component({
   host: {
@@ -63,53 +53,15 @@ export class SoundsView {
     if (!sound)
       return `Sound ${this.chosen()} is empty. Add a file to it, or choose another sound by its name.`;
     const playback = this.playback();
-    const track = isTrack(sound);
     const state = playback?.missing
-      ? track
-        ? 'it did not play: the mixer does not answer, or its stick has no such track'
-        : 'its file cannot be played'
+      ? 'its file cannot be played'
       : !playback?.playing
         ? 'quiet'
-        : track && playback.length
-          ? `playing, ${timeText(playback.position)} of ${timeText(playback.length)}`
-          : playback.fading
-            ? 'fading'
-            : 'playing';
-    const source = track
-      ? `a track of the mixer (${trackText(sound)})`
-      : `${sound.file}, ${timeText(sound.seconds)}`;
-    return `Sound ${sound.number}, ${sound.name || 'without a name'}: ${source}, ${state}.`;
+        : playback.fading
+          ? 'fading'
+          : 'playing';
+    return `Sound ${sound.number}, ${sound.name || 'without a name'}: ${sound.file}, ${timeText(sound.seconds)}, ${state}.`;
   });
-
-  /** The first line of the list of tracks of the playlist chosen in Settings (or of every track). */
-  protected readonly tracksText = computed(() => {
-    const count = this.store.playlistTracks().length;
-    return count === 0 ? 'No tracks in it' : `Track… (${count})`;
-  });
-
-  /** A playlist as the page shows it: the mixer's own two by what they hold. */
-  protected playlistText(name: string): string {
-    if (name === '~all~') return 'All tracks';
-    if (name === '~root~') return 'Tracks outside the folders';
-    return this.shown(name);
-  }
-
-  /** A name of the stick in the usual form of its letters (a stick may keep "é" as two characters). */
-  protected shown(name: string): string {
-    return name.normalize('NFC');
-  }
-
-  /** The playlist whose tracks are offered: the one of Settings, or every track. */
-  protected readonly playlist = computed(() => tracksPlaylist(this.store.mixer()));
-
-  /** A track chosen becomes the sound of the chosen number, named after it. */
-  protected onTrack(event: Event): void {
-    const field = event.target as HTMLSelectElement;
-    const name = field.value;
-    field.value = '';
-    if (name === '' || this.store.live()) return;
-    this.store.setSound(newTrack(this.chosen(), this.playlist(), name));
-  }
 
   /**
    * Play: a sound that does not play starts as its key starts it (in its fade in, from its start); a paused

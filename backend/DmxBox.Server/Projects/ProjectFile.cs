@@ -180,6 +180,42 @@ internal sealed class ProjectFileStage
     /// <summary>The groups of lights. Written only when there are some.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public List<ProjectFileGroup?>? Groups { get; set; }
+
+    /// <summary>How high the stage stands over the floor of the hall, in meters. A file that does not say means 0.6.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? StageHeight { get; set; }
+
+    /// <summary>The trusses of the rig, numbered from 1 in this order (version 25). Written only when there are some.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<ProjectFileTruss?>? Trusses { get; set; }
+}
+
+/// <summary>A truss of the rig, as it stands in a project file, see <see cref="Truss"/>.</summary>
+internal sealed class ProjectFileTruss
+{
+    /// <summary>What the owner calls it. Written only when it has a name.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Name { get; set; }
+
+    /// <summary>Where its middle is: squares from the left edge of the stage.</summary>
+    public double? X { get; set; }
+
+    /// <summary>Where its middle is: squares from the back edge of the stage.</summary>
+    public double? Y { get; set; }
+
+    /// <summary>How it is turned, in degrees clockwise. A file that does not say means 0: across the stage.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Angle { get; set; }
+
+    /// <summary>How long it is, in meters (how tall, for an upright one).</summary>
+    public double? Length { get; set; }
+
+    /// <summary>How high it is, in meters from the floor of the stage.</summary>
+    public double? Height { get; set; }
+
+    /// <summary>"chains", "towers", "floor" or "upright". A file that does not say means chains.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Support { get; set; }
 }
 
 /// <summary>A kind of light from the fixture library, as it stands in a project file, see <see cref="FixtureType"/>.</summary>
@@ -343,6 +379,18 @@ internal sealed class ProjectFileLight
     /// <summary>Its color on the Patch view, 1 to 8. Written only for a light that has one; none means the one its place in the list gives.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Mark { get; set; }
+
+    /// <summary>How wide its beam opens, in degrees (version 25). Written only for a light that has one of its own.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Beam { get; set; }
+
+    /// <summary>How far a moving head's pan turns, in degrees (version 25). Written only for a head that has its own.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? PanRange { get; set; }
+
+    /// <summary>How far a moving head's tilt turns, in degrees (version 25). Written only for a head that has its own.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? TiltRange { get; set; }
 }
 
 /// <summary>A place of a light on the stage plan, as it stands in a project file of version 19.</summary>
@@ -369,6 +417,26 @@ internal sealed class ProjectFilePlace
     /// <summary>How deep it is, in squares. A file that does not say means 1.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Depth { get; set; }
+
+    /// <summary>How high its base is, in meters from the floor of the stage (version 25). A file that does not say means not placed in 3D.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Height { get; set; }
+
+    /// <summary>"hanging" or "sideways" (version 25). A file that does not say means upright.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Hang { get; set; }
+
+    /// <summary>How far up (+) or down (-) the beam of a fixed light points, in degrees (version 25). Written only when set.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Tilt { get; set; }
+
+    /// <summary>True for a light on a stand (version 25). Written only then.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? Stand { get; set; }
+
+    /// <summary>The truss it is fixed to, by its place in the list of trusses, from 1 (version 25). Written only then.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Truss { get; set; }
 }
 
 /// <summary>
@@ -383,15 +451,18 @@ internal sealed class ProjectFileSound
 
     public string? Name { get; set; }
 
-    /// <summary>The name of its file, in the folder beside the project's file; for a track of the mixer its name on the stick.</summary>
+    /// <summary>The name of its file, in the project's ZIP (or, in a file of before, in the folder beside it).</summary>
     public string? File { get; set; }
 
-    /// <summary>Only for a track of the mixer's USB player: its playlist. Written only then.</summary>
+    /// <summary>
+    /// A track of the USB player of a Soundcraft Ui mixer, from a Lunet that played them: its playlist. Read only, to
+    /// leave such a sound out; never written.
+    /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Playlist { get; set; }
 
     /// <summary>The start of the SHA-256 of its file: how the desk program finds it without the folder.</summary>
-    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]   // a track of the mixer has none
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Hash { get; set; }
 
     /// <summary>How long the file is, in seconds.</summary>
@@ -710,7 +781,7 @@ internal sealed class ProjectFileMoment
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Sound { get; set; }
 
-    /// <summary>Seconds in its file (of a track: in the track). Written only for a moment of a sound.</summary>
+    /// <summary>Seconds in its file. Written only for a moment of a sound.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Seconds { get; set; }
 

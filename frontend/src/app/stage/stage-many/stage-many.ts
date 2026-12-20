@@ -12,6 +12,7 @@ import {
 import { mixesColor, typeOf, wheelColors } from '../../fixtures/fixtures';
 import { ColorPick, ColorPicker } from '../../shared/color-picker/color-picker';
 import { PlaceRef, halfDepthOf, hasPlace, keptOn, withoutPlaces } from '../stage-lights';
+import { slidAlong } from '../three-d/rig-edit';
 
 /** A place chosen, with its light and where it stands. */
 interface Chosen {
@@ -152,7 +153,13 @@ export class StageMany {
         continue;
       }
       refs.push({ id: item.light.id, index: item.light.places.length + more.length });
-      more.push({ ...item.place, ...keptOn(plan, item.place.x, item.place.y + by, item.place) });
+      // a copy of a place on a truss goes along the truss, as far beside it as the place is, and stays on it
+      const truss = (plan.trusses ?? []).find((each) => each.id === item.place.truss);
+      more.push(
+        truss
+          ? slidAlong(plan, item.place, item.place.x + Math.cos((truss.angle * Math.PI) / 180) * by, item.place.y + Math.sin((truss.angle * Math.PI) / 180) * by)
+          : { ...item.place, ...keptOn(plan, item.place.x, item.place.y + by, item.place) },
+      );
       added.set(item.light.id, more);
     }
     const left =
@@ -201,7 +208,8 @@ export class StageMany {
               places: light.places.map((place, index) => {
                 if (!hasPlace(refs, { id: light.id, index })) return place;
                 const shaped = { ...place, ...changes(place) };
-                return { ...shaped, ...keptOn(plan, shaped.x, shaped.y, shaped) };
+                // a place on a truss stays where it is on it; the others go onto the grid of their new shape
+                return place.truss != null ? shaped : { ...shaped, ...keptOn(plan, shaped.x, shaped.y, shaped) };
               }),
             }
           : light,

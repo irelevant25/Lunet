@@ -323,6 +323,5 @@ internal sealed class SoundMixer : ISampleProvider
 /// <summary>Whether a sound plays, as the mixer tells the desk.</summary>
 /// <param name="Playing">True from its start until its end, or until it is stopped.</param>
 /// <param name="Position">Where it is in its file, in seconds.</param>
-/// <param name="Missing">True when its file could not be found or opened, or its track cannot be played (see <see cref="UiTrackPlayer"/>).</param>
-/// <param name="Length">For a track of the mixer: how long it is, in seconds, as the mixer said; 0 when unknown.</param>
-internal readonly record struct SoundVoiceState(bool Playing, double Position, bool Missing, double Length = 0);
+/// <param name="Missing">True when its file could not be found or opened.</param>
+internal readonly record struct SoundVoiceState(bool Playing, double Position, bool Missing);

@@ -284,3 +284,34 @@ h2 {
 :host-context(.mobile) .plan {
   --plan-w: 100cqw;
 }
+
+/* 2D or 3D: between the sentence and the keys */
+.dimensions {
+  display: flex;
+  flex: none;
+  gap: var(--strip-gap);
+}
+
+/* a truss of the rig, under the lights: a bar of lattice at its middle, turned as it is; an upright one a square */
+.truss {
+  position: absolute;
+  width: calc(var(--sq) * var(--length));
+  height: calc(var(--sq) * 0.6);
+  box-sizing: border-box;
+  border: 1px solid #6b7482;
+  background: repeating-linear-gradient(45deg, rgb(150 158 170 / 45%) 0 1px, transparent 1px calc(var(--sq) * 0.3));
+  pointer-events: none;
+  /* turned about its middle, which stands at its place */
+  transform: translate(-50%, -50%) rotate(var(--angle));
+}
+
+.truss.upright {
+  background:
+    linear-gradient(45deg, transparent calc(50% - 1px), #6b7482 calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)),
+    linear-gradient(-45deg, transparent calc(50% - 1px), #6b7482 calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px));
+}
+
+.truss.chosen {
+  border-color: var(--system);
+  box-shadow: 0 0 0 1px var(--system);
+}

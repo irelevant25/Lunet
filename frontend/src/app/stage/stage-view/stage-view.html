@@ -1,6 +1,35 @@
 <header>
   <h2>Stage</h2>
   <p class="summary">{{ summary() }}</p>
+  <!-- the plan seen from above, or the stage in 3D: the choice belongs to this device -->
+  @if (store.stageKnown()) {
+    <div class="dimensions" role="group" aria-label="The stage in 2D or in 3D">
+      <button
+        lmLamp
+        type="button"
+        tone="stage-3d"
+        data-action="stage.2d"
+        title="The plan of the stage, seen from above"
+        [level]="threeD() ? 1 : 3"
+        [attr.aria-pressed]="!threeD()"
+        (click)="settings.setStageThreeD(false)"
+      >
+        2D
+      </button>
+      <button
+        lmLamp
+        type="button"
+        tone="stage-3d"
+        data-action="stage.3d"
+        title="The stage in 3D: the lights at their heights, their beams in the air"
+        [level]="threeD() ? 3 : 1"
+        [attr.aria-pressed]="threeD()"
+        (click)="settings.setStageThreeD(true)"
+      >
+        3D
+      </button>
+    </div>
+  }
   <div class="keys">
     <!-- Clear of the main view, the same key: every channel fader and memory fader to zero -->
     <button
@@ -63,6 +92,26 @@
   <lm-stage-stack />
 }
 
+@if (threeD()) {
+  <!-- The stage in 3D, in the room of the plan: its code comes when it is first shown. -->
+  @defer {
+    <lm-stage-3d
+      [plan]="store.stage()"
+      [live]="live3d()"
+      [chosen]="chosenPlaces()"
+      [editing]="editing()"
+      [truss]="chosenTruss()"
+      (picked)="onPicked3d($event)"
+      (trussPicked)="chosenTruss.set($event)"
+      (edited)="store.setStage($event)"
+      (dropped)="onDropped3d($event)"
+      (framed)="onFramed3d($event)"
+      (doubled)="onLightDouble($event)"
+    />
+  } @placeholder {
+    <div class="room"></div>
+  }
+} @else {
 <!-- The plan keeps the shape of the stage and the room around it, as big as the window allows. -->
 <div class="room">
   <div
@@ -106,6 +155,21 @@
       [style.width.%]="stageBox().width"
       [style.height.%]="stageBox().height"
     ></div>
+
+    @for (truss of trussesShown(); track truss.id) {
+      <!-- a truss of the rig, under the lights: its lights hang on it (the 3D view shows its height) -->
+      <div
+        class="truss"
+        aria-hidden="true"
+        [class.upright]="truss.upright"
+        [class.chosen]="truss.chosen"
+        [title]="truss.name"
+        [style.left.%]="truss.left"
+        [style.top.%]="truss.top"
+        [style.--length]="truss.length"
+        [style.--angle]="truss.angle + 'deg'"
+      ></div>
+    }
 
     @for (item of shown(); track item.key) {
       <div
@@ -220,6 +284,7 @@
   <!-- under the plan, so that no light can stand on it -->
   <p class="audience" aria-hidden="true">Audience</p>
 </div>
+}
 
 <!-- There unless the key Light hides it (while Edit is lit it is there anyway): the chosen light
      with its faders; while Edit is lit, what can be changed of it or of the stage; otherwise what a
@@ -232,6 +297,7 @@
   } @else {
     <lm-stage-panel
       [(chosen)]="chosen"
+      [(truss)]="chosenTruss"
       [many]="manyNow()"
       [editing]="editing()"
       (manyChange)="onMany($event)"

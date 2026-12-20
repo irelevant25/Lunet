@@ -1,0 +1,10 @@
+@if (glyph(); as glyph) {
+  <svg viewBox="0 0 20 20">
+    @if (glyph.lines) {
+      <path class="lines" [attr.d]="glyph.lines" />
+    }
+    @if (glyph.filled) {
+      <path class="filled" [attr.d]="glyph.filled" />
+    }
+  </svg>
+}

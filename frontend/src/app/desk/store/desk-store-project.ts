@@ -1,5 +1,6 @@
 import {
   BoxPlan,
+  DEFAULT_STAGE_HEIGHT,
   EMPTY_STAGE,
   FoundNode,
   NetworkChoice,
@@ -450,6 +451,8 @@ export abstract class DeskStoreProject extends DeskStoreStack {
       })),
       types: plan.types ?? [],
       groups: plan.groups ?? [],
+      stageHeight: plan.stageHeight ?? DEFAULT_STAGE_HEIGHT,
+      trusses: plan.trusses ?? [],
     };
     this.stage.set(filled);
     if (filled.pictureId === this.stagePictureId) return;

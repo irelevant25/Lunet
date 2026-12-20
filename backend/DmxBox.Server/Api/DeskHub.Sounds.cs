@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.SignalR;
 
 namespace DmxBox.Server.Api;
 
-// The hub's part for the sounds: the sounds, playing them, the device of the PC and a Soundcraft Ui mixer.
+// The hub's part for the sounds: the sounds, playing them, the device of the PC.
 internal partial class DeskHub
 {
     /// <summary>Binds a sound key of the independents to a sound.</summary>
@@ -38,13 +38,9 @@ internal partial class DeskHub
         if (sound is null)
             throw new DeskException("The sound is missing.");
 
-        Sound named = sound;
-        if (sound.Playlist is null)
-        {
-            SoundFileInfo info = _soundFiles.InfoOf(sound.Hash?.Trim().ToLowerInvariant())
-                ?? throw new DeskException($"Sound {sound.Number}: the desk program does not have its file. Add the file again.");
-            named = sound with { Seconds = info.Seconds, File = UniqueFileName(sound) };
-        }
+        SoundFileInfo info = _soundFiles.InfoOf(sound.Hash?.Trim().ToLowerInvariant())
+            ?? throw new DeskException($"Sound {sound.Number}: the desk program does not have its file. Add the file again.");
+        Sound named = sound with { Seconds = info.Seconds, File = UniqueFileName(sound) };
 
         Sound kept;
         using (_history.Change($"sound {sound.Number}", $"sound {sound.Number}"))
@@ -131,22 +127,12 @@ internal partial class DeskHub
         return _sound.View();
     }
 
-    /// <summary>Takes another device of the sound, other outputs, another mixer or another playlist. Only from a page on the PC.</summary>
-    /// <param name="setup">The device ("" for Windows' default), the pair of outputs from 1, the device to listen on, the mixer and its playlist.</param>
+    /// <summary>Takes another device of the sound, other outputs or another device to listen on. Only from a page on the PC.</summary>
+    /// <param name="setup">The device ("" for Windows' default), the pair of outputs from 1, the device to listen on.</param>
     public SoundOutputView SetSoundOutput(SoundSetup setup)
     {
         RequireLocal(SoundDeviceOnThePc);
         return _sound.SetSetup(setup);   // the pages hear of it from the engine
-    }
-
-    /// <summary>
-    /// The Soundcraft Ui mixers in the networks of the PC: the key Find of Settings. It takes about three
-    /// seconds and changes nothing. Only from a page on the PC, as the mixer belongs to it.
-    /// </summary>
-    public Task<FoundMixer[]> FindMixers()
-    {
-        RequireLocal(SoundDeviceOnThePc);
-        return _sound.FindMixersAsync(Context.ConnectionAborted);
     }
 
     /// <summary>
@@ -232,60 +218,15 @@ internal partial class DeskHub
         return _sound.ListenNow();
     }
 
-    /// <summary>
-    /// The playlists of the USB stick of the Soundcraft Ui mixer, as the mixer names them: its folders,
-    /// "~all~" (every track) and "~root~" (the tracks outside the folders). Empty while the mixer does not
-    /// answer. For any page: the tracks become sounds there.
-    /// </summary>
-    public Task<string[]> GetMixerPlaylists()
-    {
-        return _sound.MixerPlaylistsAsync(Context.ConnectionAborted);
-    }
-
-    /// <summary>
-    /// Every track of a playlist of the mixer's USB stick that is no sound yet becomes one, in the free
-    /// numbers from the lowest on, named after the track. As one step of Undo; refused while the stack is
-    /// live.
-    /// </summary>
-    /// <param name="playlist">The playlist, as <see cref="GetMixerPlaylists"/> gave it; empty for all the tracks of the stick.</param>
-    /// <returns>How many sounds came: fewer than its tracks where some were sounds already, or the numbers ran out.</returns>
-    public async Task<int> AddMixerTracks(string playlist)
-    {
-        if (string.IsNullOrEmpty(playlist))
-            playlist = AllTracks;
-
-        string[] tracks = await _sound.MixerTracksAsync(playlist, Context.ConnectionAborted);
-        if (tracks.Length == 0)
-            throw new DeskException($"The mixer lists no tracks in {playlist}: is it there, and does it answer?");
-
-        int[] numbers;
-        using (_history.Change($"the tracks of {playlist}"))
-            numbers = _desk.AddTracks(playlist, tracks);
-
-        if (numbers.Length > 0)
-            await TellSoundsAsync(numbers[0]);
-        return numbers.Length;
-    }
-
-    /// <summary>The tracks of one playlist of the mixer's USB stick, by their names there. Empty while the mixer does not answer.</summary>
-    /// <param name="playlist">The playlist, as <see cref="GetMixerPlaylists"/> gave it.</param>
-    public Task<string[]> GetMixerTracks(string playlist)
-    {
-        return _sound.MixerTracksAsync(playlist ?? "", Context.ConnectionAborted);
-    }
-
     private const string SoundDeviceOnThePc =
         "The device of the sound belongs to the PC the desk program runs on: only a page on that PC sets it.";
-
-    // The playlist of every track of a mixer's stick, as the mixer names it.
-    private const string AllTracks = "~all~";
 
     // The name a sound's file gets in the project: its own, unless another sound of the project has
     // that name for another file; then "thunder (2).mp3", "thunder (3).mp3", ...
     private string UniqueFileName(Sound sound)
     {
         string name = SoundStore.CheckedFileName(sound.File, $"Sound {sound.Number}");
-        Sound[] others = [.. _desk.GetSounds().Where(other => other.Number != sound.Number && other.Hash != sound.Hash && !other.IsTrack)];
+        Sound[] others = [.. _desk.GetSounds().Where(other => other.Number != sound.Number && other.Hash != sound.Hash)];
         string candidate = name;
         for (int count = 2; others.Any(other => string.Equals(other.File, candidate, StringComparison.OrdinalIgnoreCase)); count++)
             candidate = $"{Path.GetFileNameWithoutExtension(name)} ({count}){Path.GetExtension(name)}";

@@ -30,7 +30,7 @@ import {
   Welcome,
 } from '../desk/desk-types';
 import { Effect, EffectLightsPreview } from '../effects/effects';
-import { FoundMixer, newSound, Sound, SoundOutput, SoundSetup } from '../sounds/sounds';
+import { newSound, Sound, SoundOutput, SoundSetup } from '../sounds/sounds';
 import {
   type MidiMapping,
   type MidiMonitorLine,
@@ -223,11 +223,6 @@ export class FakeConnection {
   sounds: Sound[] = [];
   /** The device of the sound, as the backend answers "GetSoundOutput": none (a page not on the PC) unless a test gives it. */
   soundOutput: SoundOutput | undefined = undefined;
-  /** The playlists of the mixer's USB stick and their tracks, as "GetMixerPlaylists" and "GetMixerTracks" answer. */
-  mixerPlaylists: string[] = [];
-  mixerTracks: Record<string, string[]> = {};
-  /** The mixers the key Find of Settings finds, as "FindMixers" answers. */
-  mixersFound: FoundMixer[] = [];
   /** The MIDI of the PC, as the backend answers "GetMidi": none (a desk program from before MIDI) unless a test gives it. */
   midi: MidiState | undefined = undefined;
   /** The messages that came in from the controllers, as "WatchMidi" answers. */
@@ -376,9 +371,6 @@ export class FakeConnection {
     if (method === 'GetSoundOutput') return this.soundOutput;
     if (method === 'SetSoundOutput')
       return (this.soundOutput = { ...this.soundOutput!, ...(args[0] as SoundSetup) });
-    if (method === 'GetMixerPlaylists') return this.mixerPlaylists;
-    if (method === 'GetMixerTracks') return this.mixerTracks[args[0] as string] ?? [];
-    if (method === 'FindMixers') return this.mixersFound;
     if (method === 'PreviewEffectLights') return this.effectLights;
     if (method === 'GetMidi') return this.midi;
     if (method === 'WatchMidi') return args[0] ? this.midiLines : undefined;

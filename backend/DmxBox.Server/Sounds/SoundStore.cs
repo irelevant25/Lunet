@@ -225,7 +225,7 @@ internal sealed class SoundStore
         var missing = new List<string>();
         for (int index = 0; index < sounds.Length; index++)
         {
-            if (sounds[index] is not { } sound || sound.IsTrack)
+            if (sounds[index] is not { } sound)
                 continue;
 
             string beside = Path.Combine(folder, sound.File);

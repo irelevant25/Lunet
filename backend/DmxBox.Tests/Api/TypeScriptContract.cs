@@ -26,7 +26,6 @@ internal static class TypeScriptContract
 
     private static readonly string[] SoundStates = [SoundOutputView.Playing, SoundOutputView.Missing, SoundOutputView.NoDevice, SoundOutputView.Off];
     private static readonly string[] ListenStates = ["", .. SoundStates, SoundOutputView.Same];
-    private static readonly string[] MixerStates = [UiMixer.None, UiMixer.Connecting, UiMixer.Connected];
     private static readonly string[] Targets = [Step.Channel, Step.Memory, Step.Fixture, Step.Group, Step.Release, Step.EffectTarget, Step.SoundTarget];
 
     // Texts that may only be one of a few: the page knows them as a union. The values come from the
@@ -38,6 +37,8 @@ internal static class TypeScriptContract
         [(typeof(SoloKey), nameof(SoloKey.Target))] = [Step.Channel, Step.Memory],
         [(typeof(StackPlayback), nameof(StackPlayback.State))] = [Desk.Idle, Desk.Fading, Desk.Waiting, Desk.Holding],
         [(typeof(StagePlace), nameof(StagePlace.Shape))] = [StageLight.Round, StageLight.Square],
+        [(typeof(StagePlace), nameof(StagePlace.Hang))] = [StageLight.Hanging, StageLight.Sideways, StageLight.Upright],
+        [(typeof(Truss), nameof(Truss.Support))] = [Truss.Chains, Truss.Towers, Truss.Floor, Truss.Upright],
         [(typeof(StagePlan), nameof(StagePlan.PictureOver))] = [StagePlan.PictureOverStage, StagePlan.PictureOverPlan],
         [(typeof(Effect), nameof(Effect.Kind))] = [Effect.MovementKind, Effect.IntensityKind, Effect.ColorKind, Effect.PixelKind],
         [(typeof(Effect), nameof(Effect.Direction))] = [Effect.Forward, Effect.Back],
@@ -52,9 +53,7 @@ internal static class TypeScriptContract
         [(typeof(OutputView), nameof(OutputView.State))] = [OutputView.Connected, OutputView.Missing, OutputView.Sending, OutputView.Conflict],
         [(typeof(SoundOutputView), nameof(SoundOutputView.State))] = SoundStates,
         [(typeof(SoundOutputView), nameof(SoundOutputView.ListenState))] = ListenStates,
-        [(typeof(SoundOutputView), nameof(SoundOutputView.MixerState))] = MixerStates,
         [(typeof(ListenView), nameof(ListenView.State))] = ListenStates,
-        [(typeof(MixerView), nameof(MixerView.State))] = MixerStates,
         [(typeof(MidiDeviceView), nameof(MidiDeviceView.State))] = [MidiDeviceView.Open, MidiDeviceView.Missing, MidiDeviceView.Failed, MidiDeviceView.Unused],
         [(typeof(MidiMapping), nameof(MidiMapping.Message))] = MidiMapping.Messages,
         [(typeof(MidiMapping), nameof(MidiMapping.Mode))] = [MidiMapping.Absolute, MidiMapping.RelativeTwos, MidiMapping.RelativeOffset, MidiMapping.RelativeSign],

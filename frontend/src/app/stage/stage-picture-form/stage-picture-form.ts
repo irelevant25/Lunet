@@ -3,6 +3,7 @@ import { DeskStore } from '../../desk/desk-store';
 import { STAGE_BACK_ROOM, STAGE_FRONT_ROOM, STAGE_SIDE_ROOM, StagePlan } from '../../desk/desk-types';
 import { readPicture, sizeOf } from '../stage-picture';
 import { resized } from '../stage-lights';
+import { fitTrusses } from '../three-d/rig-edit';
 
 /**
  * The picture under the stage plan, in the panel of the Stage view while Edit is lit and no
@@ -82,5 +83,5 @@ function fitted(plan: StagePlan, picture: { width: number; height: number }): St
     plan.pictureOver === 'plan'
       ? (plan.width + 2 * STAGE_SIDE_ROOM) * ratio - STAGE_BACK_ROOM - STAGE_FRONT_ROOM
       : plan.width * ratio;
-  return resized(plan, 'depth', depth);
+  return fitTrusses(resized(plan, 'depth', depth), plan);
 }

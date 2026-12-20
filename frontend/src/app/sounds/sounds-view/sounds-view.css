@@ -136,35 +136,6 @@ h3 {
   cursor: default;
 }
 
-/* a track of the mixer's stick: a playlist, then a track of it */
-.track {
-  display: grid;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.choose {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.choose select {
-  max-width: 260px;
-  min-height: 32px;
-  padding: 2px 6px;
-  border: 1px solid var(--sound);
-  border-radius: 4px;
-  background: var(--well);
-  color: var(--legend);
-  font: inherit;
-  font-size: 14px;
-}
-
-.choose select:disabled {
-  opacity: 0.5;
-}
-
 /* ---- mobile: everything under each other, the page scrolls */
 :host-context(.mobile) {
   grid-template-rows: none;

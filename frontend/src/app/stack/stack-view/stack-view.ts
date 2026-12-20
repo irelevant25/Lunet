@@ -2,7 +2,6 @@ import { Component, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DeskStore } from '../../desk/desk-store';
 import { SoundTime, StackStep, TimedStep } from '../../desk/desk-types';
-import { tracksPlaylist } from '../../sounds/sounds';
 import { StepChoices, channelChoices, effectChoices, lightChoices, soundChoices, stepChoices } from '../step-choices';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { MasterSection } from '../../main/master-section/master-section';
@@ -89,12 +88,7 @@ export class StackView {
     memory: stepChoices(this.store.memoryNotes(), (memory) => this.store.memoryStored()[memory - 1]),
     ...lightChoices(this.store.stage()),
     effect: effectChoices(this.store.effects(), this.store.shownEffects()),
-    sound: soundChoices(
-      this.store.sounds(),
-      this.store.shownSounds(),
-      this.store.playlistTracks(),
-      this.store.mixer().state === 'connected' ? tracksPlaylist(this.store.mixer()) : '',
-    ),
+    sound: soundChoices(this.store.sounds(), this.store.shownSounds()),
     release: this.steps()
       .filter((step) => step.target !== 'release')
       .map((step) => ({ number: step.id, text: `${step.cue}: ${this.store.stepWithNote(step)}`, short: step.cue })),

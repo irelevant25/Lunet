@@ -1,8 +1,8 @@
 <div class="head">
   <h3>Channels of U{{ state.universe() }}</h3>
   <span class="hint"
-    >The channel faders of Main, each under the color of its light: a light chosen on the map comes
-    into sight here. They scroll sideways.</span
+    >The channel faders of Main, each under the color of its light and a mark of what it does: a light
+    chosen on the map comes into sight here. They scroll sideways.</span
   >
 </div>
 
@@ -34,6 +34,8 @@
       [note]="store.channelNotes()[channel - 1]"
       [fixture]="store.fixtureLabels()[channel - 1]"
       [mark]="store.channelMarks()[channel - 1]"
+      [badged]="true"
+      [role]="roles()[channel - 1]"
       [locked]="store.live()"
       (valueChange)="store.setChannel(channel, $event)"
       (noteChange)="store.setChannelNote(channel, $event)"

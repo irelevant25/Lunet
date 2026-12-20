@@ -168,7 +168,6 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     {
         return new HelloAnswer(AppInfo.Version, _desk.GetState(), _boxes.Boxes, _projects.Current, _outputs.Outputs)
         {
-            Mixer = _sound.MixerNow(),
             Listen = _sound.ListenNow(),
             SoundToLight = _light.View,
         };

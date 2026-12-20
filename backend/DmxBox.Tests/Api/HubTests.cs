@@ -35,7 +35,7 @@ public sealed class HubTests
         JsonElement hello = await ui.InvokeAsync("Hello");
 
         Assert.Equal(
-            ["version", "desk", "boxes", "project", "outputs", "mixer", "listen", "soundToLight"],
+            ["version", "desk", "boxes", "project", "outputs", "listen", "soundToLight"],
             NamesIn(hello));
         Assert.Equal(TestServer.Version, hello.GetProperty("version").GetString());
 
@@ -1044,7 +1044,7 @@ public sealed class HubTests
         await using HubClient ui = await server.ConnectAsync();
         await using HubClient other = await server.ConnectAsync();
 
-        const string empty = """{"width":16,"depth":10,"lights":[],"pictureId":null,"pictureOpacity":0.6,"pictureOver":"stage","types":[],"groups":[]}""";
+        const string empty = """{"width":16,"depth":10,"lights":[],"pictureId":null,"pictureOpacity":0.6,"pictureOver":"stage","types":[],"groups":[],"stageHeight":0.6,"trusses":[]}""";
         Assert.Equal(empty, (await ui.InvokeAsync("GetStage")).GetRawText());
 
         var plan = new
@@ -1053,18 +1053,21 @@ public sealed class HubTests
             depth = 12,
             lights = new object[]
             {
-                new { id = 1, name = " LED bar ", address = 30, channels = "rgbrgb", color = (string?)null, places = new object[] { new { x = 8.0, y = 1.0, angle = 450, shape = "Square", width = 4, depth = 1 } } },
+                new { id = 1, name = " LED bar ", address = 30, channels = "rgbrgb", color = (string?)null, places = new object[] { new { x = 8.0, y = 1.0, angle = 450, shape = "Square", width = 4, depth = 1, height = 5.0, hang = "Hanging", truss = 1 } } },
                 new { id = 2, name = "Back blue 1", address = 6, channels = "D", color = (string?)"#2060FF", places = new object[] { new { x = 2.0, y = 1.5, angle = 0 }, new { x = 5.0, y = 1.5, angle = 0 } } },
                 new { id = 3, name = "Hazer", address = 40, channels = "X", color = (string?)null, places = Array.Empty<object>() },
             },
+            // a truss of the rig in 3D, the LED bar hanging on it
+            trusses = new object[] { new { id = 1, x = 10.0, y = 1.0, angle = 0, name = " Back ", length = 6.0, height = 5.0, support = "Towers" } },
         };
         await ui.InvokeAsync("SetStage", plan);
         const string kept =
             """{"width":20,"depth":12,"lights":[""" +
-            """{"id":1,"name":"LED bar","address":30,"channels":"RGBRGB","color":null,"places":[{"x":8,"y":1,"angle":90,"shape":"square","width":4,"depth":1}],"type":null,"limit":100,"panLow":0,"panHigh":100,"tiltLow":0,"tiltHigh":100,"homePan":0,"homeTilt":0,"note":"","mark":0},""" +
-            """{"id":2,"name":"Back blue 1","address":6,"channels":"D","color":"#2060ff","places":[{"x":2,"y":1.5,"angle":0,"shape":"round","width":1,"depth":1},{"x":5,"y":1.5,"angle":0,"shape":"round","width":1,"depth":1}],"type":null,"limit":100,"panLow":0,"panHigh":100,"tiltLow":0,"tiltHigh":100,"homePan":0,"homeTilt":0,"note":"","mark":0},""" +
-            """{"id":3,"name":"Hazer","address":40,"channels":"X","color":null,"places":[],"type":null,"limit":100,"panLow":0,"panHigh":100,"tiltLow":0,"tiltHigh":100,"homePan":0,"homeTilt":0,"note":"","mark":0}]""" +
-            ""","pictureId":null,"pictureOpacity":0.6,"pictureOver":"stage","types":[],"groups":[]}""";
+            """{"id":1,"name":"LED bar","address":30,"channels":"RGBRGB","color":null,"places":[{"x":8,"y":1,"angle":90,"shape":"square","width":4,"depth":1,"height":5,"hang":"hanging","tilt":null,"stand":false,"truss":1}],"type":null,"limit":100,"panLow":0,"panHigh":100,"tiltLow":0,"tiltHigh":100,"homePan":0,"homeTilt":0,"beam":0,"panRange":0,"tiltRange":0,"note":"","mark":0},""" +
+            """{"id":2,"name":"Back blue 1","address":6,"channels":"D","color":"#2060ff","places":[{"x":2,"y":1.5,"angle":0,"shape":"round","width":1,"depth":1,"height":null,"hang":null,"tilt":null,"stand":false,"truss":null},{"x":5,"y":1.5,"angle":0,"shape":"round","width":1,"depth":1,"height":null,"hang":null,"tilt":null,"stand":false,"truss":null}],"type":null,"limit":100,"panLow":0,"panHigh":100,"tiltLow":0,"tiltHigh":100,"homePan":0,"homeTilt":0,"beam":0,"panRange":0,"tiltRange":0,"note":"","mark":0},""" +
+            """{"id":3,"name":"Hazer","address":40,"channels":"X","color":null,"places":[],"type":null,"limit":100,"panLow":0,"panHigh":100,"tiltLow":0,"tiltHigh":100,"homePan":0,"homeTilt":0,"beam":0,"panRange":0,"tiltRange":0,"note":"","mark":0}]""" +
+            ""","pictureId":null,"pictureOpacity":0.6,"pictureOver":"stage","types":[],"groups":[],"stageHeight":0.6,"trusses":[""" +
+            """{"id":1,"x":10,"y":1,"angle":0,"name":"Back","length":6,"height":5,"support":"towers"}]}""";
         await AssertNextAsync(other, "StageChanged", $"[{kept}]");
         await AssertNextAsync(other, "ProjectChanged", """[{"name":"Untitled","path":null,"unsaved":true}]""");
         await AssertNextAsync(other, "HistoryChanged", """[{"undo":"the stage plan","redo":null}]""");

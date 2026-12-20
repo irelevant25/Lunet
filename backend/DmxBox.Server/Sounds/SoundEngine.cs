@@ -20,7 +20,7 @@ internal interface ISoundPlayer
     /// <summary>A sound stops: it fades out in a moment and is gone.</summary>
     void Stop(int number);
 
-    /// <summary>A sound that plays goes on from another place, in seconds of its file (of its track).</summary>
+    /// <summary>A sound that plays goes on from another place, in seconds of its file.</summary>
     void Seek(int number, double seconds);
 
     /// <summary>
@@ -34,12 +34,6 @@ internal interface ISoundPlayer
 
     /// <summary>Whether a sound plays, and where it is in its file.</summary>
     SoundVoiceState StateOf(int number);
-
-    /// <summary>Tells when the volume of all sounds was set elsewhere, in decibels: on a Soundcraft Ui mixer.</summary>
-    event Action<double>? VolumeHeard;
-
-    /// <summary>Tells when MUTE was set elsewhere: on a Soundcraft Ui mixer.</summary>
-    event Action<bool>? MuteHeard;
 }
 
 /// <summary>No sound at all, for a desk without the sound engine (the tests of other parts): a sound plays from its start until it is stopped.</summary>
@@ -72,30 +66,14 @@ internal sealed class NoSoundPlayer : ISoundPlayer
     }
 
     public SoundVoiceState StateOf(int number) => new(_playing[number - 1], 0, false);
-
-    // nothing to hear of
-    public event Action<double>? VolumeHeard
-    {
-        add { }
-        remove { }
-    }
-
-    public event Action<bool>? MuteHeard
-    {
-        add { }
-        remove { }
-    }
 }
 
 /// <summary>
 /// The sound of the desk program: the mixer (<see cref="SoundMixer"/>) played on the device of the
 /// PC chosen in Settings, or on Windows' default device; with LISTEN ON once more, in stereo, on a
-/// second device, to hear what goes out (<see cref="ListenTap"/>). Beside them the tracks of the USB
-/// stick of a Soundcraft Ui mixer play on the mixer's own player (<see cref="UiTrackPlayer"/>), while
-/// it answers: each sound is a file or a track, and plays where it belongs. The devices, the pair of
-/// outputs of the sounds, the mixer and its playlist belong to the PC, kept in sound.json beside the
-/// LAN password. A device that is pulled out, and a mixer that is not there, are looked for again
-/// every 2 seconds.
+/// second device, to hear what goes out (<see cref="ListenTap"/>). The devices and the pair of outputs
+/// of the sounds belong to the PC, kept in sound.json beside the LAN password. A device that is pulled
+/// out is looked for again every 2 seconds.
 /// </summary>
 /// <remarks>
 /// Only Windows has devices here (WASAPI). Elsewhere, and with the setting "Sound:Output" at "none"
@@ -117,11 +95,6 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
     private readonly Lock _lock = new();
     private readonly long[] _starts = new long[Sound.MaxSounds];
     private readonly SoundMixer _mixer = new(DefaultRate, 2);
-    private readonly Func<IUiSocket> _sockets;
-    private readonly UiMixer _ui;
-    private readonly UiTrackPlayer _tracks;
-    private readonly bool[] _onMixer = new bool[Sound.MaxSounds];   // the sound under this number is a track of the mixer
-    private bool _started;
     private SoundSetup _setup = new();
     private ISoundOutput? _output;
     private string _openName = "";
@@ -140,9 +113,7 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
     /// <param name="setupFile">Where the PC's device and outputs are kept.</param>
     /// <param name="devices">False: play to no device at all (the tests, a test desk).</param>
     /// <param name="log">Where the engine writes what happens.</param>
-    /// <param name="sockets">Makes the websocket to a Soundcraft Ui mixer: a real one, or a pretend mixer in the tests.</param>
-    /// <param name="clock">The time in seconds, for the tracks of a mixer; a clock of its own when none is given.</param>
-    public SoundEngine(SoundStore store, string setupFile, bool devices, ILogger log, Func<IUiSocket>? sockets = null, Func<double>? clock = null)
+    public SoundEngine(SoundStore store, string setupFile, bool devices, ILogger log)
     {
         _store = store;
         _setupFile = setupFile;
@@ -150,48 +121,18 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
         _log = log;
         _setup = ReadSetup();
         _mixer.Route(_setup.Outputs - 1);
-        _sockets = sockets ?? (() => new UiWebSocket());
-        _ui = new UiMixer(_sockets, log);
-        var watch = Stopwatch.StartNew();
-        _tracks = new UiTrackPlayer(_ui, clock ?? (() => watch.Elapsed.TotalSeconds));
-        _tracks.VolumeHeard += decibels => VolumeHeard?.Invoke(decibels);
-        _tracks.MuteHeard += mute => MuteHeard?.Invoke(mute);
-        _ui.Changed += OnMixerLink;
     }
-
-    /// <summary>Tells when a hand set PLAYER L/R on the mixer: the volume of all sounds, in decibels.</summary>
-    public event Action<double>? VolumeHeard;
-
-    /// <summary>Tells when a hand muted or unmuted PLAYER L/R on the mixer: MUTE.</summary>
-    public event Action<bool>? MuteHeard;
 
     /// <summary>Tells when the device or its state changed, for the pages on the PC.</summary>
     public event Action<SoundOutputView>? Changed;
 
-    /// <summary>Tells when the mixer was found or lost, or another playlist was chosen, for every page.</summary>
-    public event Action<MixerView>? MixerChanged;
-
     /// <summary>The mixer, for the tests.</summary>
     internal SoundMixer Mixer => _mixer;
-
-    /// <summary>The link to the Soundcraft Ui mixer, for the tests.</summary>
-    internal UiMixer Ui => _ui;
-
-    /// <summary>The player of the tracks of the mixer, for the tests.</summary>
-    internal UiTrackPlayer Tracks => _tracks;
 
     public Task StartAsync(CancellationToken cancellationToken)
     {
         Open();
         _watch = new Timer(_ => Watch(), null, TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2));
-        string mixer;
-        lock (_lock)
-        {
-            _started = true;
-            mixer = _setup.Mixer;
-        }
-
-        _ui.Connect(mixer);
         return Task.CompletedTask;
     }
 
@@ -201,37 +142,23 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
         _watch = null;
         lock (_lock)
         {
-            _started = false;
             CloseListen();
             _output?.Dispose();
             _output = null;
         }
 
-        _ui.Connect("");   // the mixer's player plays on by itself: it is the mixer's
         return Task.CompletedTask;
     }
 
     public void Dispose()
     {
         StopAsync(CancellationToken.None).GetAwaiter().GetResult();
-        _ui.Changed -= OnMixerLink;
-        _ui.Dispose();
-        _tracks.Dispose();
     }
 
     public void Start(Sound sound)
     {
         int number = sound.Number;
         _mixer.Pause(number, false);
-        Volatile.Write(ref _onMixer[number - 1], sound.IsTrack);
-        if (sound.IsTrack)
-        {
-            StopVoice(number);       // a file that played under this number goes
-            _tracks.Start(sound);    // missing at once without the mixer
-            return;
-        }
-
-        _tracks.Stop(number);        // a track that played under this number goes
         long start = Interlocked.Increment(ref _starts[number - 1]);
         if (_store.PathOf(sound.Hash) is not { } path)
         {
@@ -270,73 +197,42 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
         });
     }
 
-    // A track plays as it is but for its level, which goes to PLAYER L/R.
     public void Change(Sound sound)
     {
-        if (sound.IsTrack)
-            _tracks.Change(sound);
-        else
-            _mixer.Post(() => _mixer.Apply(sound.Number, sound));
+        _mixer.Post(() => _mixer.Apply(sound.Number, sound));
     }
 
     public void SetLevel(int number, double level)
     {
         _mixer.SetLevel(number, level);
-        _tracks.SetLevel(number, level);
     }
 
     public void Stop(int number)
     {
-        _tracks.Stop(number);
         StopVoice(number);
         _mixer.Pause(number, false);
     }
 
     public void Seek(int number, double seconds)
     {
-        if (Volatile.Read(ref _onMixer[number - 1]))
-            _tracks.Seek(number, seconds);
-        else
-            _mixer.Post(() => _mixer.Seek(number, seconds));
+        _mixer.Post(() => _mixer.Seek(number, seconds));
     }
 
-    // A file holds in the mixer, silent; a track pauses the mixer's player.
+    // A file holds in the mixer, silent.
     public void Pause(int number, bool pause)
     {
-        if (Volatile.Read(ref _onMixer[number - 1]))
-            _tracks.Pause(number, pause);
-        else
-            _mixer.Pause(number, pause);
+        _mixer.Pause(number, pause);
     }
 
     public void SetMaster(double volume, bool mute)
     {
         _mixer.SetMaster(volume, mute);
-        _tracks.SetMaster(volume, mute);
     }
 
     public SoundVoiceState StateOf(int number)
     {
-        return Volatile.Read(ref _onMixer[number - 1]) ? _tracks.StateOf(number) : _mixer.StateOf(number);
+        return _mixer.StateOf(number);
     }
-
-    /// <summary>The mixer as every page hears of it.</summary>
-    public MixerView MixerNow()
-    {
-        string playlist;
-        lock (_lock)
-            playlist = _setup.Playlist;
-        return new MixerView(_ui.State, _ui.Name) { Playlist = playlist };
-    }
-
-    /// <summary>The Soundcraft Ui mixers in the networks of this PC (see <see cref="UiMixerFinder"/>).</summary>
-    public Task<FoundMixer[]> FindMixersAsync(CancellationToken cancel) => UiMixerFinder.FindAsync(_sockets, cancel);
-
-    /// <summary>The playlists of the mixer's USB stick; empty without a mixer.</summary>
-    public Task<string[]> MixerPlaylistsAsync(CancellationToken cancel) => _ui.PlaylistsAsync(cancel);
-
-    /// <summary>The tracks of a playlist of the mixer's USB stick; empty without a mixer.</summary>
-    public Task<string[]> MixerTracksAsync(string playlist, CancellationToken cancel) => _ui.TracksAsync(playlist, cancel);
 
     // The file that plays under a number stops: its voice fades out in a moment.
     private void StopVoice(int number)
@@ -344,13 +240,6 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
         Interlocked.Increment(ref _starts[number - 1]);
         _mixer.MarkStopped(number);
         _mixer.Post(() => _mixer.Detach(number));
-    }
-
-    // The mixer was found or lost (the player of the tracks sees to PLAYER L/R itself): the pages hear of it.
-    private void OnMixerLink()
-    {
-        Changed?.Invoke(View());
-        MixerChanged?.Invoke(MixerNow());
     }
 
     /// <summary>The device in use, the devices there are, and the pair of outputs of the sounds, for Settings.</summary>
@@ -365,21 +254,10 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
                 ListenDevice = _setup.ListenDevice,
                 ListenState = _listenState,
                 ListenName = _listenName,
-                Mixer = _setup.Mixer,
-                Playlist = _setup.Playlist,
-                MixerState = _ui.State,
-                MixerName = _ui.Name,
             };
         }
     }
 
-    /// <summary>
-    /// Takes another device, other outputs, another device to listen on, another mixer or another
-    /// playlist, keeps them in sound.json and opens what changed: the device of the sound only when it
-    /// is another one, so that the sound goes on while only the outputs or the listening change.
-    /// </summary>
-    /// <param name="setup">The device ("" for Windows' default), the pair of outputs (from 1), the device to listen on, the mixer and its playlist.</param>
-    /// <exception cref="DeskException">The pair is out of range, or the mixer's address is no address.</exception>
     /// <summary>What PULSE hears, as the PC keeps it (sound.json): empty for the PC's default recording device.</summary>
     public string PulseInput
     {
@@ -404,21 +282,22 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
         }
     }
 
+    /// <summary>
+    /// Takes another device, other outputs or another device to listen on, keeps them in sound.json and
+    /// opens what changed: the device of the sound only when it is another one, so that the sound goes on
+    /// while only the outputs or the listening change.
+    /// </summary>
+    /// <param name="setup">The device ("" for Windows' default), the pair of outputs (from 1), the device to listen on.</param>
+    /// <exception cref="DeskException">The pair is out of range.</exception>
     public SoundOutputView SetSetup(SoundSetup? setup)
     {
         SoundSetup checkedSetup = (setup ?? throw new DeskException("The device of the sound is missing.")).Checked();
         bool otherDevice;
         bool otherListening;
-        bool otherMixer;
-        bool otherPlaylist;
-        bool started;
         lock (_lock)
         {
             otherDevice = checkedSetup.Device != _setup.Device;
             otherListening = checkedSetup.Listen != _setup.Listen || checkedSetup.ListenDevice != _setup.ListenDevice;
-            otherMixer = checkedSetup.Mixer != _setup.Mixer;
-            otherPlaylist = checkedSetup.Playlist != _setup.Playlist;
-            started = _started;
             checkedSetup = checkedSetup with { PulseInput = _setup.PulseInput };   // PULSE's is set apart
             _setup = checkedSetup;
             _mixer.Route(checkedSetup.Outputs - 1);
@@ -434,12 +313,6 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
             lock (_lock)
                 OpenListen();
         }
-
-        if (otherPlaylist)
-            MixerChanged?.Invoke(MixerNow());   // the steps and the Sounds view offer its tracks
-
-        if (otherMixer && started)
-            _ui.Connect(checkedSetup.Mixer);   // the pages hear of it from the link
 
         SoundOutputView view = View();
         Changed?.Invoke(view);
@@ -913,23 +786,11 @@ public sealed record SoundSetup
     /// <summary>The device to listen on, by Windows' id; empty for Windows' default device.</summary>
     public string ListenDevice { get; init; } = "";
 
-    /// <summary>A Soundcraft Ui mixer on the network, by its IP address or its name (a port after a colon when it is not 80); empty for none.</summary>
-    public string Mixer { get; init; } = "";
-
-    /// <summary>
-    /// The playlist of the mixer's USB stick whose tracks the steps and the Sounds view offer, and which
-    /// can all be given sounds at once. As the mixer names it; empty for all its tracks ("~all~").
-    /// </summary>
-    public string Playlist { get; init; } = "";
-
     /// <summary>
     /// What PULSE hears, as a Sound to light names it: empty for the PC's default recording device. Set apart from
     /// the rest (<see cref="SoundEngine.KeepPulseInput"/>), from any page.
     /// </summary>
     public string PulseInput { get; init; } = "";
-
-    /// <summary>The longest address of a mixer.</summary>
-    public const int MaxMixerLength = 253;
 
     internal SoundSetup Checked()
     {
@@ -937,32 +798,15 @@ public sealed record SoundSetup
         if (outputs < 1 || outputs > 16)
             throw new DeskException("A pair of outputs is counted from 1 (outputs 1 and 2) to 16.");
 
-        string mixer = (Mixer ?? "").Trim();
-        if (mixer.Length > 0 && !IsAddress(mixer))
-            throw new DeskException($"The mixer is found by its IP address, like 10.10.1.1, or by its name; \"{mixer}\" is neither.");
-
-        string playlist = Playlist ?? "";
-        if (playlist.Length > Sound.MaxTrackNameLength || playlist.Any(char.IsControl) || playlist.Contains('^'))
-            throw new DeskException("The playlist is named as the mixer lists it.");
-
         return this with
         {
             Device = (Device ?? "").Trim(),
             Outputs = outputs,
             Music = null,
             ListenDevice = (ListenDevice ?? "").Trim(),
-            Mixer = mixer,
-            Playlist = playlist,
             PulseInput = (PulseInput ?? "").Trim(),
         };
     }
-
-    // An IP address or a name, maybe with a port: nothing else that a URL could hold.
-    private static bool IsAddress(string text) =>
-        text.Length <= MaxMixerLength
-        && !text.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c is '/' or '\\' or '?' or '#' or '@')
-        && Uri.TryCreate($"ws://{text}", UriKind.Absolute, out Uri? uri)
-        && uri.Host.Length > 0;
 }
 
 /// <summary>LISTEN ON as every page hears of it: the key LISTEN of the sound section (the device belongs to the PC).</summary>
@@ -970,16 +814,6 @@ public sealed record SoundSetup
 /// <param name="State">"" while it is off; else "playing", "missing", "none", "off" or "same", as <see cref="SoundOutputView.ListenState"/>.</param>
 /// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
 public sealed record ListenView(bool Listen, string State);
-
-/// <summary>The mixer of the tracks as every page hears of it (the address belongs to the PC).</summary>
-/// <param name="State">"" (no mixer asked for), "connecting" (looked for) or "connected" (it answers).</param>
-/// <param name="Name">What the mixer is, as it says, like "ui16, firmware 1.0.7548"; empty until it said.</param>
-/// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
-public sealed record MixerView(string State, string Name)
-{
-    /// <summary>The playlist chosen in Settings; empty for all the tracks of the stick.</summary>
-    public string Playlist { get; init; } = "";
-}
 
 /// <summary>A device of the PC that plays sound.</summary>
 /// <param name="Id">Windows' id of it.</param>
@@ -1024,16 +858,4 @@ public sealed record SoundOutputView(SoundDevice[] Devices, string Device, int O
 
     /// <summary>The device listened on; empty for none.</summary>
     public string ListenName { get; init; } = "";
-
-    /// <summary>The Soundcraft Ui mixer asked for, by its address; empty for none.</summary>
-    public string Mixer { get; init; } = "";
-
-    /// <summary>The playlist chosen; empty for all the tracks of the stick.</summary>
-    public string Playlist { get; init; } = "";
-
-    /// <summary>The mixer: "" (none asked for), "connecting" (looked for) or "connected" (it answers).</summary>
-    public string MixerState { get; init; } = "";
-
-    /// <summary>What the mixer is, as it says, like "ui16, firmware 1.0.7548"; empty until it said.</summary>
-    public string MixerName { get; init; } = "";
 }

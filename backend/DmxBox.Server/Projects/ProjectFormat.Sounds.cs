@@ -14,8 +14,7 @@ internal static partial class ProjectFormat
             Number = sound.Number,
             Name = sound.Name,
             File = sound.File,
-            Playlist = sound.Playlist,
-            Hash = sound.IsTrack ? null : sound.Hash,
+            Hash = sound.Hash,
             Seconds = sound.Seconds > 0 ? sound.Seconds : null,
             Start = sound.Start > 0 ? sound.Start : null,
             End = sound.End,
@@ -35,7 +34,8 @@ internal static partial class ProjectFormat
     }
 
     // One entry per sound number: the sound, or null for one the file does not list. A file from
-    // before there were sounds has none.
+    // before there were sounds has none. A track of a Soundcraft Ui mixer (a sound with a playlist, from a
+    // Lunet that played them) is left out: its number stays empty, and a cue of it plays nothing.
     private static Sound?[] SoundsOf(List<ProjectFileSound?>? listed)
     {
         var sounds = new Sound?[Sound.MaxSounds];
@@ -46,13 +46,14 @@ internal static partial class ProjectFormat
                 throw Bad($"The file has a sound without a number from 1 to {Sound.MaxSounds}.");
             if (sounds[number - 1] is not null)
                 throw Bad($"The file lists sound {number} twice.");
+            if (entry.Playlist is not null)
+                continue;
 
             try
             {
                 // "category" (music or a sound effect) of a file of before means nothing now
                 sounds[number - 1] = new Sound(number, entry.Name ?? "", entry.File ?? "", entry.Hash ?? "")
                 {
-                    Playlist = entry.Playlist,
                     Seconds = entry.Seconds ?? 0,
                     Start = entry.Start ?? 0,
                     End = entry.End,

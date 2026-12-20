@@ -78,7 +78,8 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
 - MIDI controllers, with simulators, on Windows and macOS (v0.1.37).
 - "Sequences as a stack which play itself" (v0.1.38). Every text can be selected, but not the keys.
 - SOUNDS: MUTE, a volume, Continue ("Its end or a release"). "Use dB everywhere": the sounds at -20 dB together,
-  each at 0 dB. No categories. No player mode: the mixer's tracks are offered while it is connected (v0.1.39).
+  each at 0 dB. No categories. No player mode: the mixer's tracks are offered while it is connected (v0.1.39;
+  taken out on 2026-12-20).
 
 ## 2026-11-26
 
@@ -315,6 +316,82 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   here: a head of an older project keeps resting at 0 (its home 0) until it is set; an axis at 0, coarse and fine,
   from the faders, a memory or a sequence is the home (a recorded position plays back as it was seen); effects
   come after it, the limits last; file version 24 only with a home; the examples keep their heads at 0.
+
+## 2026-12-20
+
+- **No Soundcraft Ui mixer** (the owner: "Its time to get rid of support for soundcraft mixpult for sounds"): the
+  tracks of its USB player as sounds, PLAYER L/R as the sound section both ways, and the Mixer, Find and Playlist
+  of Settings are gone; Lunet plays files only, out of a device of the PC. Decided here: a project that had tracks
+  opens without them, with no notice (their numbers empty, their cues play nothing, a cue at a moment of one
+  waits for GO); the law of its fader stays for the level of a sound.
+- **A mark of what each channel does on the Patch view's faders** (the owner: "the faders of the assigned light
+  should have on top the circle or square representing what the faders does with an icon maybe and the color,
+  similar how mydmx does it"). Decided here: only on the Patch view (Main's faders stay as they are); under the
+  band of the light, a circle filled with its color of light (a rainbow for a color wheel, warm to cold for CTO and
+  the like) or a square with a picture in the color of its kind (yellow for the dimmer, blue for pan, tilt and speed,
+  teal for the beam, white for the strobe, grey for modes and the rest); a fine channel has its coarse channel's
+  mark, smaller; a free channel has none; the pointer on a mark shows the channel's name.
+- **The stage in 3D** (the owner, after a 3D sketch made for them as an artifact: "lets try to implement it ... put it
+  on the stage page but put 2D/3D switch on top (not top menu bar but top above the stage between top left title
+  with a text and top right buttons)"; on the sketch: "hazer has colors which is weird"; "changing haze value on
+  hazer does change the intensity of other lights as well"; "the truss cannot be places on stage... we have a small
+  truss which are almost always put on the stage"; "the par 6 for example, do not have a ring for changing the
+  vertical angle"; "maybe there can be a checkbox to adding a support for a par in the air"). Built: the keys 2D and
+  3D in the title of the Stage view, kept per device; the 3D view in the plan's place, the stack and the panel
+  beside it as before; trusses on chains, on towers, on the floor or upright (a totem), on the stage or anywhere on
+  the plan; a ring for the vertical angle of a fixed light; On a stand. Decided here: a square of the plan is 50 cm;
+  heights in meters from the deck, the deck 0.6 m over the floor of the hall at first; a place not set in 3D stands
+  on the floor under it (no guess of heights for older projects); a truss's height is its bottom; lights hang under
+  a truss on chains or towers, stand on one on the floor, are fixed to the side of an upright one, and move with it;
+  a hazer is a device whose name, model or a channel says haze, fog or smoke, and has no color of its own; the haze
+  shows only in how strongly the beams in the air show (and a little without a hazer), never in the light on
+  surfaces or in the lights themselves; Beams can be switched off; a drag turns the view, Shift and a drag frames
+  (as the sketch had it), the arrow keys turn the view; in Edit a light is chosen and dragged in one press, a truss
+  chosen by a click; a fixed light points up 45° standing and down 45° hanging until set, a head's pan and tilt turn
+  540° and 270° until set, beams 15°, 25° and 40° for a head, a PAR and a bar; the drawing is the sketch's own
+  WebGL (no library), its code loaded only when 3D is first shown; file version 25; example 3 got its rig in 3D;
+  the plan (2D) shows the trusses under the lights. Not built of the sketch: its own stack and effect keys (the Stage
+  view has the stack), the keys 1 Patch, 2 Place, 3 Play, 4 Show, the small plan in a corner (the 2D key is there),
+  the view from a light, and Aim (a click where the heads point): asked of the owner.
+- **Handles in 3D** (the owner: "the horizontal circle shoud have the pointer arrows horizontal and the vertical circle
+  should have the pointer arrows vertical... also the circles, light or vertical arrow should have hover effect ... so
+  I know which one I am changing... maybe adding an x/y/z collored arrows ... so I can move it only in a specific
+  direction and if in middle then free move ... the stands and trusses should have these arrows for moovement as
+  well... maybe even the circles"). Built: the pointer shows ↔ over the level ring and ↕ over the upright one, and the
+  way of an arrow over it; the handle under the pointer (and the one dragged) lit; red, green and blue arrows for
+  across, up and toward the audience; a white square in the middle for a free move; a chosen truss has the ring and
+  the arrows. Decided here: "pointer arrows" read as the mouse pointer; the rings answer a drag across (turn) and up or
+  down (tilt), half a degree a pixel in steps of 5° (1° with Shift), no longer the angle toward the pointer; the
+  handles keep one size on the screen; the arrows start outside the ring so that no handle lies over another; the
+  axes' colors as in most 3D programs; arrows move in steps of 5 cm; a stand has no handles of its own (it is a light's,
+  and moves with it); no green arrow for a truss on the floor; a light on a truss moves along it, one at the side of an
+  upright truss up and down it.
+- **Trusses kept whole** (after a review): with another support a truss's lights are seated on it afresh; a change
+  that would take a light off the plan is not made and the panel says so; a smaller stage keeps its trusses on the
+  plan; trusses on the floor and upright ones standing on it follow the floor; moves on the plan keep a light on its
+  truss; a light dropped on a truss lands where it was dropped along it. The air: a hazer adds to the little haze
+  every room has (no longer less with a hazer that is off than with none); On a stand only for a light in the air.
+- **Every arrow on a truss, sliders, truss keys, a double click in Edit, Handles** (the owner: "When the light is on
+  truss I cannot use all 3 move arrows ... I should be able to use every single one, sometimes the lights can be on a
+  special something which will move them in some direction"; "The Beam angle looks like disabled input or predefined
+  input, it should look normal like other inputs. Also, the slider would be maybe better than input for this stuff";
+  "I am not able to turn on/off the lights when I am in edit mode of 3D stage"; "Truss option can be a toggle radio
+  buttons or something like they are in effects you know instead of dropdown"; "Gismo should be bigger I think ...
+  some kind of settings where I can make it bigger ... Maybe on top left in the view where are other buttons as well
+  like Top and Side"). Built: all three arrows move a light on a truss; Beam and Up or down as sliders beside their
+  numbers, every field showing its value as any other (no grey hint); a key for each truss and None; a double click
+  lights a light in 3D Edit; the slider Handles over the view's top left. Decided here (this replaces "a light on a
+  truss moves along it" of the handles above): a light an arrow takes off the truss's line stays fixed to the truss and
+  moves with it, and the view draws a pipe from the truss to it once it is more than 15 cm from its side; the plan's
+  arrow keys move a light on a truss any way too, as the arrows in 3D; a drag (on the plan, in 3D, of the middle
+  square) slides it along the truss as far beside it as it was, between the truss's ends, and copies go along it the
+  same way; only putting it on a truss (its key, a drop, another support) seats it on the truss itself, so the key of
+  the truss it is on changes nothing (None and the key again do); the pan and tilt of a head stay numbers (from a
+  datasheet), now showing 540 and 270; a slider shows its change at once and sends it when let go, and a double click
+  on it puts the usual value back; the truss keys look as the panel's other keys (Hangs, Holds it); a double click on
+  the handles' middle lights the light chosen, even with another light in front of it; Handles is a slider from 0.75
+  to 2.5 times the first size, 1.5 at first, only in Edit, kept per device, a double click back to 1.5, and the
+  handles keep one size on the screen at any distance.
 
 ## Waiting for the owner
 

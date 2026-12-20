@@ -159,7 +159,20 @@ export async function openBrowser(profile, width = 1600, height = 900, port = 94
     return true;
   }
 
-  return { browser, send, run, shot, middle, click, drag, close: () => { socket.close(); browser.kill(); } };
+  // Closing ends the whole browser: the browser is asked to close itself (on Windows the process that was started hands
+  // the browser to another one and ends, so killing it alone would leave the browser running), then the started one ends.
+  const close = () => {
+    try {
+      socket.send(JSON.stringify({ id: ++next, method: 'Browser.close' }));
+    } catch {
+      /* closed already */
+    }
+    setTimeout(() => {
+      socket.close();
+      browser.kill();
+    }, 300);
+  };
+  return { browser, send, run, shot, middle, click, drag, close };
 }
 
 /** A client of the test desk's hub: a show to continue is started clean, and the stack is not live. */

@@ -199,8 +199,6 @@ internal sealed class RecordingClient : IDeskClient
     /// <inheritdoc />
     public Task SoundOutputChanged(SoundOutputView output) => Task.CompletedTask;
 
-    public Task MixerChanged(MixerView mixer) => Task.CompletedTask;
-
     public Task SoundToLightChanged(SoundToLightView light) => Task.CompletedTask;
 
     public Task SoundListenChanged(ListenView listen) => Task.CompletedTask;

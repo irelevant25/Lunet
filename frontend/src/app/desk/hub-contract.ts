@@ -6,7 +6,6 @@
 
 /** The methods a page calls on the hub, with their parameters and their answers. */
 export interface DeskHubMethods {
-  AddMixerTracks(playlist: string): number;
   AddSequenceStep(memory: number, step: StepSent): void;
   AddSequenceStepAfter(memory: number, after: number, step: StepSent): number;
   AddStackStep(step: StepSent): number;
@@ -23,7 +22,6 @@ export interface DeskHubMethods {
   DeleteSound(number: number): void;
   DeleteStackStep(id: number): void;
   ExportProject(): string;
-  FindMixers(): FoundMixer[];
   GetAutosave(): AutosaveOptions;
   GetBackup(): BackupView;
   GetBoxes(): BoxView[];
@@ -38,8 +36,6 @@ export interface DeskHubMethods {
   GetMemories(): Record<number, number[]>;
   GetMidi(): MidiState;
   GetMidiSetup(): MidiSetup;
-  GetMixerPlaylists(): string[];
-  GetMixerTracks(playlist: string): string[];
   GetNetworks(): NetworkChoice[];
   GetNotes(): string;
   GetOutputs(): OutputView[];
@@ -204,7 +200,6 @@ export interface DeskClientEvents {
   MidiKey(key: string, down: boolean): void;
   MidiMessages(lines: MidiMonitorLine[]): void;
   MidiRole(role: MidiRole): void;
-  MixerChanged(mixer: MixerView): void;
   NotesChanged(notes: string): void;
   OutputsChanged(outputs: OutputView[]): void;
   PlaybackChanged(playback: Playback): void;
@@ -595,11 +590,6 @@ export interface FixtureTypeSent {
   readonly codes?: string;
 }
 
-export interface FoundMixer {
-  readonly address: string;
-  readonly name: string;
-}
-
 export interface FoundNode {
   readonly ip: string;
   readonly shortName: string;
@@ -615,7 +605,6 @@ export interface HelloAnswer {
   readonly boxes: BoxView[];
   readonly project: ProjectInfo;
   readonly outputs: OutputView[];
-  readonly mixer: MixerView;
   readonly listen: ListenView;
   readonly soundToLight: SoundToLightView;
 }
@@ -810,12 +799,6 @@ export interface MidiState {
   readonly timecode: TimecodeView;
 }
 
-export interface MixerView {
-  readonly state: '' | 'connecting' | 'connected';
-  readonly name: string;
-  readonly playlist: string;
-}
-
 export interface NetworkChoice {
   readonly network: string;
   readonly address: string;
@@ -991,7 +974,6 @@ export interface Sound {
   readonly echoRepeats: number;
   readonly reverb: number;
   readonly room: number;
-  readonly playlist?: string | null;
 }
 
 export interface SoundDevice {
@@ -1033,10 +1015,6 @@ export interface SoundOutputView {
   readonly listenDevice: string;
   readonly listenState: '' | 'playing' | 'missing' | 'none' | 'off' | 'same';
   readonly listenName: string;
-  readonly mixer: string;
-  readonly playlist: string;
-  readonly mixerState: '' | 'connecting' | 'connected';
-  readonly mixerName: string;
 }
 
 export interface SoundPlayback {
@@ -1047,7 +1025,6 @@ export interface SoundPlayback {
   readonly played: number;
   readonly position: number;
   readonly missing: boolean;
-  readonly length: number;
   readonly paused?: boolean;
   readonly muted?: boolean;
 }
@@ -1072,7 +1049,6 @@ export interface SoundSent {
   readonly echoRepeats?: number;
   readonly reverb?: number;
   readonly room?: number;
-  readonly playlist?: string | null;
 }
 
 export interface SoundSetupSent {
@@ -1081,8 +1057,6 @@ export interface SoundSetupSent {
   readonly music?: number | null;
   readonly listen?: boolean;
   readonly listenDevice?: string;
-  readonly mixer?: string;
-  readonly playlist?: string;
   readonly pulseInput?: string;
 }
 
@@ -1149,6 +1123,9 @@ export interface StageLight {
   readonly tiltHigh: number;
   readonly homePan: number;
   readonly homeTilt: number;
+  readonly beam: number;
+  readonly panRange: number;
+  readonly tiltRange: number;
   readonly note: string;
   readonly mark: number;
 }
@@ -1168,6 +1145,9 @@ export interface StageLightSent {
   readonly tiltHigh?: number;
   readonly homePan?: number;
   readonly homeTilt?: number;
+  readonly beam?: number;
+  readonly panRange?: number;
+  readonly tiltRange?: number;
   readonly note?: string;
   readonly mark?: number;
 }
@@ -1179,6 +1159,11 @@ export interface StagePlace {
   readonly shape: 'round' | 'square';
   readonly width: number;
   readonly depth: number;
+  readonly height: number | null;
+  readonly hang: 'hanging' | 'sideways' | 'upright' | null;
+  readonly tilt: number | null;
+  readonly stand: boolean;
+  readonly truss: number | null;
 }
 
 export interface StagePlaceSent {
@@ -1188,6 +1173,11 @@ export interface StagePlaceSent {
   readonly shape?: 'round' | 'square';
   readonly width?: number;
   readonly depth?: number;
+  readonly height?: number | null;
+  readonly hang?: 'hanging' | 'sideways' | 'upright' | null;
+  readonly tilt?: number | null;
+  readonly stand?: boolean;
+  readonly truss?: number | null;
 }
 
 export interface StagePlan {
@@ -1199,6 +1189,8 @@ export interface StagePlan {
   readonly pictureOver: 'stage' | 'plan';
   readonly types: FixtureType[];
   readonly groups: LightGroup[];
+  readonly stageHeight: number;
+  readonly trusses: Truss[];
 }
 
 export interface StagePlanSent {
@@ -1210,6 +1202,8 @@ export interface StagePlanSent {
   readonly pictureOver?: 'stage' | 'plan';
   readonly types?: readonly FixtureTypeSent[];
   readonly groups?: readonly LightGroupSent[];
+  readonly stageHeight?: number;
+  readonly trusses?: readonly TrussSent[];
 }
 
 export interface StartOptions {
@@ -1255,6 +1249,28 @@ export interface TimecodeView {
   readonly state: 'off' | 'listening' | 'failed';
   readonly problem: string | null;
   readonly port: number;
+}
+
+export interface Truss {
+  readonly id: number;
+  readonly x: number;
+  readonly y: number;
+  readonly angle: number;
+  readonly name: string;
+  readonly length: number;
+  readonly height: number;
+  readonly support: 'chains' | 'towers' | 'floor' | 'upright';
+}
+
+export interface TrussSent {
+  readonly id: number;
+  readonly x: number;
+  readonly y: number;
+  readonly angle: number;
+  readonly name?: string;
+  readonly length?: number;
+  readonly height?: number;
+  readonly support?: 'chains' | 'towers' | 'floor' | 'upright';
 }
 
 export interface UpdateInfo {

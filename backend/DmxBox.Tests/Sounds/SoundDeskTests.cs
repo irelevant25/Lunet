@@ -221,6 +221,30 @@ public sealed class SoundDeskTests : IDisposable
     }
 
     [Fact]
+    public void ATrackOfASoundcraftMixerFromAProjectOfBeforeIsLeftOut()
+    {
+        // Lunet played the tracks of a Soundcraft Ui mixer's USB player until 0.1.84: such a sound had a playlist and no hash
+        _desk.SetSound(Tone());
+        _desk.AddStackStep(new Step(Step.SoundTarget, 7, 255, 0, 0, 0));                                      // the track's cue
+        _desk.AddStackStep(new Step(Step.Channel, 1, 255, 0, 0, 0) { At = new SoundTime(7, 12) });   // a cue at a moment of it
+        string text = ProjectFormat.WriteText(_desk.GetProject().Content).Replace(
+            "\"sounds\": [",
+            "\"sounds\": [ { \"number\": 7, \"name\": \"Intro\", \"file\": \"Intro.mp3\", \"playlist\": \"~all~\", \"decibels\": -3 },",
+            StringComparison.Ordinal);
+
+        var other = new Desk(new ManualTime());
+        other.ReplaceProject(ProjectFormat.ReadText(text));
+        Assert.Equal([1], other.GetSounds().Select(sound => sound.Number));   // the file plays, the track's number stays empty
+        Assert.DoesNotContain("playlist", ProjectFormat.WriteText(other.GetProject().Content), StringComparison.Ordinal);
+
+        // its cues stay as they were: the first plays nothing, the one at its moment waits for GO
+        StackStep[] steps = other.GetStack().Steps;
+        Assert.Equal([Step.SoundTarget, Step.Channel], steps.Select(step => step.Target));
+        Assert.Equal(7, steps[0].Number);
+        Assert.Equal(new SoundTime(7, 12), steps[1].At);
+    }
+
+    [Fact]
     public void TheSoundKeysOfTheIndependentsAreBoundToSoundsAndKeptInTheProject()
     {
         Assert.Equal(Enumerable.Range(1, Desk.SoundIndependentCount), _desk.GetState().SoundIndependents);

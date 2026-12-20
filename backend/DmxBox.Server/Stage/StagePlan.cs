@@ -57,6 +57,24 @@ public sealed record StagePlan(int Width, int Depth, StageLight[] Lights)
     /// <summary>A picture under the whole plan: the stage and the room around it.</summary>
     public const string PictureOverPlan = "plan";
 
+    /// <summary>How long the side of a square of the grid is, in meters: the 3D view draws the plan at this scale.</summary>
+    public const double SquareMeters = 0.5;
+
+    /// <summary>How high the stage stands over the floor of the hall at first, in meters.</summary>
+    public const double DefaultStageHeight = 0.6;
+
+    /// <summary>The highest the stage can stand over the floor of the hall, in meters.</summary>
+    public const double MaxStageHeight = 3;
+
+    /// <summary>The lowest a light or a truss can be, in meters from the floor of the stage: the floor of the hall at most 3 m lower.</summary>
+    public const double MinHeight = -MaxStageHeight;
+
+    /// <summary>The highest a light or a truss can be, in meters from the floor of the stage.</summary>
+    public const double MaxHeight = 20;
+
+    /// <summary>The most trusses a plan can have.</summary>
+    public const int MaxTrusses = 64;
+
     /// <summary>The plan of a desk that has none yet: a stage of the usual size without lights.</summary>
     public static StagePlan Empty { get; } = new(DefaultWidth, DefaultDepth, []);
 
@@ -85,6 +103,20 @@ public sealed record StagePlan(int Width, int Depth, StageLight[] Lights)
     public LightGroup[] Groups { get; init; } = [];
 
     /// <summary>
+    /// How high the stage stands over the floor of the hall, in meters (0 to <see cref="MaxStageHeight"/>; 0 for a
+    /// stage at the floor's height). The heights of the lights and the trusses count from the floor of the stage; the
+    /// floor of the hall around it is this much lower. For the 3D view.
+    /// </summary>
+    public double StageHeight { get; init; } = DefaultStageHeight;
+
+    /// <summary>The trusses of the rig, for the 3D view: lights hang on them, or stand on them.</summary>
+    public Truss[] Trusses { get; init; } = [];
+
+    /// <summary>True when the plan has anything of the 3D view: a truss, a stage of another height, a light placed in 3D.</summary>
+    [JsonIgnore]
+    public bool HasThreeD => (Trusses ?? []).Length > 0 || StageHeight != DefaultStageHeight || (Lights ?? []).Any(light => light.HasThreeD);
+
+    /// <summary>
     /// The plan as the desk keeps it: every light checked, its letters in capitals, its color in
     /// small letters, its place to two decimals and its angle from 0 to 359; the kinds of lights
     /// that no light is, and the lights of groups that are not on the plan, left out.
@@ -98,6 +130,9 @@ public sealed record StagePlan(int Width, int Depth, StageLight[] Lights)
             throw new DeskException(
                 $"The stage can be {MinSize} to {MaxSize} squares wide and deep, not {Width} by {Depth}.");
         }
+
+        if (!(StageHeight >= 0 && StageHeight <= MaxStageHeight))
+            throw new DeskException($"The stage can stand 0 to {MaxStageHeight.ToString(CultureInfo.InvariantCulture)} m over the floor of the hall, not {StageHeight.ToString(CultureInfo.InvariantCulture)} m.");
 
         if (!(PictureOpacity >= 0.1 && PictureOpacity <= 1))
             throw new DeskException($"The picture can show from 0.1 to 1, not {PictureOpacity.ToString(CultureInfo.InvariantCulture)}.");
@@ -119,6 +154,9 @@ public sealed record StagePlan(int Width, int Depth, StageLight[] Lights)
                 throw new DeskException($"Two kinds of the plan's lights have the same number, {type.Id}.");
         }
 
+        // The trusses first: a light's place says the truss it is on, and only a truss of the plan counts.
+        StagePlan plan = this with { Trusses = CheckedTrusses() };
+
         StageLight?[] lights = Lights ?? throw new DeskException("The plan has no list of lights.");
         if (lights.Length > MaxLights)
             throw new DeskException($"The plan has {lights.Length} lights; there can be {MaxLights}.");
@@ -128,7 +166,7 @@ public sealed record StagePlan(int Width, int Depth, StageLight[] Lights)
         for (int index = 0; index < lights.Length; index++)
         {
             StageLight light = lights[index] ?? throw new DeskException($"Light {index + 1} of the plan is missing.");
-            kept[index] = light.Checked(this, typesById, $"Light {index + 1} of the plan");
+            kept[index] = light.Checked(plan, typesById, $"Light {index + 1} of the plan");
             if (!ids.Add(light.Id))
                 throw new DeskException($"Two lights of the plan have the same number, {light.Id}.");
         }
@@ -137,25 +175,52 @@ public sealed record StagePlan(int Width, int Depth, StageLight[] Lights)
         var used = kept.Select(light => light.Type).OfType<int>().ToHashSet();
         FixtureType[] keptTypes = [.. typesById.Values.Where(type => used.Contains(type.Id))];
 
-        return this with
+        return plan with
         {
             Lights = kept,
             Types = keptTypes,
             Groups = CheckedGroups(ids),
             PictureOpacity = Math.Round(PictureOpacity, 2),
             PictureOver = over,
+            StageHeight = Math.Round(StageHeight, 2),
         };
     }
 
-    /// <summary>True when the other plan has the same stage, picture, lights, kinds and groups, in the same order.</summary>
+    /// <summary>True when the other plan has the same stage, picture, lights, kinds, groups and trusses, in the same order.</summary>
     /// <param name="other">The other plan.</param>
     public bool SameAs(StagePlan other)
     {
-        return Width == other.Width && Depth == other.Depth
+        return Width == other.Width && Depth == other.Depth && StageHeight == other.StageHeight
+            && Trusses.SequenceEqual(other.Trusses)
             && PictureId == other.PictureId && PictureOpacity == other.PictureOpacity && PictureOver == other.PictureOver
             && Lights.SequenceEqual(other.Lights)
             && Types.Length == other.Types.Length && Types.Zip(other.Types).All(pair => pair.First.SameAs(pair.Second))
             && Groups.Length == other.Groups.Length && Groups.Zip(other.Groups).All(pair => pair.First.SameAs(pair.Second));
+    }
+
+    // The trusses, checked: numbered 1 or more, each number once.
+    private Truss[] CheckedTrusses()
+    {
+        Truss?[] trusses = Trusses ?? [];
+        if (trusses.Length > MaxTrusses)
+            throw new DeskException($"The plan has {trusses.Length} trusses; there can be {MaxTrusses}.");
+
+        var ids = new HashSet<int>();
+        var kept = new Truss[trusses.Length];
+        for (int index = 0; index < trusses.Length; index++)
+        {
+            Truss truss = trusses[index] ?? throw new DeskException($"Truss {index + 1} of the plan is missing.");
+            if (truss.Id < 1)
+                throw new DeskException($"Truss {index + 1} of the plan needs a number of 1 or more.");
+            // named as the page names it: by its name, or by its number
+            string where = string.IsNullOrWhiteSpace(truss.Name) ? $"Truss {truss.Id} of the plan" : $"The truss \"{truss.Name.Trim()}\"";
+            if (!ids.Add(truss.Id))
+                throw new DeskException($"Two trusses of the plan have the same number, {truss.Id}.");
+
+            kept[index] = truss.Checked(this, where);
+        }
+
+        return kept;
     }
 
     // The groups, checked: a light that is not on the plan (any more) is left out of them.
@@ -489,6 +554,24 @@ public sealed record StageLight(int Id, string Name, int Address, string Channel
     /// <summary>A square light: a square, or an oblong over several squares of the grid.</summary>
     public const string Square = "square";
 
+    /// <summary>A light that stands on its base, as on the floor: its top up. How a light stands at first.</summary>
+    public const string Upright = "upright";
+
+    /// <summary>A light that hangs from its base, as under a truss: its top down.</summary>
+    public const string Hanging = "hanging";
+
+    /// <summary>A light fixed by its base to something at its side, as to an upright truss.</summary>
+    public const string Sideways = "sideways";
+
+    /// <summary>The widest a beam can open, in degrees.</summary>
+    public const int MaxBeam = 90;
+
+    /// <summary>The farthest a moving head's pan can turn from one end to the other, in degrees.</summary>
+    public const int MaxPanRange = 720;
+
+    /// <summary>The farthest a moving head's tilt can turn from one end to the other, in degrees.</summary>
+    public const int MaxTiltRange = 360;
+
     /// <summary>A light at one place of the plan, as most lights are; round and one square big there.</summary>
     /// <param name="id">Its number, see <see cref="Id"/>.</param>
     /// <param name="name">What the owner calls it.</param>
@@ -561,6 +644,28 @@ public sealed record StageLight(int Id, string Name, int Address, string Channel
     public bool HasHome => HomePan > 0 || HomeTilt > 0;
 
     /// <summary>
+    /// How wide its beam opens, in degrees (1 to <see cref="MaxBeam"/>), as the 3D view draws it; 0 for as wide as a
+    /// light of its kind usually is there (a moving head 15°, a PAR 25° ...).
+    /// </summary>
+    public int Beam { get; init; }
+
+    /// <summary>
+    /// How far a moving head's pan turns from one end to the other, in degrees (1 to <see cref="MaxPanRange"/>), as the
+    /// 3D view turns it; 0 for 540°, as most heads do.
+    /// </summary>
+    public int PanRange { get; init; }
+
+    /// <summary>
+    /// How far a moving head's tilt turns from one end to the other, in degrees (1 to <see cref="MaxTiltRange"/>), as
+    /// the 3D view turns it; 0 for 270°, as most heads do.
+    /// </summary>
+    public int TiltRange { get; init; }
+
+    /// <summary>True when the light has anything of the 3D view: its beam, its reach, a place placed in 3D.</summary>
+    [JsonIgnore]
+    public bool HasThreeD => Beam > 0 || PanRange > 0 || TiltRange > 0 || (Places ?? []).Any(place => place is { HasThreeD: true });
+
+    /// <summary>
     /// The note under its key on the Fixtures page, as the owner typed it there: two lines in one
     /// text, with the rules of the notes under the faders. Empty for none: then the page shows the
     /// name there, dimmed.
@@ -593,6 +698,7 @@ public sealed record StageLight(int Id, string Name, int Address, string Channel
             && Type == other.Type && Limit == other.Limit && Note == other.Note && Mark == other.Mark
             && PanLow == other.PanLow && PanHigh == other.PanHigh && TiltLow == other.TiltLow && TiltHigh == other.TiltHigh
             && HomePan == other.HomePan && HomeTilt == other.HomeTilt
+            && Beam == other.Beam && PanRange == other.PanRange && TiltRange == other.TiltRange
             && (Places ?? []).SequenceEqual(other.Places ?? []);
     }
 
@@ -626,6 +732,13 @@ public sealed record StageLight(int Id, string Name, int Address, string Channel
             throw new DeskException($"{where} can have its tilt held between 0 and {NoLimit} per cent, the lower limit first, not {TiltLow} to {TiltHigh}.");
         if (HomePan < 0 || HomePan > NoLimit || HomeTilt < 0 || HomeTilt > NoLimit)
             throw new DeskException($"{where} can rest at a pan and a tilt of 0 to {NoLimit} per cent, not {HomePan} and {HomeTilt}.");
+        if (Beam < 0 || Beam > MaxBeam)
+            throw new DeskException($"{where} can have a beam of 1 to {MaxBeam} degrees, or 0 for as its kind has it, not {Beam}.");
+        if (PanRange < 0 || PanRange > MaxPanRange || TiltRange < 0 || TiltRange > MaxTiltRange)
+        {
+            throw new DeskException(
+                $"{where} can pan up to {MaxPanRange} and tilt up to {MaxTiltRange} degrees, or 0 for as most heads do, not {PanRange} and {TiltRange}.");
+        }
         if (Mark < 0 || Mark > Marks)
             throw new DeskException($"{where} can have color 1 to {Marks} on the Patch view, or 0 for the one its number gives, not {Mark}.");
         if (Address < 1 || Address > Desk.MaxChannels)
@@ -689,6 +802,36 @@ public sealed record StagePlace(double X, double Y, int Angle)
     /// <summary>How deep it is before it is turned, in whole squares (1 to 32).</summary>
     public int Depth { get; init; } = 1;
 
+    /// <summary>
+    /// How high its base is, in meters from the floor of the stage (from <see cref="StagePlan.MinHeight"/>, the floor
+    /// of the hall in front of a raised stage, to <see cref="StagePlan.MaxHeight"/>), as the 3D view draws it; null for
+    /// a place not placed in 3D yet, which stands on the floor under it.
+    /// </summary>
+    public double? Height { get; init; }
+
+    /// <summary>
+    /// How it hangs: <see cref="StageLight.Hanging"/> or <see cref="StageLight.Sideways"/>; null for upright, as on
+    /// the floor.
+    /// </summary>
+    public string? Hang { get; init; }
+
+    /// <summary>
+    /// For a light whose beam does not move by itself (a PAR, a bar): how far up or down its beam points, in degrees
+    /// from level (90 straight up, -90 straight down), toward where <see cref="Angle"/> turns it; null for as the 3D
+    /// view points such a light at first.
+    /// </summary>
+    public int? Tilt { get; init; }
+
+    /// <summary>True when it stands on a stand from the floor up to its base, as the 3D view draws it.</summary>
+    public bool Stand { get; init; }
+
+    /// <summary>The truss it is fixed to, by its <see cref="Truss.Id"/>; null for none. Moving the truss moves it too.</summary>
+    public int? Truss { get; init; }
+
+    /// <summary>True when the place has anything of the 3D view.</summary>
+    [JsonIgnore]
+    public bool HasThreeD => Height is not null || Hang is not null || Tilt is not null || Stand || Truss is not null;
+
     /// <summary>The place as the desk keeps it: its shape in small letters, to two decimals, its angle from 0 to 359.</summary>
     /// <param name="plan">The plan it is on: its stage says how far the place can be from it.</param>
     /// <param name="where">Names the light in the messages, like "Light 3 of the plan".</param>
@@ -707,12 +850,118 @@ public sealed record StagePlace(double X, double Y, int Angle)
             throw new DeskException($"{where} is not on the plan.");
         }
 
+        if (Height is double height && !(height >= StagePlan.MinHeight && height <= StagePlan.MaxHeight))
+        {
+            throw new DeskException(
+                $"{where} can be {StagePlan.MinHeight.ToString(CultureInfo.InvariantCulture)} to {StagePlan.MaxHeight.ToString(CultureInfo.InvariantCulture)} m high, not {height.ToString(CultureInfo.InvariantCulture)} m.");
+        }
+
+        string? hang = Hang?.ToLowerInvariant();
+        if (hang is not (null or StageLight.Upright or StageLight.Hanging or StageLight.Sideways))
+            throw new DeskException($"{where} can stand upright, hang or be fixed sideways, not \"{Hang}\".");
+        if (Tilt is int tilt && (tilt < -90 || tilt > 90))
+            throw new DeskException($"{where} can point its beam from 90 degrees down to 90 degrees up, not {tilt}.");
+
         return this with
         {
             Shape = shape,
             X = Math.Round(X, 2),
             Y = Math.Round(Y, 2),
             Angle = ((Angle % 360) + 360) % 360,
+            Height = Height is double kept ? Math.Round(kept, 2) : null,
+            Hang = hang == StageLight.Upright ? null : hang,
+            // a truss the plan does not have (any more) holds it no longer
+            Truss = Truss is int truss && (plan.Trusses ?? []).Any(item => item.Id == truss) ? truss : null,
+        };
+    }
+}
+
+/// <summary>
+/// A truss of the rig, for the 3D view: a straight piece of box truss, seen from above at <see cref="X"/>,
+/// <see cref="Y"/> (its middle; the foot of an upright one), turned by <see cref="Angle"/>. Lights hang under it,
+/// stand on it or are fixed to its side.
+/// </summary>
+/// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
+/// <param name="Id">Its number in the plan; a project file numbers the trusses from 1 in its order.</param>
+/// <param name="X">Where its middle is, across: squares from the left edge of the stage.</param>
+/// <param name="Y">Where its middle is, from the back: squares from the back edge of the stage.</param>
+/// <param name="Angle">How it is turned on the plan, in degrees clockwise, 0 to 359: at 0 it runs across the stage.</param>
+public sealed record Truss(int Id, double X, double Y, int Angle)
+{
+    /// <summary>A truss that hangs from above on chains (a motor, a hoist).</summary>
+    public const string Chains = "chains";
+
+    /// <summary>A truss that stands on a tower at each end, down to the floor under it.</summary>
+    public const string Towers = "towers";
+
+    /// <summary>A truss that lies on the floor, of the stage or of the hall.</summary>
+    public const string Floor = "floor";
+
+    /// <summary>A truss that stands upright on a base plate, as a totem on the stage: <see cref="Length"/> is how tall it is.</summary>
+    public const string Upright = "upright";
+
+    /// <summary>The longest name a truss can have.</summary>
+    public const int MaxNameLength = 24;
+
+    /// <summary>The shortest a truss can be, in meters.</summary>
+    public const double MinLength = 0.5;
+
+    /// <summary>The longest a truss can be, in meters.</summary>
+    public const double MaxLength = 32;
+
+    /// <summary>How high a truss is when nothing says: its bottom at 4.5 m over the stage, on chains.</summary>
+    public const double DefaultHeight = 4.5;
+
+    /// <summary>What the owner calls it, like "Front truss"; empty for none (the page calls it by its number).</summary>
+    public string Name { get; init; } = "";
+
+    /// <summary>How long it is, in meters (0.5 to 32); for an upright truss how tall.</summary>
+    public double Length { get; init; } = 3;
+
+    /// <summary>
+    /// How high it is, in meters from the floor of the stage: the bottom of a truss that lies (where lights hang under
+    /// it), the foot of an upright one. On the floor it is the floor's height (0, or lower in front of a raised stage).
+    /// </summary>
+    public double Height { get; init; } = DefaultHeight;
+
+    /// <summary>What holds it: <see cref="Chains"/>, <see cref="Towers"/>, <see cref="Floor"/> or <see cref="Upright"/>.</summary>
+    public string Support { get; init; } = Chains;
+
+    /// <summary>The truss as the desk keeps it: its name checked, its support in small letters, to two decimals, its angle from 0 to 359.</summary>
+    /// <param name="plan">The plan it is on: its stage says how far the truss can be from it.</param>
+    /// <param name="where">Names the truss in the messages, like "Truss 2 of the plan".</param>
+    internal Truss Checked(StagePlan plan, string where)
+    {
+        string name = PlanText.Checked(Name, MaxNameLength, where, "a name");
+        string support = (Support ?? Chains).ToLowerInvariant();
+        if (support is not (Chains or Towers or Floor or Upright))
+            throw new DeskException($"{where} can hang on chains, stand on towers, lie on the floor or stand upright, not \"{Support}\".");
+        if (!(Length >= MinLength && Length <= MaxLength))
+        {
+            throw new DeskException(
+                $"{where} can be {MinLength.ToString(CultureInfo.InvariantCulture)} to {MaxLength.ToString(CultureInfo.InvariantCulture)} m long, not {Length.ToString(CultureInfo.InvariantCulture)} m.");
+        }
+        if (!(Height >= StagePlan.MinHeight && Height <= StagePlan.MaxHeight))
+        {
+            throw new DeskException(
+                $"{where} can be {StagePlan.MinHeight.ToString(CultureInfo.InvariantCulture)} to {StagePlan.MaxHeight.ToString(CultureInfo.InvariantCulture)} m high, not {Height.ToString(CultureInfo.InvariantCulture)} m.");
+        }
+        if (!double.IsFinite(X) || !double.IsFinite(Y)
+            || X < -StagePlan.SideRoom || X > plan.Width + StagePlan.SideRoom
+            || Y < -StagePlan.BackRoom || Y > plan.Depth + StagePlan.FrontRoom)
+        {
+            throw new DeskException($"{where} is not on the plan.");
+        }
+
+        return this with
+        {
+            Name = name,
+            Support = support,
+            X = Math.Round(X, 2),
+            Y = Math.Round(Y, 2),
+            Angle = ((Angle % 360) + 360) % 360,
+            Length = Math.Round(Length, 2),
+            Height = Math.Round(Height, 2),
         };
     }
 }

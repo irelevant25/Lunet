@@ -15,12 +15,10 @@ import {
   SOUND_FILE_ENDINGS,
   SOUND_NAME_LENGTH,
   Sound,
-  isTrack,
   soundDecibelsAt,
   soundNameOf,
   soundPlaceOf,
   timeText,
-  trackText,
 } from '../sounds';
 import { SOUND_TIPS } from '../sound-tips';
 
@@ -44,14 +42,12 @@ const LIVE_KEYS: readonly (keyof Sound)[] = [
 ];
 
 /**
- * The editor of a sound: its name, its file (another one can
- * take its place), where it starts and ends in the file, whether it loops, its level, its fade times,
- * pan, speed and pitch, echo and reverb, the sliders the lying faders of the desk (the wheel, the arrows
- * and a drag move them, as on the Effects view). Every change is stored at once (the store sends quick changes
- * together). While the stack is live only how it sounds changes: level, pan, speed, pitch, echo and
- * reverb with their repeats and room. A sound
- * that plays goes on with the change; with another file it starts again. A track of the mixer has only
- * its name, its level and its fades: the mixer's player plays it as it is, PLAYER L/R at its level.
+ * The editor of a sound: its name, its file (another one can take its place), where it starts and ends in
+ * the file, whether it loops, its level, its fade times, pan, speed and pitch, echo and reverb, the sliders
+ * the lying faders of the desk (the wheel, the arrows and a drag move them, as on the Effects view). Every
+ * change is stored at once (the store sends quick changes together). While the stack is live only how it
+ * sounds changes: level, pan, speed, pitch, echo and reverb with their repeats and room. A sound that plays
+ * goes on with the change; with another file it starts again.
  */
 @Component({
   imports: [Fader],
@@ -81,20 +77,13 @@ export class SoundEditor {
   protected readonly maxEchoRepeats = MAX_ECHO_REPEATS;
   protected readonly maxFade = MAX_FADE;
   protected readonly accept = SOUND_FILE_ENDINGS.join(',');
-  /** The tooltips: what each field is for (the level of a track says it is PLAYER L/R on the mixer). */
+  /** The tooltips: what each field is for. */
   protected readonly tips = SOUND_TIPS;
-  protected readonly levelTip = computed(() =>
-    this.track() ? SOUND_TIPS.trackLevel : SOUND_TIPS.level,
-  );
 
   /** The file and how long it is: "thunder.mp3, 12.5 s". */
   protected readonly fileText = computed(
     () => `${this.sound().file}, ${timeText(this.sound().seconds)}`,
   );
-  /** True for a track of the mixer's USB stick. */
-  protected readonly track = computed(() => isTrack(this.sound()));
-  /** The playlist and the track: "Show / Intro.mp3". */
-  protected readonly trackText = computed(() => trackText(this.sound()));
   /** True while another file goes to the desk program. */
   protected readonly sending = signal(false);
 

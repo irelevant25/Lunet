@@ -8,6 +8,14 @@
     [class.shared]="mark()?.shared"
     [style.--mark]="mark()?.color ?? 'transparent'"
   ></span>
+  @if (badged()) {
+    <!-- the Patch view: what the channel does, a circle in its color of light or a square with a picture -->
+    <span class="role">
+      @if (role(); as role) {
+        <lm-role-badge [role]="role" />
+      }
+    </span>
+  }
 }
 <span class="readout" aria-hidden="true">{{ value() }}</span>
 

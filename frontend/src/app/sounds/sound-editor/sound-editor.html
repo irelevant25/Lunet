@@ -1,12 +1,12 @@
 <!-- Its own level over both columns, a long slider that goes as a mixer's fader: 0 dB near its end, +10 dB
-     at its end. It changes while the stack is live too; a track of the mixer sets PLAYER L/R with it. -->
+     at its end. It changes while the stack is live too. -->
 <div class="level">
-  <label for="sound-level" [title]="levelTip()">Level (dB)</label>
+  <label for="sound-level" [title]="tips.level">Level (dB)</label>
   <lm-fader
     orientation="horizontal"
     tone="sound"
     label="Level, from nothing at the left through its file as it is to 10 decibels over it at the right"
-    [title]="levelTip()"
+    [title]="tips.level"
     [scale]="levelMarks"
     [scaleWords]="true"
     [valueText]="sound().decibels + ' decibels'"
@@ -18,7 +18,7 @@
     id="sound-level"
     type="number"
     step="0.1"
-    [title]="levelTip()"
+    [title]="tips.level"
     [min]="minDecibels"
     [max]="maxDecibels"
     [value]="sound().decibels"
@@ -26,7 +26,7 @@
   />
 </div>
 
-<!-- Under it two columns: what plays (its name, its file or its track, where it plays in the file, its
+<!-- Under it two columns: what plays (its name, its file, where it plays in the file, its
      loop and its fades), and how it sounds (its pan, speed, pitch, echo and reverb). -->
 <div class="columns">
   <div class="part">
@@ -43,60 +43,54 @@
       (keydown.enter)="leave($event)"
     />
 
-    @if (track()) {
-      <!-- a track of the mixer's USB stick: it plays there as it is -->
-      <span class="label" [title]="tips.track">Track</span>
-      <span class="file" [attr.title]="trackText()">{{ trackText() }}</span>
-    } @else {
-      <span class="label" [title]="tips.file">File</span>
-      <div class="pair">
-        <span class="file" [attr.title]="sound().file">{{ fileText() }}</span>
-        <button type="button" class="text" [disabled]="locked() || sending()" (click)="pickFile()">
-          {{ sending() ? 'Sending…' : 'Another file…' }}
-        </button>
-        <input #picker type="file" hidden [attr.accept]="accept" (change)="onFile($event)" />
-      </div>
+    <span class="label" [title]="tips.file">File</span>
+    <div class="pair">
+      <span class="file" [attr.title]="sound().file">{{ fileText() }}</span>
+      <button type="button" class="text" [disabled]="locked() || sending()" (click)="pickFile()">
+        {{ sending() ? 'Sending…' : 'Another file…' }}
+      </button>
+      <input #picker type="file" hidden [attr.accept]="accept" (change)="onFile($event)" />
+    </div>
 
-      <span class="label" [title]="tips.plays">Plays (s)</span>
-      <div class="pair">
-        <label [title]="tips.plays"
-          >From
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            aria-label="Where it starts in its file, seconds"
-            [attr.max]="sound().seconds || null"
-            [value]="sound().start"
-            [disabled]="locked()"
-            (change)="onStart($event)"
-        /></label>
-        <label [title]="tips.plays"
-          >To
-          <input
-            type="number"
-            min="0"
-            step="0.01"
-            placeholder="the end"
-            aria-label="Where it ends in its file, seconds; empty for the end of the file"
-            [attr.max]="sound().seconds || null"
-            [value]="sound().end ?? ''"
-            [disabled]="locked()"
-            (change)="onEnd($event)"
-        /></label>
-      </div>
+    <span class="label" [title]="tips.plays">Plays (s)</span>
+    <div class="pair">
+      <label [title]="tips.plays"
+        >From
+        <input
+          type="number"
+          min="0"
+          step="0.01"
+          aria-label="Where it starts in its file, seconds"
+          [attr.max]="sound().seconds || null"
+          [value]="sound().start"
+          [disabled]="locked()"
+          (change)="onStart($event)"
+      /></label>
+      <label [title]="tips.plays"
+        >To
+        <input
+          type="number"
+          min="0"
+          step="0.01"
+          placeholder="the end"
+          aria-label="Where it ends in its file, seconds; empty for the end of the file"
+          [attr.max]="sound().seconds || null"
+          [value]="sound().end ?? ''"
+          [disabled]="locked()"
+          (change)="onEnd($event)"
+      /></label>
+    </div>
 
-      <label for="sound-loop" [title]="tips.loop">Loop</label>
-      <input
-        id="sound-loop"
-        type="checkbox"
-        class="check"
-        [title]="tips.loop"
-        [checked]="sound().loop"
-        [disabled]="locked()"
-        (change)="onLoop($event)"
-      />
-    }
+    <label for="sound-loop" [title]="tips.loop">Loop</label>
+    <input
+      id="sound-loop"
+      type="checkbox"
+      class="check"
+      [title]="tips.loop"
+      [checked]="sound().loop"
+      [disabled]="locked()"
+      (change)="onLoop($event)"
+    />
 
     <span class="label" [title]="tips.fades">Fade (s)</span>
     <div class="pair">
@@ -130,187 +124,185 @@
   </div>
 
   <!-- How it sounds: like its level, its pan, speed, pitch, echo and reverb change while the stack is
-       live too. A track of the mixer has none of them. -->
+       live too. -->
   <div class="part">
-    @if (!track()) {
-      <label for="sound-pan" [title]="tips.pan">Pan</label>
-      <div class="pair">
-        <lm-fader
-          orientation="horizontal"
-          tone="sound"
-          label="Pan, from -100 all left to 100 all right"
-          [title]="tips.pan"
-          [max]="200"
-          [valueText]="'Pan ' + sound().pan"
-          [value]="sound().pan + 100"
-          (valueChange)="update({ pan: $event - 100 })"
-          (dblclick)="update({ pan: 0 })"
-        />
-        <input
-          id="sound-pan"
-          type="number"
-          min="-100"
-          max="100"
-          [title]="tips.pan"
-          [value]="sound().pan"
-          (change)="onNumber('pan', $event, -100, 100)"
-        />
-      </div>
+    <label for="sound-pan" [title]="tips.pan">Pan</label>
+    <div class="pair">
+      <lm-fader
+        orientation="horizontal"
+        tone="sound"
+        label="Pan, from -100 all left to 100 all right"
+        [title]="tips.pan"
+        [max]="200"
+        [valueText]="'Pan ' + sound().pan"
+        [value]="sound().pan + 100"
+        (valueChange)="update({ pan: $event - 100 })"
+        (dblclick)="update({ pan: 0 })"
+      />
+      <input
+        id="sound-pan"
+        type="number"
+        min="-100"
+        max="100"
+        [title]="tips.pan"
+        [value]="sound().pan"
+        (change)="onNumber('pan', $event, -100, 100)"
+      />
+    </div>
 
-      <label for="sound-speed" [title]="tips.speed">Speed (×)</label>
-      <div class="pair">
-        <lm-fader
-          orientation="horizontal"
-          tone="sound"
-          label="Speed, from half as fast at the left to twice as fast at the right"
-          [title]="tips.speed"
-          [max]="200"
-          [valueText]="sound().speed + ' times'"
-          [value]="speedPlace()"
-          (valueChange)="onSpeed($event)"
-          (dblclick)="update({ speed: 1 })"
-        />
-        <input
-          id="sound-speed"
-          type="number"
-          step="0.05"
-          [title]="tips.speed"
-          [min]="minSpeed"
-          [max]="maxSpeed"
-          [value]="sound().speed"
-          (change)="onNumber('speed', $event, minSpeed, maxSpeed, 2)"
-        />
-      </div>
+    <label for="sound-speed" [title]="tips.speed">Speed (×)</label>
+    <div class="pair">
+      <lm-fader
+        orientation="horizontal"
+        tone="sound"
+        label="Speed, from half as fast at the left to twice as fast at the right"
+        [title]="tips.speed"
+        [max]="200"
+        [valueText]="sound().speed + ' times'"
+        [value]="speedPlace()"
+        (valueChange)="onSpeed($event)"
+        (dblclick)="update({ speed: 1 })"
+      />
+      <input
+        id="sound-speed"
+        type="number"
+        step="0.05"
+        [title]="tips.speed"
+        [min]="minSpeed"
+        [max]="maxSpeed"
+        [value]="sound().speed"
+        (change)="onNumber('speed', $event, minSpeed, maxSpeed, 2)"
+      />
+    </div>
 
-      <label for="sound-pitch" [title]="tips.pitch">Pitch (semitones)</label>
-      <div class="pair">
-        <lm-fader
-          orientation="horizontal"
-          tone="sound"
-          label="Pitch, semitones down at the left and up at the right"
-          [title]="tips.pitch"
-          [max]="maxPitch * 2"
-          [wheelStep]="1"
-          [valueText]="sound().pitch + ' semitones'"
-          [value]="sound().pitch + maxPitch"
-          (valueChange)="update({ pitch: $event - maxPitch })"
-          (dblclick)="update({ pitch: 0 })"
-        />
-        <input
-          id="sound-pitch"
-          type="number"
-          step="1"
-          [title]="tips.pitch"
-          [min]="-maxPitch"
-          [max]="maxPitch"
-          [value]="sound().pitch"
-          (change)="onNumber('pitch', $event, -maxPitch, maxPitch)"
-        />
-      </div>
+    <label for="sound-pitch" [title]="tips.pitch">Pitch (semitones)</label>
+    <div class="pair">
+      <lm-fader
+        orientation="horizontal"
+        tone="sound"
+        label="Pitch, semitones down at the left and up at the right"
+        [title]="tips.pitch"
+        [max]="maxPitch * 2"
+        [wheelStep]="1"
+        [valueText]="sound().pitch + ' semitones'"
+        [value]="sound().pitch + maxPitch"
+        (valueChange)="update({ pitch: $event - maxPitch })"
+        (dblclick)="update({ pitch: 0 })"
+      />
+      <input
+        id="sound-pitch"
+        type="number"
+        step="1"
+        [title]="tips.pitch"
+        [min]="-maxPitch"
+        [max]="maxPitch"
+        [value]="sound().pitch"
+        (change)="onNumber('pitch', $event, -maxPitch, maxPitch)"
+      />
+    </div>
 
-      <label for="sound-echo" [title]="tips.echo">Echo (%)</label>
+    <label for="sound-echo" [title]="tips.echo">Echo (%)</label>
+    <div class="pair">
+      <lm-fader
+        orientation="horizontal"
+        tone="sound"
+        label="Echo, per cent"
+        [title]="tips.echo"
+        [max]="100"
+        [valueText]="sound().echo + ' per cent'"
+        [value]="sound().echo"
+        (valueChange)="update({ echo: $event })"
+        (dblclick)="update({ echo: 0 })"
+      />
+      <input
+        id="sound-echo"
+        type="number"
+        min="0"
+        max="100"
+        [title]="tips.echo"
+        [value]="sound().echo"
+        (change)="onNumber('echo', $event, 0, 100)"
+      />
+    </div>
+    @if (sound().echo > 0) {
+      <span class="label" [title]="tips.repeats">Its repeats</span>
       <div class="pair">
-        <lm-fader
-          orientation="horizontal"
-          tone="sound"
-          label="Echo, per cent"
-          [title]="tips.echo"
-          [max]="100"
-          [valueText]="sound().echo + ' per cent'"
-          [value]="sound().echo"
-          (valueChange)="update({ echo: $event })"
-          (dblclick)="update({ echo: 0 })"
-        />
-        <input
-          id="sound-echo"
-          type="number"
-          min="0"
-          max="100"
-          [title]="tips.echo"
-          [value]="sound().echo"
-          (change)="onNumber('echo', $event, 0, 100)"
-        />
-      </div>
-      @if (sound().echo > 0) {
-        <span class="label" [title]="tips.repeats">Its repeats</span>
-        <div class="pair">
-          <label [title]="tips.repeats"
-            >Every
-            <input
-              type="number"
-              step="0.01"
-              aria-label="Seconds between the repeats of the echo"
-              [min]="minEchoTime"
-              [max]="maxEchoTime"
-              [value]="sound().echoTime"
-              (change)="onNumber('echoTime', $event, minEchoTime, maxEchoTime, 2)"
-            />
-            s</label
-          >
-          <label [title]="tips.repeats"
-            >Each
-            <input
-              type="number"
-              min="0"
-              aria-label="How much of the echo comes back for the next repeat, per cent of the one before"
-              [max]="maxEchoRepeats"
-              [value]="sound().echoRepeats"
-              (change)="onNumber('echoRepeats', $event, 0, maxEchoRepeats)"
-            />
-            %</label
-          >
-        </div>
-      }
-
-      <label for="sound-reverb" [title]="tips.reverb">Reverb (%)</label>
-      <div class="pair">
-        <lm-fader
-          orientation="horizontal"
-          tone="sound"
-          label="Reverb, per cent"
-          [title]="tips.reverb"
-          [max]="100"
-          [valueText]="sound().reverb + ' per cent'"
-          [value]="sound().reverb"
-          (valueChange)="update({ reverb: $event })"
-          (dblclick)="update({ reverb: 0 })"
-        />
-        <input
-          id="sound-reverb"
-          type="number"
-          min="0"
-          max="100"
-          [title]="tips.reverb"
-          [value]="sound().reverb"
-          (change)="onNumber('reverb', $event, 0, 100)"
-        />
-      </div>
-      @if (sound().reverb > 0) {
-        <!-- how big the room of the reverb is: how long it rings -->
-        <label for="sound-room" [title]="tips.room">Room size (%)</label>
-        <div class="pair">
-          <lm-fader
-            orientation="horizontal"
-            tone="sound"
-            label="Room size of the reverb, from a small room at the left to a big hall at the right"
-            [title]="tips.room"
-            [max]="100"
-            [valueText]="sound().room + ' per cent'"
-            [value]="sound().room"
-            (valueChange)="update({ room: $event })"
-            (dblclick)="update({ room: 50 })"
-          />
+        <label [title]="tips.repeats"
+          >Every
           <input
-            id="sound-room"
+            type="number"
+            step="0.01"
+            aria-label="Seconds between the repeats of the echo"
+            [min]="minEchoTime"
+            [max]="maxEchoTime"
+            [value]="sound().echoTime"
+            (change)="onNumber('echoTime', $event, minEchoTime, maxEchoTime, 2)"
+          />
+          s</label
+        >
+        <label [title]="tips.repeats"
+          >Each
+          <input
             type="number"
             min="0"
-            max="100"
-            [title]="tips.room"
-            [value]="sound().room"
-            (change)="onNumber('room', $event, 0, 100)"
+            aria-label="How much of the echo comes back for the next repeat, per cent of the one before"
+            [max]="maxEchoRepeats"
+            [value]="sound().echoRepeats"
+            (change)="onNumber('echoRepeats', $event, 0, maxEchoRepeats)"
           />
-        </div>
-      }
+          %</label
+        >
+      </div>
+    }
+
+    <label for="sound-reverb" [title]="tips.reverb">Reverb (%)</label>
+    <div class="pair">
+      <lm-fader
+        orientation="horizontal"
+        tone="sound"
+        label="Reverb, per cent"
+        [title]="tips.reverb"
+        [max]="100"
+        [valueText]="sound().reverb + ' per cent'"
+        [value]="sound().reverb"
+        (valueChange)="update({ reverb: $event })"
+        (dblclick)="update({ reverb: 0 })"
+      />
+      <input
+        id="sound-reverb"
+        type="number"
+        min="0"
+        max="100"
+        [title]="tips.reverb"
+        [value]="sound().reverb"
+        (change)="onNumber('reverb', $event, 0, 100)"
+      />
+    </div>
+    @if (sound().reverb > 0) {
+      <!-- how big the room of the reverb is: how long it rings -->
+      <label for="sound-room" [title]="tips.room">Room size (%)</label>
+      <div class="pair">
+        <lm-fader
+          orientation="horizontal"
+          tone="sound"
+          label="Room size of the reverb, from a small room at the left to a big hall at the right"
+          [title]="tips.room"
+          [max]="100"
+          [valueText]="sound().room + ' per cent'"
+          [value]="sound().room"
+          (valueChange)="update({ room: $event })"
+          (dblclick)="update({ room: 50 })"
+        />
+        <input
+          id="sound-room"
+          type="number"
+          min="0"
+          max="100"
+          [title]="tips.room"
+          [value]="sound().room"
+          (change)="onNumber('room', $event, 0, 100)"
+        />
+      </div>
     }
   </div>
 </div>

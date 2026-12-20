@@ -100,7 +100,6 @@ internal sealed record SoundRunState(
     bool Ended,
     double Position,
     long StartOrder,
-    double Length,
     bool EndFading,
     bool Paused,
     bool Unheard,

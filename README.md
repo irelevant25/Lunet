@@ -53,9 +53,7 @@ desk sends over USB to the DMX512 cable of the lights.
 * **Sounds:** music and other sounds from files, mixed by the desk program and played on a sound device of the
   PC, each with a key and a fader, its own level in decibels, fades, pan, speed, pitch, echo and reverb; a
   volume for all, MUTE and LISTEN on a second device; in the stack and in sequences, where a sound can play on
-  through the steps after it until its end or a release. Beside them the tracks of the USB stick of a
-  Soundcraft Ui mixer, played on the mixer's own player, its PLAYER channel the volume of all sounds and MUTE,
-  both ways; the desk finds the mixer in the network by itself.
+  through the steps after it until its end or a release.
 * **Sound to light:** music on a microphone or line in of the PC, or what the PC plays on one of its outputs
   (the desk's own sounds too), sets the tempo of the sequences and effects, and buttons of the console flash
   their lights on its beats; a control of the console hears it and shows what it hears.
@@ -65,7 +63,7 @@ desk sends over USB to the DMX512 cable of the lights.
 * **Fixtures:** lights by their kind, played by intensity and color, moving heads by pan and tilt too; groups with
   one fader for all their lights.
 * **Stage:** a plan of the rig with every light in its live color, a strobe flashing too; a light can stand at
-  several places, like two pars on one dimmer.
+  several places, like two pars on one dimmer. The same stage in 3D, with trusses, heights and beams in the air.
 * **Projects** in one file each, a ZIP with a JSON for every part and the show's sounds, with notes for the show,
   undo and redo, an autosave, and backups into a folder that Google Drive, OneDrive or Dropbox syncs.
 * **A show that stops** (a crash, the PC switched off) starts again by itself, and continues where it stood:
@@ -103,8 +101,9 @@ lighting software such as QLC+ can use it.
 * **Controllers:** MIDI (ready for Akai APC mini mk2, Korg nanoKONTROL2, Behringer X-Touch Mini and Compact),
   OSC (QLab, TouchOSC)
 * **Timecode:** cues at times of MIDI timecode or Art-Net timecode
-* **Sound:** music and sound files, also as cues; Soundcraft Ui mixers
+* **Sound:** music and sound files, also as cues
 * **After a crash:** starts again by itself, and the show continues where it stood
+* **Stage:** a plan from above and a 3D view with trusses, the lights at their heights and their beams, live
 * **Busking:** presets of colors, positions and effects for the lights chosen on the console; PULSE flashes on
   the hits of the music; pan and tilt held between limits of each head, which rests at a home of its own
 * **Opens shows from:** ETC, Strand and AVAB consoles (USITT ASCII), QLC+
@@ -260,7 +259,8 @@ each plays, its value, its times and the moment of a sound it may wait for.
 
 The lights of the rig on their channels: dragged from the built-in lists onto a map of the universe, each a block
 in its color over the channels it covers, and never over another light. Under it are the channel faders of the
-universe, as on Main, each under the color of its light, and Clear as on Main. The list, the map and the faders grow
+universe, as on Main, each under the color of its light with a mark of what it does (a circle of its color, a
+square with a picture of a pan, a tilt, a dimmer, a strobe ...), and Clear as on Main. The list, the map and the faders grow
 with the window. A moving head can have limits of its pan and tilt, which nothing moves it past: its beam stays out
 of the eyes of the audience.
 
@@ -272,6 +272,14 @@ The plan of the rig, every light in the color it gives right now, with the beams
 runs from here too, and a light chosen on the plan shows at the side as on Fixtures: its color to pick, where a
 moving head points, its settings and its faders. Several lights chosen with a frame or Ctrl and a click take one
 color together, and in Edit one shape, size and turn, a copy each, or a move.
+
+![The Stage view in 3D: example 3 with its trusses, the heads and pars on the back truss and the LED bars on a truss on the floor](docs/screenshots/stage-3d.png)
+
+The key 3D shows the same stage in 3D: the trusses (on chains, on towers, on the floor or upright on the stage), every
+light at its height in its live color, its beam in the air as haze shows it, its light on the floor. A drag turns the
+view; in Edit a chosen light or truss has handles, as in a 3D program: rings to turn it and point it up or down, and
+red, green and blue arrows to move it one way only (a light off its truss's line too, held there by a pipe), with a
+slider to make them bigger.
 
 ### Fixtures
 

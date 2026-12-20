@@ -6,6 +6,9 @@ import { kindSaid, markColor } from '../../patch/patch';
 import { PlaceRef, channelRange, freeSpot, hasPlace, keptOn, newPlace, offSentence, placedSentence, resized, withPlace, withPlaceAdded, withoutPlace } from '../stage-lights';
 import { StageMany } from '../stage-many/stage-many';
 import { StagePictureForm } from '../stage-picture-form/stage-picture-form';
+import { Place3d } from '../place-3d/place-3d';
+import { StageTrusses } from '../stage-trusses/stage-trusses';
+import { fitTrusses } from '../three-d/rig-edit';
 
 /** The light chosen on the Stage view: its id, and which of its places (null: the light, no place of it). */
 export interface StageChoice {
@@ -52,9 +55,9 @@ interface PatchRow {
  */
 @Component({
   host: { role: 'complementary', '[attr.aria-label]': 'title()' },
-  imports: [RouterLink, StageMany, StagePictureForm],
+  imports: [Place3d, RouterLink, StageMany, StagePictureForm, StageTrusses],
   selector: 'lm-stage-panel',
-  styleUrl: './stage-panel.css',
+  styleUrls: ['../stage-form.css', './stage-panel.css'],
   templateUrl: './stage-panel.html',
 })
 export class StagePanel {
@@ -64,6 +67,8 @@ export class StagePanel {
   readonly chosen = model<StageChoice | null>(null);
   /** The places chosen together (two or more), by Ctrl and a click or a frame over the plan; empty otherwise. */
   readonly many = model<readonly PlaceRef[]>([]);
+  /** The truss chosen in Edit, by its id; null for none. */
+  readonly truss = model<number | null>(null);
   /** True while Edit is lit: lights come onto the plan, and places and the stage can be changed. */
   readonly editing = input(false);
   /** What a change of the plan did, for the sentence under the Stage view's title. */
@@ -190,7 +195,8 @@ export class StagePanel {
 
   protected setStageSize(side: 'width' | 'depth', event: Event): void {
     const field = event.target as HTMLInputElement;
-    const plan = resized(this.store.stage(), side, Number(field.value));
+    const was = this.store.stage();
+    const plan = fitTrusses(resized(was, side, Number(field.value)), was);
     field.value = String(plan[side]);
     this.store.setStage(plan);
   }

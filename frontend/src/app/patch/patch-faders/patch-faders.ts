@@ -15,6 +15,7 @@ import { channelKeysArmed } from '../../desk/function-mode';
 import { LampLevel, channelLamp } from '../../desk/lamps';
 import { channelLabel, channelNumber, universeOf, universeStart } from '../../desk/universes';
 import { FaderStrip } from '../../shared/fader-strip/fader-strip';
+import { channelRoles } from '../channel-roles';
 import { markColor } from '../patch';
 import { PatchState } from '../patch-state';
 
@@ -28,7 +29,8 @@ const FIRST_WIDTH = 1600;
 /**
  * The faders of the universe the Patch view shows, as wide as the view and scrolling sideways: the channel
  * faders of Main, each with its level, its key and its note (where none was typed, the light and what the
- * channel does there), and the band in the color of its light over it. They are as high as the room the view
+ * channel does there), the band in the color of its light over it, and under the band a mark of what the
+ * channel does (a circle in its color of light, a square with a picture). They are as high as the room the view
  * leaves them. Only the strips in sight are drawn (and a few beside them), so that the view opens as fast as
  * the others: room as wide as the rest stands in for them. When a light is chosen on the map, its faders come
  * into sight, in its color.
@@ -69,6 +71,9 @@ export class PatchFaders {
       after: room(UNIVERSE_SIZE - 1 - last),
     };
   });
+
+  /** For each channel (channel 1 at 0): what it does in its light, for the mark over its fader; null for none. */
+  protected readonly roles = computed(() => channelRoles(this.store.stage()));
 
   /** The channels of the light chosen, and its color; null while none is chosen. */
   protected readonly chosen = computed(() => {

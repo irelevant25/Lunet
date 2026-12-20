@@ -1,7 +1,7 @@
-import { effect, Service, untracked } from '@angular/core';
+import { Service } from '@angular/core';
 import { DEFAULT_BPM } from './tempo';
 import { DeskState, MEMORY_COUNT, NO_SOLO } from './desk-types';
-import { NO_LISTEN, NO_MIXER, tracksPlaylist } from '../sounds/sounds';
+import { NO_LISTEN } from '../sounds/sounds';
 import { DEFAULT_PULSE_LEVEL, NO_SOUND_TO_LIGHT } from '../sounds/sound-to-light';
 import { allFalse, withItem, zeros } from './store/desk-store-helpers';
 import { DeskStoreConsole } from './store/desk-store-console';
@@ -94,17 +94,10 @@ export class DeskStore extends DeskStoreConsole {
       this.soundMute.set(mute);
     });
     connection.on('SoundOutputChanged', (output) => this.soundOutputNews.set(output));
-    connection.on('MixerChanged', (mixer) => this.mixer.set(mixer ?? NO_MIXER));
     connection.on('SoundListenChanged', (listen) => this.listen.set(listen ?? NO_LISTEN));
     connection.on('SoundToLightChanged', (light) =>
       this.takeSoundToLight(light ?? NO_SOUND_TO_LIGHT),
     );
-    // the tracks of the playlist chosen in Settings (or every track), once the mixer answers
-    effect(() => {
-      const mixer = this.mixer();
-      const playlist = mixer.state === 'connected' ? tracksPlaylist(mixer) : '';
-      untracked(() => void this.askPlaylistTracks(playlist));
-    });
     connection.on('SoundIndependentChanged', (key, sound) =>
       this.soundIndependents.update((sounds) => withItem(sounds, key - 1, sound)),
     );
@@ -132,7 +125,6 @@ export class DeskStore extends DeskStoreConsole {
       this.takeDesk(welcome.desk);
       this.boxes.set(welcome.boxes ?? []);
       this.outputs.set(welcome.outputs ?? []);
-      this.mixer.set(welcome.mixer ?? NO_MIXER);
       this.listen.set(welcome.listen ?? NO_LISTEN);
       this.takeSoundToLight(welcome.soundToLight ?? NO_SOUND_TO_LIGHT);
       this.project.set(welcome.project);

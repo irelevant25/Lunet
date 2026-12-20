@@ -7,12 +7,7 @@ import type { FaderMark } from '../shared/fader/fader';
  * at zero it stops; its key brings the fader up in its fade-in time and down in its fade-out time.
  * Each sound has its own level in decibels, -100 dB (nothing) to 0 dB (its file as it is); over all
  * sounds stand the volume of all sounds, in decibels as well, and MUTE. The files go to the desk program
- * over HTTP (POST /api/sounds); a project keeps them in a folder beside its file.
- *
- * A sound can also be a track of the USB stick of a Soundcraft Ui mixer (a sound with a playlist): it
- * plays on the mixer's own player, one at a time, while the mixer answers, beside the files; the
- * mixer's PLAYER L/R are then the volume of all sounds and MUTE, both ways, and the track that plays
- * adds its own level and its fader on top (UiTrackPlayer.cs).
+ * over HTTP (POST /api/sounds); a project keeps them in its ZIP.
  */
 
 /** The most sounds a project can have; a device shows as many as its Settings say (64 at first). */
@@ -81,11 +76,6 @@ export interface Sound {
   /** The reverb: how much (0 for none), and how big the room. */
   reverb: number;
   room: number;
-  /**
-   * For a track of the mixer's USB player: the playlist it is in, as the mixer names it. Its name on
-   * the stick is then `file`, it has no hash, and of its settings only its level and the fades count.
-   */
-  playlist?: string | null;
 }
 
 /**
@@ -118,11 +108,11 @@ export const DECIBEL_MARKS: readonly FaderMark[] = [
 ];
 
 /**
- * The gain at a place of the slider of a sound's own level, 0 to 1, as the fader of a Soundcraft Ui mixer
- * gives it (UiFader in the desk program, from soundcraft-ui-connection, MIT): 1 (0 dB) at about three
- * quarters of the way, about 3.16 (+10 dB) at the end, -11.6 dB half way.
+ * The gain at a place of the slider of a sound's own level, 0 to 1, as the fader of a mixing desk gives it (the
+ * law of a Soundcraft Ui fader, from soundcraft-ui-connection, MIT): 1 (0 dB) at about three quarters of the way,
+ * about 3.16 (+10 dB) at the end, -11.6 dB half way.
  */
-function mixerGainAt(share: number): number {
+function faderGainAt(share: number): number {
   const v = Math.min(1, Math.max(0, share));
   if (v === 0) return 0;
   return (
@@ -138,7 +128,7 @@ function mixerGainAt(share: number): number {
 
 /** The decibels at a place of the slider of a sound's own level, 0 to LEVEL_TOP: to a tenth of a decibel. */
 export function soundDecibelsAt(place: number): number {
-  const gain = mixerGainAt(place / LEVEL_TOP);
+  const gain = faderGainAt(place / LEVEL_TOP);
   if (gain <= 0) return MIN_DECIBELS;
   const decibels = Math.min(MAX_SOUND_DECIBELS, 20 * Math.log10(gain));
   return Math.max(MIN_DECIBELS, Math.round(decibels * 10) / 10) + 0; // + 0: never "minus 0"
@@ -148,12 +138,12 @@ export function soundDecibelsAt(place: number): number {
 export function soundPlaceOf(decibels: number): number {
   if (decibels <= MIN_DECIBELS) return 0;
   const gain = 10 ** (Math.min(decibels, MAX_SOUND_DECIBELS) / 20);
-  if (gain >= mixerGainAt(1)) return LEVEL_TOP;
+  if (gain >= faderGainAt(1)) return LEVEL_TOP;
   let low = 0;
   let high = 1;
   for (let round = 0; round < 40; round++) {
     const middle = (low + high) / 2;
-    if (mixerGainAt(middle) < gain) low = middle;
+    if (faderGainAt(middle) < gain) low = middle;
     else high = middle;
   }
   return Math.round(((low + high) / 2) * LEVEL_TOP);
@@ -174,24 +164,18 @@ export function decibelText(decibels: number): string {
   return `${tenth.toFixed(1).replace(/\.0$/, '')} dB`;
 }
 
-/** True for a track of the mixer's USB player. */
-export function isTrack(sound: Sound | undefined): boolean {
-  return typeof sound?.playlist === 'string';
-}
-
 /**
  * How far a playing sound has come through what it plays, 0 to 1, for the bar along its key: from where it starts
- * in its file to where it ends (a track of the mixer: of its length, as the mixer tells while it plays). A sound that
- * goes round fills it again with every round. Null while it does not play, and while how long it is is not known.
+ * in its file to where it ends. A sound that goes round fills it again with every round. Null while it does not play,
+ * and while how long it is is not known.
  */
 export function playedShare(sound: Sound | undefined, playback: SoundPlayback | undefined): number | null {
   if (!sound || !playback?.playing) return null;
-  const track = isTrack(sound);
-  const start = track ? 0 : sound.start;
-  const end = track ? (playback.length ?? 0) : (sound.end ?? sound.seconds);
+  const start = sound.start;
+  const end = sound.end ?? sound.seconds;
   if (!(end > start)) return null;
   let at = playback.position;
-  if (!track && sound.loop && at > end) at = start + ((at - start) % (end - start));
+  if (sound.loop && at > end) at = start + ((at - start) % (end - start));
   return Math.min(1, Math.max(0, (at - start) / (end - start)));
 }
 
@@ -208,10 +192,8 @@ export interface SoundPlayback {
   played?: number;
   /** Where it is in its file, in seconds. */
   position: number;
-  /** True when its file could not be found or played, or its track (no mixer answers, or its stick has no such track). */
+  /** True when its file could not be found or played. */
   missing?: boolean;
-  /** For a track of the mixer: how long it is, in seconds, as the mixer says while it plays; 0 when unknown. */
-  length?: number;
   /** True while Pause of the stack holds it where it is, silent, until GO. */
   paused?: boolean;
   /** True while it plays unheard: a muted cue of the stack plays it. */
@@ -260,36 +242,6 @@ export interface SoundSetup {
   listen: boolean;
   /** The device to listen on, by Windows' id; empty for Windows' default device. */
   listenDevice: string;
-  /** A Soundcraft Ui mixer on the network, by its IP address or name; empty for none. */
-  mixer: string;
-  /** The playlist of the mixer whose tracks the steps and the Sounds view offer. Empty for all its tracks. */
-  playlist: string;
-}
-
-/** Whether a mixer is asked for and answers: none, looked for, or there. */
-export type MixerState = '' | 'connecting' | 'connected';
-
-/** The Soundcraft Ui mixer of the tracks as every page hears of it (MixerView in the desk program). */
-export interface MixerView {
-  state: MixerState;
-  /** What the mixer is, as it says, like "ui16, firmware 1.0.7548"; empty until it said. */
-  name: string;
-  /** The playlist chosen in Settings; empty for all the tracks of the stick. Missing from an older desk program. */
-  playlist?: string;
-}
-
-/** The playlist of every track of a mixer's stick, as the mixer names it. */
-export const ALL_TRACKS = '~all~';
-
-/** The playlist whose tracks the steps and the Sounds view offer: the one of Settings, or every track. */
-export function tracksPlaylist(mixer: MixerView): string {
-  return mixer.playlist || ALL_TRACKS;
-}
-
-/** A Soundcraft Ui mixer that the Find key of Settings found: its address and what it says it is. */
-export interface FoundMixer {
-  address: string;
-  name: string;
 }
 
 /** LISTEN ON as every page hears of it: on or off, and the state of the device to listen on. */
@@ -301,9 +253,6 @@ export interface ListenView {
 
 /** LISTEN off: what a page knows before the desk program said, or from an older one. */
 export const NO_LISTEN: ListenView = { listen: false, state: '' };
-
-/** No mixer: what a page knows before the desk program said, or from an older one. */
-export const NO_MIXER: MixerView = { state: '', name: '' };
 
 /** The device of the sound as the desk program tells it (GetSoundOutput). */
 export interface SoundOutput extends SoundSetup {
@@ -318,10 +267,6 @@ export interface SoundOutput extends SoundSetup {
   listenState: '' | 'playing' | 'missing' | 'none' | 'off' | 'same';
   /** The device listened on. */
   listenName: string;
-  /** The mixer: none asked for, looked for, or there. Missing from an older desk program. */
-  mixerState?: MixerState;
-  /** What the mixer is, as it says. */
-  mixerName?: string;
 }
 
 /** The name a sound takes from its file: the file's without its ending, cut to the longest name. */
@@ -353,26 +298,6 @@ export function newSound(number: number, file: SoundFileInfo): Sound {
     reverb: 0,
     room: 50,
   };
-}
-
-/**
- * A new sound of a track of the mixer: named after the track without its ending (in the usual form
- * of its letters, cut to the longest name), played as it is. The playlist and the track's name stay
- * exactly as the mixer gave them: they go back to it so.
- */
-export function newTrack(number: number, playlist: string, track: string): Sound {
-  const dot = track.lastIndexOf('.');
-  const name = (dot > 0 ? track.slice(0, dot) : track).normalize('NFC').slice(0, SOUND_NAME_LENGTH);
-  return {
-    ...newSound(number, { hash: '', name: track, seconds: 0, channels: 2, rate: 0 }),
-    name,
-    playlist,
-  };
-}
-
-/** A track's name as the page shows it: in the usual form of its letters. */
-export function trackText(sound: Sound): string {
-  return `${sound.playlist ?? ''} / ${sound.file.normalize('NFC')}`;
 }
 
 /** The lamp of a sound's key: faint where there is no sound, half lit for one that is quiet, full while it plays. */

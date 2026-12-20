@@ -86,27 +86,6 @@
             Files can also be dropped here.
           </p>
         }
-        @if (store.mixer().state === 'connected') {
-          <div
-            class="track"
-            role="group"
-            [attr.aria-label]="'Add a track of the mixer to sound ' + chosen()"
-          >
-            <p>Or a track of the mixer ({{ playlistText(playlist()) }})</p>
-            <div class="choose">
-              <select
-                aria-label="Track of the mixer"
-                [disabled]="store.live()"
-                (change)="onTrack($event)"
-              >
-                <option value="" selected>{{ tracksText() }}</option>
-                @for (name of store.playlistTracks(); track name) {
-                  <option [value]="name">{{ shown(name) }}</option>
-                }
-              </select>
-            </div>
-          </div>
-        }
       </div>
     }
   </div>

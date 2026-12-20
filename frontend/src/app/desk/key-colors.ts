@@ -93,6 +93,7 @@ export const KEY_COLORS: readonly KeyColor[] = [
   key('stage-edit', 'Stage view', 'Edit', AMBER),
   key('stage-stack', 'Stage view', 'Left panel (the stack)', AMBER),
   key('stage-panel', 'Stage view', 'Right panel (the light)', AMBER),
+  key('stage-3d', 'Stage view', '2D and 3D', AMBER),
 
   key('notes-edit', 'Notes view', 'Edit', AMBER),
   key('notes-tools', 'Notes view', 'The tools (bold, underline, size, lists, color)', AMBER),

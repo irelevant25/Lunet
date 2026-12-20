@@ -1,8 +1,8 @@
 {
   "format": "lumenet-project",
-  "version": 19,
+  "version": 25,
   "universes": 2,
-  "notes": "<div><font size=\"5\"><b>Patch and stage</b></font></div><div>Lights on their channels on the Patch view, and where they stand on the Stage. Thirteen lights on two universes, most of them from the lists of lights built into Lunet: some at several places of the stage, one at none.</div><div><b><font color=\"#ffb020\">How to look at it</font></b></div><ul><li><b>Patch</b> view: <b>U1</b> has the moving heads (from the Open Fixture Library), the pars, the front lights, the house light, the hazer and a spare par; <b>U2</b> the two LED bars (from the lights of QLC+). Every light is a block in its color over its channels. A click chooses one: its name, mode and address are under the map, and the faders under it come to its channels.</li><li>Add a light: find it in the list at the left and drag it onto a free address, or choose it and press <b>Add</b>. Where it would cover another light it turns red and does not go.</li><li><b>Stage</b> view: <b>Front left</b> and <b>Front right</b> stand at two places each, two pars on one dimmer; the <b>House light</b> at four. They always do the same: each is one light on one channel. The <b>Spare par</b> is in the patch but not on the plan: <b>Edit</b>, then drag it from the panel onto the plan.</li><li><b>Memories</b> and <b>Main</b> show each light in its color, from its first channel to its last.</li><li>The <b>stack</b>: press <b>Stack</b> and <b>GO</b> through eight cues, from the house light before the show to the end.</li></ul>",
+  "notes": "<div><font size=\"5\"><b>Patch and stage</b></font></div><div>Lights on their channels on the Patch view, and where they stand on the Stage, on the plan and in 3D. Thirteen lights on two universes, most of them from the lists of lights built into Lunet: some at several places of the stage, one at none.</div><div><b><font color=\"#ffb020\">How to look at it</font></b></div><ul><li><b>Patch</b> view: <b>U1</b> has the moving heads (from the Open Fixture Library), the pars, the front lights, the house light, the hazer and a spare par; <b>U2</b> the two LED bars (from the lights of QLC+). Every light is a block in its color over its channels. A click chooses one: its name, mode and address are under the map, and the faders under it come to its channels.</li><li>Add a light: find it in the list at the left and drag it onto a free address, or choose it and press <b>Add</b>. Where it would cover another light it turns red and does not go.</li><li><b>Stage</b> view: <b>Front left</b> and <b>Front right</b> stand at two places each, two pars on one dimmer; the <b>House light</b> at four. They always do the same: each is one light on one channel. The <b>Spare par</b> is in the patch but not on the plan: <b>Edit</b>, then drag it from the panel onto the plan.</li><li><b>Stage</b> view, the key <b>3D</b>: the heads and the pars hang on the back truss, the front lights on the front truss over the audience, the house light under the roof, and the LED bars stand on a truss on the floor of the stage. A drag turns the view. <b>Edit</b>, then a light: its height, how it hangs and the rest under <b>In 3D</b>; with no light chosen, the stage and its trusses.</li><li><b>Memories</b> and <b>Main</b> show each light in its color, from its first channel to its last.</li><li>The <b>stack</b>: press <b>Stack</b> and <b>GO</b> through eight cues, from the house light before the show to the end.</li></ul>",
   "memories": [
     {
       "number": 1,
@@ -375,7 +375,10 @@
         "places": [
           {
             "x": 4,
-            "y": 2
+            "y": 0.5,
+            "height": 5,
+            "hang": "hanging",
+            "truss": 1
           }
         ],
         "type": 1,
@@ -388,7 +391,10 @@
         "places": [
           {
             "x": 12,
-            "y": 2
+            "y": 0.5,
+            "height": 5,
+            "hang": "hanging",
+            "truss": 1
           }
         ],
         "type": 1,
@@ -401,7 +407,11 @@
         "places": [
           {
             "x": 2,
-            "y": 0.5
+            "y": 0.5,
+            "height": 5,
+            "hang": "hanging",
+            "tilt": -50,
+            "truss": 1
           }
         ],
         "type": 2,
@@ -414,7 +424,11 @@
         "places": [
           {
             "x": 6,
-            "y": 0.5
+            "y": 0.5,
+            "height": 5,
+            "hang": "hanging",
+            "tilt": -50,
+            "truss": 1
           }
         ],
         "type": 2,
@@ -427,7 +441,11 @@
         "places": [
           {
             "x": 10,
-            "y": 0.5
+            "y": 0.5,
+            "height": 5,
+            "hang": "hanging",
+            "tilt": -50,
+            "truss": 1
           }
         ],
         "type": 2,
@@ -440,7 +458,11 @@
         "places": [
           {
             "x": 14,
-            "y": 0.5
+            "y": 0.5,
+            "height": 5,
+            "hang": "hanging",
+            "tilt": -50,
+            "truss": 1
           }
         ],
         "type": 2,
@@ -453,11 +475,21 @@
         "places": [
           {
             "x": 3,
-            "y": 11
+            "y": 11,
+            "angle": 180,
+            "height": 4.5,
+            "hang": "hanging",
+            "tilt": -40,
+            "truss": 2
           },
           {
             "x": 5,
-            "y": 11
+            "y": 11,
+            "angle": 180,
+            "height": 4.5,
+            "hang": "hanging",
+            "tilt": -40,
+            "truss": 2
           }
         ],
         "mark": 5
@@ -469,11 +501,21 @@
         "places": [
           {
             "x": 11,
-            "y": 11
+            "y": 11,
+            "angle": 180,
+            "height": 4.5,
+            "hang": "hanging",
+            "tilt": -40,
+            "truss": 2
           },
           {
             "x": 13,
-            "y": 11
+            "y": 11,
+            "angle": 180,
+            "height": 4.5,
+            "hang": "hanging",
+            "tilt": -40,
+            "truss": 2
           }
         ],
         "mark": 6
@@ -486,19 +528,31 @@
         "places": [
           {
             "x": 1,
-            "y": 12.5
+            "y": 12.5,
+            "height": 6,
+            "hang": "hanging",
+            "tilt": -90
           },
           {
             "x": 6,
-            "y": 12.5
+            "y": 12.5,
+            "height": 6,
+            "hang": "hanging",
+            "tilt": -90
           },
           {
             "x": 10,
-            "y": 12.5
+            "y": 12.5,
+            "height": 6,
+            "hang": "hanging",
+            "tilt": -90
           },
           {
             "x": 15,
-            "y": 12.5
+            "y": 12.5,
+            "height": 6,
+            "hang": "hanging",
+            "tilt": -90
           }
         ],
         "mark": 7
@@ -533,9 +587,13 @@
         "places": [
           {
             "x": 4,
-            "y": 6.5,
+            "y": 9.5,
+            "angle": 180,
             "shape": "square",
-            "width": 4
+            "width": 4,
+            "height": 0.29,
+            "tilt": 35,
+            "truss": 3
           }
         ],
         "type": 4,
@@ -548,9 +606,13 @@
         "places": [
           {
             "x": 12,
-            "y": 6.5,
+            "y": 9.5,
+            "angle": 180,
             "shape": "square",
-            "width": 4
+            "width": 4,
+            "height": 0.29,
+            "tilt": 35,
+            "truss": 3
           }
         ],
         "type": 4,
@@ -1202,6 +1264,31 @@
           12,
           13
         ]
+      }
+    ],
+    "trusses": [
+      {
+        "name": "Back truss",
+        "x": 8,
+        "y": 0.5,
+        "length": 8,
+        "height": 5
+      },
+      {
+        "name": "Front truss",
+        "x": 8,
+        "y": 11,
+        "length": 9,
+        "height": 4.5,
+        "support": "towers"
+      },
+      {
+        "name": "Floor truss",
+        "x": 8,
+        "y": 9.5,
+        "length": 7,
+        "height": 0,
+        "support": "floor"
       }
     ]
   }

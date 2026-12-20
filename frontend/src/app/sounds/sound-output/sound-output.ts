@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DeskConnection } from '../../desk/desk-connection';
 import { DeskStore } from '../../desk/desk-store';
-import { ALL_TRACKS, FoundMixer, SoundOutput, SoundSetup } from '../sounds';
+import { SoundOutput, SoundSetup } from '../sounds';
 
 /**
  * The Sound part of Settings (in the panel of the views in the top bar): the device the desk program
@@ -11,13 +11,7 @@ import { ALL_TRACKS, FoundMixer, SoundOutput, SoundSetup } from '../sounds';
  *
  * Listen on: the device on which what goes out (to a mixing desk, say) plays once more, in stereo, while
  * the key LISTEN of the sound section is lit: headphones, the speakers of the PC. Not on the device of the
- * sound itself, which plays it already.
- *
- * Mixer: a Soundcraft Ui mixer on the network, by its address, typed or found by the key Find. While
- * it answers, the tracks of its USB stick play on its own player, one at a time, beside the files, and
- * PLAYER L/R are the volume of all sounds and MUTE (UiTrackPlayer.cs). Its playlist is the one whose
- * tracks the steps and the Sounds view offer (every track while none is chosen); Add all its tracks
- * makes each of them a sound. The outputs show only for a device of more than two.
+ * sound itself, which plays it already. The outputs show only for a device of more than two.
  */
 @Component({
   selector: 'lm-sound-output',
@@ -25,28 +19,8 @@ import { ALL_TRACKS, FoundMixer, SoundOutput, SoundSetup } from '../sounds';
   templateUrl: './sound-output.html',
 })
 export class SoundOutputPanel {
-  protected readonly store = inject(DeskStore);
+  private readonly store = inject(DeskStore);
   private readonly connection = inject(DeskConnection);
-
-  /** The playlists of the mixer's stick, once it answers; and whether they are being asked for. */
-  protected readonly playlists = signal<string[]>([]);
-  private readonly listing = signal(false);
-  /** True while the tracks of the playlist become sounds. */
-  protected readonly adding = signal(false);
-
-  /** True while the networks are looked through for mixers (the key Find). */
-  protected readonly finding = signal(false);
-  /** The mixers the last search found; null before one. */
-  protected readonly found = signal<FoundMixer[] | null>(null);
-
-  /** What the last search says, when it found none or several (one is taken at once). */
-  protected readonly findLine = computed(() => {
-    const found = this.found();
-    if (!found || found.length === 1) return '';
-    return found.length === 0
-      ? 'No Soundcraft Ui mixer answered in the networks of this PC. Its address can be typed instead.'
-      : 'Several mixers answered: choose one.';
-  });
 
   /** What the desk program said last; null on a page that is not on the PC (or a desk program without sound). */
   protected readonly output = signal<SoundOutput | null>(null);
@@ -88,20 +62,6 @@ export class SoundOutputPanel {
     }
   });
 
-  /** One sentence about the mixer; empty while none is asked for. */
-  protected readonly mixerLine = computed(() => {
-    const output = this.output();
-    if (!output?.mixer) return '';
-    switch (output.mixerState) {
-      case 'connected':
-        return `The mixer answers${output.mixerName ? `: ${output.mixerName}` : ''}.`;
-      case 'connecting':
-        return `Looking for the mixer at ${output.mixer}: no track plays until it answers.`;
-      default:
-        return '';
-    }
-  });
-
   /** One sentence about the device. */
   protected readonly state = computed(() => {
     const output = this.output();
@@ -124,11 +84,6 @@ export class SoundOutputPanel {
     effect(() => {
       if (this.connection.online()) untracked(() => void this.ask());
     });
-    // the playlists, once the mixer answers
-    effect(() => {
-      if (this.output()?.mixerState === 'connected') void this.listPlaylists();
-      else this.playlists.set([]);
-    });
     // what another page on the PC chose, or a device that came or went
     effect(() => {
       const news = this.store.soundOutputNews();
@@ -146,67 +101,6 @@ export class SoundOutputPanel {
 
   protected async onListenDevice(event: Event): Promise<void> {
     await this.change({ listenDevice: (event.target as HTMLSelectElement).value });
-  }
-
-  protected async onMixer(event: Event): Promise<void> {
-    await this.change({ mixer: (event.target as HTMLInputElement).value.trim() });
-  }
-
-  /** The key Find: the networks of the PC are looked through; one mixer found is taken at once. */
-  protected async find(): Promise<void> {
-    if (this.finding()) return;
-    this.finding.set(true);
-    this.found.set(null);
-    try {
-      const found = await this.store.findMixers();
-      this.found.set(found);
-      if (found.length === 1) await this.change({ mixer: found[0].address });
-    } finally {
-      this.finding.set(false);
-    }
-  }
-
-  /** One of several mixers found, chosen. */
-  protected async useMixer(address: string): Promise<void> {
-    this.found.set(null);
-    await this.change({ mixer: address });
-  }
-
-  protected async onPlaylist(event: Event): Promise<void> {
-    await this.change({ playlist: (event.target as HTMLSelectElement).value });
-  }
-
-  /** Every track of the playlist (or of the stick) that is no sound yet becomes one, in the free numbers. */
-  protected async addTracks(playlist: string): Promise<void> {
-    this.adding.set(true);
-    try {
-      await this.store.addMixerTracks(playlist);
-    } finally {
-      this.adding.set(false);
-    }
-  }
-
-  /** A playlist as the page shows it: the mixer's own two by what they hold. */
-  protected playlistText(name: string): string {
-    if (name === '~all~') return 'All tracks';
-    if (name === '~root~') return 'Tracks outside the folders';
-    return name.normalize('NFC');
-  }
-
-  /** Enter in the field of the mixer takes it, as leaving it does. */
-  protected leave(event: Event): void {
-    (event.target as HTMLInputElement).blur();
-  }
-
-  private async listPlaylists(): Promise<void> {
-    if (this.listing() || this.playlists().length > 0) return;
-    this.listing.set(true);
-    try {
-      // every track is the first line of the list
-      this.playlists.set((await this.store.mixerPlaylists()).filter((name) => name !== ALL_TRACKS));
-    } finally {
-      this.listing.set(false);
-    }
   }
 
   // The desk program answers only a page on its own PC; another page, or a desk program from before
@@ -230,8 +124,6 @@ export class SoundOutputPanel {
       outputs: old.outputs,
       listen: old.listen ?? false,
       listenDevice: old.listenDevice ?? '',
-      mixer: old.mixer ?? '',
-      playlist: old.playlist ?? '',
       ...part,
     };
     try {

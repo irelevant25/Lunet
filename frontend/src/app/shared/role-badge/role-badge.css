@@ -1,0 +1,41 @@
+/* A square with the picture of what the channel does, in the color of its kind (--tone): the brightness,
+   where it points, the beam, the rest. */
+:host {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  border: 1px solid color-mix(in srgb, var(--tone, #b8c0cc) 55%, transparent);
+  border-radius: 4px;
+  background: #171b22;
+}
+
+svg {
+  width: 14px;
+  height: 14px;
+}
+
+.lines {
+  fill: none;
+  stroke: var(--tone);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.7;
+}
+
+.filled {
+  fill: var(--tone);
+}
+
+/* a color of light: a circle filled with it, a ring round it so that a dark blue reads on the dark panel */
+:host(.circle) {
+  border: 1px solid rgb(255 255 255 / 40%);
+  border-radius: 50%;
+  background: var(--fill);
+}
+
+/* the fine part of another channel: that channel's marker, smaller */
+:host(.fine) {
+  transform: scale(0.7);
+}

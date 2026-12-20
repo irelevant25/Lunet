@@ -210,11 +210,8 @@ public sealed record SoundPlayback(int Number, bool Playing, int Level)
     /// <summary>Where it is in its file, in seconds.</summary>
     public double Position { get; init; }
 
-    /// <summary>True when its file could not be found or played, or its track (no mixer answers, or its stick has no such track).</summary>
+    /// <summary>True when its file could not be found or played.</summary>
     public bool Missing { get; init; }
-
-    /// <summary>For a track of the mixer: how long it is, in seconds, as the mixer says while it plays; 0 when unknown.</summary>
-    public double Length { get; init; }
 
     /// <summary>True while Pause of the stack holds it where it is, silent, until GO. Sent only when it is true.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]

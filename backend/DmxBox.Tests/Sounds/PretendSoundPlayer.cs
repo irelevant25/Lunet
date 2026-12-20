@@ -38,17 +38,4 @@ internal sealed class PretendSoundPlayer : ISoundPlayer
 
     // The sound played to its end.
     public void End(int number) => _playing[number - 1] = false;
-
-    public event Action<double>? VolumeHeard;
-
-    public event Action<bool>? MuteHeard;
-
-    // A hand set the volume of all sounds, or MUTE, on the mixer.
-    public void Hear(double? volume = null, bool? mute = null)
-    {
-        if (volume is { } decibels)
-            VolumeHeard?.Invoke(decibels);
-        if (mute is { } muted)
-            MuteHeard?.Invoke(muted);
-    }
 }

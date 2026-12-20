@@ -34,6 +34,8 @@ describe('the settings this browser keeps', () => {
       viewOrder: ['main', 'console', 'memories', 'sequences', 'stack', 'patch', 'stage', 'fixtures', 'effects', 'sounds', 'notes', 'settings'],
       stagePanel: true,
       stageStack: true,
+      stageThreeD: false,
+      stageHandles: 1.5,
       guideKey: true,
       panTiltFromMiddle: false,
     });
@@ -230,6 +232,8 @@ describe('the settings this browser keeps', () => {
       viewOrder: DEFAULT_SETTINGS.viewOrder,
       stagePanel: true,
       stageStack: true,
+      stageThreeD: false,
+      stageHandles: 1.5,
       guideKey: true,
       panTiltFromMiddle: false,
     });
@@ -244,6 +248,11 @@ describe('the settings this browser keeps', () => {
     // pan and tilt from the edge of their range, unless this device writes them from the middle
     expect(parseSettings(JSON.stringify({ panTiltFromMiddle: true })).panTiltFromMiddle).toBe(true);
     expect(parseSettings(JSON.stringify({ panTiltFromMiddle: 'yes' })).panTiltFromMiddle).toBe(false);
+    // the handles of the 3D view's Edit: half again as big as they were made, unless this device chose a size in the range
+    expect(parseSettings(JSON.stringify({ stageHandles: 2 })).stageHandles).toBe(2);
+    expect(parseSettings(JSON.stringify({ stageHandles: 9 })).stageHandles).toBe(2.5);
+    expect(parseSettings(JSON.stringify({ stageHandles: 0.1 })).stageHandles).toBe(0.75);
+    expect(parseSettings(JSON.stringify({ stageHandles: 'big' })).stageHandles).toBe(1.5);
     expect(parseSettings(JSON.stringify({ wheelSize: 9 })).wheelSize).toBe(9);
     // none, 1, 2 or 4 rows of each kind of faders on the main view
     expect(parseSettings(JSON.stringify({ memoryRows: 0 })).memoryRows).toBe(0);

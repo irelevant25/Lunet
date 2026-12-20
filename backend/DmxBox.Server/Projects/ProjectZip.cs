@@ -78,14 +78,14 @@ internal static class ProjectZip
         string text = SoundPack.WholeProjectOf(zip)
             ?? throw new InvalidDataException($"It holds no project: there is no {SoundPack.ProjectFileName} in it.");
         ProjectContent content = ProjectFormat.ReadText(text);
-        if (store is null || !content.Sounds.Any(sound => sound is { IsTrack: false }))
+        if (store is null || !content.Sounds.Any(sound => sound is not null))
             return content;
 
         Sound?[] sounds = [.. content.Sounds];
         var taken = new Dictionary<string, SoundFileInfo>(StringComparer.OrdinalIgnoreCase);
         for (int index = 0; index < sounds.Length; index++)
         {
-            if (sounds[index] is not { IsTrack: false } sound)
+            if (sounds[index] is not { } sound)
                 continue;
 
             if (!taken.TryGetValue(sound.File, out SoundFileInfo? info))

@@ -12,7 +12,6 @@ import { MEMORY_NAME_LENGTH, noteInOneLine } from '../../desk/notes';
 import { GeneralSection } from '../../main/general-section/general-section';
 import { MemorySection } from '../../main/memory-section/memory-section';
 import { SPEED_KEY_STEP, SPEED_POSITIONS, speedAt, speedPosition, speedText } from '../speed';
-import { tracksPlaylist } from '../../sounds/sounds';
 import { StepChoices, channelChoices, effectChoices, lightChoices, soundChoices, stepChoices } from '../../stack/step-choices';
 import { Fader } from '../../shared/fader/fader';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
@@ -135,12 +134,7 @@ export class SequencesView {
     ),
     ...lightChoices(this.store.stage()),
     effect: effectChoices(this.store.effects(), this.store.shownEffects()),
-    sound: soundChoices(
-      this.store.sounds(),
-      this.store.shownSounds(),
-      this.store.playlistTracks(),
-      this.store.mixer().state === 'connected' ? tracksPlaylist(this.store.mixer()) : '',
-    ),
+    sound: soundChoices(this.store.sounds(), this.store.shownSounds()),
     release: this.steps().flatMap((step, index) =>
       step.target === 'release'
         ? []

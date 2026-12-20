@@ -153,13 +153,10 @@ internal static class Program
         if (builder.Configuration.GetValue<bool>("Lan:OnAtStart"))
             app.Services.GetRequiredService<LanAccess>().Switch(true);
 
-        // The desk plays its sounds through the engine of this PC; what a hand sets on the mixer's PLAYER
-        // L/R of a Soundcraft Ui mixer (the volume of all sounds, MUTE) every page hears of.
+        // The desk plays its sounds through the engine of this PC.
         Desk soundDesk = app.Services.GetRequiredService<Desk>();
         soundDesk.UseSoundPlayer(app.Services.GetRequiredService<SoundEngine>());
         soundDesk.SetPulseInput(app.Services.GetRequiredService<SoundEngine>().PulseInput);   // what PULSE hears, as the PC keeps it
-        IHubContext<DeskHub, IDeskClient> pages = app.Services.GetRequiredService<IHubContext<DeskHub, IDeskClient>>();
-        soundDesk.SoundMasterHeard += (decibels, mute) => _ = pages.Clients.All.SoundMasterChanged(decibels, mute);
 
         // The places of the sounds at the cues follow whichever project opens, from the first one on.
         CuePlaces cuePlaces = app.Services.GetRequiredService<CuePlaces>();
@@ -173,6 +170,7 @@ internal static class Program
         // A show the desk program kept when it stopped in the middle of it: the output is held, and the show
         // waits for the owner, continues or starts clean, as the start options say. Before any box is found.
         ShowRecovery recovery = app.Services.GetRequiredService<ShowRecovery>();
+        IHubContext<DeskHub, IDeskClient> pages = app.Services.GetRequiredService<IHubContext<DeskHub, IDeskClient>>();
         recovery.Continued += () => _ = pages.Clients.All.RecoveryChanged(null);
         recovery.Begin();
 
@@ -262,7 +260,6 @@ internal static class Program
                 _ = hub.Clients.Group(LanAccess.PcGroup).SoundOutputChanged(view);
                 _ = hub.Clients.All.SoundListenChanged(new ListenView(view.Listen, view.ListenState));
             };
-            engine.MixerChanged += mixer => _ = hub.Clients.All.MixerChanged(mixer);
             return engine;
         });
 

@@ -54,6 +54,12 @@ internal static partial class ProjectFormat
                         Shape = place.Shape ?? StageLight.Round,
                         Width = place.Width ?? 1,
                         Depth = place.Depth ?? 1,
+                        Height = place.Height,
+                        Hang = place.Hang,
+                        Tilt = place.Tilt,
+                        Stand = place.Stand ?? false,
+                        // the file names a truss by its place in its list, which is its number here
+                        Truss = place.Truss,
                     })]
                 : [new StagePlace(light.X ?? 0, light.Y ?? 0, light.Angle ?? 0)
                 {
@@ -74,6 +80,9 @@ internal static partial class ProjectFormat
                 HomeTilt = light.HomeTilt ?? 0,
                 Mark = light.Mark ?? 0,
                 Note = light.Note ?? "",
+                Beam = light.Beam ?? 0,
+                PanRange = light.PanRange ?? 0,
+                TiltRange = light.TiltRange ?? 0,
             };
         }
 
@@ -88,6 +97,16 @@ internal static partial class ProjectFormat
                 Types = TypesOf(stage.Types),
                 Groups = [.. (stage.Groups ?? []).Select((group, index) =>
                     new LightGroup(index + 1, group?.Name ?? "", [.. group?.Lights ?? []]) { Note = group?.Note ?? "" })],
+                StageHeight = stage.StageHeight ?? StagePlan.DefaultStageHeight,
+                Trusses = [.. (stage.Trusses ?? []).Select((truss, index) => truss is null
+                    ? throw new DeskException($"Truss {index + 1} is empty.")
+                    : new Truss(index + 1, truss.X ?? 0, truss.Y ?? 0, truss.Angle ?? 0)
+                    {
+                        Name = truss.Name ?? "",
+                        Length = truss.Length ?? 3,
+                        Height = truss.Height ?? Truss.DefaultHeight,
+                        Support = truss.Support ?? Truss.Chains,
+                    })],
             };
             return (plan.Checked(), picture);
         }
@@ -128,8 +147,10 @@ internal static partial class ProjectFormat
         Dictionary<int, int> typePlaces = stage.Types.Select((type, index) => (type.Id, Place: index + 1)).ToDictionary();
         Dictionary<int, int> lightPlaces = stage.Lights.Select((light, index) => (light.Id, Place: index + 1)).ToDictionary();
 
-        // A plan where every light stands at one place keeps it in the light, as before version 19.
-        bool listed = HasPlacesApart(stage);
+        // A plan where every light stands at one place keeps it in the light, as before version 19; a place placed in
+        // 3D is listed, as only version 25 has its height and the rest.
+        bool listed = HasPlacesApart(stage) || stage.Lights.Any(light => light.Places.Any(place => place.HasThreeD));
+        Dictionary<int, int> trussPlaces = stage.Trusses.Select((truss, index) => (truss.Id, Place: index + 1)).ToDictionary();
 
         return new ProjectFileStage
         {
@@ -157,6 +178,11 @@ internal static partial class ProjectFormat
                         Shape = place.Shape == StageLight.Round ? null : place.Shape,
                         Width = place.Width == 1 ? null : place.Width,
                         Depth = place.Depth == 1 ? null : place.Depth,
+                        Height = place.Height,
+                        Hang = place.Hang,
+                        Tilt = place.Tilt,
+                        Stand = place.Stand ? true : null,
+                        Truss = place.Truss is int truss && trussPlaces.TryGetValue(truss, out int trussPlace) ? trussPlace : null,
                     }).ToList<ProjectFilePlace?>()
                     : null,
                 Type = light.Type is int type && typePlaces.TryGetValue(type, out int place) ? place : null,
@@ -168,6 +194,9 @@ internal static partial class ProjectFormat
                 HomePan = light.HasHome ? light.HomePan : null,
                 HomeTilt = light.HasHome ? light.HomeTilt : null,
                 Mark = light.Mark > 0 ? light.Mark : null,
+                Beam = light.Beam > 0 ? light.Beam : null,
+                PanRange = light.PanRange > 0 ? light.PanRange : null,
+                TiltRange = light.TiltRange > 0 ? light.TiltRange : null,
             }).ToList<ProjectFileLight?>(),
             // the picture and how it shows only for a plan that has one
             Picture = picture,
@@ -202,6 +231,17 @@ internal static partial class ProjectFormat
                 Note = group.Note == "" ? null : group.Note,
                 Lights = [.. group.Lights.Where(lightPlaces.ContainsKey).Select(id => lightPlaces[id])],
             }).ToList<ProjectFileGroup?>(),
+            StageHeight = stage.StageHeight == StagePlan.DefaultStageHeight ? null : stage.StageHeight,
+            Trusses = stage.Trusses.Length == 0 ? null : stage.Trusses.Select(truss => new ProjectFileTruss
+            {
+                Name = truss.Name == "" ? null : truss.Name,
+                X = truss.X,
+                Y = truss.Y,
+                Angle = truss.Angle == 0 ? null : truss.Angle,
+                Length = truss.Length,
+                Height = truss.Height,
+                Support = truss.Support == Truss.Chains ? null : truss.Support,
+            }).ToList<ProjectFileTruss?>(),
         };
     }
 

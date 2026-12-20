@@ -20,8 +20,7 @@ import { LampButton } from '../../shared/lamp-button/lamp-button';
  * listen on as well (Settings, Sound): lit while it does, half lit while that device is not there. The
  * fader goes from -100 dB (nothing) at the bottom to 0 dB at the top (every sound at its own level), the
  * gain as its place squared (half way is -12 dB), -20 dB at first; the volume stands above it, and a
- * double click puts it back at -20 dB. While a Soundcraft Ui mixer answers it is the mixer's PLAYER
- * L/R, both ways.
+ * double click puts it back at -20 dB.
  */
 @Component({
   host: { '[class.lying]': 'lying()' },

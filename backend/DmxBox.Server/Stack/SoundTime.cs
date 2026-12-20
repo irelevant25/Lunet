@@ -7,7 +7,7 @@ namespace DmxBox.Server.Stack;
 /// </summary>
 /// <param name="Sound">The sound, 1-512; or <see cref="Timecode"/>.</param>
 /// <param name="Seconds">
-/// Where in its file (of a track: in the track), in seconds from its start. For the timecode its time as
+/// Where in its file, in seconds from its start. For the timecode its time as
 /// <see cref="TimecodeValue.LabelSeconds"/> has it: 01:00:00:12 is 3600.12.
 /// </param>
 /// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>

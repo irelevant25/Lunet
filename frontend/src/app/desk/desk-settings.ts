@@ -44,6 +44,10 @@ export const ZOOM_MIN = 0.5;
 export const ZOOM_MAX = 2;
 export const ZOOM_STEP = 0.1;
 
+/** How big the handles of the 3D view's Edit are, 1 as they were made at first: from three quarters to two and a half. */
+export const MIN_STAGE_HANDLES = 0.75;
+export const MAX_STAGE_HANDLES = 2.5;
+
 /**
  * Shortcuts every desk has until its owner changes them, as in other programs: the space bar plays
  * the stack (GO), as in QLab and most programs that play cues; undo, redo, save and open as
@@ -114,6 +118,10 @@ export interface DeskSettingsData {
   readonly stagePanel: boolean;
   /** The stack at the left of the Stage view: shown (at first), or hidden for a bigger plan. */
   readonly stageStack: boolean;
+  /** The Stage view in 3D instead of the plan seen from above (2D, at first). */
+  readonly stageThreeD: boolean;
+  /** How big the handles of a light or a truss chosen in the 3D view's Edit are: 1.5 at first (half again as big as they were made). */
+  readonly stageHandles: number;
   /** The ? key of the guides in the bottom right corner: shown (at first), or hidden; its shortcut opens the guides either way. */
   readonly guideKey: boolean;
   /**
@@ -150,6 +158,8 @@ export const DEFAULT_SETTINGS: DeskSettingsData = {
   viewOrder: DEFAULT_VIEW_ORDER,
   stagePanel: true,
   stageStack: true,
+  stageThreeD: false,
+  stageHandles: 1.5,
   guideKey: true,
   panTiltFromMiddle: false,
 };
@@ -179,6 +189,8 @@ export function settingsPart(settings: DeskSettingsData): SettingsPart {
     viewOrder: settings.viewOrder,
     stagePanel: settings.stagePanel,
     stageStack: settings.stageStack,
+    stageThreeD: settings.stageThreeD,
+    stageHandles: settings.stageHandles,
     guideKey: settings.guideKey,
     panTiltFromMiddle: settings.panTiltFromMiddle,
   };
@@ -257,6 +269,9 @@ export function settingsOf(raw: unknown): DeskSettingsData {
       typeof kept['stagePanel'] === 'boolean' ? kept['stagePanel'] : DEFAULT_SETTINGS.stagePanel,
     stageStack:
       typeof kept['stageStack'] === 'boolean' ? kept['stageStack'] : DEFAULT_SETTINGS.stageStack,
+    stageThreeD:
+      typeof kept['stageThreeD'] === 'boolean' ? kept['stageThreeD'] : DEFAULT_SETTINGS.stageThreeD,
+    stageHandles: handleSizeOf(kept['stageHandles']),
     guideKey: typeof kept['guideKey'] === 'boolean' ? kept['guideKey'] : DEFAULT_SETTINGS.guideKey,
     panTiltFromMiddle:
       typeof kept['panTiltFromMiddle'] === 'boolean'
@@ -280,6 +295,12 @@ export function zoomOf(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_SETTINGS.zoom;
   const stepped = Math.round(value / ZOOM_STEP) * ZOOM_STEP;
   return Math.round(Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, stepped)) * 10) / 10;
+}
+
+/** A size of the 3D view's handles: within the range, to hundredths; the usual one for anything else. */
+export function handleSizeOf(value: unknown): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return DEFAULT_SETTINGS.stageHandles;
+  return Math.round(Math.min(MAX_STAGE_HANDLES, Math.max(MIN_STAGE_HANDLES, value)) * 100) / 100;
 }
 
 /** A number of independent keys: a whole number from 0 to `highest`, or the default (10, or `otherwise`). */
@@ -350,6 +371,8 @@ export class DeskSettings {
   readonly viewOrder = computed(() => this.data().viewOrder);
   readonly stagePanel = computed(() => this.data().stagePanel);
   readonly stageStack = computed(() => this.data().stageStack);
+  readonly stageThreeD = computed(() => this.data().stageThreeD);
+  readonly stageHandles = computed(() => this.data().stageHandles);
   readonly guideKey = computed(() => this.data().guideKey);
   readonly panTiltFromMiddle = computed(() => this.data().panTiltFromMiddle);
   /** The settings of the Settings view, without the shortcuts: what Export writes as "settings". */
@@ -510,6 +533,16 @@ export class DeskSettings {
   /** The stack at the left of the Stage view: shown, or hidden for a bigger plan. */
   setStageStack(shown: boolean): void {
     this.change({ stageStack: shown });
+  }
+
+  /** The Stage view in 3D, or the plan seen from above. */
+  setStageThreeD(threeD: boolean): void {
+    this.change({ stageThreeD: threeD });
+  }
+
+  /** How big the handles of the 3D view's Edit are, kept within the range. */
+  setStageHandles(size: number): void {
+    this.change({ stageHandles: handleSizeOf(size) });
   }
 
   /** The ? key of the guides in the bottom right corner: shown, or hidden (its shortcut still opens them). */

@@ -31,7 +31,6 @@ is and how to get it; [DEV.md](DEV.md) is for building the box and changing the 
 - [Sounds](#sounds)
   - [The Sounds view](#the-sounds-view)
   - [The device](#the-device)
-  - [Tracks of a Soundcraft Ui mixer](#tracks-of-a-soundcraft-ui-mixer)
   - [Sound on Main](#sound-on-main)
   - [Sounds in the stack and in sequences](#sounds-in-the-stack-and-in-sequences)
   - [The files](#the-files)
@@ -176,7 +175,7 @@ should be (Exit in the tray), it keeps nothing.
 * **When it stops all the same** (a crash, the PC switched off, the program ended in the Task Manager), the
   lights keep their last look where the output can: a dmxbox as long as it has power, an Enttec DMX USB Pro
   and most Art-Net nodes. sACN and an Open DMX USB lose the signal; each light then does what it does
-  without DMX. The music stops; tracks on a Soundcraft Ui mixer's own player play on.
+  without DMX. The music stops.
 * **Lunet.exe starts again by itself** within seconds, without a new tab: the page that was open finds it
   again. Its guard (a second Lunet.exe in the Task Manager) does that, at most 3 times within 2 minutes, so
   that a program that stops as it starts is not started for ever (`guard.log` beside the autosave says why).
@@ -446,7 +445,13 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     it** puts a copy on the first free channels after it, not on the plan yet; **Take out** takes it out of
     the patch, off the plan and out of its groups (Undo brings it back).
   * **The faders** of the universe are under it all, as wide as the view and scrolling sideways: the channel
-    faders of Main, with their keys and notes, each under the band of its light's color. A light chosen on
+    faders of Main, with their keys and notes, each under the band of its light's color. Under the band, a mark
+    says what the channel does: a circle in its color of light (red, green, blue, white, amber, UV and the
+    others; a rainbow for a color wheel, warm to cold for a white's warmth), or a square with a picture for the
+    rest: the dimmer (a sun), pan and tilt (arrows), the strobe (a flash), the speed, the gobo, the prism, the
+    focus, the zoom, the iris, the frost, a cloud for haze, sliders for a mode, a program or a reset, and three dots
+    for a channel the mark cannot tell. A fine channel has the
+    mark of the channel it refines, smaller; the pointer on a mark shows the channel's name. A light chosen on
     the map comes into sight there, in its color. The list and the map, and the faders, share the height of
     the window; a window lower than they need scrolls.
   * Lights that share channels (a project from before the patch could have them) are red on the map, and the
@@ -537,6 +542,61 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     and the stage takes its proportions: its depth changes so that the picture fits. It lies under the stage
     or under the whole plan, shows through from 10 to 100 % (60 % at first), and Fit the stage to it and
     Remove the picture do what they say. It is saved with the project.
+  * **2D and 3D** (the keys between the sentence and Clear): the plan seen from above, or **the stage in 3D**: its
+    deck at its height over the floor of the hall, the wall behind it, the trusses, and every light at its height,
+    in the color its channels give it now, its beam in the air and its light on the floor and the wall. The choice
+    belongs to the device. The 3D view takes a square of the plan as 50 cm, and needs the browser's 3D drawing
+    (hardware acceleration), which browsers have; where it is off, the view says so, and the plan shows the same
+    lights.
+  * **In 3D:** a drag turns the view, a right drag (or Alt and a drag) moves it, the wheel or + and − zoom it, and
+    **3/4**, **Front** (from the audience), **Top** (as the plan) and **Side** go to a ready view (at once when the
+    system asks for less motion); the arrow keys turn it too. One finger turns it on a touch screen, two move and
+    zoom it. A click on a light chooses it, as on the plan, with its panel at the right; Ctrl and a click adds it or
+    takes it out, Shift and a drag draws a frame, a double click puts its faders to full and back. The lights chosen
+    have an amber outline and their names. **Beams** shows or hides the beams in the air: they show a little, as in
+    every room, and more as a hazer of the rig makes haze (a device whose name, model or a channel says haze, fog or
+    smoke); the light on the floor and the wall stays either way, and no light changes with the haze. A moving
+    head points where its pan and tilt send it. A light in an effect that flashes shows it at most 3 times a
+    second, as on the plan.
+  * **Edit in 3D:** drag a light of the patch from the panel into the view, onto the floor or onto a truss (where
+    along it you drop it). A light chosen alone has handles, the same size however far it is: the amber ring turns it
+    (drag across: to the right clockwise, as seen from above), the teal ring points a fixed light (a PAR, a bar)
+    up or down (drag up or down), the red, green and blue arrows move it only across the stage, up and down, or
+    toward the audience, and the white square in its middle, or the light itself, moves it freely on its level. The
+    handle under the pointer lights up, and the pointer shows its way: ↔ over the amber ring, ↕ over the teal one,
+    along an arrow over an arrow. **Handles** at the top left (only in Edit) makes them bigger or smaller (half again
+    as big as they first were, until you move it; a double click puts it back), and the device keeps it. The arrows
+    move a light on a truss too: off the truss's line it stays fixed to the truss and moves with it, as on an arm, a
+    clamp or a drop pipe, and the view draws a pipe from the truss to it. A drag of a light on a truss (or of its
+    white square) slides it along the truss, as far beside it as it was, and one at the side of an upright truss up
+    and down it. A double click on a light puts its faders to full and back, in Edit too, to see where it shines (on
+    the white square: the light chosen, even with another in front of it). A click on a truss chooses it, in amber,
+    with the ring and the arrows too (no green one for a truss on the floor); a drag of it moves it, its lights with
+    it. Each drag is one step of Undo. Shift with a ring turns by 1° instead of 5°.
+  * **In 3D** in the panel (Edit, a light chosen): its **Height** in meters from the floor of the stage (lower than
+    0: the floor of the hall in front of a raised stage) and **On the floor** to put it back there; how it **Hangs**
+    (**Upright**, **Hanging** upside down, **Sideways**: fixed to something beside it; a bar sideways stands on its
+    end); **Up or down** for a fixed light, a slider and its number, in degrees from level (down 45° while it hangs,
+    up 45° while it stands, level while it is sideways, until it is set; a bar on its end only turns); its **Truss**,
+    a key for each truss and **None** (the key of a truss puts the light on it: under it, on top of it on the floor, at
+    the side of an upright one); **On a stand**, a stand from the floor up to it, for a light in the air on no truss
+    (on the floor it cannot be ticked); its **Beam**, a slider and its number: how wide it opens (15° for a head, 25°
+    for a PAR, 40° for a bar, until it is set); and for a moving head how far its **Pan and tilt** turn (540° and 270°
+    unless set). A slider shows its change in the view at once and keeps it when you let it go; a double click on it
+    puts it back to how the light was at first. A place not set in 3D stands on the floor under it.
+  * **The stage and its trusses** (Edit, no light chosen): the stage's **Height** over the floor of the hall (0.6
+    m at first), and the **Trusses**. **+ Truss** adds one over the stage; a key chooses one: its **Name**, what
+    **Holds it** (**Chains** from above, **Towers** at its ends, the **Floor** it lies on, of the stage or of the
+    hall, or **Upright**, standing on its base as a totem), its **Length** (how **Tall**, upright), the height of
+    its bottom (the foot of an upright one), how it is **Turned** and **Where** it is, in squares as the lights, and
+    **Take it away** (its lights stay where they are). Lights hang under a truss on chains or towers, stand on one
+    that lies on the floor, and are fixed to the side of an upright one; they move with it, and with another support
+    they are seated on it afresh. A change of a truss that would take a light on it off the plan is not made, and the
+    panel says so; a stage made smaller keeps its trusses on the plan, and their lights where they are beside them.
+    A truss on the floor, and an upright one standing on the floor, stay on the floor when they move or the stage's
+    height changes. A light on a truss stays fixed to it however it moves: a drag on the plan slides it along the
+    truss, as far beside it as it was, and the arrow keys move it any way, as the arrows in 3D do. The plan shows the
+    trusses under the lights.
   * **Kinds of lights** (set on the Patch view): a dimmer of one color (with its gel), RGB, RGBW, RGBA,
     RGBWA, RGBW + UV and RGBWA + UV, each with or without a dimmer channel (first or last) and in 1 to 16
     cells (a bar of four RGB cells is 12 channels from its address; each cell shows its own color), a device
@@ -546,7 +606,10 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   * The plan belongs to the project: it is saved with it, and a project that is loaded brings its own. A
     new project, one from before plans and an imported show have an empty stage (no lights, no picture,
     16 by 10 squares). Changes of the plan are steps of Undo, and like everything stored the plan cannot be
-    changed while the stack is live.
+    changed while the stack is live. A project with trusses, a stage of another height than 0.6 m or a light set
+    in 3D says version 25 in its file, which Lunet 0.1.84 and older cannot open.
+
+![The Stage view in 3D: example 3 with its trusses, the heads and pars on the back truss and the LED bars on a truss on the floor](docs/screenshots/stage-3d.png)
 
 ![The Fixtures view: a fader for every light and group, and the panel of a moving head with its colors, where it points and its settings](docs/screenshots/fixtures.png)
 
@@ -1263,9 +1326,7 @@ back to zero. A memory that holds a sequence starts running, because its fader g
   Clear stop such a sound too; the other faders stay where they are when the stack goes off, as always. A
   cue of a sound that still plays does not start it again, one whose sound is over plays it again; and
   Back starts no sound but that of the cue it goes to: a cue of another sound comes along only while its
-  sound still plays. While a Soundcraft Ui mixer answers, the list of numbers offers, after the sounds,
-  the tracks of its playlist that are no sound yet: one picked becomes a sound in the first free number
-  (see [Tracks of a Soundcraft Ui mixer](#tracks-of-a-soundcraft-ui-mixer)). The same on the Sequences view.
+  sound still plays.
 * **Mute** (the box after Continue, only for a sound): the cue plays its sound, but nothing of it is heard;
   it runs as always, its moments for At too. It can be switched while the stack is live. A later cue of the
   same sound without Mute is heard; the muted one stays unheard on its way down, and Stack off stops it. A
@@ -1608,9 +1669,7 @@ AIFF, FLAC, M4A, AAC or WMA. A project has up to 512 sounds, numbered like the e
 [Settings](#settings)). The desk program mixes
 them itself, as many at once as are up, and plays them out of one device; the files stay with the desk
 program and are saved with the project (see [The files](#the-files)). Sounds play on Windows; on another
-system the desk program plays them without a sound. A sound can also be a track of the USB stick of a
-Soundcraft Ui mixer, played by the mixer's own player beside the files (see
-[Tracks of a Soundcraft Ui mixer](#tracks-of-a-soundcraft-ui-mixer)).
+system the desk program plays them without a sound.
 
 ### The Sounds view
 
@@ -1636,10 +1695,7 @@ Soundcraft Ui mixer, played by the mixer's own player beside the files (see
   (after the last number shown, from 1 again); no sound is replaced. Several files go in the order of their
   names (2 before 10), and a notice at the bottom of the page says which numbers they took; those that find
   no empty number shown are left out, and the notice says so too. While the stack is live nothing can be
-  added. While a Soundcraft Ui mixer answers, an empty number also takes a **track of
-  the mixer's USB stick** (see
-  [Tracks of a Soundcraft Ui mixer](#tracks-of-a-soundcraft-ui-mixer)); without the mixer there is no such
-  field.
+  added.
 * **Record** beside the row has **Copy** and **Del**, as on Main: Copy, the sound to copy, then the number
   for the copy (which the editor then shows); Del, then the sound to take out. Undo brings it back.
 * **Sound** beside them has MUTE, LISTEN and the volume of all sounds, as on Main (see
@@ -1660,7 +1716,7 @@ Soundcraft Ui mixer, played by the mixer's own player beside the files (see
     its end it starts again from its start, until it is stopped.
   * **Level:** its own level in decibels, from -100 dB (nothing) through 0 dB (the file as it is, at first)
     to +10 dB, for a file that is too quiet (a loud file over 0 dB can clip), to a tenth of a decibel: typed,
-    or with the long slider, which goes as the fader of a Soundcraft Ui mixer: 0 dB at about three quarters of
+    or with the long slider, which goes as the fader of a mixing desk: 0 dB at about three quarters of
     the way, about -12 dB half way, +10 dB at its end. A double click on the slider puts it back to 0 dB.
   * **Fade** (**In** and **Out**): the seconds its key takes to bring it up and to take it down.
   * **Pan:** from -100 (all left) to 100 (all right); a double click on the slider puts it in the middle.
@@ -1670,10 +1726,6 @@ Soundcraft Ui mixer, played by the mixer's own player beside the files (see
     cent of the one before. **Reverb:** how much of a room's sound it gets (0 for none), and its **room
     size**: from a small room (0) to a big hall (100), which rings longer. A double click on the sliders of
     echo and reverb takes them off, on Room size it puts the middle.
-  * **A track of the mixer** has only its name, the track (playlist and name), its level and its fade
-    times: the mixer's player plays it as it is, and while it plays its level comes on top of PLAYER L/R
-    on the mixer (see [Tracks of a Soundcraft Ui mixer](#tracks-of-a-soundcraft-ui-mixer)). A new track is at 0 dB, as every
-    new sound: the volume of all sounds keeps it down.
 * **Play and Stop** stand before the wave. Play starts the sound as its key does (in its fade in, from its
   start); while it plays the same key is **Pause**, which holds it where it is, silent, until Play lets it go
   on from there (GO of the stack does not). **Stop**, the square, ends it at once, without its fade out, and
@@ -1681,8 +1733,7 @@ Soundcraft Ui mixer, played by the mixer's own player beside the files (see
 * **The wave** over the editor is the sound's whole file: at the left where the sound is (where it starts,
   while it is quiet), at the right how long the file is, and a line that glides along while it plays. Before
   From and after To the wave is dim; what the sound has played is brighter than what is still to come.
-  A track of the mixer has an empty wave, a flat line, with the line where it is and its length as the
-  mixer tells while it plays. The pointer over the wave shows the time in the file where it points.
+  The pointer over the wave shows the time in the file where it points.
 * **To play from elsewhere,** double click the wave of a sound that plays: it goes on from that place.
   With the focus on the wave, the arrows go 5 seconds back and on, Page Up and Page Down 30, Home to its
   start. A fade at its end that had begun is taken back. The Stack view and the Stage view show the wave
@@ -1708,49 +1759,6 @@ device is not there. It plays every sound, under the volume of all sounds and MU
 device of the sound. The device of the sound itself is not opened twice (Settings says that it plays there
 already), and a device that is not there is looked for again. Like the device, it belongs to the PC.
 
-### Tracks of a Soundcraft Ui mixer
-
-A Soundcraft Ui mixer (Ui12, Ui16, Ui24R) has a player of its own for the tracks of a USB stick in it. A
-sound can be such a track: it plays on the mixer's player, while the sounds of files play on the PC beside
-it, and each sound knows which it is. The desk works the mixer over the network (its Wi-Fi or a cable):
-
-* **Mixer** in the Sound tab of Settings: the mixer's IP address (10.10.1.1 on its own Wi-Fi, else the one
-  your network gave it; a port after a colon when it is not 80). **Find** looks through the networks of the
-  PC for it, in about three seconds: one mixer found is taken at once, of several one is chosen, and when
-  none answers Settings says so (the address can still be typed). Settings says when the mixer answers, and
-  what it is; one that does not answer is looked for again every 2 seconds. The mixer belongs to the PC,
-  like the device.
-* While it answers:
-  * its tracks play on its player, **one at a time**: a track that starts ends the one before. The sounds
-    of files play on beside them. Without the mixer a track does not play, and the line at the top of the
-    Sounds view says so.
-  * the mixer's **PLAYER L/R** are the sound section of the desk, both ways: their fader is the volume of
-    all sounds, their mute MUTE. When the desk finds the mixer, it takes them as they stand. Moved or muted
-    on the mixer (its own page, a tablet), the SOUND fader of the desk follows and MUTE lights; moved on the
-    desk, PLAYER L/R follow on the mixer.
-  * the track that plays adds its own level (see the editor) and its fader on top: with the volume at
-    -20 dB, a track at -6 dB with its fader at full plays at -26 dB. So its key's fades, the up and down
-    times of the stack and the fade at its end move PLAYER L/R on the mixer. When the desk stops a track,
-    PLAYER L/R go to the bottom first and stay there while the player sounds on (it does, a moment after it
-    is told to stop), about 1.5 seconds; then they stand at the volume again. A track that starts meanwhile
-    gets its level as soon as the mixer plays it. A hand on PLAYER L/R while a track plays sets the volume to what is left after the
-    track's level and its fader. After the network to the mixer was gone a moment, the desk gives the
-    mixer what the desk has. A double click on the wave jumps in the track.
-  * the player plays a track and stops at its end: the desk sets it to manual, not one track after another.
-  * keys, faders, the cues of the stack and the steps of sequences start and stop a track as they do a file. A
-    step offers every sound, and after them the tracks of the playlist that are no sound yet. Pause of the
-    stack pauses the mixer's player too.
-* **Playlist** (in the Sound part, while the mixer answers): All tracks at first, or a folder of the stick,
-  or Tracks outside the folders: the tracks the steps and the Sounds view offer. **Add all its tracks**
-  makes every track of it a sound named after the track, in the free numbers from 1 on; a track that is a
-  sound already is left out.
-* **To add a track,** choose an empty sound on the Sounds view, then under Choose files… a track of the
-  mixer: it becomes a sound named after the track. Its playlist and name stay as the mixer has them; a
-  project keeps those, and on a stick without the track it stays quiet, and the line at the top of the
-  Sounds view says so.
-* The mixer's player plays on by itself: when the network to the mixer is gone a moment, the desk takes the
-  track as playing until the mixer answers again; when the desk program is closed, the track plays on.
-
 ### Sound on Main
 
 * **Sound** stands at the right of General: **MUTE** and **LISTEN** over the volume of all sounds. MUTE
@@ -1760,9 +1768,7 @@ it, and each sound knows which it is. The desk works the mixer over the network 
   is -20 dB at first, so that nothing starts loud; the volume stands on top (dB over the number, -∞ for
   nothing), and a double click puts it back to -20 dB. Its fader has the scale of a mixer's: 0, -5, -10, -20
   and -30 dB, closer together further down, and -∞ at the bottom; so does every fader in decibels (the level
-  of a sound on the Sounds view, a slider of the volume on the Console view). Both belong to the evening, like the master fader: a project keeps neither. While a Soundcraft
-  Ui mixer answers they are its PLAYER L/R, both ways (see
-  [Tracks of a Soundcraft Ui mixer](#tracks-of-a-soundcraft-ui-mixer)).
+  of a sound on the Sounds view, a slider of the volume on the Console view). Both belong to the evening, like the master fader: a project keeps neither.
 * **The sound section** is also on the Sounds view, on the Stage view (in a line under the master
   section) and on the Stack view (lying, beside the master section).
 * **Sound keys** of the independents: when Settings shows them, keys that start and stop their sounds (see
@@ -1790,8 +1796,9 @@ project with sounds is a file of version 9.
 **Export** of the project takes its sounds into the ZIP (in `sounds`), and **Import** brings them back with
 the project, also on another PC.
 A sound whose file is missing stays silent: played, the line at the top of the Sounds view says that its file
-cannot be played. A track of the mixer has no file: a project keeps its playlist and its name
-("playlist" in the file), and the ZIP of Export has nothing of it.
+cannot be played. Lunet no longer plays the tracks of a Soundcraft Ui mixer's own player: a project that
+had such tracks as sounds opens without them: their cues play nothing, and a cue at a moment of one waits
+for GO.
 
 ### Keys and MIDI
 
@@ -1916,8 +1923,8 @@ device (Windows, Sound, Recording), so a project works on any PC, or any other i
 PC's default output or any other output. While the console has the control, the desk hears it: it finds the
 tempo in the hits of the music (the drums, notes that start) and gives the beats on it. Nothing is recorded. Windows shows its
 microphone sign in the taskbar while an input is heard. Several Sound to light controls can hear one input
-or several. An output gives only what the PC plays: the tracks a Soundcraft Ui mixer plays on its own player
-never pass through the PC, so for them it takes an input.
+or several. An output gives only what the PC plays: music from elsewhere (the player of a mixing desk, a
+band) takes an input.
 
 * **Tempo:** while RATE is lit, the tempo of the music sets the rate, as TEMPO does, so the sequences and
   effects run with the music. TEMPO still taps it by hand; the music takes it back on its next 4th beat.
@@ -2075,10 +2082,8 @@ LAN and the backups to the desk program.
 Settings has tabs, in the middle of the window: **General** with two sections side by side (the main view
 with the universes, the zoom and the autosave, and the views in the top bar; on a phone one under the
 other), and each of the others one section of the same width: **LAN** (the address and the password for
-phones and tablets), **Sound** (the device of the sounds and its outputs, the device to listen on, and a
-Soundcraft Ui mixer, typed or found with Find, with its playlist; see [The device](#the-device) and
-[Tracks of a Soundcraft Ui mixer](#tracks-of-a-soundcraft-ui-mixer); on the PC only, a phone says where it is
-set up; and **Pulse**, what PULSE hears, from any device), **Colors** (the colors of the keys), **Keyboard** (see [Keyboard](#keyboard)), **Outputs**
+phones and tablets), **Sound** (the device of the sounds and its outputs, and the device to listen on, see
+[The device](#the-device): on the PC only, a phone says where it is set up; and **Pulse**, what PULSE hears, from any device), **Colors** (the colors of the keys), **Keyboard** (see [Keyboard](#keyboard)), **Outputs**
 (the outputs of the project, see [The outputs](#the-outputs)), **RDM** (the lights with RDM on the lines of
 the boxes, see [RDM](#rdm)), **Backup** (see [Backup](#backup)) and
 **About** (the version, an update, and what Lunet is made with; see [Updates](#updates)). Between Keyboard

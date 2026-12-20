@@ -237,10 +237,6 @@ public interface IDeskClient
     /// <param name="listen">The listening now.</param>
     Task SoundListenChanged(ListenView listen);
 
-    /// <summary>Player mode went on or off, or the mixer was found or lost. Every page gets it.</summary>
-    /// <param name="mixer">The mixer now.</param>
-    Task MixerChanged(MixerView mixer);
-
     /// <summary>
     /// Sound to light went on or off, or a sound input heard something: up to 15 times a second while one is
     /// open, and at each beat. Every page gets it.

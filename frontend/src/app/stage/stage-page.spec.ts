@@ -2,8 +2,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { App } from '../app';
 import { DeskSettings } from '../desk/desk-settings';
 import { DeskStore } from '../desk/desk-store';
-import { EMPTY_STAGE, StagePlan } from '../desk/desk-types';
+import { EMPTY_STAGE, StageLight, StagePlan } from '../desk/desk-types';
 import { deskPageHelpers, FakeConnection, LIVE, startDeskPage } from '../testing/desk-page.testing';
+import { Stage3d } from './stage-3d/stage-3d';
 
 describe('the desk page: the Stage view', () => {
   let connection: FakeConnection;
@@ -135,6 +136,203 @@ describe('the desk page: the Stage view', () => {
       ['Par', 0],
       ['House', 0],
     ]);
+  });
+
+  it('the keys 2D and 3D show the plan or the stage in 3D, kept for this device; a light chosen in 3D shows in the panel', async () => {
+    await planWith(stageLight(1, 'Par', 11, 'DRGB', null, 2, 8));
+    await show('/stage');
+    const twoD = page.querySelector<HTMLButtonElement>('[data-action="stage.2d"]')!;
+    const threeD = page.querySelector<HTMLButtonElement>('[data-action="stage.3d"]')!;
+    // between the sentence and the keys of the title
+    expect(twoD.closest('header')).toBeTruthy();
+    expect(twoD.getAttribute('aria-pressed')).toBe('true');
+    expect(page.querySelector('lm-stage-3d')).toBeNull();
+
+    await press(threeD);
+    await until(() => !!page.querySelector('lm-stage-3d .failed'));
+    expect(threeD.getAttribute('aria-pressed')).toBe('true');
+    expect(page.querySelector('lm-stage-view .plan')).toBeNull();
+    // jsdom draws no 3D: the view says so, and the 2D plan stays a key away
+    expect(textOf('lm-stage-3d .failed')).toContain('cannot draw 3D');
+    expect(textOf('lm-stage-view .summary')).toContain('Drag to turn the view');
+    expect(JSON.parse(localStorage.getItem('lumenet-settings') ?? '{}').stageThreeD).toBe(true);
+    expect([...page.querySelectorAll('lm-stage-3d .tools button')].map((key) => key.textContent?.trim())).toEqual([
+      '3/4',
+      'Front',
+      'Top',
+      'Side',
+      '+',
+      '−',
+      'Beams',
+    ]);
+    // the slider Handles only in Edit: how big the handles are, half again as big as at first, kept for this device
+    expect(page.querySelector('lm-stage-3d .handles')).toBeNull();
+    await press(button('Edit the plan'));
+    const handles = page.querySelector<HTMLInputElement>('lm-stage-3d .handles input[type="range"]')!;
+    expect(textOf('lm-stage-3d .handles')).toBe('Handles');
+    expect(handles.value).toBe('1.5');
+    handles.value = '2.25';
+    handles.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(TestBed.inject(DeskSettings).stageHandles()).toBe(2.25);
+    expect(JSON.parse(localStorage.getItem('lumenet-settings') ?? '{}').stageHandles).toBe(2.25);
+    handles.dispatchEvent(new MouseEvent('dblclick'));
+    await fixture.whenStable();
+    expect(TestBed.inject(DeskSettings).stageHandles()).toBe(1.5);
+    // in Edit a double click on a light in 3D puts its faders up, as out of it
+    const editView = fixture.debugElement.query((each) => each.name === 'lm-stage-3d').componentInstance as Stage3d;
+    editView.doubled.emit(store.stage().lights[0]);
+    await fixture.whenStable();
+    expect(store.channels().slice(10, 14)).toEqual([255, 255, 255, 255]);
+    expect(textOf('lm-stage-view .summary')).toContain('Double click a light to light it or put it out.');
+    await press(button('Edit the plan'));
+
+    // a light chosen in 3D (a click there) shows in the panel, as one chosen on the plan
+    const view = fixture.debugElement.query((each) => each.name === 'lm-stage-3d').componentInstance as Stage3d;
+    view.picked.emit({ at: { id: 1, index: 0 }, add: false });
+    await fixture.whenStable();
+    expect(textOf('lm-fixture-panel h3')).toBe('Par');
+    view.picked.emit({ at: null, add: false });
+    await fixture.whenStable();
+    expect(page.querySelector('lm-fixture-panel')).toBeNull();
+
+    await press(twoD);
+    expect(page.querySelector('lm-stage-3d')).toBeNull();
+    expect(page.querySelector('lm-stage-view .plan')).toBeTruthy();
+  });
+  it('in Edit a place has its 3D: height, how it hangs, up or down and its beam on sliders, a stand, a key for each truss; the stage has trusses', async () => {
+    await planWith(stageLight(1, 'Par', 1, 'DRGB', null, 2, 8));
+    await show('/stage');
+    await press(button('Edit the plan'));
+    const field = (selector: string) => page.querySelector<HTMLInputElement>(selector)!;
+    const type = async (selector: string, value: string) => {
+      field(selector).value = value;
+      field(selector).dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+    const place = () => store.stage().lights[0].places[0];
+
+    // the stage: its height over the hall, and a truss added and set (the plan shows it under the lights)
+    expect(field('#stage-height').value).toBe('0.6');
+    await type('#stage-height', '1.2');
+    expect(store.stage().stageHeight).toBe(1.2);
+    await press(button('+ Truss'));
+    expect(store.stage().trusses).toEqual([{ id: 1, name: '', x: 8, y: 2, angle: 0, length: 6, height: 4.5, support: 'chains' }]);
+    expect(page.querySelectorAll('lm-stage-view .plan .truss').length).toBe(1);
+    await press(button('Towers'));
+    expect(store.stage().trusses[0].support).toBe('towers');
+    await type('#truss-length', '4');
+    await type('#truss-name', 'Back');
+    expect(store.stage().trusses[0]).toMatchObject({ name: 'Back', length: 4 });
+    await press(button('Turn right by 15°'));
+    expect(store.stage().trusses[0].angle).toBe(15);
+    expect(connection.last('SetStage')?.[0]).toEqual(store.stage());
+
+    // the light: its height, hanging, pointing down, on a stand, then on the truss, with a beam of its own
+    await pressLight(1);
+    expect(textOf('lm-place-3d h4')).toBe('In 3D');
+    expect(field('#place-height').value).toBe('0'); // on the floor of the stage
+    await type('#place-height', '2.25');
+    expect(place().height).toBe(2.25);
+    await press(button('Hanging'));
+    expect(place().hang).toBe('hanging');
+    // up or down: a slider and its number, both showing where it points at first (hanging: down)
+    const tiltNumber = 'lm-place-3d input[aria-label="Up or down, in degrees"]';
+    expect(field('#place-tilt').type).toBe('range');
+    expect([field('#place-tilt').value, field(tiltNumber).value]).toEqual(['-45', '-45']);
+    await type('#place-tilt', '-60');
+    expect(place().tilt).toBe(-60);
+    expect(field(tiltNumber).value).toBe('-60');
+    field('#place-tilt').dispatchEvent(new MouseEvent('dblclick'));
+    await fixture.whenStable();
+    expect(place().tilt).toBeNull(); // a double click: as it points at first
+    await type(tiltNumber, '-60');
+    expect(place().tilt).toBe(-60);
+    field('lm-place-3d input[type="checkbox"]').click();
+    await fixture.whenStable();
+    expect(place().stand).toBe(true);
+    // the beam: as wide as a PAR's usually is, written as any number; the slider shows a change at once and sends it
+    // to the desk when it is let go; a double click puts it back
+    const beamNumber = 'lm-place-3d input[aria-label="Beam, in degrees"]';
+    const sentBeam = () => (connection.last('SetStage')?.[0] as StagePlan).lights[0].beam;
+    expect([field('#light-beam').value, field(beamNumber).value]).toEqual(['25', '25']);
+    field('#light-beam').value = '30';
+    field('#light-beam').dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(store.stage().lights[0].beam).toBe(30);
+    expect(sentBeam()).toBeUndefined();
+    await type('#light-beam', '36');
+    expect([store.stage().lights[0].beam, sentBeam()]).toEqual([36, 36]);
+    expect(field(beamNumber).value).toBe('36');
+    field('#light-beam').dispatchEvent(new MouseEvent('dblclick'));
+    await fixture.whenStable();
+    expect(store.stage().lights[0].beam).toBe(0);
+    expect(field(beamNumber).value).toBe('25');
+    await type(beamNumber, '36');
+    expect(store.stage().lights[0].beam).toBe(36);
+    // the truss: None, and a key for each truss; the one it is on is lit
+    const trussKeys = () =>
+      [...page.querySelectorAll('lm-place-3d [aria-labelledby="place-truss"] button')].map((key) => [key.textContent?.trim(), key.getAttribute('aria-pressed')]);
+    expect(trussKeys()).toEqual([
+      ['None', 'true'],
+      ['Back', 'false'],
+    ]);
+    await press(page.querySelectorAll<HTMLButtonElement>('lm-place-3d [aria-labelledby="place-truss"] button')[1]);
+    expect(place()).toMatchObject({ truss: 1, height: 4.5, hang: 'hanging', stand: false });
+    expect(trussKeys()).toEqual([
+      ['None', 'false'],
+      ['Back', 'true'],
+    ]);
+    expect(field('lm-place-3d input[type="checkbox"]').disabled).toBe(true); // on a truss: no stand
+    await press(button('On the floor'));
+    expect(place()).toMatchObject({ height: null, hang: null, truss: null });
+  });
+
+  it('a light on a truss: the arrow keys move it any way, fixed to the truss still; a drag slides it along it, as far beside it; copies go along it', async () => {
+    const onTruss = (id: number, x: number): StageLight => ({
+      ...stageLight(id, `Par ${id}`, id * 4 - 3, 'DRGB', null, x, 2),
+      places: [{ x, y: 2, angle: 0, shape: 'round', width: 1, depth: 1, height: 4.5, hang: 'hanging', truss: 1 }],
+    });
+    connection.emit('StageChanged', {
+      ...EMPTY_STAGE,
+      trusses: [{ id: 1, name: 'Back', x: 8, y: 2, angle: 0, length: 6, height: 4.5, support: 'chains' }],
+      lights: [onTruss(1, 6), onTruss(2, 10)],
+    } satisfies StagePlan);
+    await fixture.whenStable();
+    await show('/stage');
+    await press(button('Edit the plan'));
+    const placeOf = (id: number, index = 0) => store.stage().lights.find((light) => light.id === id)!.places[index];
+    const lightOn = (id: number) => page.querySelector<HTMLElement>(`[data-light="${id}"][data-place="0"]`)!;
+    const key = async (id: number, name: string) => {
+      lightOn(id).dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+      await fixture.whenStable();
+    };
+
+    // toward the audience and along it by half a square each: off the truss's line too, on the truss still
+    await key(1, 'ArrowDown');
+    await key(1, 'ArrowRight');
+    expect(placeOf(1)).toMatchObject({ x: 6.5, y: 2.5, height: 4.5, hang: 'hanging', truss: 1 });
+
+    // a drag (a square is 10 pixels here) 2 squares right and 3 toward the audience: along the truss only
+    page.querySelector<HTMLElement>('lm-stage-view .plan')!.getBoundingClientRect = () => new DOMRect(0, 0, 200, 160);
+    for (const [type, x, y] of [
+      ['pointerdown', 0, 0],
+      ['pointermove', 20, 30],
+      ['pointerup', 20, 30],
+    ] as const) {
+      lightOn(1).dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y }));
+      await fixture.whenStable();
+    }
+    expect(placeOf(1)).toMatchObject({ x: 8.5, y: 2.5, height: 4.5, truss: 1 });
+
+    // one more of each (the one dragged is chosen; Ctrl and a click adds the other): along the truss, as far beside it
+    // as the place each comes from
+    lightOn(2).dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0, ctrlKey: true }));
+    await fixture.whenStable();
+    await press(button('Put one more of each on the plan'));
+    // (together they are 1.5 squares deep, so the copies go that far and one square more: 2.5)
+    expect(placeOf(1, 1)).toMatchObject({ x: 11, y: 2.5, height: 4.5, truss: 1 });
+    expect(placeOf(2, 1)).toMatchObject({ x: 12.5, y: 2, height: 4.5, truss: 1 });
   });
 
   it('a click on a light shows it at the right as on Fixtures: its color, and the faders of its channels, which are those of Main', async () => {

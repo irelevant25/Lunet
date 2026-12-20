@@ -14,7 +14,7 @@ import {
 } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
 import { fetchSoundWave } from '../sound-files';
-import { Sound, SoundPlayback, SoundWave, isTrack, timeText } from '../sounds';
+import { Sound, SoundPlayback, SoundWave, timeText } from '../sounds';
 
 /** A bar of the wave and the room after it, in pixels of the screen. */
 const BAR = 2;
@@ -28,7 +28,7 @@ const PAGE_SECONDS = 30;
  * The line's clock (see SoundWaveStrip): a word of the desk program further from it than this, in
  * seconds, is a jump (a double click, a new start, a loop going round) and puts the line there at once;
  * a nearer one pulls it this share of the way, never back; without a new word the line stops after
- * this long, in milliseconds (a track that the mixer paused).
+ * this long, in milliseconds.
  */
 const JUMP_SECONDS = 1;
 const PULL = 0.3;
@@ -38,16 +38,14 @@ const RUN_ON_MS = 1500;
  * The whole file of a sound as a wave, with a line where the sound is while it plays: the time it
  * is at on the left, how long the file is on the right. What lies before its start and after its
  * end (From and To of the editor) is dim; what it has played of the part it plays is brighter than
- * what is still to come. The desk program tells where the sound is about 10 times a second (a track
- * as often as the mixer tells it); the line has a clock of its own that runs at the sound's speed and
- * takes those words in gently, so that it glides on and never trembles back.
+ * what is still to come. The desk program tells where the sound is about 10 times a second; the line
+ * has a clock of its own that runs at the sound's speed and takes those words in gently, so that it
+ * glides on and never trembles back.
  *
  * Thin amber lines with a cap mark the moments where cues of the stack come (`marks`, TimedStep.at).
  *
- * A track of the mixer has no file here: its wave is empty, a flat line, with the line where it is
- * and its length as the mixer tells while it plays. While a sound plays, a double click on the wave
- * plays it from there; with the focus on the wave, the arrows go 5 seconds back and on, Page Up and
- * Page Down 30, Home to its start.
+ * While a sound plays, a double click on the wave plays it from there; with the focus on the wave, the
+ * arrows go 5 seconds back and on, Page Up and Page Down 30, Home to its start.
  */
 @Component({
   host: {
@@ -68,20 +66,16 @@ export class SoundWaveStrip {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
 
-  /** The wave of the sound's file; null while it is fetched, when it cannot be had, and for a track. */
+  /** The wave of the sound's file; null while it is fetched, and when it cannot be had. */
   private readonly wave = signal<SoundWave | null>(null);
 
   protected readonly playing = computed(() => this.playback()?.playing ?? false);
 
-  /** True for a track of the mixer: no wave of its own. */
-  private readonly track = computed(() => isTrack(this.sound()));
+  /** Where it starts: at From of the editor. */
+  private readonly start = computed(() => this.sound().start);
 
-  /** Where it starts: a file at From of the editor, a track at its start. */
-  private readonly start = computed(() => (this.track() ? 0 : this.sound().start));
-
-  /** How long the file is, in seconds (a track: as the mixer said; 0 while that is not known). */
+  /** How long the file is, in seconds. */
   private readonly seconds = computed(() => {
-    if (this.track()) return this.playback()?.length ?? 0;
     const sound = this.sound();
     return sound.seconds > 0 ? sound.seconds : (this.wave()?.seconds ?? 0);
   });
@@ -92,7 +86,7 @@ export class SoundWaveStrip {
     return timeText(playback?.playing ? playback.position : this.start());
   });
 
-  /** How long the file is; empty for a track whose length is not known yet. */
+  /** How long the file is; empty while that is not known. */
   protected readonly total = computed(() => (this.seconds() > 0 ? timeText(this.seconds()) : ''));
 
   /** For screen readers: "Sound 3 plays, at 1:23.4 of 3:05.2", and how many cues come at its moments. */
@@ -121,13 +115,12 @@ export class SoundWaveStrip {
     typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   constructor() {
-    // the wave of each file, once; a file that cannot be read shows a flat line, a track as well
+    // the wave of each file, once; a file that cannot be read shows a flat line
     effect((onCleanup) => {
       const hash = this.sound().hash;
-      const track = this.track();
       let gone = false;
       this.wave.set(null);
-      if (!track && hash) {
+      if (hash) {
         void fetchSoundWave(hash).then((wave) => {
           if (!gone) this.wave.set(wave);
         });
@@ -246,7 +239,7 @@ export class SoundWaveStrip {
 
   /** The clock: where the sound is now by the last word taken in, at its speed since (not on and on). */
   private clock(now: number): number {
-    const speed = this.track() ? 1 : this.sound().speed;
+    const speed = this.sound().speed;
     return this.clockPosition + (Math.min(now - this.clockAt, RUN_ON_MS) / 1000) * speed;
   }
 
@@ -254,15 +247,14 @@ export class SoundWaveStrip {
   private position(): number {
     const playback = this.playback();
     const sound = this.sound();
-    const track = this.track();
     const start = this.start();
     if (!playback?.playing) return start;
     if (this.still || playback.paused) return playback.position;
-    const end = track ? this.seconds() : (sound.end ?? sound.seconds);
+    const end = sound.end ?? sound.seconds;
     let at = Math.max(this.clock(performance.now()), this.drawn);
     this.drawn = at;
     if (end > 0 && at > end)
-      at = !track && sound.loop && end > start ? start + ((at - start) % (end - start)) : end;
+      at = sound.loop && end > start ? start + ((at - start) % (end - start)) : end;
     return at;
   }
 
@@ -290,14 +282,14 @@ export class SoundWaveStrip {
     const xOf = (time: number) =>
       seconds > 0 ? Math.min(1, Math.max(0, time / seconds)) * width : 0;
     const startX = xOf(this.start());
-    const endX = this.track() || sound.end == null ? width : xOf(sound.end);
+    const endX = sound.end == null ? width : xOf(sound.end);
     const playing = this.playing();
     const atX = playing ? xOf(this.position()) : startX;
 
     const middle = height / 2;
     const wave = this.wave();
     if (!wave || wave.peaks.length === 0) {
-      // no wave to show (a track, a file that cannot be read): a flat line, brighter where it has played
+      // no wave to show (a file that cannot be read): a flat line, brighter where it has played
       const thin = Math.max(1, Math.round(ratio));
       paint.fillStyle = tone;
       paint.globalAlpha = 0.35;

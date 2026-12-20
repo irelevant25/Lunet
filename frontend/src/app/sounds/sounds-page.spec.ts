@@ -4,7 +4,7 @@ import { ACTION_GROUPS, actionWithId } from '../desk/desk-actions';
 import { DeskSettings } from '../desk/desk-settings';
 import { DeskStore } from '../desk/desk-store';
 import { Sequence } from '../desk/desk-types';
-import { newSound, newTrack, quietPlayback, Sound, SoundSetup } from './sounds';
+import { newSound, quietPlayback, Sound, SoundSetup } from './sounds';
 import { soundChoices } from '../stack/step-choices';
 import { actionLamp } from '../desk/action-lamps';
 import { deskPageHelpers, FakeConnection, startDeskPage, step } from '../testing/desk-page.testing';
@@ -823,8 +823,6 @@ describe('the desk page: sounds', () => {
       listenDevice: '',
       listenState: '',
       listenName: '',
-      mixer: '',
-      playlist: '',
     };
     await show('/settings#sound');
     await until(() => !!page.querySelector('#sound-device'));
@@ -849,14 +847,14 @@ describe('the desk page: sounds', () => {
     outputs.dispatchEvent(new Event('change'));
     await until(() => connection.last('SetSoundOutput') !== undefined);
     expect(connection.last('SetSoundOutput')).toEqual([
-      { device: '', outputs: 2, listen: false, listenDevice: '', mixer: '', playlist: '' },
+      { device: '', outputs: 2, listen: false, listenDevice: '' },
     ]);
 
     device.value = 'd1';
     device.dispatchEvent(new Event('change'));
     await until(() => (connection.last('SetSoundOutput')?.[0] as SoundSetup).device === 'd1');
     expect(connection.last('SetSoundOutput')).toEqual([
-      { device: 'd1', outputs: 2, listen: false, listenDevice: '', mixer: '', playlist: '' },
+      { device: 'd1', outputs: 2, listen: false, listenDevice: '' },
     ]);
     // a device of two outputs has only 1 and 2: no field for them
     connection.emit('SoundOutputChanged', { ...connection.soundOutput!, outputs: 1, channels: 2 });
@@ -910,189 +908,6 @@ describe('the desk page: sounds', () => {
     expect(listen.getAttribute('aria-pressed')).toBe('false');
     expect(actionWithId('sound.listen')).toBeTruthy();
     expect(page.querySelector('lm-sounds-view lm-sound-output')).toBeNull(); // the device is in Settings
-  });
-
-  it('the Sound part of Settings finds a Soundcraft mixer by its address or by Find, and its playlist; there is no player mode', async () => {
-    connection.soundOutput = {
-      devices: [],
-      device: '',
-      outputs: 1,
-      state: 'playing',
-      name: 'Speakers',
-      channels: 2,
-      listen: false,
-      listenDevice: '',
-      listenState: '',
-      listenName: '',
-      mixer: '',
-      playlist: '',
-      mixerState: '',
-      mixerName: '',
-    };
-    connection.mixerPlaylists = ['Show', '~all~'];
-    await show('/settings#sound');
-    await until(() => !!page.querySelector('#sound-mixer'));
-    expect(page.querySelector('#sound-player')).toBeNull(); // no player mode: each sound plays where it belongs
-    expect(page.querySelector('#sound-outputs')).toBeNull(); // two outputs: nothing to choose
-    const lines = () =>
-      [...page.querySelectorAll('lm-sound-output .state')].map((line) => line.textContent?.trim());
-
-    // Find: none in the network, then several to choose from, then one, which is taken at once
-    await press(buttonIn('lm-sound-output', 'Find'));
-    await until(() => lines().some((line) => line?.startsWith('No Soundcraft Ui mixer answered')));
-    connection.mixersFound = [
-      { address: '10.10.1.1', name: 'ui16, firmware 1.0.7548' },
-      { address: '192.168.1.40', name: 'ui24' },
-    ];
-    await press(buttonIn('lm-sound-output', 'Find'));
-    await until(() => !!buttonIn('lm-sound-output', 'ui24 at 192.168.1.40'));
-    expect(lines()).toContain('Several mixers answered: choose one.');
-    await press(buttonIn('lm-sound-output', 'ui24 at 192.168.1.40'));
-    await until(
-      () =>
-        (connection.last('SetSoundOutput')?.[0] as SoundSetup | undefined)?.mixer ===
-        '192.168.1.40',
-    );
-    connection.mixersFound = [{ address: '10.10.1.1', name: 'ui16, firmware 1.0.7548' }];
-    await press(buttonIn('lm-sound-output', 'Find'));
-    await until(
-      () =>
-        (connection.last('SetSoundOutput')?.[0] as SoundSetup | undefined)?.mixer === '10.10.1.1',
-    );
-    expect(page.querySelector<HTMLInputElement>('#sound-mixer')?.value).toBe('10.10.1.1');
-
-    const address = page.querySelector<HTMLInputElement>('#sound-mixer')!;
-    address.value = ' 10.10.1.1 ';
-    address.dispatchEvent(new Event('change'));
-
-    connection.emit('SoundOutputChanged', { ...connection.soundOutput!, mixerState: 'connecting' });
-    await fixture.whenStable();
-    expect(lines()).toContain(
-      'Looking for the mixer at 10.10.1.1: no track plays until it answers.',
-    );
-    expect(page.querySelector('lm-sound-output .hint')).toBeNull(); // not before it answers
-
-    connection.soundOutput = {
-      ...connection.soundOutput!,
-      mixerState: 'connected',
-      mixerName: 'ui16, firmware 1.0.7548',
-    };
-    connection.emit('SoundOutputChanged', connection.soundOutput);
-    await fixture.whenStable();
-    expect(lines()).toContain('The mixer answers: ui16, firmware 1.0.7548.');
-    expect(page.querySelector('lm-sound-output .hint')?.textContent).toContain('one at a time');
-
-    // the playlist: every track at first, and all the tracks of one as sounds at once
-    await until(() => !!page.querySelector('#sound-playlist option[value="Show"]'));
-    const playlist = page.querySelector<HTMLSelectElement>('#sound-playlist')!;
-    expect([...playlist.options].map((option) => option.textContent?.trim())).toEqual([
-      'All tracks',
-      'Show',
-    ]);
-    playlist.value = 'Show';
-    playlist.dispatchEvent(new Event('change'));
-    await until(() => (connection.last('SetSoundOutput')?.[0] as SoundSetup).playlist === 'Show');
-    await fixture.whenStable();
-    await press(buttonIn('lm-sound-output', 'Add all its tracks'));
-    expect(connection.last('AddMixerTracks')).toEqual(['Show']);
-  });
-
-  it('while the mixer answers a step offers the tracks of the playlist, and a track picked there becomes a sound', async () => {
-    connection.mixerTracks = { Show: ['Overture.mp3', 'Finale.mp3'] };
-    await show('/stack');
-    connection.emit('StackChanged', {
-      steps: [
-        { id: 11, cue: '1.0', target: 'sound', number: 5, value: 255, up: 0, wait: 0, down: 0 },
-      ],
-    });
-    connection.emit('MixerChanged', { state: 'connected', name: 'ui16', playlist: 'Show' });
-    await until(() => connection.last('GetMixerTracks')?.[0] === 'Show');
-    await fixture.whenStable();
-    const number = page.querySelector<HTMLSelectElement>('lm-stack-view td.number select')!;
-    number.dispatchEvent(new Event('focus'));
-    await fixture.whenStable();
-    expect([...number.options].map((option) => option.textContent?.trim())).toEqual(
-      expect.arrayContaining(['Overture.mp3 (new sound)', 'Finale.mp3 (new sound)']),
-    );
-    number.value = [...number.options].find((option) =>
-      option.textContent?.includes('Finale'),
-    )!.value;
-    number.dispatchEvent(new Event('change'));
-    await fixture.whenStable();
-    expect(connection.last('SetSound')?.[0]).toMatchObject({
-      number: 1,
-      name: 'Finale',
-      file: 'Finale.mp3',
-      playlist: 'Show',
-    });
-    expect(connection.last('UpdateStackStep')?.[1]).toMatchObject({ target: 'sound', number: 1 });
-  });
-
-  it('while the mixer answers, an empty sound takes a track of its USB stick, edited as a track', async () => {
-    connection.mixerPlaylists = ['Show', '~all~', '~root~'];
-    connection.mixerTracks = {
-      '~all~': ['Intro.mp3', 'Cafe\u0301.mp3', 'Outro.mp3'],
-      Show: ['Intro.mp3', 'Cafe\u0301.mp3'],
-    };
-    await show('/sounds');
-    expect(page.querySelector('lm-sounds-view .track')).toBeNull(); // no mixer: nothing of it
-    connection.emit('MixerChanged', { state: 'connected', name: 'ui16' });
-    await until(
-      () => page.querySelectorAll('select[aria-label="Track of the mixer"] option').length === 4,
-    );
-    expect(page.querySelector('lm-sounds-view .track p')?.textContent).toContain('All tracks'); // no playlist chosen: every track
-    expect(page.querySelector('select[aria-label="Playlist of the mixer"]')).toBeNull(); // never one of its own
-
-    connection.emit('MixerChanged', { state: 'connected', name: 'ui16', playlist: 'Show' });
-    await until(
-      () => page.querySelectorAll('select[aria-label="Track of the mixer"] option').length === 3,
-    );
-    expect(page.querySelector('lm-sounds-view .track p')?.textContent).toContain('Show');
-    const tracks = page.querySelector<HTMLSelectElement>(
-      'select[aria-label="Track of the mixer"]',
-    )!;
-    expect(tracks.options[2].textContent?.trim()).toBe('Caf\u00e9.mp3'); // as letters are usually written
-    tracks.value = 'Cafe\u0301.mp3';
-    tracks.dispatchEvent(new Event('change'));
-    // sent back to the mixer exactly as it gave it
-    expect(connection.last('SetSound')?.[0]).toMatchObject({
-      number: 1,
-      name: 'Caf\u00e9',
-      file: 'Cafe\u0301.mp3',
-      hash: '',
-      playlist: 'Show',
-      decibels: 0, // as any sound: the volume of all sounds keeps it down
-    });
-
-    // the editor of a track: its name, level and fades, and the track itself
-    connection.emit('SoundsChanged', [newTrack(1, 'Show', 'Cafe\u0301.mp3')]);
-    await fixture.whenStable();
-    expect(page.querySelector('lm-sound-editor .file')?.textContent?.trim()).toBe(
-      'Show / Caf\u00e9.mp3',
-    );
-    expect(page.querySelector('lm-sound-editor #sound-fade-out')).toBeTruthy();
-    expect(page.querySelector<HTMLInputElement>('lm-sound-editor #sound-level')?.value).toBe('0'); // PLAYER L/R go there, under the volume
-    expect(page.querySelector('lm-sound-editor #sound-pan')).toBeNull();
-    expect(page.querySelector('lm-sound-editor #sound-loop')).toBeNull();
-    expect(page.querySelector('lm-sounds-view lm-sound-wave')).toBeTruthy(); // empty, with its line
-    expect(page.querySelector('lm-sounds-view .summary')?.textContent).toContain(
-      'a track of the mixer (Show / Caf\u00e9.mp3)',
-    );
-
-    connection.emit('SoundPlaybackChanged', {
-      ...quietPlayback(1),
-      playing: true,
-      level: 255,
-      position: 65,
-      length: 200,
-    });
-    await fixture.whenStable();
-    expect(page.querySelector('lm-sounds-view .summary')?.textContent).toContain(
-      'playing, 1:05.0 of 3:20.0',
-    );
-    expect(page.querySelector('lm-sounds-view lm-sound-wave .total')?.textContent?.trim()).toBe(
-      '3:20.0',
-    );
   });
 
   it('a double click on the wave of a sound that plays plays it from there, and so do the keys on it', async () => {
@@ -1202,19 +1017,16 @@ describe('the desk page: sounds', () => {
     expect(connection.last('SetSoundIndependent')).toEqual([1, 12]);
   });
 
-  it('the steps offer files and tracks of the mixer alike, and while it answers its tracks that are no sounds yet', () => {
+  it('the steps offer the sounds by number and name, and the numbers still empty', () => {
     const sounds = [
       { number: 1, name: 'Rain' },
-      { number: 2, name: 'Intro', playlist: 'Show', file: 'Intro.mp3' },
+      { number: 2, name: 'Intro' },
     ];
     expect(soundChoices(sounds, 3).map((choice) => choice.text)).toEqual([
       '1: Rain',
       '2: Intro',
       '3',
     ]);
-    expect(
-      soundChoices(sounds, 3, ['Intro.mp3', 'Outro.mp3'], 'Show').map((choice) => choice.text),
-    ).toEqual(['1: Rain', '2: Intro', '3', 'Outro.mp3 (new sound)']);
   });
 
   it('MUTE is on the Stack and Stage views too, and every sound key, page and the Sounds view has a shortcut', async () => {

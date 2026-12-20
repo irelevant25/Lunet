@@ -139,6 +139,21 @@ describe('the desk page: the Patch view', () => {
         ),
       ].map((field) => field.placeholder),
     ).toEqual(['Spot', 'Tilt']);
+
+    // Under the band, a mark of what each channel does (as myDMX marks its faders): a square with a picture,
+    // a circle in its color of light; a free channel has the row and no mark, so that the faders stand level.
+    const role = (channel: number) =>
+      page.querySelector<HTMLElement>(`lm-patch-faders [data-channel="${channel}"] lm-role-badge`);
+    expect([1, 2, 3].map((channel) => role(channel)?.getAttribute('title'))).toEqual(['Pan', 'Tilt', 'Dimmer']);
+    expect(role(1)?.classList).not.toContain('circle');
+    expect(role(1)?.querySelector('svg path')).toBeTruthy();
+    expect(role(31)?.getAttribute('title')).toBe('Red 1');
+    expect(role(31)?.classList).toContain('circle');
+    expect(role(31)?.style.getPropertyValue('--fill')).toBe('#ff3b30');
+    expect(role(31)?.getAttribute('aria-hidden')).toBe('true'); // the note says it in words
+    expect(page.querySelector('lm-patch-faders [data-channel="4"] .role')).toBeTruthy();
+    expect(role(4)).toBeNull();
+
     expect(
       page
         .querySelector('lm-patch-faders [data-channel="31"] lm-fader')
@@ -174,6 +189,11 @@ describe('the desk page: the Patch view', () => {
       .dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
     await fixture.whenStable();
     expect(store.channels()[30]).toBe(255);
+
+    // The marks are the Patch view's: Main's faders have none.
+    await show('/');
+    expect(page.querySelector('lm-main-view lm-fader-strip')).toBeTruthy();
+    expect(page.querySelector('lm-main-view lm-fader-strip .role')).toBeNull();
   });
 
   it('Add puts a light of the list on the first free channels; a light never covers another', async () => {

@@ -1,16 +1,13 @@
 import { MAX_LEVEL } from '../desk-types';
 import {
-  FoundMixer,
   MAX_DECIBELS,
   MAX_SOUNDS,
   MIN_DECIBELS,
-  newTrack,
   quietPlayback,
   Sound,
   SOUND_INDEPENDENT_COUNT,
   SoundControl,
   SoundPlayback,
-  tracksPlaylist,
 } from '../../sounds/sounds';
 import {
   BEAT_FLASH_MS,
@@ -23,7 +20,7 @@ import { DeskStoreEffects } from './desk-store-effects';
 
 /**
  * A layer of DeskStore: the sounds, their pages, keys and faders, the editor's changes, the sound
- * section (volume, MUTE, LISTEN), a Soundcraft Ui mixer and its tracks, and the sounds' independent keys.
+ * section (volume, MUTE, LISTEN), and the sounds' independent keys.
  */
 export abstract class DeskStoreSounds extends DeskStoreEffects {
   // The pulses PULSE had heard when the page last heard of them (-1 while it is off), and the end of a flash.
@@ -143,76 +140,6 @@ export abstract class DeskStoreSounds extends DeskStoreEffects {
         if (view) this.listen.set(view);
       })
       .catch((error: Error) => this.say(error.message));
-  }
-
-  /**
-   * A track of the mixer's playlist becomes a sound in the lowest free number, unless it is one already:
-   * its number either way; null when every number has a sound.
-   */
-  addTrackSound(track: string): number | null {
-    const playlist = tracksPlaylist(this.mixer());
-    const known = this.sounds().find(
-      (sound) => sound.playlist === playlist && sound.file === track,
-    );
-    if (known) return known.number;
-    const taken = this.soundsByNumber();
-    for (let number = 1; number <= MAX_SOUNDS; number++) {
-      if (!taken.has(number)) {
-        this.setSound(newTrack(number, playlist, track));
-        return number;
-      }
-    }
-    this.say('Every number has a sound: take one out on the Sounds view first.');
-    return null;
-  }
-
-  /** Every track of a playlist of the mixer that is no sound yet becomes one, in the free numbers. */
-  async addMixerTracks(playlist: string): Promise<void> {
-    try {
-      const added = (await this.connection.invoke('AddMixerTracks', playlist)) ?? 0;
-      this.say(
-        added > 0
-          ? `${added} ${added === 1 ? 'track' : 'tracks'} of ${playlist.normalize('NFC')} became sounds.`
-          : `Every track of ${playlist.normalize('NFC')} is a sound already, or every number has one.`,
-      );
-    } catch (error) {
-      this.say((error as Error).message);
-    }
-  }
-
-  // The tracks of the playlist chosen in Settings, for the steps and the Sounds view; none without one.
-  protected async askPlaylistTracks(playlist: string): Promise<void> {
-    const asked = ++this.playlistAsked;
-    const tracks = playlist ? await this.mixerTracks(playlist) : [];
-    if (asked === this.playlistAsked) this.playlistTracks.set(tracks);
-  }
-
-  /** The Soundcraft Ui mixers in the networks of the PC (the key Find of Settings); none when the search fails. */
-  async findMixers(): Promise<FoundMixer[]> {
-    try {
-      return (await this.connection.invoke('FindMixers')) ?? [];
-    } catch (error) {
-      this.say((error as Error).message);
-      return [];
-    }
-  }
-
-  /** The playlists of the mixer's USB stick; none while the mixer does not answer, or from an older desk program. */
-  async mixerPlaylists(): Promise<string[]> {
-    try {
-      return (await this.connection.invoke('GetMixerPlaylists')) ?? [];
-    } catch {
-      return [];
-    }
-  }
-
-  /** The tracks of a playlist of the mixer's USB stick, by their names there. */
-  async mixerTracks(playlist: string): Promise<string[]> {
-    try {
-      return (await this.connection.invoke('GetMixerTracks', playlist)) ?? [];
-    } catch {
-      return [];
-    }
   }
 
   setSound(sound: Sound): void {

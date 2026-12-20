@@ -63,7 +63,7 @@ library.
   off, 17 a sound louder than its file, 18 an effect on the beat, 19 a light at no place or at several, 20 a console
   page of its own size, 21 pan and tilt limits, presets, a Stage control, a button of a preset, 22 a kind of light
   with a channel that gives light only up to a value of its own, 23 a muted step of a sequence, 24 a head with a
-  home.
+  home, 25 the rig in 3D (trusses, a stage of another height, a light set in 3D).
 - **Hidden `lumenet-` markers** (the file formats `lumenet-project` and `lumenet-export`, localStorage
   `lumenet-settings`, the LAN cookie, the simulators' pipes) keep their old name on purpose, so that files and
   devices from before the rename keep working.
@@ -75,7 +75,8 @@ library.
   QLC+, `lights.json.gz`, which a key on Patch brings up to date; and Jahoda, Lunet's own list of lights neither
   has, `jahoda.json`, written by hand from the lights' manuals and never touched by an update).
 - **Sounds** (`Sounds/`): the PC's player and inputs (its setup per PC in `sound.json`), Sound to light
-  (`SoundToLight.cs`, `BeatTracker.cs`: bands, beats, and the pulses of PULSE), the Soundcraft Ui mixer.
+  (`SoundToLight.cs`, `BeatTracker.cs`: bands, beats, and the pulses of PULSE). Files only: the tracks of a
+  Soundcraft Ui mixer's own player were taken out on 2026-12-20 (see decisions.md).
 - **The rest:** MIDI controllers (`Midi/`), OSC (`/lunet/...`), timecode (MIDI and Art-Net), RDM through the
   boxes (`Rdm/`), who may use the desk over the LAN (`Lan/`: a password is the gate), the way back into a show
   after a crash (`Recovery/`, `Desk.ShowState.cs`), importing shows of theatre consoles and QLC+ (`Import/`).
@@ -89,6 +90,8 @@ library.
 - A device's own settings (which views show, shortcuts, MIDI keys, colors of keys, how many memories it shows)
   are kept in its browser (`lumenet-settings`); the project and the desk's settings are the desk program's.
 - The guides (`src/app/guide/`): a guide per view and per tab of Settings, opened by the ? in the corner or H.
+- The Stage view draws the plan from above (2D) or in 3D (`src/app/stage/three-d/`, its own WebGL, and
+  `stage-3d/`): the plan keeps the rig in 3D (heights, trusses), file version 25; see DEV.md, "The stage in 3D".
 
 ## Rules that are easy to miss
 

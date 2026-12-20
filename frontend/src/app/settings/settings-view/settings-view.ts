@@ -23,7 +23,7 @@ import { ViewsPanel } from '../views-panel/views-panel';
  *   independents), the universes of the project, the zoom and the autosave (main-view-panel), and
  *   the views in the top bar (views-panel).
  * - LAN: the address phones come in at and their password (lan-panel), on the PC only.
- * - Sound: the device of the sounds, its outputs, listening, the Soundcraft mixer (sound-output).
+ * - Sound: the device of the sounds, its outputs, listening (sound-output), and what PULSE hears.
  * - Colors: the colors of the keys (key-colors-panel).
  * - Keyboard: the shortcuts (keyboard-panel).
  * - MIDI: the MIDI controllers of the PC, what their controls do, and OSC (midi-view; a view of its

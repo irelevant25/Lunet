@@ -2,7 +2,7 @@ import { Component, ElementRef, computed, inject, signal, viewChild } from '@ang
 import { ActivatedRoute, Router } from '@angular/router';
 import { DeskSettings } from '../../desk/desk-settings';
 import { DeskStore } from '../../desk/desk-store';
-import { FixtureType, LIGHT_MAX_PLACES, MAX_LEVEL, STAGE_BACK_ROOM, STAGE_FRONT_ROOM, STAGE_SIDE_ROOM, StageLight, StagePlace } from '../../desk/desk-types';
+import { FixtureType, LIGHT_MAX_PLACES, MAX_LEVEL, SQUARE_METERS, STAGE_BACK_ROOM, STAGE_FRONT_ROOM, STAGE_SIDE_ROOM, StageLight, StagePlace } from '../../desk/desk-types';
 import {
   LightZone,
   PlaceRef,
@@ -28,6 +28,8 @@ import { StageChoice, lightOfDragType } from '../stage-panel/stage-panel';
 import { FixtureChoice, FixturePanel } from '../../fixtures/fixture-panel/fixture-panel';
 import {
   MAX_SHOWN_FLASHES,
+  panTiltOf,
+  positionOf,
   shownFlashes,
   shutterClosed,
   strobeOf,
@@ -39,6 +41,9 @@ import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { StagePanel } from '../stage-panel/stage-panel';
 import { beamWayOf } from '../stage-beam';
 import { StageStack } from '../stage-stack/stage-stack';
+import { Picked3d, Stage3d } from '../stage-3d/stage-3d';
+import { LiveLight, linearOf } from '../three-d/rig3d';
+import { placedOnTruss, slidAlong } from '../three-d/rig-edit';
 
 /** A round light is a little smaller than its squares, a square one a hair, so that the grid shows between lights. */
 const ROUND_INSET = 0.1;
@@ -133,7 +138,7 @@ interface Dragged extends PlaceRef {
     '[class.no-panel]': '!panelShown()',
     '[class.no-stack]': '!settings.stageStack()',
   },
-  imports: [FixturePanel, LampButton, StagePanel, StageStack],
+  imports: [FixturePanel, LampButton, Stage3d, StagePanel, StageStack],
   selector: 'lm-stage-view',
   styleUrl: './stage-view.css',
   templateUrl: './stage-view.html',
@@ -161,11 +166,17 @@ export class StageView {
   /** True when the plan can be edited now. */
   protected readonly canEdit = computed(() => this.store.stageKnown() && !this.store.live());
 
+  /** True while the Stage view shows the stage in 3D instead of the plan seen from above. */
+  protected readonly threeD = computed(() => this.settings.stageThreeD() && this.store.stageKnown());
+
   /** The light panel at the right: as the key Light says, and always while Edit is lit (Edit works in it). */
   protected readonly panelShown = computed(() => this.settings.stagePanel() || this.editing());
 
   /** The light that is chosen, and the place of it chosen on the plan; null for none (and while several are). */
   protected readonly chosen = signal<StageChoice | null>(null);
+
+  /** The truss chosen in Edit, by its id: the panel shows it, the 3D view outlines it; null for none. */
+  protected readonly chosenTruss = signal<number | null>(null);
 
   /** The places chosen together, by Ctrl and a click or by a frame: two or more; empty while one or none is. */
   protected readonly many = signal<readonly PlaceRef[]>([]);
@@ -229,6 +240,24 @@ export class StageView {
     width: (this.store.stage().width / this.totalWidth()) * 100,
     height: (this.store.stage().depth / this.totalDepth()) * 100,
   }));
+
+  /**
+   * The trusses on the plan, under the lights: a bar of lattice as long as the truss (a square for an upright one), at its
+   * middle, turned as it is; the one chosen in Edit in amber.
+   */
+  protected readonly trussesShown = computed(() =>
+    (this.store.stage().trusses ?? []).map((truss) => ({
+      id: truss.id,
+      name: truss.name || `Truss ${truss.id}`,
+      left: ((truss.x + STAGE_SIDE_ROOM) / this.totalWidth()) * 100,
+      top: ((truss.y + STAGE_BACK_ROOM) / this.totalDepth()) * 100,
+      // a truss of 29 cm: about 0.6 of a square across, its length in squares
+      length: truss.support === 'upright' ? 0.6 : truss.length / SQUARE_METERS,
+      angle: truss.angle,
+      upright: truss.support === 'upright',
+      chosen: this.editing() && this.chosenTruss() === truss.id,
+    })),
+  );
 
   /** Where the picture lies, in per cent: on the stage, or over the whole plan. */
   protected readonly pictureBox = computed(() =>
@@ -327,6 +356,79 @@ export class StageView {
     });
   });
 
+  /**
+   * The light of each light for the 3D view, by its id: the colors of its cells, a device's level, a head's pan and tilt.
+   * A light that flashes in an effect changes as on the plan, at most 3 flashes a second.
+   */
+  protected readonly live3d = computed<ReadonlyMap<number, LiveLight>>(() => {
+    const output = this.store.output();
+    const plan = this.store.stage();
+    const flashing = this.effectFlashes();
+    const now = performance.now();
+    const live = new Map<number, LiveLight>();
+    for (const light of plan.lights) {
+      if (light.places.length === 0) continue;
+      const type = typeOf(plan, light);
+      const lookNow = () => lookOf(light, output, type ? { color: wheelColorOf(light, type, output), dark: shutterClosed(light, type, output) } : {});
+      const effectHertz = flashing.get(light.id);
+      const fast = effectHertz !== undefined && effectHertz > MAX_SHOWN_FLASHES;
+      const look = effectHertz === undefined ? lookNow() : this.heldLook(light.id, now, fast ? 1000 : EFFECT_LOOK_MS, lookNow);
+      const axes = panTiltOf(light, type);
+      const position = axes ? positionOf(axes, output) : null;
+      live.set(light.id, {
+        cells: look.cells.map(linearOf),
+        level: look.level / 255,
+        pan: position?.x ?? null,
+        tilt: position?.y ?? null,
+      });
+    }
+    return live;
+  });
+
+  /** The places chosen, for the 3D view: those chosen together, the place chosen, or every place of the light chosen. */
+  protected readonly chosenPlaces = computed<readonly PlaceRef[]>(() => {
+    const many = this.manyNow();
+    if (many.length > 0) return many;
+    const chosen = this.chosen();
+    if (!chosen) return [];
+    if (chosen.index !== null) return [{ id: chosen.id, index: chosen.index }];
+    const light = this.store.stage().lights.find((each) => each.id === chosen.id);
+    return light ? light.places.map((_, index) => ({ id: chosen.id, index })) : [];
+  });
+
+  /** A click in the 3D view: the light under it chosen alone, or added (or taken out) with Ctrl; beside the lights none. */
+  protected onPicked3d(picked: Picked3d): void {
+    if (picked.at === null) {
+      if (!picked.add) this.select([]);
+      return;
+    }
+    if (picked.add) this.toggle(picked.at);
+    else this.select([picked.at]);
+  }
+
+  /** A light of the panel dropped in the 3D view: it stands there too (on the truss it was dropped on), and that place is chosen. */
+  protected onDropped3d(drop: { readonly id: number; readonly x: number; readonly y: number; readonly truss: number | null }): void {
+    const plan = this.store.stage();
+    const light = plan.lights.find((each) => each.id === drop.id);
+    if (!light) return;
+    if (light.places.length >= LIGHT_MAX_PLACES) {
+      this.told.set(`${light.name || 'The light'} stands at ${LIGHT_MAX_PLACES} places already: a light can stand at no more.`);
+      return;
+    }
+    const place = newPlace(light, drop.x, drop.y);
+    const kept = { ...place, ...keptOn(plan, drop.x, drop.y, place) };
+    const truss = (plan.trusses ?? []).find((each) => each.id === drop.truss);
+    this.store.setStage(withPlaceAdded(plan, drop.id, truss ? placedOnTruss(plan, kept, truss) : kept));
+    this.chosen.set({ id: drop.id, index: light.places.length });
+    this.told.set(placedSentence(light, light.places.length + 1));
+  }
+
+  /** A frame drawn in the 3D view: the lights in it chosen (with those chosen before, with Ctrl). */
+  protected onFramed3d(framed: { readonly places: readonly PlaceRef[]; readonly add: boolean }): void {
+    const keep = framed.add ? this.current() : [];
+    this.select([...keep, ...framed.places.filter((place) => !hasPlace(keep, place))]);
+  }
+
   // The look a light shows: a new one at once, and then for `hold` milliseconds whatever comes in
   // between. The time starts when the look changes, not every `hold` milliseconds: a short flash
   // of an effect then always shows, as long as it comes `hold` after the one before.
@@ -355,8 +457,16 @@ export class StageView {
     const parts = ['Every light shows what its channels give it now, after the master.'];
     if (this.store.blackout()) parts.push('Blackout is on: the rig is dark.');
     if (this.store.live()) parts.push('The stack is live, so the plan cannot be changed.');
+    else if (this.editing() && this.threeD())
+      parts.push(
+        'Drag a light of the patch into the view, onto the floor or a truss. A chosen light or truss has handles: drag the amber ring across to turn it, the teal ring up or down to point it, a colored arrow to move it only that way, its middle to move it freely (a light on a truss along it). Double click a light to light it or put it out. The panel has the rest.',
+      );
     else if (this.editing())
-      parts.push('Drag the lights of the patch onto the plan; drag one there to move it, an edge or a corner to size it; Ctrl and a click, or a frame, chooses several.');
+      parts.push(
+        'Drag the lights of the patch onto the plan; drag one there to move it, an edge or a corner to size it, double click it to light it or put it out; Ctrl and a click, or a frame, chooses several.',
+      );
+    else if (this.threeD())
+      parts.push('Drag to turn the view, right drag to move it, the wheel to zoom; click a light for its faders, double click for all of them up or down; Ctrl and a click, or Shift and a drag, chooses several.');
     else parts.push('Click a light for its faders, double click for all of them up or down; Ctrl and a click, or a frame, chooses several.');
     return parts.join(' ');
   });
@@ -633,7 +743,8 @@ export class StageView {
               ...light,
               places: light.places.map((place, index) => {
                 const each = changed.find((one) => one.id === light.id && one.index === index);
-                return each ? { ...place, x: each.x, y: each.y, width: each.width, depth: each.depth } : place;
+                // a place on a truss slides along it, as far beside it as it was (on an upright one it stays)
+                return each ? slidAlong(plan, { ...place, width: each.width, depth: each.depth }, each.x, each.y) : place;
               }),
             }
           : light,
@@ -694,6 +805,7 @@ export class StageView {
     this.select([at]);
     // a square light moves by whole squares, staying on the lines of the grid
     const grid = place.shape === 'square' && place.angle % 90 === 0 ? 2 : 1;
+    // any way, as the arrows of the 3D view: a place on a truss stays fixed to it, beside it as on an arm
     const spot = keptOn(this.store.stage(), place.x + move[0] * grid, place.y + move[1] * grid, place);
     this.store.setStage(withPlace(this.store.stage(), at, spot));
   }

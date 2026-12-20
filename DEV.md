@@ -98,7 +98,7 @@ by the desk at 192.168.7.1; see [boxes/](boxes/README.md). Until 2026-11-29 boxe
 | `firmware/test/` | The firmware's tests on a PC: the network code and the whole main program on pretend hardware, RDM and MIDI, and box 1's DMX line. |
 | `firmware/archive/` | The first firmware of the box with the Pico (`pico/`, box 0 on its perfboard) and of the PIC32 box, box 1 (`pic32/`, its perfboard design, then called dmxbox 2). The Pico's is 192.168.7.1, or with pins GP4 to GP11 wired to ground (a number, as SW1 gives it on the later boxes) 10.1.n.1, so that a second Pico on a breadboard works beside the first (2026-12-15; the pins and their addresses: [its README](firmware/archive/pico/README.md)). Its `build/` folder may hold a CMake cache from before the move into `archive/`: build in a fresh folder, or delete it. |
 | `backend/` | .NET: the `DmxBox` library, the `dmxbox` command-line tool, the server of the Lunet desk, `Lunet.exe` (`backend/Lunet`), the simulated devices of `sim.cmd` (`backend/DmxBox.Sim`), and the tests. |
-| `backend/DmxBox.Server/` | The desk program, a folder for each part, each folder a namespace of its own: `Core/` (the desk itself: `Desk.cs` and its parts `Desk.Stack.cs`, `Desk.Sounds.cs` ..., its clock and its undo), `Api/` (the hub the page talks to, and its answers), `Stack/`, `Sequences/`, `Effects/`, `Stage/` (the stage plan and the fixtures on it), `VirtualConsole/` (the console of the Console view: its pages and controls), `Sounds/` (with the Soundcraft Ui mixer), `Midi/`, `Boxes/` (the dmxboxes), `Rdm/` (the lights with RDM through the boxes), `Outputs/` (Art-Net, sACN and the DMX USB interfaces), `Lan/` (who may use the desk), `Projects/` (the project files and the autosave) and `Import/` (show files of theatre consoles and workspaces of QLC+). `Program.cs` starts it, and `GlobalUsings.cs` makes the namespace of every folder known in every file. |
+| `backend/DmxBox.Server/` | The desk program, a folder for each part, each folder a namespace of its own: `Core/` (the desk itself: `Desk.cs` and its parts `Desk.Stack.cs`, `Desk.Sounds.cs` ..., its clock and its undo), `Api/` (the hub the page talks to, and its answers), `Stack/`, `Sequences/`, `Effects/`, `Stage/` (the stage plan and the fixtures on it), `VirtualConsole/` (the console of the Console view: its pages and controls), `Sounds/` (the PC's player and Sound to light), `Midi/`, `Boxes/` (the dmxboxes), `Rdm/` (the lights with RDM through the boxes), `Outputs/` (Art-Net, sACN and the DMX USB interfaces), `Lan/` (who may use the desk), `Projects/` (the project files and the autosave) and `Import/` (show files of theatre consoles and workspaces of QLC+). `Program.cs` starts it, and `GlobalUsings.cs` makes the namespace of every folder known in every file. |
 | `backend/DmxBox.Tests/` | The tests, in the folders of what they test; `Support/` holds what many tests share (the test server, the client of the hub, a clock set by hand), and `Client/` the tests of the `DmxBox` library against the simulated box. |
 | `frontend/` | Angular: the page of the Lunet fader desk. `src/app` has a folder for each view and each part of the desk, see [its README](frontend/README.md#where-things-are). |
 | `run.cmd` | Starts the Lunet desk: backend and frontend together. |
@@ -717,7 +717,15 @@ state as soon as a box answers.
 * **The Patch view** (`frontend/src/app/patch/`): `PatchState` (provided by the view) holds the universe shown,
   the light chosen, the light of the list for Add and what is dragged; `patch-library` the list, `patch-map`
   the 32 by 16 boxes with the lights as blocks over them (`rowsOf`), `patch-light` the bar of the light chosen,
-  `patch-faders` the fader strips of Main (`lm-fader-strip`) of the universe. Of its 512 strips only those in sight
+  `patch-faders` the fader strips of Main (`lm-fader-strip`) of the universe, each with a mark of what the channel
+  does under its band (the owner asked for it as myDMX has it, 2026-12-20): `channelRoles` (`patch/channel-roles.ts`)
+  finds it from the channel's letter and, for a light of the library, its name and ranges (colors in the ranges: a
+  wheel; then CTO and the like, a color word, gobo, prism, focus, zoom, iris, frost, strobe, haze, speed, a mode, a
+  dimmer);
+  a fine channel takes the mark of the one it refines, smaller. `lm-role-badge` (`shared/role-badge`) draws it: a
+  circle filled with its color, or a square with an SVG picture in the color of its kind. The strip has the row
+  only where it is asked to (`badged`), on every strip of the Patch view, so that the faders stand level; Main has
+  none. Of its 512 strips only those in sight
   are drawn, and 8 more on each side (`BEYOND`): room as wide as the others stands in for them (`drawn`, from the
   width of a drawn strip and the gap, measured again when the strip changes its size), and a scroll draws the next
   ones once a frame. All 512 made the view about 7,900 elements and four times as slow to open as the others;
@@ -763,6 +771,59 @@ state as soon as a box answers.
   A drag of one of them by its middle moves all of them (`drag.group`, `dragged` a list), the arrow keys and
   Delete too (`onGroupKey`); a click without a drag chooses it alone. Tests: the Stage page's test of several
   lights.
+* **The stage in 3D** (the keys 2D and 3D of the Stage view, `DeskSettings.stageThreeD`, kept per device; asked for by
+  the owner after a 3D sketch made for them as an artifact, 2026-12-20). The plan keeps the rig in 3D
+  (`Stage/StagePlan.cs`): `StagePlan.StageHeight` (the deck over the floor of the hall, 0 to 3 m, 0.6 at first) and
+  `Trusses` (`Truss`: its middle, or the foot of an upright one, in squares, `Angle`, `Length` and `Height` in meters,
+  the height of its bottom; `Support`: chains, towers, floor or upright); a place's `Height` (meters from the deck,
+  null for not set: on the floor under it), `Hang` (null for upright, hanging, sideways), `Tilt` (a fixed light's
+  beam, -90 to 90 from level), `Stand` and `Truss` (the truss it is fixed to; a truss the plan no longer has holds it
+  no more); a light's `Beam`, `PanRange` and `TiltRange` (0: as its kind usually is). A project with any of it says
+  version 25 (`StagePlan.HasThreeD`), the places then always listed, a place's truss named by its place in the list
+  of trusses (`ThreeDPlanTests`). The page (`frontend/src/app/stage/three-d/`): `math3d.ts` (vectors, 3 × 3 turns
+  rows first, the 4 × 4 matrices of WebGL, the orbiting camera, rays), `geometry3d.ts` (box, cylinder, the cone of a
+  beam, box trusses of 29 cm with towers or chains, upright trusses, stands), `gl3d.ts` (four WebGL 1 programs:
+  surfaces lit by up to 6 to 24 spot lights as the GPU has room, with the grid of 50 cm squares on the deck; flat
+  outlines; beams as cones brightest edge on; glows), `rig3d.ts` (the plan in meters about the middle of the stage,
+  x to the right as the audience sees it, y up from the floor of the hall, z toward the audience; the frame of a
+  place from its height, angle and hang; a fixed light's beam from its angle and tilt; a head's from its pan and
+  tilt over 540° and 270°, along its mount's up axis at 50 % of both; trusses; `makesHaze` by a name), `scene3d.ts`
+  (what a moment draws: the room, the bodies, the spot lights, the beams to the deck, the floor or the wall, the
+  glows, the hazers' puffs, where a pointer finds each place; the air as thick as the strongest hazer, 0.35 without
+  one), `renderer3d.ts` (draws a scene: the strongest lights light the surfaces, outlines round the lights chosen,
+  the chosen truss in amber, light added on top for beams and glows; meshes of trusses and stands made once per
+  shape) and `rig-edit.ts` (trusses added, moved with their lights, taken away; a place put on a truss, under one on
+  chains or towers, on top of one on the floor, at the side of an upright one; the angles of the rings). The
+  drawing is a port of the artifact's, which drew its own WebGL rather than take a library. `lm-stage-3d`
+  (`stage-3d/`, loaded with `@defer` when first shown) draws on demand, in the next animation frame after a change,
+  and keeps drawing only while the camera flies or a hazer blows; the light comes from the Stage view
+  (`live3d`: the looks of the plan, held for effects that flash, so at most 3 flashes a second, a head's pan and
+  tilt from `positionOf`). In Edit a drag changes a draft of the plan, shown at once and sent when let go (one step
+  of Undo; a pinch throws it away, and only a press that changed the rig sends one). The handles of a place chosen
+  alone, or else of the truss chosen (the owner asked for them as a 3D program has them, 2026-12-20), are drawn on a
+  2D canvas over the view, the same size on the screen at any distance (times the slider Handles of the view's keys,
+  `DeskSettings.stageHandles`, 0.75 to 2.5, 1.5 at first, kept per device: the owner found them too small), and
+  found by their pixels: the level ring
+  (a drag across turns, `turnedBy`, half a degree a pixel), the upright ring of a fixed light (a drag up or down,
+  `tiltedBy`), arrows in red, green and blue for x, y and z starting outside the ring (`alongAxis`: the point of the
+  axis nearest the pointer's ray, in steps of 5 cm) and a square in the middle for a free move; the one under the
+  pointer is lit, and the cursor shows its way (`resizeCursor`). `withTruss` seats the lights of a truss afresh when
+  its support changes, keeps an upright truss on the floor, and refuses a change that would take a light off the plan;
+  a light fixed to a truss may stand anywhere beside it, as on an arm, a clamp or a drop pipe (the owner's word,
+  2026-12-20): `movedAlong` (the arrows, and the plan's arrow keys) moves it any way and keeps it fixed to the truss,
+  `slidAlong` (a drag on the plan or in 3D, and copies) slides it along a lying truss as far beside it as it was,
+  between its ends, `slidUpTruss` up and down an upright one, and only `placedOnTruss` (the panel's key of a truss, a
+  drop, another support) puts it onto the truss itself; `armOf` draws a pipe from the truss to a light more than 15
+  cm from its side. `fitTrusses` keeps trusses on a smaller stage and their lights where they were beside them (a
+  resize puts every place on the grid), `withStageHeight` takes the floor's trusses along. A double click lights a
+  light in Edit too; there the handles' middle stands for the light chosen, as a light in front of it would take the
+  click otherwise. A hazer redraws the view 30 times a second at most;
+  leaving 3D frees the programs and lets the GL context go. The
+  panel's 3D fields are `lm-place-3d` (sliders for the beam and the up or down beside their numbers: a slider shows its
+  change at once through `store.stage`, sends it when let go, and a double click puts the usual value back; a key for
+  each truss), the stage's height and the trusses `lm-stage-trusses`, both with the form of the panel
+  (`stage/stage-form.css`). jsdom has no WebGL: the page's tests see the view say so, and test the
+  math (`three-d.spec.ts`). Example 3 has its rig in 3D.
 * **Rows of faders on Main** (Settings: None, 1, 2 or 4 of each kind, `RowCount` in `desk-settings.ts`): the
   sections stand in a column of their own (`.faders` in main-view), whose rows main-view.ts writes as
   `--rows`, `minmax(auto, Nfr)` for a section of N rows. A section's `min-height` (main-view.css, from
@@ -1260,8 +1321,8 @@ time. The rules of how it mixes with the rest stand at the top of `Desk.Effects.
 * **Project file version 17:** a sound louder than its file: `"decibels"` over 0, up to
   `Sound.MaxLevelDecibels` (10). The volume of all sounds still stops at `Sound.MaxDecibels` (0). Only a project
   with one says version 17: an older desk would refuse the sound. The editor's slider of a sound's level goes as
-  a Soundcraft Ui fader (`soundPlaceOf` and `soundDecibelsAt` in `sounds.ts`, the law of `UiFader`): 0 dB at
-  place 195 of 255, +10 dB at 255. A track at +10 dB with the volume at 0 dB puts PLAYER L/R at the top.
+  a Soundcraft Ui fader (`soundPlaceOf` and `soundDecibelsAt` in `sounds.ts`, the law of soundcraft-ui-connection,
+  MIT): 0 dB at place 195 of 255, +10 dB at 255.
 * **Project file version 16:** a layer switched off (`"disabled": true` on a layer, or on an effect whose own
   layer is off, which `Effect.CheckedAs` keeps only while the effect has layers; `Effect.HasLayerOff`). A
   layer that is off is left out of the frame (`EffectFrameAt`) and of the inputs that are heard
@@ -1290,7 +1351,7 @@ time. The rules of how it mixes with the rest stand at the top of `Desk.Effects.
   minute), at most two fills a second; a new playback starts it anew. jsdom has no `animate`: the tests put a
   stand-in on `Element.prototype` (app.spec.ts). A sound's key and a console button of a sound have the same bar
   for how far a playing sound has come (`playedShare` in `sounds/sounds.ts`: from its start to its end in the
-  file, a track of the mixer by the length the mixer tells, a sound that goes round again in every round), set as
+  file, a sound that goes round again in every round), set as
   `scaleX` from each playback the clock sends (about 30 a second while a sound plays), with no animation of its
   own; like the effect's, it is not shown when the system asks for less motion.
 
@@ -1326,8 +1387,8 @@ its own without a device, so that playing, ending and the positions work the sam
   and its check. `Desk.Sounds.cs` plays them as the desk sees it: the faders, the keys with their fades, the
   volume of all sounds and MUTE; it tells `ISoundPlayer` what to start, level and stop. `SoundEngine.cs` is
   that player: the device (`sound.json` of the PC beside `midi.json`: the device's id, empty for Windows'
-  default, the pair of outputs (`outputs`; the `music` of a sound.json of before is read as it), the
-  device to listen on, and the mixer and its playlist; the page's Sound tab of Settings,
+  default, the pair of outputs (`outputs`; the `music` of a sound.json of before is read as it), and the
+  device to listen on; the page's Sound tab of Settings,
   `sound-output`, which shows the outputs only for a device of more than two), watched every 2
   seconds for a
   device that went or came back. A change of the outputs or of the listening leaves the device open.
@@ -1351,7 +1412,7 @@ its own without a device, so that playing, ending and the positions work the sam
   (`FaderScale`), has the gain as its place squared: 255 places, 0 dB at the top, -12 dB half way. A file
   written before this kept "volume" in per cent; it is read as 20·log10(p/100), at most 0 dB (120 % plays at
   0 dB, 0 % is nothing), and written as decibels from then on; its "category" (music or a sound effect,
-  which had a color and outputs of its own) is passed over. Every new sound is at 0 dB, a track too; the
+  which had a color and outputs of its own) is passed over. Every new sound is at 0 dB; the
   volume of all sounds is -20 dB at first (`Desk.DefaultSoundDecibels`, the page's
   `DEFAULT_SOUND_DECIBELS`), and a double click on its fader puts it back there.
 * **The wave:** `GET /api/sounds/{hash}/wave` reads the whole file once (`SoundWave.cs`, on a thread of
@@ -1401,8 +1462,7 @@ its own without a device, so that playing, ending and the positions work the sam
   marked `SoundRun.Paused`; `ResumeSounds` lets them go on at the end of `Resume` (Play, Next, Prev) and in
   `StopStack`, and a start or a stop of the sound ends the pause too. Sounds of the hand and of sequences
   play on. `SoundMixer` takes a paused voice to silence within one read and then skips it, so it holds its
-  place; `UiTrackPlayer` sends MEDIA_PAUSE and MEDIA_PLAY, once each (`_held`; not yet tried on the
-  owner's mixer).
+  place.
 * **Muted cues** (`Step.Muted`, "muted": true, version 11): a cue of the stack that plays a sound, and since
   2026-12-16 a step of a sequence too (version 23: an older desk refused one). In a sequence `AddSequenceSounds`
   marks the sound `Unheard` when its step starts it. In the stack the sound plays unheard:
@@ -1444,68 +1504,30 @@ its own without a device, so that playing, ending and the positions work the sam
   where they tell what was done then. Each opens its notes with a sentence of what it shows, which Load lists; the
   example 9 was made by a script that wrote a draft and let the desk program open and save it. DmxBox.Server copies them with the examples, Lunet.exe carries
   them as resources and unpacks them into the examples' folder, and opening the example takes them in.
-* **The hub:** GetSounds, SetSound (the file must be in the store, a track needs none; a file name another
+* **The hub:** GetSounds, SetSound (the file must be in the store; a file name another
   sound uses for another file gets "(2)"), DeleteSound, CopySound, SetSoundControl ("go", "toggle", "level"
   in per cent: also the way in for MIDI; "pause" 1 or 0 and "stop", Play, Pause and Stop of the Sounds view: a
   pause of the hand is `SoundRun.HandPaused`, apart from the stack's `Paused`, so that GO does not let it go
   on, and it is kept in the show state; "stop" puts the fader to zero at once and the place back to the
   start), SeekSound, SetSoundVolume (decibels, -100 to 0), SetSoundMute,
   SetSoundListen (LISTEN, from any page), SetSoundIndependent, GetSoundOutput and SetSoundOutput (only a
-  page on the PC), GetMixerPlaylists, GetMixerTracks and AddMixerTracks (any page: the tracks of a playlist
-  that are no sound yet become sounds in the free numbers, one step of Undo). The pages hear SoundsChanged,
-  SoundPlaybackChanged, SoundMasterChanged (decibels and MUTE), SoundOutputChanged (the pages on the PC),
-  MixerChanged and SoundListenChanged (all; Hello has `mixer` and `listen` too).
-* **Tracks of a Soundcraft Ui mixer:** a sound with a `Playlist` is a track of the mixer's USB stick, and
-  plays on the mixer's player while the mixer answers; every other sound is a file and plays on the PC,
-  side by side (no mode switches between them; at first there was a "player mode" in which only tracks
-  played, and the owner found that it only got in the way). `UiMixer.cs` is the link, worked out from soundcraft-ui-connection
-  (MIT, Ferdinand Malcher): a websocket to ws://address, frames "3:::" with lines "SETD^path^number" and
-  "SETS^path^text"; the mixer sends its whole state on connecting, every change after that but not the
-  client's own (so the link notes what it sets), and its meters about 50 times a second: 5 seconds of
-  nothing is a lost mixer (a Wi-Fi gone). ALIVE every second, a new try every 2 seconds, the lines out
-  one after the other through a channel. Lists on request: MEDIA_GET_PLISTS gives PLISTS^..., and
-  MEDIA_GET_PLIST_TRACKS^list gives PLIST_TRACKS^list^... (empty entries dropped; names sent back
-  exactly, a stick keeps many in NFD). The player: settings.playMode 0 (manual), MEDIA_SWITCH_TRACK^list^track,
-  MEDIA_PLAY, MEDIA_STOP; var.currentState (2 playing, 3 paused), var.currentTrack, var.currentLength,
-  var.currentTrackPos (0 to 1); MEDIA_JUMP_TO^part (0 to 1) jumps, as the mixer's own web page does. Of
-  the mixer's channels the desk works PLAYER L/R only (p.0 and p.1, the same value; `UiFader` is the
-  mixer's fader law: 0 dB at 0.7647, +10 dB at the top), while it answers, as the sound section, both
-  ways. The desk sends the volume of all sounds while no track plays, and while one does the volume plus
-  the track's own level plus 20·log10 of its fader (`UiTrackPlayer.TargetDecibels`), from the bottom at
-  the start of a track, at most every 50 ms while it moves (the last place after that pause, on a timer),
-  the bottom at once; MUTE sets p.0.mute and p.1.mute. A track the desk stops takes PLAYER L/R to the
-  bottom before MEDIA_STOP, and they stay there (`StopQuietly`, `Wake`): the player sounds on a moment
-  after MEDIA_STOP, and with PLAYER back up at once the owner heard up to half a second at full level. The
-  quiet lasts `QuietTime` (1.5 s), longer while the mixer says the stopped track plays (at most 4 s); a
-  track started meanwhile gets its level when the mixer says it plays that one. The other way: the mixer tells no client its own
-  changes, so every p.0/p.1 mix or mute `UiMixer` hears is another's (`PlayerMoved`, `PlayerMuted`),
-  except what it tells in the first 1.5 s after it was found again when the link had set PLAYER before:
-  that is its state as it was, and the desk sends what it wants instead. `UiTrackPlayer` turns a heard
-  place into the volume of all sounds (what is left after the level and the fader of the track that plays;
-  nothing while its fader is at 0) and a heard mute into MUTE, and records the place as sent, so that
-  nothing goes back; `VolumeHeard` and `MuteHeard` go through the engine (`ISoundPlayer`) to
-  `Desk.SoundMasterHeard`, and Program.cs tells every page (SoundMasterChanged; MIDI motors follow the
-  desk). The first connection takes PLAYER as it stands. (At first the desk set 0 dB,
-  far too loud in the room; then the level on the mixer was 100 % and the desk's volume worked from it;
-  then each track got a level of its own in decibels; then the owner made PLAYER L/R the sound section,
-  both ways, the volume at -20 dB at first.) `UiTrackPlayer.cs` plays tracks (sounds with `Playlist`,
-  `Sound.CheckedTrack` keeps only name, level and fades; `SameSource` compares tracks): one at a time,
-  counted as playing for 3 seconds after its start whatever the mixer says
-  (the player loads), then while the player has it (`SameTrack`: NFC, a folder before it, no ending); a
-  track the player never took is missing; while the link is lost a track plays on. `SoundEngine` routes by
-  `_onMixer` (the sound under a number is a track); a track without the mixer is missing at once.
-  sound.json keeps `mixer` and `playlist` (empty: every track, "~all~"); a `playerMode` of before is
-  passed over. The key Find of Settings (`FindMixers` of the hub, only from the PC; `UiMixerFinder.cs`)
-  tries port 80 of every address of the PC's networks (254 of each, those of the 24 bits around the PC in a
-  bigger one) and 10.10.1.1, within 0.7 s, then asks those that answer as the link asks a mixer: one that
-  tells its model is one. It changes nothing on them. Checked against a Ui16 (firmware 1.0.7548): its lists, and with the owner's word one
-  track played with PLAYER L/R both ways (see the checks, 2026-11-25, evening); the tests use a pretend mixer
-  (`PretendUiMixer.cs`).
+  page on the PC). The pages hear SoundsChanged, SoundPlaybackChanged, SoundMasterChanged (decibels and
+  MUTE), SoundOutputChanged (the pages on the PC) and SoundListenChanged (all; Hello has `listen` too).
+* **No Soundcraft Ui mixer (since 2026-12-20):** from 2026-11-25 a sound could also be a track of the USB stick
+  of a Soundcraft Ui mixer, played on the mixer's own player beside the files, with its PLAYER L/R as the sound
+  section both ways (`UiMixer.cs`, `UiTrackPlayer.cs` and `UiMixerFinder.cs`, worked out from
+  soundcraft-ui-connection, MIT; tested against a pretend mixer). The owner had it all taken out: Lunet plays
+  files only, and the mixer is fed by the PC's output like any other source. A project that had tracks (a sound
+  with `playlist`) opens without them: `ProjectFormat.SoundsOf` passes them over (`ProjectFileSound.Playlist` is
+  read for that alone, never written), so their numbers are empty and their cues play nothing; a cue at a moment
+  of one (`At`) waits for GO, as that sound has no place (`Desk.StackTimes`). The `mixer` and
+  `playlist` of a sound.json of before and the `length` of a sound in a show state of before are passed over.
+  What is left of it is the law of its fader, for the level of a sound (`soundPlaceOf`, `soundDecibelsAt`).
 * **MIDI:** fader.sound.N moves a sound's fader, fader.sound-volume the volume of all sounds (-100 dB at 0,
   0 dB at the top, the gain as the place squared).
 * **Seeking** (`SeekSound` of the hub, `ISoundPlayer.Seek`): a file's voice jumps on the mixer's thread
   (`SoundMixer.Seek`, clamped to its start and a moment before its end, its gain from 0 again so that it
-  does not click); a track jumps with MEDIA_JUMP_TO once the mixer told its length. The page sends it from a
+  does not click). The page sends it from a
   double click on the wave (`sound-wave`, a slider for the keyboard while the sound plays), also from the
   wave over the Stack and Stage views (`sound-now`, the sound `DeskStore.shownSound` picks).
 * **The end of a sound** (`Desk.Sounds`): where its fader is the hand's (`FaderOfHand`: no sequence plays
@@ -1882,12 +1904,13 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1243 tests; how phones and tablets reach the PC as Windows has it, with a pretend
+`dotnet test backend/DmxBox.sln` (1238 tests; the rig in 3D (trusses, heights, how a light hangs, the file of version 25,
+example 3 in 3D); how phones and tablets reach the PC as Windows has it, with a pretend
 Windows: the network's profile, and Windows Firewall's rules for the program or for its port, a block rule winning
 and the default where no rule speaks; projects from anywhere through a pretend Open window: the file kept, Save
 back to it, ten recent ones, the last project and the autosave only for a file among them; effects on the beat:
-a cycle every so many beats, the taps, a MIDI fader through the beats; a sound up to 10 dB over its file, twice as loud at 6 dB, a track
-the same as PLAYER L/R goes to +10 dB, and version 17 only for a project with one; effects in combination: Keep keeps the look of the layers, a layer
+a cycle every so many beats, the taps, a MIDI fader through the beats; a sound up to 10 dB over its file, twice as loud at 6 dB,
+and version 17 only for a project with one; effects in combination: Keep keeps the look of the layers, a layer
 starts by its own Starts at and goes there and back over its own cycles without a jump, a ramp there and back
 stands at its end where it turns, the preview's colors at full as the lights get them, and the round of bars,
 rings and a checker of several colors as long as their colors take to come round; a layer switched off: it gives nothing and the others play
@@ -1959,13 +1982,8 @@ the desk's own ports; the sounds: the mixer with real files (levels, pan, routin
 speed and pitch by the frequency, echo and reverb), the desk's faders, keys, master and MUTE with a pretend
 player, the files beside a project of version 9, the ZIP of Export and Import, the hub with its upload, the
 wave of a file, the tap of Listen on and its ring, the example with its files, and the steps of sounds in the
-stack and in sequences with Add, Continue, releases, Stack off, Prev and new rounds; the tracks of a
-pretend Soundcraft mixer: the fader law, the lists, the player, one track at a time, PLAYER L/R as the
-sound section both ways (taken over when the mixer is found, the volume with the level and the fader of
-the track that plays on it, back at the volume after it, a hand on L or R and on their mute, a mixer found
-again, PLAYER L/R at the bottom while a stopped track sounds on), a jump in a track, a lost mixer, files and
-tracks playing side by side, the finder of mixers, tracks in the project and the hub, a playlist's tracks
-added as sounds; levels in decibels and files with the volume in per cent and the
+stack and in sequences with Add, Continue, releases, Stack off, Prev and new rounds; a track of a
+Soundcraft Ui mixer in a project of before, left out; levels in decibels and files with the volume in per cent and the
 category of before; LISTEN from any page; one pair of outputs; seeking in a file, the fader of a sound down with its end, Prev and Next at once and a
 step played by mistake taken back, and the sound keys of the independents; the cues at moments of sounds
 with the clock set by hand: followed, jumped to, waited for, learned, in a project file of version 10; the
@@ -1977,10 +1995,13 @@ port another program has, osc.json, and a fader moved through the whole desk pro
 and of before; the backups: written whole, the oldest of their own name deleted and no other file, backup.json,
 a drive that is not there, and the page's request; the updates with a pretend GitHub: newer or not, the
 download checked by size and SHA-256, the stream of its steps, a GitHub that does not answer, the desk of
-run.cmd; Pause of the stack's sounds (a paused voice of the mixer, the mixer's player paused once), muted
+run.cmd; Pause of the stack's sounds (a paused voice of the mixer), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (460 tests of the page; the guides: a ? on every view, H opens and closes them, a
+`npm test -- --watch=false` (483 tests of the page; the stage in 3D (the plan in meters, frames, beams, trusses, the
+scene, the rules of editing it, a light beside its truss on an arm, in `three-d.spec.ts`; the keys 2D and 3D, the slider
+Handles, the panel's 3D with its sliders and truss keys and trusses, a light on a truss moved on the plan); the marks of what each channel does over the Patch view's
+faders (`channel-roles.spec.ts`: letters, the names and ranges of a library's channels, fine channels); the guides: a ? on every view, H opens and closes them, a
 guide for each tab of Settings, the ? hidden by Settings; Settings, LAN: the network and the firewall with Allow and
 Network settings, Check again with "Checking…" and when it checked, or what went wrong; Load's tabs Recent, Lunet
 folder and Examples, Open file only on the PC and nothing more on the page while Windows' Open window is open, Save
@@ -2026,11 +2047,9 @@ Copy and Del, the Sounds view with a file added, Choose files… with several in
 order of their names, those left out when none is empty) and Another file… with the name of the new file, its
 editor with sliders that send while they move, the wave,
 the device and Listen on, Export and Import of a ZIP; Copy and Del of the Memories, Sequences and Effects
-views, kept to looks and to sequences; steps of sounds with Continue in both tables; the mixer in the
-Sound part of Settings with the outputs of a device of four, Find (none, several, one) and the
-playlist, a track of the mixer added on the Sounds view (only while it answers) and its editor with its
-level, the Stage view's master and sound sections, the steps that offer files and tracks alike and the
-tracks of the playlist, the level of a sound in decibels, the wave
+views, kept to looks and to sequences; steps of sounds with Continue in both tables; the Sound part of
+Settings with the outputs of a device of four, the Stage view's master and sound sections, the steps that
+offer the sounds, the level of a sound in decibels, the wave
 that seeks with a double click and with keys, the wave over the Stack view, RECORD under the page keys of the
 Memories and Sequences views, and the sound keys of the independents; for MIDI the
 keys of a controller pressed as shortcuts with their locks and holds, the keys of the pages shown, the lamps
@@ -2289,6 +2308,38 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **Every arrow on a truss, sliders, Handles (2026-12-20):** the page's 483 tests pass, with lint. On a test copy (port
+  5081) in Edge with example 3, by script: Par 2 on the back truss moved by its blue arrow toward the audience (y 0.5
+  to 1.9 squares), its green arrow down (5 to 4.25 m) and its red one across (x 6 to 8), on the truss all the while,
+  and hung on a pipe from it; a drag of its middle slid it along the truss as far in front of it (x 8 to 9.15, y 1.9);
+  a double click on its middle in Edit lit it (channels 29 and 31 to 35), with a house light in front of it, which a
+  double click there lights out of Edit; Handles at 2.5 and 0.75, kept by the device, and a double click back to 1.5;
+  the panel's Beam and Up or down as sliders with their numbers (25°, -50°) and the truss keys, at 1366, 1600 and
+  1920 wide and on a phone (nothing sideways; Handles goes to a second row of keys there).
+* **Handles in 3D, trusses kept whole (2026-12-20):** the page's 481 tests pass, with lint. On a test copy (port 5081)
+  in Edge with example 3, by script (the handles found by their colors on the overlay): the pointer ↔ over the turn
+  ring and ↕ over the up-or-down ring, the ring under the pointer lit; Par 2's up-or-down ring dragged up 30 pixels
+  (-50° to -35°), its red arrow along its truss (x 6 to 8.3), its blue arrow nothing (held to the truss), its green
+  arrow down (5 to 4.4 m), its turn ring across (0° to 20°); the back truss's ring turned it 15° with Par 2 about its
+  middle, its red arrow moved it with its lights.
+* **The stage in 3D (2026-12-20):** the backend's 1238 tests and the page's 475 pass, with lint. On a test copy (port
+  5081) in Edge: example 3 with its rig in 3D at 1366, 1600 and 1920 wide and on a phone (nothing sideways); the views
+  3/4, Front, Top and Side; the heads' beams from their pan and tilt, the PARs washing the wall, the house light under
+  the roof, the front truss on towers down to the floor of the hall, the bars on a truss on the floor; in Edit, Par 2
+  chosen on the plan and then in 3D, its three handles dragged by script (found by their colors on the overlay): the
+  teal ring set its tilt (-50 to 55), the amber one its angle (0 to 325), the arrow lowered it (5 to 4.5 m), each kept
+  by the desk; the trusses on the plan in 2D. The helper of the checks now closes its browsers (Browser.close): 279
+  left from earlier checks were stopped.
+* **Marks of what a channel does on the Patch view's faders (2026-12-20):** the page's 460 tests pass, with lint.
+  On a test copy (port 5081) in Edge: examples 3 and 4 at 1366, 1600 and 1920 wide and on a phone, every strip
+  of the universe with the same row so that the faders stand level (their tops at one height), the marks of a
+  moving head (arrows, a rainbow wheel, a gobo, a flash, a sun, a gauge, sliders), the circles of an RGBWA par,
+  a cloud for the haze of the hazer; at 1366 the faders are 24 pixels shorter than before. The guide picture of
+  the Patch view and the README's screenshot were made again.
+* **No Soundcraft Ui mixer (2026-12-20):** the backend's 1223 tests and the page's 456 pass, with lint (the mixer's
+  21 tests of the desk and 4 of the page went, one came: a project of before with a track loads without it, and
+  is written without "playlist"). On a test copy (port 5081): the Sound tab of Settings has Plays on, Listen on, what
+  it plays on, and Pulse; the guide picture of that tab was made again.
 * **The Effects view's editor in three columns, the preview on the plan, a home for each head (2026-12-19):** the
   backend's 1243 tests and the page's 460 pass, with lint. On a test copy (port 5081) in Edge with example 5: the editor at 1366, 1600 and 1920
   wide and on a phone (under each other, nothing sideways); effect 2, Fire, with its three layers mixed on the

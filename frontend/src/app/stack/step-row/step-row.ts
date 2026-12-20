@@ -16,7 +16,6 @@ import {
   TimedStep,
   UNIVERSE_SIZE,
 } from '../../desk/desk-types';
-import { DeskStore } from '../../desk/desk-store';
 import { StepChoice, StepChoices, channelsOf, withCurrent } from '../step-choices';
 import { channelNumber, universeOf, universeStart } from '../../desk/universes';
 
@@ -82,7 +81,6 @@ const rowWithList = signal<StepRow | null>(null);
 })
 export class StepRow {
   private readonly changes = inject(ChangeDetectorRef);
-  private readonly store = inject(DeskStore);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
@@ -238,17 +236,7 @@ export class StepRow {
 
   protected onNumber(event: Event): void {
     const field = event.target as HTMLSelectElement;
-    let number = Number(field.value);
-    if (number < 0) {
-      // a track of the mixer's playlist that is no sound yet: it becomes one first
-      const track = this.list().find((choice) => choice.number === number)?.track;
-      const made = track ? this.store.addTrackSound(track) : null;
-      if (made === null) {
-        field.value = String(this.step().number);
-        return;
-      }
-      number = made;
-    }
+    const number = Number(field.value);
     if (number !== this.step().number) this.stepChange.emit({ ...this.step(), number });
   }
 

@@ -1,0 +1,137 @@
+@if (place(); as place) {
+  <h4>In 3D</h4>
+  <div class="form">
+    <label for="place-height">Height</label>
+    <span class="pair">
+      <input
+        id="place-height"
+        class="number"
+        type="number"
+        step="0.05"
+        [min]="minHeight"
+        [max]="maxHeight"
+        title="How high its base is, in meters from the floor of the stage (below 0: the floor of the hall in front of a raised stage)"
+        [value]="height()"
+        (change)="setHeight($event)"
+      />
+      <span class="unit" aria-hidden="true">m</span>
+      <button type="button" title="Back on the floor under it: standing, on no truss and no stand" (click)="onFloor()">On the floor</button>
+    </span>
+
+    <span class="label" id="place-hang">Hangs</span>
+    <span class="pair" role="group" aria-labelledby="place-hang">
+      @for (one of hangs; track one.hang) {
+        <button type="button" [title]="one.title" [attr.aria-pressed]="(place.hang ?? 'upright') === one.hang" (click)="setHang(one.hang)">
+          {{ one.label }}
+        </button>
+      }
+    </span>
+
+    @if (fixed()) {
+      <label for="place-tilt">Up or down</label>
+      <span class="pair">
+        <input
+          id="place-tilt"
+          type="range"
+          min="-90"
+          max="90"
+          step="1"
+          title="How far its beam points up (+) or down (-), in degrees from level, toward where it is turned; a double click for as it points at first"
+          [value]="tilt()"
+          (input)="previewTilt($event)"
+          (change)="setTilt($event)"
+          (dblclick)="tiltAsUsual()"
+        />
+        <input
+          class="number"
+          type="number"
+          min="-90"
+          max="90"
+          step="1"
+          aria-label="Up or down, in degrees"
+          title="How far its beam points up (+) or down (-), in degrees from level"
+          [value]="tilt()"
+          (change)="setTilt($event)"
+        />
+        <span class="unit" aria-hidden="true">°</span>
+      </span>
+    }
+
+    <!-- a key for each truss: it goes onto the one pressed, and moves with it -->
+    <span class="label" id="place-truss">Truss</span>
+    <span class="pair choices" role="group" aria-labelledby="place-truss">
+      <button type="button" title="Fixed to no truss: it stays where it is" [attr.aria-pressed]="place.truss == null" (click)="setTruss(null)">None</button>
+      @for (truss of trusses(); track truss.id) {
+        <button type="button" title="It goes onto this truss, and moves with it" [attr.aria-pressed]="place.truss === truss.id" (click)="setTruss(truss.id)">
+          {{ truss.name }}
+        </button>
+      }
+    </span>
+
+    <span class="label">Stand</span>
+    <label class="check" title="A stand from the floor up to it, as the 3D view draws it: for a light in the air, on no truss">
+      <input type="checkbox" [checked]="place.stand === true" [disabled]="!standable()" (change)="setStand($event)" />
+      On a stand
+    </label>
+
+    @if (form() !== 'device') {
+      <label for="light-beam">Beam</label>
+      <span class="pair">
+        <input
+          id="light-beam"
+          type="range"
+          min="1"
+          [max]="maxBeam"
+          step="1"
+          title="How wide its beam opens, in degrees; a double click for as wide as a light of its kind usually is"
+          [value]="beam()"
+          (input)="previewBeam($event)"
+          (change)="setLight('beam', $event)"
+          (dblclick)="beamAsUsual()"
+        />
+        <input
+          class="number"
+          type="number"
+          min="1"
+          [max]="maxBeam"
+          step="1"
+          aria-label="Beam, in degrees"
+          title="How wide its beam opens, in degrees; empty for as wide as a light of its kind usually is"
+          [value]="beam()"
+          (change)="setLight('beam', $event)"
+        />
+        <span class="unit" aria-hidden="true">°</span>
+      </span>
+    }
+
+    @if (form() === 'head') {
+      <label for="light-pan-range">Pan and tilt</label>
+      <span class="pair">
+        <input
+          id="light-pan-range"
+          class="number"
+          type="number"
+          min="1"
+          [max]="maxPanRange"
+          step="1"
+          aria-label="How far its pan turns, in degrees"
+          title="How far its pan turns from one end to the other, in degrees; empty for 540, as most heads do"
+          [value]="panRange()"
+          (change)="setLight('panRange', $event)"
+        />
+        <input
+          class="number"
+          type="number"
+          min="1"
+          [max]="maxTiltRange"
+          step="1"
+          aria-label="How far its tilt turns, in degrees"
+          title="How far its tilt turns from one end to the other, in degrees; empty for 270, as most heads do"
+          [value]="tiltRange()"
+          (change)="setLight('tiltRange', $event)"
+        />
+        <span class="unit" aria-hidden="true">°</span>
+      </span>
+    }
+  </div>
+}

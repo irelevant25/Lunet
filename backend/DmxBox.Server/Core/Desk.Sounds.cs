@@ -1,8 +1,8 @@
 namespace DmxBox.Server.Core;
 
-// The part of the desk that plays sounds (see Sound): files, or tracks of a mixer's player, through
-// the sound engine (ISoundPlayer; SoundEngine.cs makes the sound). A sound is stored in the project;
-// its playback is not: whether it plays, its fader, where it is in its file.
+// The part of the desk that plays sounds (see Sound): files, through the sound engine (ISoundPlayer;
+// SoundEngine.cs makes the sound). A sound is stored in the project; its playback is not: whether it
+// plays, its fader, where it is in its file.
 //
 // A sound plays like an effect: raising its fader from zero starts it from its start, bringing it
 // to zero stops it. Its fader is its level (255: its own volume); its key moves the fader up to full
@@ -12,8 +12,7 @@ namespace DmxBox.Server.Core;
 // of the stack holds it, or a sequence plays the sound, the sound is over with its fader up, and the
 // stack or the sequence starts it again from zero, or its key does. Over all sounds stand the master
 // volume of the sound (in decibels: -20 dB at first, 0 dB every sound as it is set, -100 dB nothing) and
-// MUTE, which belong to the evening, like the master fader of the light. While a Soundcraft Ui mixer
-// answers they are its PLAYER L/R, both ways: a hand on the mixer sets them here too (SoundMasterHeard).
+// MUTE, which belong to the evening, like the master fader of the light.
 internal sealed partial class Desk
 {
     /// <summary>The master volume of the sound on a new desk, in decibels: well under full, so that nothing starts loud.</summary>
@@ -47,29 +46,15 @@ internal sealed partial class Desk
         }
     }
 
-    /// <summary>
-    /// Tells when the volume of all sounds or MUTE was set on the Soundcraft Ui mixer (the decibels and
-    /// MUTE as they are now), so that the pages and the motors of MIDI faders hear of it. It comes without
-    /// the lock held.
-    /// </summary>
-    public event Action<double, bool>? SoundMasterHeard;
-
     /// <summary>Hands the desk the engine that makes the sound. A desk without one plays sounds without a sound.</summary>
     /// <param name="player">The engine.</param>
     public void UseSoundPlayer(ISoundPlayer player)
     {
-        ISoundPlayer old;
         lock (_lock)
         {
-            old = _player;
             _player = player;
             player.SetMaster(Sound.GainOf(_soundDecibels), _soundMute);
         }
-
-        old.VolumeHeard -= OnVolumeHeard;
-        old.MuteHeard -= OnMuteHeard;
-        player.VolumeHeard += OnVolumeHeard;
-        player.MuteHeard += OnMuteHeard;
     }
 
     /// <summary>The bindings of the sound keys of the independents on a new desk: key 1 on sound 1, and so on.</summary>
@@ -91,28 +76,6 @@ internal sealed partial class Desk
         {
             Bind(_soundIndependents, independent, sound);
         }
-    }
-
-    /// <summary>
-    /// Every track of a playlist of the mixer that is no sound yet becomes one, in the free numbers from
-    /// the lowest on, named after the track (without its ending, cut to the longest name).
-    /// </summary>
-    /// <param name="playlist">The playlist, as the mixer names it.</param>
-    /// <param name="tracks">Its tracks, as the mixer lists them.</param>
-    /// <returns>The numbers of the new sounds: fewer than the tracks where some were sounds already, or the numbers ran out.</returns>
-    /// <exception cref="DeskException">The stack is live.</exception>
-    public int[] AddTracks(string playlist, IReadOnlyList<string> tracks)
-    {
-        Sound[] sounds = GetSounds();
-        string[] fresh = [.. tracks.Distinct().Where(track => !sounds.Any(sound => sound.Playlist == playlist && sound.File == track))];
-        int[] free = [.. Enumerable.Range(1, Sound.MaxSounds).Where(number => sounds.All(sound => sound.Number != number)).Take(fresh.Length)];
-        for (int index = 0; index < free.Length; index++)
-        {
-            string name = Path.GetFileNameWithoutExtension(fresh[index]).Normalize();
-            SetSound(new Sound(free[index], name.Length > Sound.MaxNameLength ? name[..Sound.MaxNameLength] : name, fresh[index], "") { Playlist = playlist });
-        }
-
-        return free;
     }
 
     /// <summary>The sounds of the project, in the order of their numbers.</summary>
@@ -157,7 +120,7 @@ internal sealed partial class Desk
             }
             else if (!checkedSound.SameSource(old))
             {
-                run.Ended = false;   // a new file or track: the fader that is up plays it
+                run.Ended = false;   // a new file: the fader that is up plays it
                 run.Missing = false;
             }
 
@@ -257,7 +220,7 @@ internal sealed partial class Desk
                     run.Moving = false;
                     run.EndFading = false;
                     run.Level = 0;
-                    run.Position = _sounds[number - 1] is { IsTrack: false } stopped ? stopped.Start : 0;
+                    run.Position = _sounds[number - 1] is { } stopped ? stopped.Start : 0;
                     break;
                 default:
                     throw new DeskException($"A sound has the controls go, toggle, level, pause and stop, not \"{control}\".");
@@ -299,7 +262,7 @@ internal sealed partial class Desk
     /// fader is up again where it was.
     /// </summary>
     /// <param name="number">The sound, 1-64.</param>
-    /// <param name="seconds">The place in its file (of a track: in the track), from its start to its end.</param>
+    /// <param name="seconds">The place in its file, from its start to its end.</param>
     /// <returns>The playback after the change.</returns>
     /// <exception cref="DeskException">The sound does not play, or the place is no number.</exception>
     public SoundPlayback SeekSound(int number, double seconds)
@@ -314,8 +277,8 @@ internal sealed partial class Desk
             if (_sounds[number - 1] is not { } sound || !run.Voice)
                 throw new DeskException($"Sound {number} does not play: only a sound that plays goes on from another place.");
 
-            double start = sound.IsTrack ? 0 : sound.Start;
-            double end = sound.IsTrack ? run.Length : (sound.End ?? sound.Seconds);
+            double start = sound.Start;
+            double end = sound.End ?? sound.Seconds;
             double to = end > start ? Math.Clamp(seconds, start, end) : Math.Max(start, seconds);
             if (run.EndFading)
             {
@@ -365,35 +328,6 @@ internal sealed partial class Desk
             _soundMute = mute;
             _player.SetMaster(Sound.GainOf(_soundDecibels), mute);
         }
-    }
-
-    // The volume of all sounds, set on the mixer: the desk takes it, and tells.
-    private void OnVolumeHeard(double decibels)
-    {
-        double kept;
-        bool mute;
-        lock (_lock)
-        {
-            _soundDecibels = Sound.Tenth(Math.Clamp(decibels, Sound.MinDecibels, Sound.MaxDecibels));
-            _player.SetMaster(Sound.GainOf(_soundDecibels), _soundMute);
-            (kept, mute) = (_soundDecibels, _soundMute);
-        }
-
-        SoundMasterHeard?.Invoke(kept, mute);
-    }
-
-    // MUTE, set on the mixer.
-    private void OnMuteHeard(bool mute)
-    {
-        double decibels;
-        lock (_lock)
-        {
-            _soundMute = mute;
-            _player.SetMaster(Sound.GainOf(_soundDecibels), mute);
-            decibels = _soundDecibels;
-        }
-
-        SoundMasterHeard?.Invoke(decibels, mute);
     }
 
     // Call with the lock held. True while a sound plays or its key moves its fader.
@@ -463,8 +397,8 @@ internal sealed partial class Desk
             return;
 
         double fader = SoundLevelAt(run, now);
-        double end = sound.IsTrack ? run.Length : (sound.End ?? sound.Seconds);
-        double left = (end - run.Position) / (sound.IsTrack ? 1 : Math.Max(sound.Speed, 0.01));
+        double end = sound.End ?? sound.Seconds;
+        double left = (end - run.Position) / Math.Max(sound.Speed, 0.01);
         if (fader <= 0 || end <= 0 || left > sound.FadeOut)
             return;
 
@@ -587,7 +521,6 @@ internal sealed partial class Desk
             // a sound that a muted cue plays runs on as ever, but nothing of it goes out
             _player.SetLevel(index + 1, run.Unheard ? 0 : level);
             run.Position = state.Position;
-            run.Length = state.Length;
             FadeAtEnd(index, sound, run, now);
         }
     }
@@ -675,7 +608,6 @@ internal sealed partial class Desk
             Played = (int)Math.Round(run.Played * MaxLevel, MidpointRounding.AwayFromZero),
             Position = Math.Round(run.Position, 2),
             Missing = run.Missing,
-            Length = Math.Round(run.Length, 2),
             Paused = (run.Paused || run.HandPaused) && run.Voice,
             Muted = run.Unheard && run.Voice,
         };
@@ -726,10 +658,9 @@ internal sealed partial class Desk
         public double Played;       // how strongly the sequences play it, 0 to 1, as the clock last found it
         public bool Voice;          // the engine plays it: from its start until it is over or stopped
         public bool Ended;          // it is over while its level stayed up: it starts again from zero or by its key
-        public bool Missing;        // its file could not be found or played, or its track (no mixer, or not on its stick)
+        public bool Missing;        // its file could not be found or played
         public double Position;     // where it is in its file, in seconds
         public long StartOrder;     // which start it was, counted over all sounds: the latest is the highest (Learn)
-        public double Length;       // a track of the mixer: how long it is, as the mixer said; 0 when unknown
         public bool EndFading;      // the move of the fader goes down with the end of the sound (FadeAtEnd)
         public bool Paused;         // Pause of the stack holds it where it is, silent, until GO (Desk.StackPlay)
         public bool HandPaused;     // Pause of the Sounds view holds it where it is, silent, until Play (GO does not)

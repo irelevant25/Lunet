@@ -102,6 +102,7 @@
             <span>{{ place.angle }}°</span>
           </span>
         </div>
+        <lm-place-3d [light]="light" [index]="index" />
         <p class="hint">
           Cells divide the light along its longer side. On the plan, drag it by an edge or a corner to
           size it; the arrow keys move it, with Shift by two squares; Delete takes it off the plan.
@@ -135,6 +136,7 @@
           <span class="unit" aria-hidden="true">squares</span>
         </span>
       </div>
+      <lm-stage-trusses [(chosen)]="truss" (told)="told.emit($event)" />
       <p class="hint">
         Lights can also hang beside the stage, behind it and over the audience. Click a light to change
         its place there; Ctrl and a click, or a frame drawn over the plan, chooses several to change

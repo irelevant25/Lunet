@@ -1,5 +1,5 @@
 import { type EffectLevels, type EffectPlayback, MAX_EFFECTS } from '../effects/effects';
-import { type ListenView, MAX_SOUNDS, type MixerView, type SoundPlayback } from '../sounds/sounds';
+import { type ListenView, MAX_SOUNDS, type SoundPlayback } from '../sounds/sounds';
 import type { SoundTime } from './hub-contract';
 
 export type { SoundTime };
@@ -212,6 +212,11 @@ export interface StageLight {
   note?: string;
   /** Its color on the Patch view, its faders there and its frame on Memories and Main: 1 to 8 (see patch.ts); 0 or missing for the one its number gives. */
   mark?: number;
+  /** How wide its beam opens in the 3D view, in degrees, 1 to 90; 0 or missing for as its kind usually is (see stage-3d). */
+  beam?: number;
+  /** How far a moving head's pan and tilt turn from end to end, in degrees; 0 or missing for 540 and 270, as most heads do. */
+  panRange?: number;
+  tiltRange?: number;
 }
 
 /** A place of a light on the stage plan: where one of its lamps hangs, and how it is drawn there. */
@@ -226,9 +231,69 @@ export interface StagePlace {
   /** How big it is before it is turned, in whole squares, 1 to 32: across and from back to front. */
   width: number;
   depth: number;
+  /**
+   * How high its base is in the 3D view, in meters from the floor of the stage (-3 to 20: the floor of the hall in
+   * front of a raised stage is lower); null or missing for a place not placed in 3D yet, which stands on the floor.
+   */
+  height?: number | null;
+  /** How it hangs: under a truss (its top down), on its side, or upright (null or missing), as on the floor. */
+  hang?: LightHang | null;
+  /**
+   * For a light whose beam does not move by itself (a PAR, a bar): how far up (+) or down (-) its beam points, in
+   * degrees from level, toward where its angle turns it; null or missing for as the 3D view points it at first.
+   */
+  tilt?: number | null;
+  /** True when it stands on a stand from the floor up to it, as the 3D view draws it. */
+  stand?: boolean;
+  /** The truss it is fixed to, by its id; null or missing for none. Moving the truss moves it too. */
+  truss?: number | null;
 }
 
 export type LightShape = 'round' | 'square';
+
+/** How a light hangs: upright on its base, hanging from it, or fixed by it to something at its side. */
+export type LightHang = 'upright' | 'hanging' | 'sideways';
+
+/** What holds a truss: chains from above, a tower at each end, the floor it lies on, or its own base as it stands upright. */
+export type TrussSupport = 'chains' | 'towers' | 'floor' | 'upright';
+
+/**
+ * A truss of the rig, for the 3D view: a straight piece of box truss, its middle (the foot of an upright one) at x and
+ * y squares from the stage's left and back edges, turned by its angle (0: across the stage).
+ */
+export interface Truss {
+  id: number;
+  name: string;
+  x: number;
+  y: number;
+  angle: number;
+  /** How long it is, in meters, 0.5 to 32 (how tall, for an upright one). */
+  length: number;
+  /** How high it is, in meters from the floor of the stage: its bottom (where lights hang under it), or the foot of an upright one. */
+  height: number;
+  support: TrussSupport;
+}
+
+/** How long the side of a square of the grid is, in meters: the 3D view draws the plan at this scale. */
+export const SQUARE_METERS = 0.5;
+
+/** How high a stage stands over the floor of the hall at first, and at most, in meters. */
+export const DEFAULT_STAGE_HEIGHT = 0.6;
+export const MAX_STAGE_HEIGHT = 3;
+
+/** The lowest and the highest a light or a truss can be, in meters from the floor of the stage. */
+export const MIN_HEIGHT = -MAX_STAGE_HEIGHT;
+export const MAX_HEIGHT = 20;
+
+/** The most trusses a plan can have, and the shortest and longest a truss can be, in meters. */
+export const MAX_TRUSSES = 64;
+export const TRUSS_MIN_LENGTH = 0.5;
+export const TRUSS_MAX_LENGTH = 32;
+
+/** The widest beam, in degrees, and the farthest a head's pan and tilt can turn from end to end. */
+export const MAX_BEAM = 90;
+export const MAX_PAN_RANGE = 720;
+export const MAX_TILT_RANGE = 360;
 
 /** The most places a light can have on the plan. */
 export const LIGHT_MAX_PLACES = 64;
@@ -313,6 +378,10 @@ export interface StagePlan {
   types: FixtureType[];
   /** The groups of lights. Missing from an older desk program. */
   groups: LightGroup[];
+  /** How high the stage stands over the floor of the hall, in meters, 0 to 3, for the 3D view. Missing from an older desk program. */
+  stageHeight: number;
+  /** The trusses of the rig, for the 3D view. Missing from an older desk program. */
+  trusses: Truss[];
 }
 
 /** The plan of a desk without one: a stage of 16 by 10 squares, no lights, no picture. */
@@ -325,6 +394,8 @@ export const EMPTY_STAGE: StagePlan = {
   pictureOver: 'stage',
   types: [],
   groups: [],
+  stageHeight: DEFAULT_STAGE_HEIGHT,
+  trusses: [],
 };
 
 /** The smallest and biggest stage, across and from back to front, in squares. */
@@ -766,8 +837,6 @@ export interface Welcome {
   project: ProjectInfo;
   /** The outputs besides the boxes, with their states. Missing from an older desk program. */
   outputs?: OutputView[];
-  /** The Soundcraft Ui mixer of the tracks. Missing from an older desk program. */
-  mixer?: MixerView;
   /** LISTEN ON. Missing from an older desk program. */
   listen?: ListenView;
 }

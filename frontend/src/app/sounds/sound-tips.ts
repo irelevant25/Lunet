@@ -5,8 +5,6 @@
 export const SOUND_TIPS = {
   name: 'What the key, the steps and the cards call it.',
   file: 'The file and how long it is. Another file… puts another file in its place, and the sound takes its name; the rest stays, and a sound that plays starts again with it.',
-  track:
-    "A track of the mixer's USB stick, its playlist and its name: the mixer's player plays it as it is.",
   plays:
     'From where to where in its file it plays, in seconds: an empty To is the end of the file.',
   loop: 'After its end it starts again from its start, until it is stopped.',
@@ -16,8 +14,6 @@ export const SOUND_TIPS = {
   fadeOut: 'The seconds its key takes to take it down.',
   level:
     'Its own level in decibels, from -100 (nothing) through 0 (the file as it is) to +10 for a file that is too quiet; a loud file over 0 can clip. The slider goes as a mixer fader: 0 dB at about three quarters, +10 dB at its end. A double click on the slider: 0 dB.',
-  trackLevel:
-    'Its own level in decibels, from -100 (nothing) through 0 to +10: while it plays it comes on top of PLAYER L/R on the mixer. The slider goes as a mixer fader: 0 dB at about three quarters, +10 dB at its end. A double click on the slider: 0 dB.',
   pan: 'From -100 (all left) to 100 (all right). A double click on the slider: the middle.',
   speed: '0.5 to 2 times as fast; its pitch stays. A double click on the slider: 1×.',
   pitch: '-12 to 12 semitones; its speed stays. A double click on the slider: 0.',

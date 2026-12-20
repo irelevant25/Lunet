@@ -1,0 +1,68 @@
+<!-- the view: the 3D drawing, and over it the names of the lights chosen and the frame being drawn -->
+<div #surface class="surface">
+  <canvas
+    #gl
+    class="gl"
+    tabindex="0"
+    role="img"
+    [attr.aria-label]="label()"
+    (pointerdown)="onDown($event)"
+    (pointermove)="onMove($event)"
+    (pointerup)="onUp($event)"
+    (pointercancel)="onUp($event)"
+    (pointerleave)="onLeave()"
+    (dblclick)="onDouble($event)"
+    (wheel)="onWheel($event)"
+    (keydown)="onKey($event)"
+    (contextmenu)="$event.preventDefault()"
+    (dragover)="onDragOver($event)"
+    (drop)="onDrop($event)"
+  ></canvas>
+  <canvas #overlay class="overlay" aria-hidden="true"></canvas>
+
+  @if (failed()) {
+    <p class="failed">
+      This browser cannot draw 3D here: its 3D drawing (hardware acceleration) is off or missing on this device. The 2D
+      plan shows the same lights.
+    </p>
+  } @else if (lost()) {
+    <p class="failed">The 3D drawing stopped (the graphics card was busy or reset). Press 2D and then 3D to draw it again.</p>
+  }
+
+  <!-- the ready views, the zoom and the beams in the haze -->
+  <div class="tools" role="group" aria-label="The 3D view">
+    @for (one of views; track one.name) {
+      <button type="button" [attr.aria-pressed]="view() === one.name" [title]="one.title" (click)="setView(one.name)">
+        {{ one.label }}
+      </button>
+    }
+    <button type="button" aria-label="Zoom in" title="Zoom in (the wheel, or +)" (click)="zoomBy(0.8)">+</button>
+    <button type="button" aria-label="Zoom out" title="Zoom out (the wheel, or −)" (click)="zoomBy(1.25)">−</button>
+    <button
+      type="button"
+      [attr.aria-pressed]="beams()"
+      title="The beams in the air, as haze shows them; the light on the floor and the wall stays"
+      (click)="beams.set(!beams())"
+    >
+      Beams
+    </button>
+    @if (editing()) {
+      <!-- how big the handles of Edit are; a double click for their usual size -->
+      <label class="handles" title="How big the handles of a chosen light or truss are; a double click for their usual size">
+        Handles
+        <input
+          type="range"
+          step="0.05"
+          [min]="minHandles"
+          [max]="maxHandles"
+          [value]="handleSize()"
+          [attr.aria-valuetext]="(handleSize() * 100).toFixed(0) + ' %'"
+          (input)="setHandleSize($event)"
+          (dblclick)="resetHandleSize()"
+        />
+      </label>
+    }
+  </div>
+</div>
+<!-- under the view, as under the plan -->
+<p class="audience" aria-hidden="true">The audience is in front (the Front view looks from there).</p>
