@@ -143,8 +143,14 @@ library.
 - LAN: while it is off, a connection filter drops other devices unread. The cookie holds a 256-bit key, never the
   password; wrong passwords: 5 a minute per device, 20 overall. Only the PC itself switches LAN on. Phones always get
   the page the desk program serves; `index.html` is not cached.
-- MIDI and OSC act through the PC's page used last (`ClaimMidi`); phones never take them. OSC: `/lunet/<target>`,
-  port 8000, off at first. A solo is held per connection and dropped when it goes.
+- MIDI and OSC: the keys of the show (GO, Back, Pause, Next, Black out, the keys of channels, memories, effects
+  and sounds, slots too) the desk presses itself (`MidiControl.PressKey` → `IMidiDesk.PressKey`, as a page in its
+  idle state: a fader key toggles its own level 0 ↔ full), page or not, since 2026-12-21; unless the PC's page reports
+  `MidiPages.KeysOwn` (a solo lit, a record key waiting), then that page. Every other key acts through the PC's page
+  used last (`ClaimMidi`); phones never take them. That page sends at once while hidden (no 15 ms outbox: a hidden
+  page's timers run about once a second), sends a flash's on and off at once, and holds a shared Web Lock
+  (`lunet-page-awake`) so the browser does not freeze it. OSC: `/lunet/<target>`, port 8000, off at first. A solo
+  is held per connection and dropped when it goes.
 - The desk's partial files sit in `Core/`: a `Desk/` folder would make a namespace that clashes with the class.
   `GlobalUsings.cs` lists every folder's namespace.
 - `backend/Lunet` compiles the desk program's files in as linked files (a reference to an exe project breaks the

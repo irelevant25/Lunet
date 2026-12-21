@@ -155,9 +155,10 @@ public sealed class MidiControlTests : IDisposable
         Assert.Empty(_pages.Keys);                                // the press that taught it pressed nothing
 
         apc.Note(56, 0);
-        Assert.Empty(_pages.Keys);
+        Assert.Empty(_desk.Pressed);
         apc.Note(56, 127);
-        Assert.Equal([("pc", "memory.5", true)], _pages.Keys);
+        Assert.Equal([("memory.5", (DeskFader?)new DeskFader(FaderKind.Memory, 5))], _desk.Pressed);   // a key of the show: the desk presses it
+        Assert.Empty(_pages.Keys);
         Assert.Contains("\"memory.5\"", File.ReadAllText(SetupFile), StringComparison.Ordinal);
     }
 
@@ -235,30 +236,86 @@ public sealed class MidiControlTests : IDisposable
     }
 
     [Fact]
-    public void TheKeysGoToThePageOnThePcUsedLast()
+    public void TheKeysOfAPageGoToThePageOnThePcUsedLast()
     {
-        PretendMidiDevice apc = PlugAndUse(Map(MidiMapping.Note, 1, "stack.play"), Map(MidiMapping.Note, 2, "memory.3"));
+        PretendMidiDevice apc = PlugAndUse(Map(MidiMapping.Note, 1, "page.channel.next"), Map(MidiMapping.Note, 2, "view.console"));
         _midi.Claim("a");
         _midi.Claim("b");
         Assert.Equal(
             [("a", true), ("a", false), ("b", true)],
             _pages.Roles.Select(role => (role.Connection, role.Role.Controls)));
-        Assert.Equal(["stack.play", "memory.3"], _pages.Roles[^1].Role.Keys);
+        Assert.Equal(["page.channel.next", "view.console"], _pages.Roles[^1].Role.Keys);
 
         apc.Note(1, 127);
         apc.Note(1, 0);
-        Assert.Equal([("b", "stack.play", true), ("b", "stack.play", false)], _pages.Keys);
+        Assert.Equal([("b", "page.channel.next", true), ("b", "page.channel.next", false)], _pages.Keys);
 
         _midi.Leave("b");                                         // that page closed: the one before takes over
         Assert.Equal(("a", true), (_pages.Roles[^1].Connection, _pages.Roles[^1].Role.Controls));
         apc.Note(2, 127);
-        Assert.Equal(("a", "memory.3", true), _pages.Keys[^1]);
+        Assert.Equal(("a", "view.console", true), _pages.Keys[^1]);
     }
 
     [Fact]
-    public void WithoutAPageOnThePcTheKeysDoNothingAndTheFadersStillMove()
+    public void TheDeskPressesTheKeysOfTheShowItselfPageOrNot()
     {
-        PretendMidiDevice apc = PlugAndUse(Map(MidiMapping.Note, 1, "stack.play"), Map(MidiMapping.Controller, 48, "fader.master"));
+        // Before, every key went through the page on the PC: with none open, or one the browser held back, a GO on
+        // the controller did nothing. The keys of the show the desk presses now; letting go does nothing.
+        PretendMidiDevice apc = PlugAndUse(
+            Map(MidiMapping.Note, 1, "stack.play"), Map(MidiMapping.Note, 2, "memory.3"), Map(MidiMapping.Note, 3, "slot.channel.2"),
+            Map(MidiMapping.Note, 4, "master.blackout"), Map(MidiMapping.Note, 5, "page.channel.next"));
+        _midi.Watch("watcher", on: true);
+        apc.Note(1, 127);
+        apc.Note(1, 0);
+        apc.Note(2, 127);
+        apc.Note(4, 127);
+        _desk.Pages = new MidiPages(33, 32, 1, 16, 1, 16);         // the PC shows channels 33 to 64
+        apc.Note(3, 127);
+        apc.Note(5, 127);                                         // a page's own key: no page, nothing
+
+        Assert.Equal(
+            [("stack.play", null), ("memory.3", new DeskFader(FaderKind.Memory, 3)), ("master.blackout", null), ("slot.channel.2", (DeskFader?)new DeskFader(FaderKind.Channel, 34))],
+            _desk.Pressed);
+        Assert.Empty(_pages.Keys);
+        _midi.Tick();
+        Assert.Equal(["down", "up", "down", "down", "down", "no-page"], _pages.Lines.SelectMany(sent => sent.Lines).Select(line => line.Result));
+
+        // with a page on the PC too
+        _midi.Claim("pc");
+        apc.Note(1, 127);
+        Assert.Equal("stack.play", _desk.Pressed[^1].Key);
+        Assert.Empty(_pages.Keys);
+    }
+
+    [Fact]
+    public void ThePageThatGivesTheKeysOfTheFadersAMeaningOfItsOwnPressesThem()
+    {
+        // A solo lit on the PC's page, or a record key that waits for a memory: the keys of the faders are that page's.
+        PretendMidiDevice apc = PlugAndUse(Map(MidiMapping.Note, 1, "stack.play"), Map(MidiMapping.Note, 2, "memory.3"));
+        _midi.Claim("pc");
+        _midi.ReportPages("pc", MidiPages.First with { KeysOwn = true });
+        apc.Note(2, 127);
+        apc.Note(2, 0);
+        apc.Note(1, 127);
+        Assert.Equal([("pc", "memory.3", true), ("pc", "memory.3", false)], _pages.Keys);
+        Assert.Equal("stack.play", Assert.Single(_desk.Pressed).Key);   // GO means the same on every page
+
+        _midi.ReportPages("pc", MidiPages.First);
+        apc.Note(2, 127);
+        Assert.Equal("memory.3", _desk.Pressed[^1].Key);
+
+        // the page that gave the keys a meaning of its own went: the desk presses them again
+        _midi.ReportPages("pc", MidiPages.First with { KeysOwn = true });
+        _midi.Leave("pc");
+        apc.Note(2, 0);
+        apc.Note(2, 127);
+        Assert.Equal(3, _desk.Pressed.Count);
+    }
+
+    [Fact]
+    public void WithoutAPageOnThePcTheKeysOfAPageDoNothingAndTheFadersStillMove()
+    {
+        PretendMidiDevice apc = PlugAndUse(Map(MidiMapping.Note, 1, "view.console"), Map(MidiMapping.Controller, 48, "fader.master"));
         _midi.Watch("watcher", on: true);
         apc.Note(1, 127);
         apc.Controller(48, 127);

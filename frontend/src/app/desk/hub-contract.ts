@@ -85,7 +85,7 @@ export interface DeskHubMethods {
   RenumberStackStep(id: number, cue: string): void;
   ReportMidiFaders(faders: readonly MidiFaderPosition[]): void;
   ReportMidiLamps(lamps: readonly MidiLamp[]): void;
-  ReportMidiPages(pages: MidiPages): void;
+  ReportMidiPages(pages: MidiPagesSent): void;
   ResetConsoleClock(id: number): void;
   SaveMemory(memory: number): void;
   SaveProject(name: string | null): ProjectInfo;
@@ -759,13 +759,14 @@ export interface MidiMonitorLine {
   readonly reason: string | null;
 }
 
-export interface MidiPages {
+export interface MidiPagesSent {
   readonly firstChannel: number;
   readonly channelsPerPage: number;
   readonly firstMemory: number;
   readonly memoriesPerPage: number;
   readonly firstEffect: number;
   readonly effectsPerPage: number;
+  readonly keysOwn?: boolean;
 }
 
 export interface MidiPresetView {

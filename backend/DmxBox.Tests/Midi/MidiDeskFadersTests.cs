@@ -38,6 +38,35 @@ public sealed class MidiDeskFadersTests : IDisposable
     }
 
     [Fact]
+    public void TheKeysOfTheShowArePressedOnTheDeskAsAPagePressesThemAndEveryPageHearsOfIt()
+    {
+        // a memory's key: its fader to full, and from full back to zero (its own level counts)
+        Assert.Null(_faders.PressKey("memory.3", new DeskFader(FaderKind.Memory, 3)));
+        Assert.Equal(255, _desk.GetState().MemoryLevels[2]);
+        _faders.PressKey("memory.3", new DeskFader(FaderKind.Memory, 3));
+        Assert.Equal(0, _desk.GetState().MemoryLevels[2]);
+        _faders.PressKey("slot.channel.2", new DeskFader(FaderKind.Channel, 34));
+        Assert.Equal(255, _desk.GetState().Channels[33]);
+
+        // Black out, and GO only while the stack is live
+        _faders.PressKey("master.blackout", null);
+        Assert.True(_desk.GetState().Blackout);
+        Assert.Equal("The stack is not live. Press Stack first.", _faders.PressKey("stack.play", null));
+        _desk.AddStackStep(new Step(Step.Channel, 1, 255, 0, 0, 0));
+        _desk.SetStackLive(true);
+        Assert.Null(_faders.PressKey("stack.play", null));
+        Assert.Equal(1, _desk.GetPlayback().Stack.CurrentId);
+
+        // an effect that is not there is said so; one that is starts
+        Assert.Equal("There is no effect 4.", _faders.PressKey("effect.4", new DeskFader(FaderKind.Effect, 4)));
+
+        Assert.Equal(
+            ["MemoryLevelChanged 3 255", "MemoryLevelChanged 3 0", "ChannelChanged 34 255", "BlackoutChanged true"],
+            _notes.Notes.Take(4));
+        Assert.Contains(_notes.Notes, note => note.StartsWith("PlaybackChanged", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void AFaderOfTheConsoleIsTheDesksFaderItMovesOrTheConsolesOwn()
     {
         _desk.SetConsole(new ConsolePlan(

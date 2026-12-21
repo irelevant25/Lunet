@@ -153,4 +153,9 @@ export interface MidiPages {
   readonly memoriesPerPage: number;
   readonly firstEffect: number;
   readonly effectsPerPage: number;
+  /**
+   * True while the page gives the keys of the faders a meaning of its own (a solo lit, a record key waiting): then
+   * it presses them; else the desk program presses the keys of the show itself.
+   */
+  readonly keysOwn: boolean;
 }

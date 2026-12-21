@@ -77,8 +77,9 @@ public sealed class OscControlTests : IDisposable
         Assert.Equal(state.Osc, _pages.Last.Osc);   // every page on the PC hears of it
 
         await SendAsync(port, OscPacket.Write("/lunet/stack/play"));
-        await Wait.UntilAsync(() => _pages.Keys.Count == 2, "GO was not pressed.");
-        Assert.Equal([("pc", "stack.play", true), ("pc", "stack.play", false)], _pages.Keys);
+        await Wait.UntilAsync(() => _desk.Pressed.Count == 1, "GO was not pressed.");
+        Assert.Equal("stack.play", _desk.Pressed[0].Key);   // a key of the show: the desk presses it itself
+        Assert.Empty(_pages.Keys);
 
         await SendAsync(port, OscPacket.Bundle(OscPacket.Write("/lunet/fader/master", 0.5f), OscPacket.Write("/lunet/fader/channel/3", 255)));
         await Wait.UntilAsync(() => _desk.Moves.Count == 2, "The faders did not move.");
@@ -112,12 +113,12 @@ public sealed class OscControlTests : IDisposable
 
         _lan = true;
         osc.Take(go, Phone);
-        Assert.Equal([("pc", "stack.play", true), ("pc", "stack.play", false)], _pages.Keys);
+        Assert.Equal(["stack.play"], _desk.Pressed.Select(pressed => pressed.Key));
 
         // this PC always: also written as IPv6
         _lan = false;
         osc.Take(go, IPAddress.Loopback.MapToIPv6());
-        Assert.Equal(4, _pages.Keys.Count);
+        Assert.Equal(2, _desk.Pressed.Count);
         Assert.Equal("OSC from 127.0.0.1", Lines()[^1].Device);
     }
 

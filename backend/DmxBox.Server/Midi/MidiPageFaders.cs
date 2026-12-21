@@ -63,6 +63,12 @@ internal sealed class MidiPageFaders(IMidiDesk desk, Func<string, int, bool> mov
         return new FaderMove(position, null);
     }
 
+    /// <inheritdoc />
+    public string? PressKey(string key, DeskFader? fader)
+    {
+        return desk.PressKey(key, fader);
+    }
+
     /// <summary>The page tells where faders of the console stand.</summary>
     /// <param name="faders">Those that changed, or all of them.</param>
     public void Report(IEnumerable<MidiFaderPosition?> faders)

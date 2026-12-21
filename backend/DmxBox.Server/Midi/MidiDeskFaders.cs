@@ -1,9 +1,11 @@
 namespace DmxBox.Server.Midi;
 
 /// <summary>
-/// The desk's faders for MIDI (<see cref="IMidiDesk"/>): read from the desk, and moved on the desk
+/// The desk's faders for MIDI and OSC (<see cref="IMidiDesk"/>): read from the desk, and moved on the desk
 /// as a page moves them, with the same refusals (the speed of a sequence is part of the project
-/// and waits while the stack is live). Every page hears of a move: it is no page's own.
+/// and waits while the stack is live). Every page hears of a move: it is no page's own. The keys of the
+/// show too (GO, Back, Pause, Next, Black out, the keys of the faders): the desk presses them itself, so
+/// that a controller plays also with no page open on the PC, or one that the browser holds back.
 /// </summary>
 /// <remarks>Not thread-safe: <see cref="MidiControl"/> holds its lock around it.</remarks>
 internal sealed class MidiDeskFaders : IMidiDesk
@@ -194,6 +196,113 @@ internal sealed class MidiDeskFaders : IMidiDesk
 
         _snapshot = null;   // read again: the move changed it
         return new FaderMove(PositionOf(fader) ?? position, null);
+    }
+
+    /// <inheritdoc />
+    public string? PressKey(string key, DeskFader? fader)
+    {
+        try
+        {
+            switch (key)
+            {
+                case "stack.play":
+                    RequireLive();
+                    if (_desk.StackLearning)
+                    {
+                        // While Learn is on, the cue GO goes to takes the moment of the sound that plays: a step of the
+                        // history, and the stack changes for every page, as when a page presses GO.
+                        using (_history.Change("the moment GO learned"))
+                            _desk.StackPlay();
+                        Tell(_pages.StackChanged(_desk.GetStack()));
+                        TellProject();
+                    }
+                    else
+                    {
+                        _desk.StackPlay();
+                    }
+
+                    Tell(_pages.PlaybackChanged(_desk.GetPlayback()));
+                    break;
+                case "stack.previous":
+                    RequireLive();
+                    _desk.StackPrevious();
+                    Tell(_pages.PlaybackChanged(_desk.GetPlayback()));
+                    break;
+                case "stack.pause":
+                    RequireLive();
+                    _desk.StackPause();
+                    Tell(_pages.PlaybackChanged(_desk.GetPlayback()));
+                    break;
+                case "stack.next":
+                    RequireLive();
+                    _desk.StackNext();
+                    Tell(_pages.PlaybackChanged(_desk.GetPlayback()));
+                    break;
+                case "master.blackout":
+                    bool on = !_desk.GetState().Blackout;
+                    _desk.SetBlackout(on);
+                    Tell(_pages.BlackoutChanged(on));
+                    break;
+                default:
+                    PressFaderKey(fader ?? throw new DeskException($"The desk presses no key \"{key}\" itself."));
+                    break;
+            }
+        }
+        catch (DeskException e)
+        {
+            return e.Message;
+        }
+        finally
+        {
+            _snapshot = null;   // read again: the key changed the desk
+        }
+
+        return null;
+    }
+
+    // The key of a fader, as the page presses it while no solo and no record key wants it: the fader of a channel or a
+    // memory to full, or back to zero from full (its own level counts, not what a memory gives the channel); an effect
+    // or a sound starts or stops in its fade times.
+    private void PressFaderKey(DeskFader fader)
+    {
+        int number = fader.Number;
+        switch (fader.Kind)
+        {
+            case FaderKind.Channel:
+            {
+                int level = _desk.LevelOf(memory: false, number) == Desk.MaxLevel ? 0 : Desk.MaxLevel;
+                _desk.SetChannel(number, level);
+                Tell(_pages.ChannelChanged(number, level));
+                break;
+            }
+
+            case FaderKind.Memory:
+            {
+                int level = _desk.LevelOf(memory: true, number) == Desk.MaxLevel ? 0 : Desk.MaxLevel;
+                _desk.SetMemoryLevel(number, level);
+                Tell(_pages.MemoryLevelChanged(number, level));
+                break;
+            }
+
+            case FaderKind.Effect:
+                if (!Read().Effects.Contains(number))
+                    throw new DeskException($"There is no effect {number}.");
+                Tell(_pages.EffectPlaybackChanged(_desk.SetEffectControl(number, "toggle", 0)));
+                break;
+            case FaderKind.Sound:
+                if (!Read().Sounds.Contains(number))
+                    throw new DeskException($"There is no sound {number}.");
+                Tell(_pages.SoundPlaybackChanged(_desk.SetSoundControl(number, "toggle", 0)));
+                break;
+            default:
+                throw new DeskException("Only the key of a channel, a memory, an effect or a sound works its fader.");
+        }
+    }
+
+    private void RequireLive()
+    {
+        if (!_desk.GetPlayback().Stack.Live)
+            throw new DeskException("The stack is not live. Press Stack first.");
     }
 
     // The project and undo changed with a sequence's speed: the pages hear of it as after a page's change.

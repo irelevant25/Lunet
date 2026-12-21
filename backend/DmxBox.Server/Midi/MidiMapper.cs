@@ -15,6 +15,12 @@ public sealed record MidiPages(int FirstChannel, int ChannelsPerPage, int FirstM
 {
     /// <summary>The first pages, as a page of the desk opens with them on a PC's screen.</summary>
     public static readonly MidiPages First = new(1, 32, 1, 16, 1, 16);
+
+    /// <summary>
+    /// True while the page gives the keys of the faders (channels, memories, effects, sounds) a meaning of its own: a
+    /// solo is lit, or a record key waits for one. Then that page presses them; else the desk presses them itself.
+    /// </summary>
+    public bool KeysOwn { get; init; }
 }
 
 /// <summary>A fader of the desk: its kind and number (0 for the master and the rate).</summary>
@@ -64,6 +70,17 @@ internal interface IMidiDesk
     /// <param name="fader">The fader.</param>
     /// <param name="position">Where to.</param>
     FaderMove Move(DeskFader fader, int position);
+
+    /// <summary>
+    /// Presses a key of the show on the desk itself, as a page in its usual state presses it, and every page hears of
+    /// it: GO, Back, Pause and Next ("stack.play", "stack.previous", "stack.pause", "stack.next", while the stack is
+    /// live), Black out ("master.blackout"), or the key of a fader: a channel's or a memory's fader to full, and from
+    /// full back to zero; an effect or a sound started or stopped in its fade times.
+    /// </summary>
+    /// <param name="key">The key's name.</param>
+    /// <param name="fader">For the key of a fader: that fader (a channel, a memory, an effect or a sound).</param>
+    /// <returns>Null when it was pressed; why not otherwise (the stack is not live, there is no such effect).</returns>
+    string? PressKey(string key, DeskFader? fader);
 }
 
 /// <summary>

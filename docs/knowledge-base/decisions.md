@@ -446,7 +446,17 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   choice is kept with the start options (it belongs to the PC), shown on the Outputs tab; an Open DMX USB goes
   silent at the end either way (Lunet makes its DMX); the serial number is learned while a run lasts (not kept
   in the project, which another PC would not match) at the port the project names; a CH340 has none and is
-  known by its port; while the desk holds its output after a crash, sACN and Art-Net still send nothing.
+  known by its port; while the desk holds its output after a crash, sACN and Art-Net still send nothing. For O14:
+  the keys of the faders go to the PC's page while it gives them a meaning of its own (a solo lit, a record key
+  waiting), as SOLO and Save mem from a controller worked before; GO, Back, Pause, Next and Black out never do; a key
+  the desk presses acts as it goes down (a channel's or a memory's fader to full and back, as the page's key).
+- **Their answers for effects, sound and the network, 2026-12-21** (each the recommended choice): E16 "Layer +
+  Release": what a preset gives is kept in a layer of its own per light and part, and a Release preset hands the
+  chosen lights back to the effects that ran on them. E17 "Per head, stored": a position preset keeps a fine pan and
+  tilt for each head, stored from where the heads point now. A7 "Curve + smooth": a sound's fader gets the curve of
+  the volume, and the fades are worked out in the mix sample by sample. S2 "Allowed senders": OSC listens on the PC
+  only unless a switch of its own lets the network in, with the addresses that may send; the timecode keeps to the
+  first sender it hears, and shows it.
 - **License: all rights kept.** Their words: "The repository will be private for sure. And I prefer licence where
   no one can copy it or make change to it or sell it etc." Built: `LICENSE` (no license granted; the parts of
   others keep theirs) and its line on the About tab. Decided here: no name in it while the repo is public (rule 3

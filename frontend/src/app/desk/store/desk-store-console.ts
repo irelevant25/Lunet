@@ -568,8 +568,24 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
     }
   }
 
-  // A flash: what the button drives is on at once, and goes back as it was when the button is let go.
+  // A flash: what the button drives is on at once, and goes back as it was when the button is let go. Both go out at
+  // once, not after the outbox's moment: a beat's flash is down and up within 0.2 s, and the two would meet in the
+  // outbox as one, the newest, so that the flash never reached the lights.
   private flashOn(target: ConsoleTarget): () => void {
+    const restore = this.flashTo(target);
+    this.sendWaiting();
+    return () => {
+      restore();
+      this.sendWaiting();
+    };
+  }
+
+  // What waits in the outbox goes out now.
+  private sendWaiting(): void {
+    if (this.outboxTimer !== null) this.flushOutbox();
+  }
+
+  private flashTo(target: ConsoleTarget): () => void {
     const number = target.number;
     switch (target.kind) {
       case 'memory': {

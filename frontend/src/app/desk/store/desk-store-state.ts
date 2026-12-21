@@ -736,6 +736,12 @@ export abstract class DeskStoreState {
     ...args: HubArgs<Method>
   ): void {
     this.outbox.set(key, { method, args });
+    // A hidden page (another tab in front, the window covered or made small) has its timers run about once a second
+    // by the browser: what it sends goes out at once instead, a controller's key or a beat on the PC's page too.
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+      this.flushOutbox();
+      return;
+    }
     this.outboxTimer ??= setTimeout(() => this.flushOutbox(), SEND_DELAY_MS);
   }
 

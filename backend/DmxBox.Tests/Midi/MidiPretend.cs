@@ -301,6 +301,17 @@ internal sealed class PretendMidiDesk : IMidiDesk
         Moves.Add((fader, position));
         return new FaderMove(position, null);
     }
+
+    /// <summary>The keys of the show the desk pressed itself, in order, with the fader of each that has one.</summary>
+    public List<(string Key, DeskFader? Fader)> Pressed { get; } = [];
+
+    public string? PressKey(string key, DeskFader? fader)
+    {
+        if (Refusing is not null)
+            return Refusing;
+        Pressed.Add((key, fader));
+        return null;
+    }
 }
 
 /// <summary>Stands in for every page: writes down each message the desk sends them, as "ChannelChanged 5 200".</summary>

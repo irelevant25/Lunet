@@ -4,7 +4,7 @@ import { App } from '../app';
 import { DeskStore } from '../desk/desk-store';
 import { IDLE } from '../desk/function-mode';
 import { Keyboard } from '../desk/keyboard';
-import { type MidiLamp, type MidiMapping, type MidiState } from './midi';
+import { type MidiLamp, type MidiMapping, type MidiPages, type MidiState } from './midi';
 import {
   deskPageHelpers,
   FakeConnection,
@@ -118,12 +118,15 @@ describe('the desk page: MIDI controllers', () => {
         memoriesPerPage: store.memoriesPerPage(),
         firstEffect: 1,
         effectsPerPage: store.stripsPerRow(),
+        keysOwn: false,
       },
     ]);
 
-    // Save mem waits for a memory: it is lit, the memory keys blink; only what changed goes again
+    // Save mem waits for a memory: it is lit, the memory keys blink; only what changed goes again. The keys of the
+    // faders are this page's now: the desk program hears so, and sends them here instead of pressing them itself.
     store.pressFunction('save');
     const changed = await lamps();
+    expect((connection.last('ReportMidiPages')?.[0] as MidiPages).keysOwn).toBe(true);
     expect(changed).toContainEqual({ key: 'record.save', level: 3, blink: false });
     expect(changed).toContainEqual({ key: 'memory.2', level: 2, blink: true });
     expect(changed.map((lamp) => lamp.key)).not.toContain('master.clear');

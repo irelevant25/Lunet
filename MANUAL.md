@@ -1988,8 +1988,9 @@ band) takes an input.
   of the one its settings name, on every beat, every 2nd or every 4th. Pressed, it lights; while it is lit,
   what it drives flashes for a quarter of a beat on each of its beats (a memory, a group, a light, a
   channel, an effect or a sound; a key of the desk is pressed). Pressed again, it goes out. A group of such
-  buttons lights one of them at a time. The flashes are made by the page of the desk on the PC used last, as
-  the keys of a MIDI controller are: without one, nothing flashes, and the tempo still counts.
+  buttons lights one of them at a time. The flashes are made by the page of the desk on the PC used last:
+  without one, nothing flashes, and the tempo still counts. That page flashes also behind another tab or
+  with its window made small: it sends each flash at once, and the browser does not put it to sleep.
 * **On and off:** a press on a Sound to light switches its input off and on; the key **Sound to light** (on
   the console, in the shortcuts, on a controller) switches every input. Off, the bars still move, but the
   beats and the tempo play nothing. Every input is on when the desk starts.
@@ -2384,12 +2385,19 @@ its left stand the controllers and the messages that came in, at its right every
 
 What a control works:
 
-* **Keys:** every key the Keyboard tab lists, as its keyboard shortcut does, on the page of the PC that was
-  used last (a click, a key, the focus): a locked key stays locked (while the stack is live, Record does
-  nothing from a controller either), keys rest while a window is open (but for the guide's key, which closes the
-  guide) or a key is being picked, and while
-  Solo up or Solo down is lit a key held down holds its fader until it is let go. Without a page of the desk
-  open on the PC the keys do nothing; the faders still work. A phone or a tablet never presses them.
+* **Keys of the show:** GO, Back, Pause, Next and Black out, and the keys of the channels, memories, effects
+  and sounds (also those of the pages shown, below): the desk program presses them itself, with or without a
+  page of the desk open, so a controller plays a show also with the PC's page closed or behind another tab.
+  GO, Back, Pause and Next work while the stack is live. A channel's or a memory's key takes its fader to
+  full, and from full back to zero; an effect's or a sound's key starts or stops it. While the PC's page
+  gives these keys a meaning of their own (Solo up or Solo down lit, a record key waiting for a memory), that
+  page presses them, as below.
+* **Other keys:** every key the Keyboard tab lists, as its keyboard shortcut does, on the page of the PC that
+  was used last (a click, a key, the focus): a locked key stays locked (while the stack is live, Record does
+  nothing from a controller either), keys rest while a window is open (but for the guide's key, which closes
+  the guide) or a key is being picked, and while Solo up or Solo down is lit a key held down holds its fader
+  until it is let go. Without a page of the desk open on the PC these keys do nothing; the keys of the show
+  and the faders still work. A phone or a tablet never presses them.
 * **Keys of the pages shown:** the key under the first, second, ... channel, memory or effect fader of the
   page shown; they follow the page keys. The page keys also have a next and a previous.
 * **Faders:** a channel, memory or effect fader by its number, or the first, second, ... of the page shown,
@@ -2473,7 +2481,8 @@ other program sends to this PC at that port. It belongs to the PC, as MIDI does.
   them by it.
 * **Keys:** a message without a value presses the key and lets it go, as a network cue of QLab sends it;
   1 presses it and 0 lets it go, as the buttons of TouchOSC send them (true and false the same). As for a
-  controller, the page of the desk on this PC used last presses them: one has to be open there.
+  controller, the desk program presses the keys of the show itself, and the page of the desk on this PC used
+  last presses the others: for those, one has to be open there.
 * **Faders:** a number with a point from 0 to 1, as the faders of TouchOSC send it, or a whole number from 0
   to 255, as the desk's faders show it. The fader goes there at once.
 * **From another computer** OSC counts only while LAN is on (see

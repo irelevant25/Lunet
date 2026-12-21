@@ -707,6 +707,37 @@ describe('the desk page: the Console view', () => {
     expect(key(2).classList).toContain('level-3');
   });
 
+  it('a beat flashes an effect down and up again at once, and a hidden page sends what waits at once', async () => {
+    await consoleWith(
+      control('music', 1, 1, 1, 4, 2),
+      control('button', 2, 5, 1, 1, 1, { label: 'Pulse', mode: 'beat', every: 1, targets: [target('effect', 3)] }),
+    );
+    connection.emit('EffectsChanged', [
+      { number: 3, name: 'Effect 3', kind: 'intensity', shape: 'chase', group: null, lights: [], layers: [], disabled: false, attribute: '' } as unknown as Effect,
+    ]);
+    await show('/console');
+
+    // Down and up within 0.2 s: the two went into the outbox as one, the newest, and the flash never reached the
+    // lights. Both go out now, at once.
+    const before = connection.calls.length;
+    connection.emit('ConsoleBeat', 2, true);
+    connection.emit('ConsoleBeat', 2, false);
+    expect(connection.calls.slice(before).filter((call) => call.method === 'SetEffectControl').map((call) => call.args)).toEqual([
+      [3, 'level', 100],
+      [3, 'level', 0],
+    ]);
+
+    // A page behind another tab has its timers run about once a second: what it sends goes out at once.
+    const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+    try {
+      const sent = connection.calls.length;
+      store.setEffectLevel(3, 128);
+      expect(connection.calls.slice(sent).map((call) => call.method)).toContain('SetEffectControl');
+    } finally {
+      visibility.mockRestore();
+    }
+  });
+
   it('the settings of a button make it one of the beat: how often it flashes, and the Sound to light it follows', async () => {
     await consoleWith(
       control('music', 1, 1, 1, 4, 2, { label: 'Band' }),

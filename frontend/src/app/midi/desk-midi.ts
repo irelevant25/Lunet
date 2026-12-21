@@ -66,6 +66,7 @@ export class DeskMidi {
   private readonly waitingFaders = new Map<string, number>();
   private faderTimer: ReturnType<typeof setTimeout> | null = null;
   private claimedAt = Number.NEGATIVE_INFINITY;
+  private awake = false;
   private started = false;
 
   constructor() {
@@ -117,6 +118,8 @@ export class DeskMidi {
         memoriesPerPage: this.store.memoriesPerPage(),
         firstEffect: this.store.firstEffect(),
         effectsPerPage: this.store.effectsPerPage(),
+        // a solo lit, or a record key that waits: the keys of the faders are this page's; else the desk presses them
+        keysOwn: this.store.soloMode() !== null || this.store.mode().kind !== 'idle',
       };
       untracked(() => this.connection.send('ReportMidiPages', pages));
     });
@@ -230,6 +233,18 @@ export class DeskMidi {
       return;
     this.claimedAt = now;
     this.connection.send('ClaimMidi');
+    this.stayAwake();
+  }
+
+  // A page that holds a Web Lock is not frozen by the browser while it is hidden (Chrome, Edge): the PC's page that
+  // presses the keys of the controllers goes on answering them, and the beats of Sound to light, behind another tab.
+  // Shared: every such page holds it at once. Held until the page closes.
+  private stayAwake(): void {
+    if (this.awake || typeof navigator === 'undefined' || !navigator.locks) return;
+    this.awake = true;
+    void navigator.locks
+      .request('lunet-page-awake', { mode: 'shared' }, () => new Promise<void>(() => undefined))
+      .catch(() => (this.awake = false));
   }
 
   // The lamps that changed since the desk program last heard of them, a moment later, together.

@@ -357,7 +357,10 @@ internal sealed class MidiControl : BackgroundService
                 Math.Clamp(pages.FirstMemory, 1, Desk.MemoryCount),
                 Math.Clamp(pages.MemoriesPerPage, 1, Desk.MemoryCount),
                 Math.Clamp(pages.FirstEffect, 1, Effect.MaxEffects),
-                Math.Clamp(pages.EffectsPerPage, 1, Effect.MaxEffects));
+                Math.Clamp(pages.EffectsPerPage, 1, Effect.MaxEffects))
+            {
+                KeysOwn = pages.KeysOwn,
+            };
         }
     }
 
@@ -718,14 +721,39 @@ internal sealed class MidiControl : BackgroundService
         _pages.Beat(page, control, false);
     }
 
-    // Presses a key on the page that presses them; false when there is none on the PC.
+    // Presses a key. The keys of the show the desk presses itself, page or not (the owner's choice, 2026-12-21): GO,
+    // Back, Pause, Next and Black out always; the key of a channel, a memory, an effect or a sound (a slot of the pages
+    // shown too) unless the page that presses the keys gives those a meaning of its own just now (a solo lit, a record
+    // key waiting). Every other key is that page's own; false when there is none on the PC. A key of the show acts as
+    // it goes down; its letting go does nothing.
     private bool PressKey(string key, bool down)
     {
+        if (ShowKey(key) is { } show)
+        {
+            if (down && _desk.PressKey(key, show.Fader) is { } refused)
+                _log.LogInformation("MIDI: {Key} pressed nothing: {Reason}", key, refused);
+            return true;
+        }
+
         if (ControlPage is not { } page)
             return false;
 
         _pages.Key(page, key, down);
         return true;
+    }
+
+    // The key of the show a key's name is, when the desk presses it itself now; null for a key the page presses.
+    private (string Key, DeskFader? Fader)? ShowKey(string key)
+    {
+        if (key is "stack.play" or "stack.previous" or "stack.pause" or "stack.next" or "master.blackout")
+            return (key, null);
+        if (ControlPage is not null && _desk.Pages.KeysOwn)
+            return null;
+
+        return ControlTarget.Parse("fader." + key) is { Fader: FaderKind.Channel or FaderKind.Memory or FaderKind.Effect or FaderKind.Sound } target
+            && _mapper.Resolve(target) is { } fader
+                ? (key, fader)
+                : null;
     }
 
     // Moves a fader of the console on the page that presses the keys; false when there is none on the PC.
