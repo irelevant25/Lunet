@@ -66,6 +66,26 @@ public sealed class BoxNetworkTests : IDisposable
     }
 
     [Fact]
+    public async Task ABoxThatDropsOutLeavesAGapAndTheOthersKeepTheirUniverses()
+    {
+        // Box A plays U1, box B U2. A missed two answers (its cable touched): B once played U1 on the lights of U2.
+        FakeBox second = Plug("10.1.3.1", outputs: 1);
+        _pc.Have(IPAddress.Parse("10.1.3.2"), PretendPc.HomeAddress);
+        _desk.SetUniverses(2);
+        _desk.SetChannel(1, 11);
+        _desk.SetChannel(513, 22);
+        BoxNetwork network = Start();
+        await Wait.UntilAsync(() => network.Boxes.Count(box => box.Connected) == 2, "The two boxes did not connect.");
+
+        _pico.Unplug();
+        await Wait.UntilAsync(() => !network.Boxes[0].Connected, "The box with the Pico did not count as gone.");
+        Assert.Equal([1], network.Boxes[0].Universes);   // its place, as a gap
+        Assert.Equal([2], network.Boxes[1].Universes);   // the other plays on what it played
+        await Task.Delay(300);
+        Assert.Equal(22, second.Levels[0]);
+    }
+
+    [Fact]
     public async Task OutputsBeyondTheUniversesOfTheProjectPlayNoneUntilThereAreMore()
     {
         FakeBox second = Plug("10.1.3.1", outputs: 2);
@@ -122,7 +142,10 @@ public sealed class BoxNetworkTests : IDisposable
 
         _pico.Unplug();
 
-        await Wait.UntilAsync(() => _clients.BoxesChanges is [.., []], "The UIs did not hear that the box is gone.");
+        // it stays in the list, not connected: it keeps its place in the wiring while the project is open
+        await Wait.UntilAsync(
+            () => _clients.BoxesChanges is [.., [{ Connected: false, Address: PicoBox }]],
+            "The UIs did not hear that the box is gone.");
     }
 
     [Fact]
@@ -137,6 +160,8 @@ public sealed class BoxNetworkTests : IDisposable
         network.Refresh();
 
         await Wait.UntilAsync(() => second.Disposed, "The link of the box that went away did not stop.");
+        Assert.Equal([(PicoBox, true), ("10.1.3.1", false)], network.Boxes.Select(box => (box.Address, box.Connected)));   // a gap until another project opens
+        network.ProjectOpened("Another");
         Assert.Equal([PicoBox], network.Boxes.Select(box => box.Address));
     }
 

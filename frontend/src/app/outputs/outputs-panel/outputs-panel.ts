@@ -188,7 +188,34 @@ export class OutputsPanel {
     alreadyListed(this.addKind(), this.addAddress(), this.store.boxes(), this.store.outputs()),
   );
 
-  protected readonly locked = computed(() => this.store.live() || this.busy());
+  // Not while the stack is live alone: the outputs are wiring, not the show, and may need repair in the middle of it.
+  protected readonly locked = computed(() => this.busy());
+
+  /** What the lights can do when Lunet ends: hold (0), or fade out in so many seconds. */
+  protected readonly exitFades: readonly number[] = [0, 1, 2, 3, 5];
+
+  /**
+   * The start options, which hold what the lights do when Lunet ends, for a page on the PC; null on another device
+   * and with a desk program older than the page (no exitFade).
+   */
+  protected readonly exitOptions = computed(() => {
+    const options = this.store.lan()?.local ? this.store.startOptions() : null;
+    return options?.exitFade === undefined ? null : options;
+  });
+
+  protected exitFadeName(fade: number): string {
+    return fade === 0 ? 'Hold the last look' : `Fade out in ${fade} s`;
+  }
+
+  protected onExitFade(event: Event): void {
+    const options = this.exitOptions();
+    if (options)
+      this.store.setStartOptions({
+        ...options,
+        exitFade: Number((event.target as HTMLSelectElement).value),
+      });
+  }
+
   protected readonly universeChoices = computed(() =>
     Array.from({ length: this.store.universes() }, (_, index) => index + 1),
   );

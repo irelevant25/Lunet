@@ -92,6 +92,29 @@ public sealed class MidiControlTests : IDisposable
     }
 
     [Fact]
+    public void ADeviceWhoseCableBlipsBetweenTwoLooksIsOpenedAgain()
+    {
+        // Pulled out and in again within the two seconds between two looks: the list is as it was, and the old
+        // connection stayed open, hearing nothing. The system's word that devices came and went opens it again.
+        PretendMidiDevice apc = PlugAndUse(Map(MidiMapping.Controller, 48, "fader.master"));
+        int before = _desk[FaderKind.Master];
+        _ports.Blip(Apc);
+        apc.Controller(48, 64);
+        Assert.Equal(before, _desk[FaderKind.Master]);   // lost on the dead connection
+
+        _midi.Look();
+        Assert.Equal(2, apc.Opened);
+        Assert.True(apc.IsOpen);
+        Assert.Equal("open", DeviceView(Apc).State);
+        apc.Controller(48, 64);
+        Assert.InRange(_desk[FaderKind.Master], 127, 130);
+
+        // the same list and no word of the system: nothing is opened again
+        _midi.Look();
+        Assert.Equal(2, apc.Opened);
+    }
+
+    [Fact]
     public void ADeviceThatFailsIsClosedAndOpenedAgain()
     {
         PretendMidiDevice apc = PlugAndUse();

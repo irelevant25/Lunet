@@ -31,10 +31,30 @@ library.
   sequences, fades) and returns the faders that moved; the clock sends them to every page, and while anything
   moves (`Desk.Animating`) it sends the playback, with the levels the effects give, so the pages show effects as
   they run.
-- **The outputs** (box links, network outputs, USB interfaces) read `GetOutput` when `Desk.OutputChanges` moved.
+- **The outputs** (box links, network outputs, USB interfaces) read `Desk.OutputFrame()` when `Desk.OutputChanges`
+  moved: `GetOutput` worked out once and handed to every output that reads within `Desk.FrameLife` (20 ms) with no
+  change between, so every universe shows the same moment and the work under the lock is done once.
   `Tick` counts a change on every tick something moves and on the first tick after (the last change of a fade
   lands between two ticks), and every output reads the desk anew after `Desk.OutputReadAgain` (1 s) whatever the
-  count says: until 2026-12-21 the last frame of a once-sequence often stayed at DMX 1-5 where 0 was due.
+  count says: until 2026-12-21 the last frame of a once-sequence often stayed at DMX 1-5 where 0 was due. Tests
+  at the socket (`NetworkOutputsTests`, "the frame at rest") check the frame after a cue, a preset, a sequence
+  and an effect.
+- **One Art-Net socket** (`Outputs/ArtNetShared.cs`): the outputs (frames, polls, the nodes' answers) and the
+  Art-Net timecode share it (`ArtNetSocket.Heard`); with two sockets on port 6454 Windows handed what is sent to
+  the PC's own address to one of them only. A test desk whose timecode port differs keeps a socket of its own.
+- **When Lunet ends** (`StartOptions.ExitFade`, Settings > Outputs, PC only): 0 holds (no sACN terminate, no
+  Art-Net zeros: `NetworkOutputs.HoldAtExit`), 1-5 s fades the light out first (`Outputs/ExitFade.cs`, the hosted
+  service added last so the host stops it first, while the clock and outputs still run; `Desk.FadeOutForExit`).
+  The tray waits up to 15 s for the stop. An Art-Net port that stops in a show is sent three dark frames.
+- **USB interfaces by serial number** (`Outputs/SerialPortIds.cs`): Windows' drivers' lists in the registry
+  (`Services\*\Enum`, an instance whose last part has no `&`), Linux's `/dev/serial/by-id`. A link learns the
+  identity at the port the project names and opens wherever it went (`SerialPortFinder`); without one (a CH340)
+  the port name counts. Outputs and boxes are not locked while the stack is live (wiring, not the show).
+- **Open DMX timing:** a frame never begins sooner than `OpenDmxLink.MinFrameGap` (24 ms) after the one before
+  (Windows wakes the thread on its 15.6 ms clock).
+- **MIDI devices** are opened again whenever the list changed in any way or the system said a device came or
+  went (`IMidiPorts.Changes`, DryWetMIDI's `DevicesWatcher` on Windows and macOS): a cable that blipped between
+  two looks left a dead connection open. Closed before they are opened again (Windows opens a device once).
 - **Nothing in the background ends the program** (since 2026-12-21): `HostOptions` ignores a background service
   that fails, every loop and thread catches its own rounds and logs each new fault once, the mixer drops one
   voice that fails. Errors the desk program logs about its own work go to every page (`Fault`, top bar) and

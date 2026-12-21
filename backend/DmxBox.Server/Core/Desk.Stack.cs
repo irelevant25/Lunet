@@ -80,7 +80,7 @@ internal sealed partial class Desk
             {
                 bool stackMoves = !_paused && (_moves.Count > 0 || _crossfade is not null || _phase is Fading or Waiting);
                 return stackMoves || SequencesMove(Now) || EffectsRun() || SoundsPlay() || RunningTimecode is not null || ComingBack(Now)
-                    || _fades.Count > 0 || _sequenceLearn is not null;
+                    || GoingOut(Now) || _fades.Count > 0 || _sequenceLearn is not null;
             }
         }
     }
@@ -101,7 +101,8 @@ internal sealed partial class Desk
             SettleSounds(now);
             FollowSoundTimes(now);
             LeaveEndedSounds();
-            bool moving = _moved.Any(moved => !moved.Sound) || (_crossfade is not null && !_paused) || SequencesMove(now) || effects || fades || ComingBack(now);
+            bool moving = _moved.Any(moved => !moved.Sound) || (_crossfade is not null && !_paused) || SequencesMove(now) || effects || fades || ComingBack(now)
+                || GoingOut(now);
 
             // One change more on the first tick after the last move, as the clock does for the pages: the last
             // change of a fade or a sequence lands between two ticks, and an output that read the desk just

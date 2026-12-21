@@ -46,13 +46,14 @@ internal sealed class UsbLink : ISerialOutputLink
     private bool _askHeld;   // opened while the desk held its output: its questions and first frame wait until it lets go
     private readonly string _name;
     private readonly Func<string, IDmxPort> _portAt;
-    private readonly Func<string[]> _names;
     private readonly Action<string, string> _report;
     private readonly ILogger _logger;
+    private readonly SerialPortFinder _finder;
     private volatile int _universe;
 
     // Everything below belongs to the link's thread alone.
     private IDmxPort? _port;
+    private string _at;   // the port open: the one the project names, or the one its interface came back at
     private TimeSpan _nextTry;
     private TimeSpan _openedAt;
     private TimeSpan _sentAt;
@@ -78,6 +79,7 @@ internal sealed class UsbLink : ISerialOutputLink
     /// <param name="names">The serial ports of this PC now.</param>
     /// <param name="report">Takes the state when it changes, and what it means.</param>
     /// <param name="logger">Gets a line when the interface comes or goes.</param>
+    /// <param name="ids">The identities of the USB devices at the ports now (<see cref="SerialPortIds.Now"/>, null).</param>
     public UsbLink(
         Desk desk,
         string name,
@@ -85,13 +87,15 @@ internal sealed class UsbLink : ISerialOutputLink
         Func<string, IDmxPort> portAt,
         Func<string[]> names,
         Action<string, string> report,
-        ILogger logger)
+        ILogger logger,
+        Func<IReadOnlyList<SerialPortId>>? ids = null)
     {
         _desk = desk;
         _name = name;
+        _at = name;
+        _finder = new SerialPortFinder(name, names, ids ?? SerialPortIds.Now);
         _universe = universe;
         _portAt = portAt;
-        _names = names;
         _report = report;
         _logger = logger;
     }
@@ -163,13 +167,13 @@ internal sealed class UsbLink : ISerialOutputLink
     private void Open(TimeSpan now)
     {
         _nextTry = now + RetryInterval;
-        if (!_names().Contains(_name, StringComparer.OrdinalIgnoreCase))
+        if (_finder.Find() is not { } at)
         {
             Report(OutputView.Missing, $"{_name} is not there: is the interface plugged in?");
             return;
         }
 
-        IDmxPort port = _portAt(_name);
+        IDmxPort port = _portAt(at);
         try
         {
             port.Open();
@@ -189,7 +193,9 @@ internal sealed class UsbLink : ISerialOutputLink
         _sentChanges = -1;
         _received.Clear();
         _lastFailure = null;
-        _logger.LogInformation("The USB interface at {Port} is open.", _name);
+        _at = at;
+        _finder.Opened(at);
+        _logger.LogInformation("The USB interface at {Port} is open.", at);
         _nextPresence = now + RetryInterval;
 
         // The desk holds its output (it stopped in a show and waits for the owner): no question yet, as
@@ -197,7 +203,7 @@ internal sealed class UsbLink : ISerialOutputLink
         if (_desk.OutputHeld)
         {
             _askHeld = true;
-            Report(OutputView.Missing, $"{_name} is open; the desk holds its output until the show continues.");
+            Report(OutputView.Missing, $"{_at} is open; the desk holds its output until the show continues.");
             return;
         }
 
@@ -215,7 +221,7 @@ internal sealed class UsbLink : ISerialOutputLink
         port.Write(EnttecPro.ParametersRequest());
         _nextCheck = now + CheckInterval;
         SendFrame(now);
-        Report(OutputView.Missing, $"{_name} is open; waiting for its answer.");
+        Report(OutputView.Missing, $"{_at} is open; waiting for its answer.");
     }
 
     private void Serve(TimeSpan now)
@@ -227,8 +233,8 @@ internal sealed class UsbLink : ISerialOutputLink
         if (now >= _nextPresence)
         {
             _nextPresence = now + RetryInterval;
-            if (!_names().Contains(_name, StringComparer.OrdinalIgnoreCase))
-                throw new IOException($"{_name} went away: the interface was pulled out.");
+            if (!_finder.There(_at))
+                throw new IOException($"{_at} went away: the interface was pulled out.");
         }
 
         if (_desk.OutputHeld)
@@ -251,7 +257,7 @@ internal sealed class UsbLink : ISerialOutputLink
         if (_answeredAt is { } at && now - at <= AnswerTimeout)
             Report(OutputView.Connected, About());
         else if (now - _openedAt >= FirstAnswer)
-            Report(OutputView.Missing, $"{_name} does not answer as a DMX USB Pro does. The frames go to it anyway.");
+            Report(OutputView.Missing, $"{_at} does not answer as a DMX USB Pro does. The frames go to it anyway.");
     }
 
     // The interface's universe, when it changed or the universe it plays did, and again after a
@@ -263,7 +269,7 @@ internal sealed class UsbLink : ISerialOutputLink
         int universe = _universe;
         if (changes != _sentChanges || universe != _sentUniverse || now - _readAt >= Desk.OutputReadAgain)
         {
-            byte[] output = _desk.GetOutput();
+            byte[] output = _desk.OutputFrame();
             byte[] levels = new byte[Desk.UniverseSize];
             if (universe >= 1 && universe * Desk.UniverseSize <= output.Length)
                 Array.Copy(output, (universe - 1) * Desk.UniverseSize, levels, 0, Desk.UniverseSize);
@@ -322,7 +328,8 @@ internal sealed class UsbLink : ISerialOutputLink
             _firmware is null ? "" : $"firmware {_firmware}",
         ];
         string about = string.Join(", ", parts.Where(part => part.Length > 0));
-        return about.Length == 0 ? "It answers as a DMX USB Pro does." : char.ToUpperInvariant(about[0]) + about[1..];
+        about = about.Length == 0 ? "It answers as a DMX USB Pro does." : char.ToUpperInvariant(about[0]) + about[1..];
+        return _at == _name ? about : $"At {_at}: the interface of {_name} came back there. {about}";
     }
 
     private void Close(TimeSpan now, Exception reason)

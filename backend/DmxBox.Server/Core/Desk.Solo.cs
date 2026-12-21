@@ -132,8 +132,16 @@ internal sealed partial class Desk
     {
         var up = new HashSet<Fader>();
         var down = new HashSet<Fader>();
+        int channels = Channels;
         foreach (SoloHold hold in _soloHolds.Values.SelectMany(held => held))
+        {
+            // A channel beyond the project's universes (another device took them away while this key was held) is
+            // passed over: it would break every frame, and the boxes with it, for as long as the key is held.
+            if (!hold.Fader.Memory && hold.Fader.Number > channels)
+                continue;
+
             (hold.Up ? up : down).Add(hold.Fader);
+        }
 
         return (up, down);
     }

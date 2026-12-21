@@ -1987,7 +1987,7 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1261 tests; Learn and Pause of a sequence ended by Clear and the stack going live, an effect's key that wins over a cue's fade, the level a fader call answers with, a memory held for a solo put back when its page goes, the attributes a sequence gives named in the playback, the report on the PC only; nothing in the background ends the program (a voice of the mixer that fails, a WAV with a cut last frame, the host told to go on), the log in files and the report, the last frame of a sequence counted, a box sent its output again after a second, a start of a sound at its place through the real engine, each part of a project imported alone with its lights by their places, backups per project and none without a project, requests of other pages refused but GET; the rig in 3D (trusses, heights, how a light hangs, the file of version 25,
+`dotnet test backend/DmxBox.sln` (1283 tests; the frame at rest at the socket after a cue, a preset, a sequence and an effect, the light faded out or held as the desk program ends, Art-Net ports ended dark, the timecode and the nodes' answers on one socket, a USB interface found again by its serial number, Open DMX frames never closer than 24 ms, MIDI devices opened again when the devices change, a box that drops out leaving a gap, one output's socket failing alone, outputs changed while live; Learn and Pause of a sequence ended by Clear and the stack going live, an effect's key that wins over a cue's fade, the level a fader call answers with, a memory held for a solo put back when its page goes, the attributes a sequence gives named in the playback, the report on the PC only; nothing in the background ends the program (a voice of the mixer that fails, a WAV with a cut last frame, the host told to go on), the log in files and the report, the last frame of a sequence counted, a box sent its output again after a second, a start of a sound at its place through the real engine, each part of a project imported alone with its lights by their places, backups per project and none without a project, requests of other pages refused but GET; the rig in 3D (trusses, heights, how a light hangs, the file of version 25,
 example 3 in 3D); how phones and tablets reach the PC as Windows has it, with a pretend
 Windows: the network's profile, and Windows Firewall's rules for the program or for its port, a block rule winning
 and the default where no rule speaks; projects from anywhere through a pretend Open window: the file kept, Save
@@ -2081,7 +2081,7 @@ download checked by size and SHA-256, the stream of its steps, a GitHub that doe
 run.cmd; Pause of the stack's sounds (a paused voice of the mixer), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (494 tests of the page; news of a fader on its way is old, a solo that moves no channel fader, a fader of colors that keeps its mix, the notes left in Edit when they change elsewhere, Edit of the console off when the stack goes live, a flash let go with its button, keys let go on blur and none while offline, a dropped file refused, the notches of the wheel; the top bar says what failed in the background; the stage in 3D (the plan in meters, frames, beams, trusses, the
+`npm test -- --watch=false` (495 tests of the page; When Lunet ends on the Outputs tab, on the PC only; news of a fader on its way is old, a solo that moves no channel fader, a fader of colors that keeps its mix, the notes left in Edit when they change elsewhere, Edit of the console off when the stack goes live, a flash let go with its button, keys let go on blur and none while offline, a dropped file refused, the notches of the wheel; the top bar says what failed in the background; the stage in 3D (the plan in meters, frames, beams, trusses, the
 scene, the rules of editing it, a light beside its truss on an arm, in `three-d.spec.ts`; the keys 2D and 3D, the slider
 Handles, the panel's 3D with its sliders and truss keys and trusses, a light on a truss moved on the plan); the marks of what each channel does over the Patch view's
 faders (`channel-roles.spec.ts`: letters, the names and ranges of a library's channels, fine channels), a press on one for its
@@ -2393,6 +2393,13 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **The review's third batch (2026-12-21):** the backend's 1283 tests pass, the page's 495 with lint. New tests listen
+  at the socket for the frame at rest after a cue, a preset, a sequence and an effect, as the review did by hand.
+  On a test copy (port 5081): the Outputs tab at 1366, 1600 and 1920 wide and on a phone shows When Lunet ends,
+  set from the page and kept by the desk program (3 s), and an output can be added while the stack is live;
+  nothing scrolls sideways. Not tried on hardware: a USB interface found again by its serial number (Windows'
+  registry and Linux's /dev/serial/by-id are read as their documents say), the MIDI devices' watcher of Windows,
+  and Open DMX timing on a cable.
 * **The review's second batch (2026-12-21):** the backend's 1261 tests pass, the page's 494 with lint. On a test copy
   (port 5081), the review's reproductions again: a memory key pressed during a cue's fade of 6 s left the page and
   the desk both at 255 in 12 of 12 runs (before: the page at 52 to 70 in 9 of 12); the notes of a project loaded

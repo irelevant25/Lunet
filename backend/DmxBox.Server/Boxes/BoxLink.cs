@@ -345,7 +345,7 @@ internal sealed class BoxLink : IDisposable
         // The count first, then the output: a change in between is sent once more than
         // needed, but never missed.
         long changes = _desk.OutputChanges;
-        _box.SetLevels(FrameOf(_desk.GetOutput()));
+        _box.SetLevels(FrameOf(_desk.OutputFrame()));
         _sentOutput = changes;
         _sentAt = _now;
     }

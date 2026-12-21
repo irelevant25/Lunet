@@ -13,6 +13,7 @@ internal sealed class FakeOpenDmxDevice
     private readonly Lock _lock = new();
     private readonly List<LineEvent> _line = [];
     private bool _plugged = true;
+    private string _at;
     private bool _held;
     private bool _fails;
     private int _opens;
@@ -22,9 +23,25 @@ internal sealed class FakeOpenDmxDevice
     public FakeOpenDmxDevice(string name = "COM8")
     {
         Name = name;
+        _at = name;
     }
 
     public string Name { get; }
+
+    /// <summary>Its serial number, by which the system knows it at whatever port it is.</summary>
+    public string Serial { get; } = @"FTDIBUS\VID_0403+PID_6001+A10KXYZA\0000";
+
+    /// <summary>The port it is at now: where it was made, or where it came back after it was pulled out.</summary>
+    public string At
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _at;
+            }
+        }
+    }
 
     /// <summary>Every change of the line, the oldest first.</summary>
     public LineEvent[] Line
@@ -58,21 +75,31 @@ internal sealed class FakeOpenDmxDevice
     {
         lock (_lock)
         {
-            return _plugged ? [Name] : [];
+            return _plugged ? [_at] : [];
+        }
+    }
+
+    /// <summary>The identities of the devices at the ports, as the system tells them: its own while it is plugged in.</summary>
+    public IReadOnlyList<SerialPortId> Ids()
+    {
+        lock (_lock)
+        {
+            return _plugged ? [new SerialPortId(_at, Serial)] : [];
         }
     }
 
     /// <summary>The port, as the link makes it for its name.</summary>
     public IOpenDmxPort PortAt(string name)
     {
-        Assert.Equal(Name, name);
+        Assert.Equal(At, name);
         return new Port(this);
     }
 
     /// <summary>Pulled out: its port is gone from the list, and an open one fails its next call.</summary>
     public void PullOut() => Set(() => (_plugged, _fails) = (false, true));
 
-    public void PlugIn() => Set(() => (_plugged, _fails) = (true, false));
+    /// <summary>Plugged in again: at its port, or at another one the system gives it this time.</summary>
+    public void PlugIn(string? at = null) => Set(() => (_plugged, _fails, _at) = (true, false, at ?? _at));
 
     /// <summary>Another program holds the port, or lets it go.</summary>
     public void Hold(bool held) => Set(() => _held = held);

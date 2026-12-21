@@ -27,7 +27,7 @@ internal sealed partial class Desk
     /// </summary>
     /// <param name="outputs">The whole list as it is to be.</param>
     /// <returns>True if it differs from the list the desk had.</returns>
-    /// <exception cref="DeskException">Something in the list cannot be used, or the stack is live.</exception>
+    /// <exception cref="DeskException">Something in the list cannot be used.</exception>
     public bool SetOutputs(OutputPlan[]? outputs)
     {
         OutputPlan[] kept = CheckedOutputs(
@@ -35,7 +35,7 @@ internal sealed partial class Desk
 
         lock (_lock)
         {
-            RequireUnlocked();
+            // No lock while the stack is live: the outputs are wiring, not the show, and a show may need them repaired.
             if (kept.Length == _outputs.Length && kept.Zip(_outputs).All(pair => pair.First.SameAs(pair.Second)))
                 return false;
 

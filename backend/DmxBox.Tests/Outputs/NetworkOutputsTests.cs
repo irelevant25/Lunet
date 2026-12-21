@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using System.Net;
+using DmxBox.Tests.Effects;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace DmxBox.Tests.Outputs;
@@ -27,6 +29,7 @@ public sealed class NetworkOutputsTests : IDisposable
     private readonly HashSet<string> _boxes = ["192.168.7.1"];
     private readonly NetworkOutputs _outputs;
     private ArtNetSocket? _artNet;
+    private TimeSpan _ran = TimeSpan.FromMilliseconds(100);   // the outputs' clock after the warm-up, for RunAsync
 
     public NetworkOutputsTests()
     {
@@ -70,6 +73,35 @@ public sealed class NetworkOutputsTests : IDisposable
         Assert.Equal(512, first.Levels.Length);
         Assert.Equal(11, first.Levels[0]);
         Assert.Equal(22, second.Levels[0]);
+    }
+
+    [Fact]
+    public async Task AnOutputWhoseSocketCannotBeOpenedStopsNoOtherOutput()
+    {
+        // An sACN socket that cannot be opened (an adapter that just went, a PC out of UDP ports): before, that error
+        // left the whole round, and the Art-Net node listed after it got nothing.
+        // Here: an sACN socket bound to an address this machine does not have; the Art-Net socket is the test's own.
+        var settings = new OutputSettings
+        {
+            Bind = IPAddress.Parse("10.255.255.254"),
+            ArtNetPort = _node.Port,
+            ArtNetReplyPort = 0,
+            SacnPort = _receiver.Port,
+            CidFile = Path.Combine(_folder.FullName, "other-" + SacnSource.FileName),
+        };
+        using var outputs = new NetworkOutputs(_desk, _pc, settings, ArtNet, _boxes.Contains, Report, NullLogger.Instance);
+        outputs.Play([SacnTo("127.0.0.1", 100, new OutputPort(1, 1)).Checked("Output 1"), ArtNetTo("127.0.0.1", new OutputPort(1, 0)).Checked("Output 2")]);
+        _desk.SetChannel(1, 77);
+
+        for (int round = 0; round < 100 && !_node.Frames.Any(frame => frame.Levels[0] == 77); round++)
+        {
+            outputs.Step(At(round * 25));   // no error leaves the round
+            await Task.Delay(25);
+        }
+
+        Assert.Contains(_node.Frames, frame => frame.Levels[0] == 77);
+        lock (_statesLock)
+            Assert.Contains(_states.Values, state => state.State == OutputView.Missing && state.Detail.StartsWith("The packets cannot go out", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -308,6 +340,45 @@ public sealed class NetworkOutputsTests : IDisposable
     }
 
     [Fact]
+    public async Task ArtNetPortThatStopsIsSentZerosBeforeItFallsSilent()
+    {
+        // Art-Net has no packet that ends a universe, and many nodes keep the last frame for ever: before, the lights
+        // of a port set to none, or of an output taken out, stayed on.
+        _desk.SetChannel(1, 90);
+        await WarmUpAsync(ArtNetTo("127.0.0.1", new OutputPort(1, 0), new OutputPort(1, 1)));
+
+        Play(ArtNetTo("127.0.0.1", new OutputPort(0, 0), new OutputPort(1, 1)));   // the first port plays none
+        _outputs.Step(At(100));
+        await FramesAsync(3);
+        await Task.Delay(100);
+        Assert.Equal(3, _node.Frames.Length);   // the other port is not due
+        Assert.All(_node.Frames, frame => Assert.True(frame.PortAddress == 0 && frame.Levels.All(level => level == 0)));
+
+        _node.Forget();
+        Play();   // the output is taken out: its other port goes dark too
+        _outputs.Step(At(125));
+        await FramesAsync(3);
+        await Task.Delay(100);
+        Assert.Equal(3, _node.Frames.Length);
+        Assert.All(_node.Frames, frame => Assert.True(frame.PortAddress == 1 && frame.Levels.All(level => level == 0)));
+    }
+
+    [Fact]
+    public async Task OutputsThatHoldAtExitEndNothing()
+    {
+        // Settings, Outputs: when Lunet ends, hold the last look. No sACN universe is ended and no node is sent zeros.
+        _desk.SetChannel(1, 90);
+        await WarmUpAsync(SacnTo("127.0.0.1", priority: 100, new OutputPort(1, 1)), ArtNetTo("127.0.0.1", new OutputPort(1, 0)));
+
+        _outputs.HoldAtExit = true;
+        _outputs.Dispose();   // the desk program stops
+
+        await Task.Delay(300);
+        Assert.Empty(_receiver.Packets);
+        Assert.Empty(_node.Frames);
+    }
+
+    [Fact]
     public async Task SacnPriorityChangeGoesOutAtOnceWithoutEndingTheUniverse()
     {
         await WarmUpAsync(SacnTo("127.0.0.1", priority: 100, new OutputPort(1, 1)));
@@ -363,6 +434,93 @@ public sealed class NetworkOutputsTests : IDisposable
             Assert.Equal(expected, (await FramesAsync(1))[0].Levels);
             Assert.Equal(expected, (await PacketsAsync(1))[0].Levels);
         }
+    }
+
+    // ---------------------------------------------------------------- the frame at rest, as it leaves the PC
+
+    // Every test before these looked at the desk's state, and none at what goes out once a move has ended: the last
+    // frame of a move that went missing (the light a step short of its level until something else moved) passed them
+    // all. These listen at the socket, with the desk's clock and the outputs running in real time.
+
+    [Fact]
+    public async Task AfterACueFadesInTheFrameAtRestIsTheOneTheDeskHolds()
+    {
+        await WarmUpAsync(SacnTo("127.0.0.1", priority: 100, new OutputPort(1, 1)));
+        _desk.AddStackStep(new Step(Step.Channel, 1, 200, Up: 0.3, Wait: 0, Down: 0));
+        _desk.SetStackLive(true);
+        _desk.StackPlay();
+        await RunAsync(600);
+        await AssertAtRestAsync(channel: 1, level: 200);
+    }
+
+    [Fact]
+    public async Task AfterAPresetFadesTheFrameAtRestIsTheOneTheDeskHolds()
+    {
+        await WarmUpAsync(SacnTo("127.0.0.1", priority: 100, new OutputPort(1, 1)));
+        _desk.FadeChannels([1, 2], [200, 77], 0.3);
+        await RunAsync(600);
+        await AssertAtRestAsync(channel: 1, level: 200);
+    }
+
+    [Fact]
+    public async Task AfterASequenceComesToRestTheFrameIsTheOneTheDeskHolds()
+    {
+        await WarmUpAsync(SacnTo("127.0.0.1", priority: 100, new OutputPort(1, 1)));
+        _desk.SetSequence(2, loop: false, [new Step(Step.Channel, 1, 200, Up: 0.3, Wait: 0, Down: 0)]);
+        _desk.SetMemoryLevel(2, 255);
+        await RunAsync(600);
+        await AssertAtRestAsync(channel: 1, level: 200);
+    }
+
+    [Fact]
+    public async Task AfterAnEffectFadesOutTheFrameAtRestIsTheOneTheDeskHolds()
+    {
+        _desk.SetStage(EffectRuleTests.Plan(EffectRuleTests.Par()));
+        await WarmUpAsync(SacnTo("127.0.0.1", priority: 100, new OutputPort(1, 1)));
+        _desk.SetEffect(new Effect(1, "Pulse", Effect.IntensityKind, "pulse") { Lights = [1], Speed = 60, Spread = 0, FadeOut = 0.3 });
+        _desk.SetEffectControl(1, "go", 1);
+        await RunAsync(300);
+        _desk.SetEffectControl(1, "go", 0);
+        await RunAsync(700);
+        await AssertAtRestAsync(channel: 1, level: 0);
+    }
+
+    // The last packet of universe 1, once the outputs had time to send it: the levels the desk holds at rest.
+    private async Task AssertAtRestAsync(int channel, int level)
+    {
+        await Task.Delay(150);
+        byte[] held = _desk.GetOutput()[..Desk.UniverseSize];
+        Assert.Equal(level, held[channel - 1]);
+        SacnPacket last = _receiver.Packets.Last(packet => packet.Universe == 1);
+        Assert.Equal(held, last.Levels);
+    }
+
+    // The desk program in small, in real time: the desk's clock ticks every 33 ms, and the outputs do a round every
+    // 25 ms, on the outputs' clock from where the last run (or the warm-up) left it.
+    private async Task RunAsync(int milliseconds)
+    {
+        var clock = Stopwatch.StartNew();
+        TimeSpan nextTick = TimeSpan.Zero;
+        TimeSpan nextRound = TimeSpan.Zero;
+        while (clock.ElapsedMilliseconds < milliseconds)
+        {
+            TimeSpan now = clock.Elapsed;
+            if (now >= nextTick)
+            {
+                _desk.Tick();
+                nextTick += TimeSpan.FromMilliseconds(33);
+            }
+
+            if (now >= nextRound)
+            {
+                _outputs.Step(_ran + now);
+                nextRound += NetworkOutputs.RoundInterval;
+            }
+
+            await Task.Delay(2);
+        }
+
+        _ran += clock.Elapsed;
     }
 
     // ---------------------------------------------------------------- the network of a broadcast

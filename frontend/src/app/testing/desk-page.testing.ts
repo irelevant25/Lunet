@@ -190,7 +190,7 @@ export class FakeConnection {
   /** The autosave of the desk program, as the backend answers "GetAutosave" (on the PC). */
   autosave: AutosaveOptions = { on: true, seconds: 5 };
   /** What the desk program does as it starts, as the backend answers "GetStartOptions". */
-  startOptions: StartOptions = { openLastProject: true, afterCrash: 'ask', soundFade: 1 };
+  startOptions: StartOptions = { openLastProject: true, afterCrash: 'ask', soundFade: 1, exitFade: 0 };
   /** The show that stopped and waits, as the backend answers "GetRecovery": none at first. */
   recovery: RecoveryView | null = null;
   /** The stage plan, as the backend answers "GetStage": no lights at first. */

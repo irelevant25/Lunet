@@ -11,6 +11,30 @@ internal sealed class PretendMidiPorts : IMidiPorts
 {
     private readonly Lock _lock = new();
     private readonly List<PretendMidiDevice> _devices = [];
+    private long _changes;
+
+    /// <summary>Grows each time a device is plugged in or pulled out, as the system's word on its devices does.</summary>
+    public long Changes
+    {
+        get
+        {
+            lock (_lock)
+                return _changes;
+        }
+    }
+
+    /// <summary>
+    /// The device's cable blips between two looks of the desk: out and in again, so the list is as it was, but the
+    /// connection the desk holds hears nothing from now on (neither closed nor failed), as with Windows.
+    /// </summary>
+    public void Blip(string name)
+    {
+        lock (_lock)
+        {
+            _devices.First(found => found.Name == name).Blip();
+            _changes += 2;
+        }
+    }
 
     /// <summary>A device plugged in, with an input and an output under its name unless said otherwise.</summary>
     public PretendMidiDevice Plug(string name, bool input = true, bool output = true)
@@ -23,6 +47,7 @@ internal sealed class PretendMidiPorts : IMidiPorts
             device.PluggedIn = true;
             if (!_devices.Contains(device))
                 _devices.Add(device);
+            _changes++;
             return device;
         }
     }
@@ -37,6 +62,7 @@ internal sealed class PretendMidiPorts : IMidiPorts
             {
                 device.PluggedIn = false;
                 device.Fail();
+                _changes++;
             }
         }
     }
@@ -132,6 +158,12 @@ internal sealed class PretendMidiDevice(string name)
     {
         if (_connection is not null)
             _connection.Failed = true;
+    }
+
+    /// <summary>The cable blipped: the connection the desk holds hears nothing any more, and says nothing of it.</summary>
+    public void Blip()
+    {
+        _connection = null;
     }
 
     private void Note(MidiMessage message)

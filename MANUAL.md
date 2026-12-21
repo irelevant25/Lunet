@@ -1012,8 +1012,16 @@ same levels on every kind of output, and so does a box: its own master stays at 
   would play it do not answer), a universe that goes out more than once, as a splitter would give it, and an
   Art-Net node that is a dmxbox.
 * The outputs are part of the project and their changes go into Undo; New keeps them, like the universes and
-  the boxes, since they belong to the rig. While the stack is live they cannot be changed. Nothing goes out on
-  the network until an output is added here.
+  the boxes, since they belong to the rig. They can be changed while the stack is live too, as the boxes can:
+  they are wiring, not the show, and one may need a repair in the middle of it. Nothing goes out on the
+  network until an output is added here.
+* **When Lunet ends**, at the bottom of the tab, on the PC only: what every output does when Lunet is quit as
+  it should be (Exit in the tray, Windows shutting down, an update). **Hold the last look** (at first): a box,
+  a USB interface and an Art-Net node keep it, and sACN is not ended, so each receiver does what it is set to
+  do when a source is lost. **Fade out in 1, 2, 3 or 5 s**: the light goes out in that time, the heads stay
+  where they are, and then every output ends. An Open DMX USB goes silent either way, as Lunet makes its
+  DMX. Windows shutting down may end Lunet before a fade is over. After a crash the outputs hold what they
+  can, see [When Lunet stops in a show](#when-lunet-stops-in-a-show).
 
 **dmxbox.** A box has an output, a DMX socket, for each universe it sends, and says how many when the desk
 finds it. The first box, a Pico on a perfboard, has one, at 192.168.7.1; its firmware takes a number too, from
@@ -1042,7 +1050,8 @@ dmxbox 4 are a MIDI device of the PC.
   which the search does not reach but a router does, is added by its address.
 * **Ports:** each plays a universe of the project (or Off, which sends nothing) at a Port-Address: the Net
   (0 to 127), Sub-Net (0 to 15) and Universe (0 to 15) set on the node, which most nodes show as 0:0:0 for
-  their first port.
+  their first port. A port set to Off, or an output taken out, is sent three dark frames first: many nodes
+  would keep the last frame for ever.
 * **A broadcast** sends to every node of a network instead, for older gear; the list under its name chooses
   the network (Automatic is the one that leads to the router). The networks of the boxes' cables are never in
   it.
@@ -1061,8 +1070,8 @@ dmxbox 4 are a MIDI device of the PC.
   (100 unless changed), on the first line of the output: of two sources of one universe, a receiver takes the
   one with the higher priority.
 * A receiver cannot answer, so sACN says **Sending** while it goes out. A universe that stops (its port set to
-  Off, its output taken out, the desk program ending) is ended with the packets that say so, and its
-  receivers let go of it at once. The desk is the same source every time it runs: its CID is kept in
+  Off, its output taken out, or the desk program ending with a fade, see When Lunet ends above) is ended with
+  the packets that say so, and its receivers let go of it at once. The desk is the same source every time it runs: its CID is kept in
   `%LOCALAPPDATA%\Lunet\sacn-cid.txt`, next to the LAN password.
 
 **USB interfaces.** An Enttec DMX USB Pro, or an interface that speaks its protocol (DMXking ultraDMX Micro
@@ -1072,8 +1081,10 @@ and others), at a serial port of this PC: each plays one universe, or Off, which
   list follows what is plugged in while Settings is open. A simulated interface of `sim.cmd` is at SIM1
   (SIM2 and on).
 * **Connected** shows its serial number and firmware. An interface pulled out shows **Not answering**, and
-  plays again on its own once it is plugged back in. A port that another program holds, or a device that does
-  not answer as a DMX USB Pro does, says so.
+  plays again on its own once it is plugged back in. Should it come back at another port (COM7 where it was
+  COM3), the desk finds it there by its serial number and says so; an interface without a serial number of its
+  own (a CH340) is known by its port alone. A port that another program holds, or a device that does not
+  answer as a DMX USB Pro does, says so.
 * The interface repeats the last frame on its cable by itself, also when the desk program ends.
 
 **Open DMX USB.** An Enttec Open DMX USB, or a cheaper DMX cable without a processor of its own (an FTDI,
@@ -1083,7 +1094,8 @@ CH340 or CP2102 chip with an RS-485 driver), at a serial port of this PC: each p
   line itself, 33 frames a second, also when nothing changes. When the desk program ends the line stops,
   and the lights do what they do without DMX: most hold their last look, some go dark.
 * It cannot answer, so it says **Sending** while its port is open; only the lights show that DMX comes out.
-  Pulled out, it shows **Not answering**, and plays again once it is back.
+  Pulled out, it shows **Not answering**, and plays again once it is back, at another port too, as a DMX USB
+  Pro does. A frame never begins sooner than 24 ms after the one before, which may still be on its way out.
 * An interface with an FTDI chip that shows no COM port needs Windows' serial driver: in the Device Manager,
   its USB Serial Converter, Properties, Advanced, tick **Load VCP**, then plug it in again. A simulated one of
   `sim.cmd opendmx` is at a port SIM1 (SIM2 and on) as well.
@@ -2345,7 +2357,9 @@ its left stand the controllers and the messages that came in, at its right every
 
 * **Devices:** the MIDI devices of the PC. A ticked one the desk uses: it opens it, and on Windows no other
   program can have it meanwhile. A device that is pulled out shows "Not plugged in"; when it is back the
-  desk takes it again by its name (it looks every 2 seconds). "No output" means its lights cannot be set.
+  desk takes it again by its name (it looks every 2 seconds). Whenever the devices change in any way, those
+  in use are opened again, so a cable that was out for a moment between two looks plays on. "No output"
+  means its lights cannot be set.
 * **Ready-made mapping:** gives a device the mapping of its controller (see below). It takes the place of
   what that device's controls did before, and the desk uses the device.
 * **Incoming messages:** the last messages of the devices in use, the newest first, each with what it did:
@@ -2487,8 +2501,9 @@ MIDI tab says where the timecode comes from. It belongs to the PC, as MIDI and O
 * **MIDI timecode:** from the MIDI devices the desk uses (ticked above): the quarter frames while it runs, and
   a full frame when the sender jumps to another time.
 * **Art-Net timecode:** from the network, on UDP port 6454, the port of Art-Net (other Art-Net programs on
-  this PC can listen there too). It is taken from every computer of the network, also while LAN is off:
-  choosing it here on the PC allows it.
+  this PC can listen there too). Lunet hears it through the same socket as the answers of the Art-Net nodes
+  of the outputs, so neither misses what is sent to this PC. It is taken from every computer of the network,
+  also while LAN is off: choosing it here on the PC allows it.
 * **The time that comes in** stands beside the choice with its frames a second, "01:00:12:05 (25)", and the
   line at the top of the Stack view says it too. A timecode that stops for a second is gone: the cues with a
   time then wait for GO.

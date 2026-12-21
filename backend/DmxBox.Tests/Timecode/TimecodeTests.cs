@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using DmxBox.Tests.Midi;
+using DmxBox.Tests.Outputs;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace DmxBox.Tests.Timecode;
@@ -192,6 +193,38 @@ public sealed class TimecodeTests : IDisposable
         // Kept for the next start; another source is refused.
         Assert.Equal(new TimecodeSetup("artnet"), new TimecodeSetupFile(Path.Combine(_folder.FullName, TimecodeSetupFile.FileName), NullLogger.Instance).Read());
         Assert.Throws<DeskException>(() => input.Set("ltc"));
+        await input.StopAsync(CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task ArtNetTimecodeAndTheNodesAnswersShareTheOneArtNetSocketOfTheOutputs()
+    {
+        // Before, the timecode had a socket of its own on the port of the outputs, and Windows handed a datagram sent
+        // to this PC's own address to one of the two only: the timecode, or the nodes' answers, went missing.
+        using var shared = new ArtNetShared(IPAddress.Loopback, 0, NullLogger.Instance);
+        using var midi = new MidiControl(new PretendMidiPorts(), new MidiSetupFile(Path.Combine(_folder.FullName, MidiSetupFile.FileName), NullLogger.Instance), new PretendMidiDesk(), new PretendMidiPages(), NullLogger.Instance, () => 0);
+        using var input = new TimecodeInput(
+            new TimecodeSetupFile(Path.Combine(_folder.FullName, TimecodeSetupFile.FileName), NullLogger.Instance), _desk, midi, IPAddress.Loopback, 0, NullLogger.Instance, shared);
+        await input.StartAsync(CancellationToken.None);
+
+        TimecodeView listening = input.Set("artnet").Timecode;
+        ArtNetSocket socket = shared.Open();
+        Assert.Equal(new TimecodeView("artnet", "listening", null, socket.Port), listening);
+        Assert.Equal(socket.Port, input.ListeningPort);
+
+        using var node = new FakeArtNetNode();
+        socket.Poll(new IPEndPoint(IPAddress.Loopback, node.Port));
+        using var sender = new UdpClient(AddressFamily.InterNetwork);
+        await sender.SendAsync(ArtNetTimecode.Write(0, 0, 12, 5, 1), new IPEndPoint(IPAddress.Loopback, socket.Port));
+        await Wait.UntilAsync(() => _desk.TimecodeText == "00:00:12:05", "The Art-Net timecode did not reach the desk.");
+        await Wait.UntilAsync(() => socket.AnswerOf("127.0.0.1") is not null, "The node's answer was not heard.");
+
+        // another source: the socket stays for the outputs, and the timecode no longer listens on it
+        input.Set("off");
+        Assert.Equal(0, input.ListeningPort);
+        await sender.SendAsync(ArtNetTimecode.Write(0, 0, 20, 0, 1), new IPEndPoint(IPAddress.Loopback, socket.Port));
+        await Task.Delay(200);
+        Assert.NotEqual("00:00:20:00", _desk.TimecodeText);
         await input.StopAsync(CancellationToken.None);
     }
 

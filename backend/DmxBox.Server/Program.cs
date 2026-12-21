@@ -148,6 +148,10 @@ internal static class Program
         AddHub(builder.Services, origins);
         AddLan(builder, pc, passwordFile);
 
+        // Last of the services the host runs, so that it is stopped first: as the desk program ends, the light goes out
+        // while the clock and the outputs still run, if the start options say so.
+        builder.Services.AddHostedService<ExitFade>();
+
         WebApplication app = builder.Build();
 
         // A desk that other devices use, without a page of its own open (a Raspberry Pi in a venue): LAN
@@ -163,6 +167,9 @@ internal static class Program
         // The places of the sounds at the cues follow whichever project opens, from the first one on.
         CuePlaces cuePlaces = app.Services.GetRequiredService<CuePlaces>();
         app.Services.GetRequiredService<ProjectStore>().Opened += cuePlaces.Opened;
+
+        // The boxes that wire themselves keep their places while the project is open; another project starts anew.
+        app.Services.GetRequiredService<ProjectStore>().Opened += app.Services.GetRequiredService<BoxNetwork>().ProjectOpened;
 
         // Work that was not saved when the program stopped comes back before any UI connects; without
         // any, the project that was open last opens, as the start options say.
@@ -571,6 +578,11 @@ internal static class Program
             CidFile = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(passwordFile)) ?? "", SacnSource.FileName),
         };
 
+        // The one Art-Net socket of the desk program, at the address of the outputs and the port the nodes answer at:
+        // the outputs send and hear through it, and so does the Art-Net timecode when it listens there too.
+        services.AddSingleton(provider => new ArtNetShared(
+            outputSettings.Bind, outputSettings.ArtNetReplyPort, provider.GetRequiredService<ILoggerFactory>().CreateLogger<ArtNetShared>()));
+
         services.AddSingleton(provider =>
         {
             BoxNetwork boxes = provider.GetRequiredService<BoxNetwork>();
@@ -581,7 +593,9 @@ internal static class Program
                 outputSettings,
                 boxes.IsBoxAddress,
                 provider.GetRequiredService<ILoggerFactory>(),
-                simulators: provider.GetRequiredService<Simulators>());
+                simulators: provider.GetRequiredService<Simulators>(),
+                holdAtExit: () => provider.GetRequiredService<StartOptionsStore>().Current.ExitFade == 0,
+                artNet: provider.GetRequiredService<ArtNetShared>());
         });
 
         // The same outputs: the host starts and stops them, the hub asks them for their states.
@@ -634,7 +648,9 @@ internal static class Program
         services.AddSingleton(provider =>
         {
             ILogger log = provider.GetRequiredService<ILoggerFactory>().CreateLogger<TimecodeInput>();
-            return new TimecodeInput(new TimecodeSetupFile(file, log), provider.GetRequiredService<Desk>(), provider.GetRequiredService<MidiControl>(), bind, port, log);
+            return new TimecodeInput(
+                new TimecodeSetupFile(file, log), provider.GetRequiredService<Desk>(), provider.GetRequiredService<MidiControl>(), bind, port, log,
+                provider.GetRequiredService<ArtNetShared>());
         });
         services.AddHostedService(provider => provider.GetRequiredService<TimecodeInput>());
     }

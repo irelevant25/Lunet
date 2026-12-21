@@ -435,6 +435,18 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   was described: a key held for a solo no longer moves a channel's fader (only what goes out changes; a memory's
   fader still moves, and the desk puts it back when its page goes away); a part imported alone names the lights by
   their places, also when the patch comes alone (before: by their numbers); backups are kept for each project.
+- **Their answers for the outputs, 2026-12-21** (each the recommended choice of a question): O15 "Free, found by
+  serial": outputs and boxes stay changeable while the stack is live (wiring, not the show), and a USB interface
+  is known by its serial number, found again at another port by itself. O19 "Setting: hold or fade": Settings,
+  Outputs, "When Lunet ends", hold (at first) or fade out in 1, 2, 3 or 5 s, the same for every output; a crash
+  still holds where the output can. O14 "Desk presses show keys": GO, Back, Pause, Next, Black out and the keys of
+  memories, channels, effects and sounds pressed by the desk itself, page or not; a page's own keys (views, page
+  keys, Edit) stay with the page. E15 "Start from where it points": a fade of pan or tilt starts from and ends at
+  where the head really points; the console's pad never writes 0 by passing its edge. Decided here: the exit
+  choice is kept with the start options (it belongs to the PC), shown on the Outputs tab; an Open DMX USB goes
+  silent at the end either way (Lunet makes its DMX); the serial number is learned while a run lasts (not kept
+  in the project, which another PC would not match) at the port the project names; a CH340 has none and is
+  known by its port; while the desk holds its output after a crash, sACN and Art-Net still send nothing.
 - **License: all rights kept.** Their words: "The repository will be private for sure. And I prefer licence where
   no one can copy it or make change to it or sell it etc." Built: `LICENSE` (no license granted; the parts of
   others keep theirs) and its line on the About tab. Decided here: no name in it while the repo is public (rule 3

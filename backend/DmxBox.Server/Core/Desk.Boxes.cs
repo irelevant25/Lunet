@@ -28,7 +28,7 @@ internal sealed partial class Desk
     /// </summary>
     /// <param name="boxes">The whole list as it is to be.</param>
     /// <returns>True if it differs from the list the desk had.</returns>
-    /// <exception cref="DeskException">Something in the list cannot be used, or the stack is live.</exception>
+    /// <exception cref="DeskException">Something in the list cannot be used.</exception>
     public bool SetBoxes(BoxPlan[]? boxes)
     {
         BoxPlan[] list = boxes ?? throw new DeskException("The list of boxes is missing.");
@@ -46,7 +46,7 @@ internal sealed partial class Desk
 
         lock (_lock)
         {
-            RequireUnlocked();
+            // No lock while the stack is live: the boxes are wiring, not the show, and a show may need them repaired.
             if (kept.Length == _boxes.Length && kept.Zip(_boxes).All(pair => pair.First.SameAs(pair.Second)))
                 return false;
 

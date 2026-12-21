@@ -59,21 +59,32 @@ internal static class BoxWiring
     /// <param name="listed">The boxes the project lists; empty for none.</param>
     /// <param name="links">What the links know of every box they look for, by its address.</param>
     /// <param name="universes">How many universes the project has.</param>
-    public static BoxView[] Views(IReadOnlyList<BoxPlan> listed, IReadOnlyList<BoxStatus> links, int universes)
+    /// <param name="seen">
+    /// While the project lists none: the boxes that answered since the project was opened, by address, with their
+    /// outputs. One of them that is missing now keeps its place, as a gap: the boxes after it do not move up and
+    /// play its universes (with two boxes, a touched cable once made the second play U1 on the lights of U2).
+    /// </param>
+    public static BoxView[] Views(
+        IReadOnlyList<BoxPlan> listed, IReadOnlyList<BoxStatus> links, int universes, IReadOnlyDictionary<string, int>? seen = null)
     {
         Dictionary<string, BoxStatus> byAddress = links.GroupBy(link => link.Host).ToDictionary(group => group.Key, group => group.First());
         if (listed.Count == 0)
         {
             int next = 1;
-            return [.. links
-                .Where(link => link.Connected)
-                .OrderBy(link => link.Host, Comparer<string>.Create(Compare))
-                .Select(link =>
+            Dictionary<string, BoxStatus> connected = links.Where(link => link.Connected)
+                .GroupBy(link => link.Host).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
+            return [.. connected.Keys.Union(seen?.Keys ?? [], StringComparer.Ordinal)
+                .OrderBy(host => host, Comparer<string>.Create(Compare))
+                .Select(host =>
                 {
-                    int[] plays = new int[link.Outputs];
+                    connected.TryGetValue(host, out BoxStatus? link);
+                    int outputs = link?.Outputs ?? seen![host];
+                    int[] plays = new int[outputs];
                     for (int output = 0; output < plays.Length; output++)
                         plays[output] = next <= universes ? next++ : 0;
-                    return new BoxView(link.Host, true, link.Firmware, link.Outputs, plays, Automatic, link.Model);
+                    return link is null
+                        ? new BoxView(host, false, null, outputs, plays, Automatic, byAddress.GetValueOrDefault(host)?.Model)
+                        : new BoxView(host, true, link.Firmware, link.Outputs, plays, Automatic, link.Model);
                 })];
         }
 

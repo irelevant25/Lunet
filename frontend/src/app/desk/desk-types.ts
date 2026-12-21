@@ -151,6 +151,11 @@ export interface StartOptions {
   readonly afterCrash: 'ask' | 'continue' | 'clean';
   /** Seconds the sounds take to come back in when the show continues (0: at once), or -1: they stay off. */
   readonly soundFade: number;
+  /**
+   * What the lights do when Lunet ends as it should (Settings, Outputs): 0 holds the last look; 1, 2, 3 or 5 fades
+   * the light out in so many seconds, and then the outputs end. Missing from a desk program older than the page.
+   */
+  readonly exitFade?: number;
 }
 
 /** The show the desk program kept when it stopped in the middle of it, while it waits for a page to choose. */

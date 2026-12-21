@@ -89,15 +89,17 @@ public sealed class OutputPlanTests
     }
 
     [Fact]
-    public void ListCannotChangeWhileTheStackIsLive()
+    public void OutputsAndBoxesChangeWhileTheStackIsLive()
     {
+        // They are wiring, not the show: an interface that came back at another port in a show is pointed at again
+        // without switching the stack off.
         _desk.AddStackStep(new Step(Step.Channel, 1, 255, 0, 0, 0));
         _desk.SetStackLive(true);
 
-        DeskException refusal = Assert.Throws<DeskException>(
-            () => _desk.SetOutputs([new OutputPlan("sacn", "multicast", [new OutputPort(1, 1)])]));
-
-        Assert.Contains("The stack is live", refusal.Message);
+        Assert.True(_desk.SetOutputs([new OutputPlan("usb", "COM7", [new OutputPort(1, 0)])]));
+        Assert.True(_desk.SetBoxes([new BoxPlan("10.1.2.1", [1])]));
+        Assert.True(_desk.GetPlayback().Stack.Live);
+        Assert.Throws<DeskException>(() => _desk.SetUniverses(2));   // the universes are the show's
     }
 
     [Fact]

@@ -145,7 +145,7 @@ export interface DeskHubMethods {
   SetStackStepMuted(id: number, muted: boolean): void;
   SetStage(plan: StagePlanSent): void;
   SetStagePicture(picture: string | null): void;
-  SetStartOptions(options: StartOptions): StartOptions;
+  SetStartOptions(options: StartOptionsSent): StartOptions;
   SetTimecode(source: string): MidiState;
   SetUniverses(universes: number): void;
   StackGoTo(id: number): void;
@@ -1212,6 +1212,14 @@ export interface StartOptions {
   readonly openLastProject: boolean;
   readonly afterCrash: 'ask' | 'continue' | 'clean';
   readonly soundFade: number;
+  readonly exitFade: number;
+}
+
+export interface StartOptionsSent {
+  readonly openLastProject: boolean;
+  readonly afterCrash: 'ask' | 'continue' | 'clean';
+  readonly soundFade: number;
+  readonly exitFade?: number;
 }
 
 export interface Step {

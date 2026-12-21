@@ -17,11 +17,6 @@
   Each output plays a universe of the project. dmxboxes are found by themselves; Art-Net, sACN and
   USB interfaces send nothing until they are added here. The project keeps this list.
 </p>
-@if (store.live()) {
-  <p class="hint" role="status">
-    The stack is live: the outputs cannot be changed until Stack is switched off.
-  </p>
-}
 
 @if (rows().length > 0) {
   <div class="table-box">
@@ -340,4 +335,20 @@
 }
 @if (error()) {
   <p class="error" role="alert">{{ error() }}</p>
+}
+
+<!-- what every output does as the desk program ends: belongs to the PC (its start options), not to the project -->
+@if (exitOptions(); as options) {
+  <div class="exit">
+    <label for="output-exit">When Lunet ends</label>
+    <select id="output-exit" (change)="onExitFade($event)">
+      @for (fade of exitFades; track fade) {
+        <option [value]="fade" [selected]="fade === options.exitFade">{{ exitFadeName(fade) }}</option>
+      }
+    </select>
+  </div>
+  <p class="hint">
+    On Exit, and when Windows shuts down. Held, every output keeps the last look; faded, the light goes out and
+    the heads stay where they are. After a crash the outputs hold what they can.
+  </p>
 }

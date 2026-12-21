@@ -37,6 +37,12 @@ internal interface IMidiPorts
     /// <param name="received">Called with each message from the device.</param>
     /// <exception cref="MidiPortException">It cannot be opened: it is gone, or another program has it.</exception>
     IMidiConnection Open(string name, Action<MidiMessage> received);
+
+    /// <summary>
+    /// Grows each time the system says that a device came or went; 0 where it says nothing. A cable that blips between
+    /// two looks leaves the list as it was, and a connection open that hears nothing: this tells the desk to open again.
+    /// </summary>
+    long Changes => 0;
 }
 
 /// <summary>An open MIDI device.</summary>
@@ -63,8 +69,40 @@ internal sealed class MidiPortException(string message, Exception? inner = null)
 /// </summary>
 internal sealed class DryWetMidiPorts : IMidiPorts
 {
+    // How many times the system said that a MIDI device came or went, since the watching began (see Changes).
+    private static long s_changes;
+    private static int s_watching;
+
     /// <summary>True on the systems DryWetMIDI has devices on.</summary>
     public static bool Works => OperatingSystem.IsWindows() || OperatingSystem.IsMacOS();
+
+    /// <inheritdoc />
+    public long Changes
+    {
+        get
+        {
+            Watch();
+            return Interlocked.Read(ref s_changes);
+        }
+    }
+
+    // Starts listening to the system's word on the devices, once (DryWetMIDI's watcher). A system that gives none
+    // leaves the count at 0, and the names of the list are all there is to go by.
+    private static void Watch()
+    {
+        if (!Works || Interlocked.Exchange(ref s_watching, 1) == 1)
+            return;
+
+        try
+        {
+            DevicesWatcher.Instance.DeviceAdded += (_, _) => Interlocked.Increment(ref s_changes);
+            DevicesWatcher.Instance.DeviceRemoved += (_, _) => Interlocked.Increment(ref s_changes);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            // Not on this system, or not now: the list's names count alone.
+        }
+    }
 
     /// <inheritdoc />
     public MidiPortList List()
@@ -417,4 +455,7 @@ internal sealed class CombinedMidiPorts : IMidiPorts
 
         throw new MidiPortException($"There is no MIDI device \"{name}\" now.");
     }
+
+    /// <inheritdoc />
+    public long Changes => _parts.Sum(part => part.Changes);
 }

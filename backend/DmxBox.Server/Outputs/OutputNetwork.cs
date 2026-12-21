@@ -35,18 +35,21 @@ internal sealed class OutputNetwork : BackgroundService
     private readonly Func<string, IDmxPort> _usbAt;
     private readonly Func<string, IOpenDmxPort> _openDmxAt;
     private readonly Func<string[]> _usbNames;
+    private readonly Func<IReadOnlyList<SerialPortId>> _serialIds;
     private readonly Simulators? _simulators;
     private readonly ILogger _logger;
     private readonly ILogger<UsbLink> _usbLogger;
     private readonly ILogger<OpenDmxLink> _openDmxLogger;
     private readonly NetworkOutputs _network;
+    private readonly Func<bool>? _holdAtExit;
+    private readonly ArtNetShared _artNet;
+    private readonly bool _ownsArtNet;
 
     private readonly Lock _lock = new();
     private readonly Dictionary<string, (string State, string Detail)> _states = new(StringComparer.Ordinal);
     private readonly Dictionary<string, Running> _usb = new(StringComparer.Ordinal);
     private readonly List<Task> _finishing = [];
     private OutputPlan[] _plans = [];
-    private ArtNetSocket? _artNet;
     private Running? _networkThread;
     private bool _closed;
 
@@ -67,6 +70,18 @@ internal sealed class OutputNetwork : BackgroundService
     /// The simulated devices that run on this PC: their Art-Net nodes answer Find nodes, and their
     /// USB interfaces, Open DMX ones too, are ports of the list ("SIM1"). Null for none.
     /// </param>
+    /// <param name="holdAtExit">
+    /// Asked as the desk program ends: true, the network outputs hold the last look (see
+    /// <see cref="NetworkOutputs.HoldAtExit"/>); false, or null (the tests), they end their ports.
+    /// </param>
+    /// <param name="serialIds">
+    /// The identities of the USB devices at the serial ports now, by which an interface that came back at another
+    /// port is found again; null for those of this PC (<see cref="SerialPortIds.Now"/>).
+    /// </param>
+    /// <param name="artNet">
+    /// The Art-Net socket of the desk program, which the timecode shares; null for one of its own (the tests), at the
+    /// address and the answer port of the settings.
+    /// </param>
     public OutputNetwork(
         Desk desk,
         IDeskClient clients,
@@ -77,7 +92,10 @@ internal sealed class OutputNetwork : BackgroundService
         Func<string, IDmxPort>? usbAt = null,
         Func<string[]>? usbNames = null,
         Simulators? simulators = null,
-        Func<string, IOpenDmxPort>? openDmxAt = null)
+        Func<string, IOpenDmxPort>? openDmxAt = null,
+        Func<bool>? holdAtExit = null,
+        ArtNetShared? artNet = null,
+        Func<IReadOnlyList<SerialPortId>>? serialIds = null)
     {
         _desk = desk;
         _clients = clients;
@@ -85,6 +103,10 @@ internal sealed class OutputNetwork : BackgroundService
         _settings = settings;
         _isBox = isBox;
         _simulators = simulators;
+        _holdAtExit = holdAtExit;
+        _serialIds = serialIds ?? SerialPortIds.Now;
+        _ownsArtNet = artNet is null;
+        _artNet = artNet ?? new ArtNetShared(settings.Bind, settings.ArtNetReplyPort, loggers.CreateLogger<OutputNetwork>());
         _usbAt = usbAt ?? (name => PipeDmxPort.IsSimulated(name) ? new PipeDmxPort(name) : new SerialDmxPort(name));
         _openDmxAt = openDmxAt ?? (name => PipeDmxPort.IsSimulated(name) ? new PipeOpenDmxPort(name) : new SerialOpenDmxPort(name));
         _usbNames = usbNames ?? (() =>
@@ -284,7 +306,7 @@ internal sealed class OutputNetwork : BackgroundService
     // Call with the lock held.
     private ArtNetSocket ArtNetSocketLocked()
     {
-        return _artNet ??= new ArtNetSocket(_settings.Bind, _settings.ArtNetReplyPort, _logger);
+        return _artNet.Open();
     }
 
     // Call with the lock held. A link for every USB interface of the list, a DMX USB Pro or an Open DMX
@@ -314,8 +336,8 @@ internal sealed class OutputNetwork : BackgroundService
 
             Action<string, string> report = (state, detail) => Report(identity, state, detail);
             ISerialOutputLink link = plan.Kind == OutputPlan.OpenDmx
-                ? new OpenDmxLink(_desk, plan.Target, universe, _openDmxAt, _usbNames, report, _openDmxLogger)
-                : new UsbLink(_desk, plan.Target, universe, _usbAt, _usbNames, report, _usbLogger);
+                ? new OpenDmxLink(_desk, plan.Target, universe, _openDmxAt, _usbNames, report, _openDmxLogger, ids: _serialIds)
+                : new UsbLink(_desk, plan.Target, universe, _usbAt, _usbNames, report, _usbLogger, _serialIds);
             _usb[identity] = Start($"USB {plan.Target}", link.Run, link);
         }
     }
@@ -413,13 +435,13 @@ internal sealed class OutputNetwork : BackgroundService
     {
         List<Running> stopped;
         Task[] finishing;
-        ArtNetSocket? artNet;
         lock (_lock)
         {
             if (_closed)
                 return;
 
             _closed = true;
+            _network.HoldAtExit = HoldsAtExit();
             stopped = [.. _usb.Values];
             if (_networkThread is not null)
                 stopped.Add(_networkThread);
@@ -429,14 +451,28 @@ internal sealed class OutputNetwork : BackgroundService
                 running.Stop.Cancel();
 
             finishing = [.. _finishing];
-            artNet = _artNet;
         }
 
         foreach (Running running in stopped)
             Finish(running);
 
         Task.WaitAll(finishing, StopWait);
-        artNet?.Dispose();
+        if (_ownsArtNet)
+            _artNet.Dispose();   // one shared with the timecode is closed with the desk program
+    }
+
+    // Whether the network outputs hold the last look as the program ends. A question that fails ends them, as before.
+    private bool HoldsAtExit()
+    {
+        try
+        {
+            return _holdAtExit?.Invoke() ?? false;
+        }
+        catch (Exception e)
+        {
+            _logger.LogWarning(e, "What the outputs do at the end could not be read; they end their ports.");
+            return false;
+        }
     }
 
     // Waits for a thread, and closes what it owned.

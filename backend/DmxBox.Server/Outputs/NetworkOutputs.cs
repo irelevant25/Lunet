@@ -19,8 +19,9 @@ namespace DmxBox.Server.Outputs;
 /// </para>
 /// <para>
 /// A port that plays no universe sends nothing. An sACN universe that stops (its port plays none,
-/// or its output was taken out, or the desk program ends) is ended with packets that say so, so
-/// that its receivers let go of it at once.
+/// or its output was taken out) is ended with packets that say so, so that its receivers let go of
+/// it at once; an Art-Net port is sent zeros first, as its node may keep the last frame for ever.
+/// As the desk program ends, the ports do as <see cref="HoldAtExit"/> says: hold, or end so.
 /// </para>
 /// </remarks>
 internal sealed class NetworkOutputs : IDisposable
@@ -54,6 +55,7 @@ internal sealed class NetworkOutputs : IDisposable
     private byte[] _output = [];
     private Socket? _sacnSocket;
     private readonly Dictionary<string, Socket> _multicastSockets = new(StringComparer.Ordinal);
+    private volatile bool _holdAtExit;
 
     /// <summary>Prepares the outputs. Nothing is sent until <see cref="Play"/> hands some over.</summary>
     /// <param name="desk">The desk whose output goes out.</param>
@@ -130,7 +132,7 @@ internal sealed class NetworkOutputs : IDisposable
         long changes = _desk.OutputChanges;
         if (changes != _seenChanges || now - _readAt >= Desk.OutputReadAgain)
         {
-            _output = _desk.GetOutput();
+            _output = _desk.OutputFrame();
             _seenChanges = changes;
             _readAt = now;
         }
@@ -139,13 +141,30 @@ internal sealed class NetworkOutputs : IDisposable
             Serve(link, now);
     }
 
-    /// <summary>Ends every sACN universe that went out, with the packets that say so, and closes the sockets.</summary>
+    /// <summary>
+    /// What the ports do as the desk program ends (<see cref="Dispose"/>): true, they hold the last look: no sACN universe
+    /// is ended, so its receivers do what they are set to do when a source is lost, and the Art-Net nodes keep the last
+    /// frame; false (at first), every port ends as a port that stops in a show does. Set before the end, from any thread.
+    /// </summary>
+    public bool HoldAtExit
+    {
+        get => _holdAtExit;
+        set => _holdAtExit = value;
+    }
+
+    /// <summary>
+    /// Ends every port that went out, unless <see cref="HoldAtExit"/> says they hold (an sACN universe with the packets
+    /// that say so, an Art-Net port with frames of zeros), and closes the sockets.
+    /// </summary>
     public void Dispose()
     {
-        foreach (Link link in _links)
+        if (!_holdAtExit)
         {
-            foreach (PortState port in link.Ports)
-                End(link, port);
+            foreach (Link link in _links)
+            {
+                foreach (PortState port in link.Ports)
+                    End(link, port);
+            }
         }
 
         _links = [];
@@ -201,9 +220,21 @@ internal sealed class NetworkOutputs : IDisposable
         _applied = plans;
     }
 
+    // One output of the round. A failure of its own (its socket cannot be opened: the adapter just went, or the PC is
+    // out of UDP ports) is that output's alone: it reports missing, and the outputs after it go out as usual.
     private void Serve(Link link, TimeSpan now)
     {
-        (string state, string detail) = link.Plan.Kind == OutputPlan.ArtNet ? ServeArtNet(link, now) : ServeSacn(link, now);
+        (string state, string detail) result;
+        try
+        {
+            result = link.Plan.Kind == OutputPlan.ArtNet ? ServeArtNet(link, now) : ServeSacn(link, now);
+        }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException or IOException)
+        {
+            result = (OutputView.Missing, $"The packets cannot go out: {e.Message}");
+        }
+
+        (string state, string detail) = result;
         if (link.Reported is { } reported && reported.State == state && reported.Detail == detail)
             return;
 
@@ -373,20 +404,28 @@ internal sealed class NetworkOutputs : IDisposable
         port.SentTo = target;
     }
 
-    // A port stops: an sACN universe that went out is ended. Art-Net has no such packet; its node
-    // keeps the last frame, or lets it go after a while, as it is set.
+    // A port stops (it plays no universe now, its output was taken out, or the desk program ends): an sACN universe that
+    // went out is ended, with the packets that say so. Art-Net has no such packet, and many nodes keep the last frame
+    // for ever: the port is sent zeros, as often as a change goes out, before it falls silent.
     private void End(Link link, PortState port)
     {
-        if (link.Plan.Kind == OutputPlan.Sacn && port is { SentTo: { } target, Socket: { } socket, Last: { } levels })
+        try
         {
-            try
+            if (link.Plan.Kind == OutputPlan.Sacn && port is { SentTo: { } target, Socket: { } socket, Last: { } levels })
             {
                 Sacn.Terminate(socket, target, port.Port.Address, levels, link.Plan.Priority);
             }
-            catch (Exception e) when (e is SocketException or ObjectDisposedException)
+            else if (link.Plan.Kind == OutputPlan.ArtNet && port is { SentTo: not null, ArtNet: { } sender })
             {
-                // The network is gone: the receivers let go of the universe after 2.5 seconds anyway.
+                byte[] dark = new byte[Desk.UniverseSize];
+                for (int frame = 0; frame <= Repeats; frame++)
+                    sender.Send(dark);
             }
+        }
+        catch (Exception e) when (e is SocketException or ObjectDisposedException)
+        {
+            // The network is gone: sACN receivers let go of the universe after 2.5 seconds anyway, an Art-Net node
+            // does as it is set to.
         }
 
         port.SentTo = null;

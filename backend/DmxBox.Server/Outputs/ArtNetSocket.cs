@@ -6,15 +6,17 @@ namespace DmxBox.Server.Outputs;
 
 /// <summary>
 /// The one socket of the desk program for Art-Net: the frames and the polls go out through it, and
-/// the nodes' answers to the polls come in on it. A thread of its own reads the answers and keeps
-/// the latest of each node.
+/// the nodes' answers to the polls come in on it, and so does an Art-Net timecode (see
+/// <see cref="Heard"/>). A thread of its own reads what comes in and keeps the latest answer of each
+/// node.
 /// </summary>
 /// <remarks>
 /// <para>
 /// Nodes answer a poll at the Art-Net port 6454, whatever port it came from, so the socket listens
 /// there. Another Art-Net program on this PC may listen there too: the socket shares the port. If
 /// the port cannot be had at all, it takes any free one, and only nodes that answer to the port
-/// of the poll are heard.
+/// of the poll are heard. Within the desk program there is only one, see <see cref="ArtNetShared"/>:
+/// of two sockets on one port, Windows hands what is sent to this PC's own address to one only.
 /// </para>
 /// <para>Thread-safe.</para>
 /// </remarks>
@@ -31,14 +33,17 @@ internal sealed class ArtNetSocket : IDisposable
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly Lock _lock = new();
     private readonly Dictionary<string, (ArtNetNode Node, TimeSpan At)> _answers = new(StringComparer.Ordinal);
+    private readonly ILogger _logger;
     private volatile bool _stopping;
+    private string? _lastFault;
 
     /// <summary>Opens the socket and starts reading the answers.</summary>
     /// <param name="bind">The address of this PC to send from: any (0.0.0.0), or 127.0.0.1 for a test desk.</param>
     /// <param name="listenPort">The port to listen at: 6454, or 0 for any free one.</param>
-    /// <param name="logger">Gets a line when the port cannot be had.</param>
+    /// <param name="logger">Gets a line when the port cannot be had, or one who hears fails.</param>
     public ArtNetSocket(IPAddress bind, int listenPort, ILogger logger)
     {
+        _logger = logger;
         _socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp) { EnableBroadcast = true };
         _socket.SetSocketOption(SocketOptionLevel.Socket, SocketOptionName.ReuseAddress, true);
         try
@@ -61,6 +66,15 @@ internal sealed class ArtNetSocket : IDisposable
 
     /// <summary>The socket, for the frames and the polls.</summary>
     public Socket Socket => _socket;
+
+    /// <summary>The port the socket listens at: 6454, or the free one it took.</summary>
+    public int Port => (_socket.LocalEndPoint as IPEndPoint)?.Port ?? 0;
+
+    /// <summary>
+    /// Every datagram that comes in and is no answer to a poll (an ArtTimeCode, for one), on the socket's thread. What
+    /// fails in a handler is logged, and the socket reads on.
+    /// </summary>
+    public event Action<byte[]>? Heard;
 
     /// <summary>Time on the socket's own clock, which only runs forward.</summary>
     public TimeSpan Now => _clock.Elapsed;
@@ -125,6 +139,25 @@ internal sealed class ArtNetSocket : IDisposable
 
             if (ArtNetDiscovery.TryParseReply(buffer.AsSpan(0, length), out ArtNetNode? node))
                 Keep(node, ((IPEndPoint)from).Address.ToString());
+            else if (Heard is { } heard)
+                Tell(heard, buffer.AsSpan(0, length).ToArray());
+        }
+    }
+
+    // Hands a datagram on. A fault of whoever hears it is logged once, and must not end the reading.
+    private void Tell(Action<byte[]> heard, byte[] datagram)
+    {
+        try
+        {
+            heard(datagram);
+            _lastFault = null;
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            if (e.Message != _lastFault)
+                _logger.LogError(e, "Art-Net: a datagram could not be taken; the next one is taken as usual.");
+
+            _lastFault = e.Message;
         }
     }
 

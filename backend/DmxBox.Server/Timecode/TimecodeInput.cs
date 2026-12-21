@@ -11,7 +11,10 @@ namespace DmxBox.Server.Timecode;
 /// </summary>
 /// <remarks>
 /// The Art-Net port is shared (SO_REUSEADDR): other Art-Net programs on the PC may listen on it too, and a
-/// timecode sent to everyone reaches each of them. LTC, timecode as sound on an input, is still to come.
+/// timecode sent to everyone reaches each of them. Within the desk program the timecode listens through the
+/// Art-Net socket of the outputs (<see cref="ArtNetShared"/>) when that one is at the same address and port:
+/// with a socket of its own, Windows handed a datagram sent to this PC's own address to one of the two only.
+/// LTC, timecode as sound on an input, is still to come.
 /// </remarks>
 internal sealed class TimecodeInput : IHostedService, IDisposable
 {
@@ -22,10 +25,12 @@ internal sealed class TimecodeInput : IHostedService, IDisposable
     private readonly MidiControl _midi;
     private readonly IPAddress _bind;
     private readonly int _artNetPort;
+    private readonly ArtNetShared? _shared;
     private readonly ILogger _log;
     private readonly MtcDecoder _mtc = new();
     private TimecodeSetup _setup;
     private UdpClient? _udp;
+    private ArtNetSocket? _heard;
     private CancellationTokenSource? _stop;
     private bool _started;
 
@@ -36,13 +41,18 @@ internal sealed class TimecodeInput : IHostedService, IDisposable
     /// <param name="bind">The address to listen at for Art-Net: every one of the PC, or 127.0.0.1 for a test desk.</param>
     /// <param name="artNetPort">The UDP port of Art-Net: 6454, or another for a test desk.</param>
     /// <param name="log">The log.</param>
-    public TimecodeInput(TimecodeSetupFile file, Desk desk, MidiControl midi, IPAddress bind, int artNetPort, ILogger log)
+    /// <param name="shared">
+    /// The Art-Net socket of the desk program, listened through when it is at the same address and port; null, or
+    /// another one, for a socket of its own.
+    /// </param>
+    public TimecodeInput(TimecodeSetupFile file, Desk desk, MidiControl midi, IPAddress bind, int artNetPort, ILogger log, ArtNetShared? shared = null)
     {
         _file = file;
         _desk = desk;
         _midi = midi;
         _bind = bind;
         _artNetPort = artNetPort;
+        _shared = shared;
         _log = log;
         _setup = file.Read();
         _midi.ForwardTimecode(FromMidi);
@@ -55,7 +65,7 @@ internal sealed class TimecodeInput : IHostedService, IDisposable
         get
         {
             lock (_lock)
-                return (_udp?.Client.LocalEndPoint as IPEndPoint)?.Port ?? 0;
+                return _heard?.Port ?? (_udp?.Client.LocalEndPoint as IPEndPoint)?.Port ?? 0;
         }
     }
 
@@ -155,6 +165,12 @@ internal sealed class TimecodeInput : IHostedService, IDisposable
             return;
         }
 
+        if (_shared?.Serves(_bind, _artNetPort) == true)
+        {
+            ListenShared(_shared);
+            return;
+        }
+
         var udp = new UdpClient(AddressFamily.InterNetwork);
         try
         {
@@ -180,9 +196,43 @@ internal sealed class TimecodeInput : IHostedService, IDisposable
         _midi.TakeTimecode(new TimecodeView(_setup.Source, TimecodeView.Listening, null, port));
     }
 
+    // Listens through the Art-Net socket of the outputs, opened now if no output opened it yet. Call with the lock held.
+    private void ListenShared(ArtNetShared shared)
+    {
+        ArtNetSocket socket;
+        try
+        {
+            socket = shared.Open();
+        }
+        catch (SocketException e)
+        {
+            string problem = $"UDP port {_artNetPort} of Art-Net cannot be used: {e.Message}";
+            _log.LogWarning("Timecode: {Problem}", problem);
+            _midi.TakeTimecode(new TimecodeView(_setup.Source, TimecodeView.Failed, problem, _artNetPort));
+            return;
+        }
+
+        socket.Heard += FromArtNet;
+        _heard = socket;
+        _log.LogInformation("Timecode: listening for Art-Net timecode on UDP port {Port}, with the outputs.", socket.Port);
+        _midi.TakeTimecode(new TimecodeView(_setup.Source, TimecodeView.Listening, null, socket.Port));
+    }
+
+    // A datagram on the shared Art-Net socket, on its thread.
+    private void FromArtNet(byte[] datagram)
+    {
+        TakeArtNet(datagram);
+    }
+
     // Call with the lock held.
     private void Close()
     {
+        if (_heard is not null)
+        {
+            _heard.Heard -= FromArtNet;
+            _heard = null;
+        }
+
         _stop?.Cancel();
         _stop?.Dispose();
         _stop = null;

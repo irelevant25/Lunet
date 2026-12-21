@@ -36,6 +36,40 @@ describe('the desk page: universes and outputs', () => {
     expect(page.querySelector('#addresses')).toBeNull(); // the channels are always 1 to 512 in each
   });
 
+  it('the Outputs panel sets what the lights do when Lunet ends, on the PC only', async () => {
+    await show('/settings#outputs');
+    const exit = page.querySelector<HTMLSelectElement>('#output-exit')!;
+    expect(Array.from(exit.options, (option) => option.textContent?.trim())).toEqual([
+      'Hold the last look',
+      'Fade out in 1 s',
+      'Fade out in 2 s',
+      'Fade out in 3 s',
+      'Fade out in 5 s',
+    ]);
+    expect(exit.value).toBe('0');
+
+    exit.value = '3';
+    exit.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(connection.last('SetStartOptions')).toEqual([
+      { openLastProject: true, afterCrash: 'ask', soundFade: 1, exitFade: 3 },
+    ]);
+
+    // another page on the PC changed it
+    connection.emit('StartOptionsChanged', { openLastProject: true, afterCrash: 'ask', soundFade: 1, exitFade: 5 });
+    await fixture.whenStable();
+    expect(exit.value).toBe('5');
+
+    // a phone cannot set it, and an older desk program has no such choice
+    connection.emit('LanAccessChanged', { ...connection.lan, local: false });
+    await fixture.whenStable();
+    expect(page.querySelector('#output-exit')).toBeNull();
+    connection.emit('LanAccessChanged', { ...connection.lan, local: true });
+    connection.emit('StartOptionsChanged', { openLastProject: true, afterCrash: 'ask', soundFade: 1 });
+    await fixture.whenStable();
+    expect(page.querySelector('#output-exit')).toBeNull();
+  });
+
   it('the top left counts the boxes, and the Outputs panel of Settings says which universe each output of a box plays', async () => {
     const boxes: BoxView[] = [
       {

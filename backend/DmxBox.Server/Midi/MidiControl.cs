@@ -5,7 +5,7 @@ using Microsoft.AspNetCore.SignalR;
 namespace DmxBox.Server.Midi;
 
 /// <summary>The MIDI of the desk, as the pages on the PC show it in Settings.</summary>
-/// <param name="Works">True on a system with MIDI devices for the desk (Windows, macOS); the simulators work everywhere.</param>
+/// <param name="Works">True on a system with MIDI devices for the desk (Windows, macOS, Linux); the simulators work everywhere.</param>
 /// <param name="Devices">Every device there is, and every one the desk uses that is not there now.</param>
 /// <param name="Mappings">What the controls do.</param>
 /// <param name="Learning">The key or fader the next control that moves is to work; null while none.</param>
@@ -141,6 +141,7 @@ internal sealed class MidiControl : BackgroundService
     private readonly Dictionary<string, MidiLamp> _lamps = new(StringComparer.Ordinal);
     private MidiSetup _setup;
     private MidiPortList _list = MidiPortList.None;
+    private long _portChanges;
     private string? _learning;
     private (MidiMapping Mapping, double At)? _learned;
     private double _lookedAt = double.NegativeInfinity;
@@ -435,23 +436,29 @@ internal sealed class MidiControl : BackgroundService
 
     /// <summary>
     /// Looks for the devices: opens those the desk uses that came, closes those that went or failed.
+    /// Whenever the devices changed in any way, those that are open are opened again: a cable that blipped
+    /// between two looks leaves the list as it was, and the old connection open, hearing nothing.
     /// The desk does it every two seconds by itself.
     /// </summary>
     public void Look()
     {
         lock (_looking)
         {
+            long portChanges = _ports.Changes;
             MidiPortList list = _ports.List();
             var closing = new List<IMidiConnection>();
+            bool changed;
             lock (_lock)
             {
                 _lookedAt = _now();
-                bool changed = !Same(_list, list);
+                bool reopen = !Same(_list, list) || portChanges != _portChanges;
+                changed = reopen;
                 _list = list;
+                _portChanges = portChanges;
                 var there = new HashSet<string>(list.Names, StringComparer.Ordinal);
                 foreach (var (name, connection) in _open.ToArray())
                 {
-                    if (_setup.Devices.Contains(name) && there.Contains(name) && !connection.Failed)
+                    if (_setup.Devices.Contains(name) && there.Contains(name) && !connection.Failed && !reopen)
                         continue;
 
                     closing.Add(connection);
@@ -459,7 +466,16 @@ internal sealed class MidiControl : BackgroundService
                     _mapper.LetGo(name);
                     changed = true;
                 }
+            }
 
+            // Outside the lock: closing a device may wait for a message of it that waits for the lock. And before the
+            // opening: Windows opens a device that is still open nowhere else.
+            foreach (IMidiConnection connection in closing)
+                connection.Dispose();
+
+            lock (_lock)
+            {
+                var there = new HashSet<string>(_list.Names, StringComparer.Ordinal);
                 foreach (string name in _setup.Devices)
                 {
                     if (_open.ContainsKey(name))
@@ -492,10 +508,6 @@ internal sealed class MidiControl : BackgroundService
                 if (changed)
                     PublishLocked();
             }
-
-            // Outside the lock: closing a device may wait for a message of it that waits for the lock.
-            foreach (IMidiConnection connection in closing)
-                connection.Dispose();
         }
     }
 
@@ -803,7 +815,7 @@ internal sealed class MidiControl : BackgroundService
                     name, inputs.Contains(name), outputs.Contains(name), used, state, _problems.GetValueOrDefault(name), name.EndsWith(" (simulator)", StringComparison.Ordinal));
             }),
         ];
-        return new MidiState(DryWetMidiPorts.Works, devices, _setup.Mappings, _learning, MidiPresets.Views, _oscView, _timecodeView);
+        return new MidiState(DryWetMidiPorts.Works || AlsaMidiPorts.Works, devices, _setup.Mappings, _learning, MidiPresets.Views, _oscView, _timecodeView);
     }
 
     private static bool Same(MidiPortList a, MidiPortList b)

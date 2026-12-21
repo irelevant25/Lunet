@@ -14,6 +14,10 @@ internal partial class Desk
     private double _comeBackStart;
     private double _comeBackSeconds;
 
+    // The light going out as the desk program ends (FadeOutForExit): from when and over how long; 0 while it does not.
+    private double _exitStart;
+    private double _exitSeconds;
+
     // Grows with every move of the stack: a cue gone to, the stack live or off, paused or going on.
     private long _stackChanges;
 
@@ -65,6 +69,45 @@ internal partial class Desk
             _comeBackStart = Now;
             _comeBackSeconds = fadeIn > 0 ? fadeIn : 0;
             _outputChanges++;
+        }
+    }
+
+    /// <summary>
+    /// Takes the light out over so many seconds, as the desk program ends as it should and its start options say so
+    /// (<see cref="StartOptions.ExitFade"/>): the channels that give light go to dark, the attributes of the lights stay
+    /// where they are, and it stays dark after. The outputs then end.
+    /// </summary>
+    /// <param name="seconds">How long the light takes to go out.</param>
+    public void FadeOutForExit(double seconds)
+    {
+        lock (_lock)
+        {
+            _exitStart = Now;
+            _exitSeconds = Math.Max(seconds, 0.001);
+            _outputChanges++;
+        }
+    }
+
+    // Call with the lock held. True while the light goes out as the desk program ends, and a moment after, so that the
+    // outputs read the last, dark frame.
+    private bool GoingOut(double now)
+    {
+        return _exitSeconds > 0 && now - _exitStart < _exitSeconds + 0.1;
+    }
+
+    // Call with the lock held, on the output at its end: as the desk program ends with a fade, the channels that give
+    // light are scaled on their way down to dark.
+    private void GoOut(byte[] output, double now)
+    {
+        if (_exitSeconds <= 0)
+            return;
+
+        byte factor = (byte)Math.Round((1 - Math.Clamp((now - _exitStart) / _exitSeconds, 0, 1)) * MaxLevel);
+        bool[] attribute = _roles.Attribute;
+        for (int channel = 0; channel < output.Length; channel++)
+        {
+            if (!attribute[channel])
+                output[channel] = Scale(output[channel], factor);
         }
     }
 

@@ -103,6 +103,17 @@ public sealed class SoloTests
     }
 
     [Fact]
+    public void AKeyHeldOnAChannelOfAUniverseThatGoesAwayBreaksNoFrame()
+    {
+        // Another device took the second universe away while a phone held a key of it.
+        _desk.SetUniverses(2);
+        _desk.HoldSolo("phone", up: true, "channel", 600, held: true);
+        _desk.SetUniverses(1);
+        Assert.Equal(Desk.UniverseSize, _desk.GetOutput().Length);
+        Assert.Equal([100, 50, 0, 0, 200, 100], _desk.GetOutput()[..6]);   // the key of nothing there is passed over
+    }
+
+    [Fact]
     public void AMemoryAUiHeldForASoloGoesBackWhereItStoodWhenTheUiGoes()
     {
         // The page moves the memory's fader for the solo, and back when its key comes up. A tablet that lost its

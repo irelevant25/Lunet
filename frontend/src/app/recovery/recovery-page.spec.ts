@@ -78,13 +78,13 @@ describe('the desk page: a show that stopped', () => {
     crash.value = 'continue';
     crash.dispatchEvent(new Event('change'));
     await fixture.whenStable();
-    expect(connection.last('SetStartOptions')).toEqual([{ openLastProject: true, afterCrash: 'continue', soundFade: 1 }]);
+    expect(connection.last('SetStartOptions')).toEqual([{ openLastProject: true, afterCrash: 'continue', soundFade: 1, exitFade: 0 }]);
     sounds.value = '-1';
     sounds.dispatchEvent(new Event('change'));
     last.value = 'off';
     last.dispatchEvent(new Event('change'));
     await fixture.whenStable();
-    expect(connection.last('SetStartOptions')).toEqual([{ openLastProject: false, afterCrash: 'continue', soundFade: -1 }]);
+    expect(connection.last('SetStartOptions')).toEqual([{ openLastProject: false, afterCrash: 'continue', soundFade: -1, exitFade: 0 }]);
 
     // another page on the PC changed them
     connection.emit('StartOptionsChanged', { openLastProject: true, afterCrash: 'clean', soundFade: 3 });

@@ -38,8 +38,19 @@ public sealed record StartOptions(bool OpenLastProject, string AfterCrash, doubl
     /// <summary>The choices of <see cref="SoundFade"/>, as Settings offers them.</summary>
     public static readonly double[] SoundFades = [SoundsOff, 0, 1, 2, 3, 5];
 
+    /// <summary>The choices of <see cref="ExitFade"/>, as Settings offers them: 0 holds the last look.</summary>
+    public static readonly double[] ExitFades = [0, 1, 2, 3, 5];
+
     /// <summary>A desk program that was never told otherwise.</summary>
     public static readonly StartOptions Default = new(OpenLastProject: true, Ask, SoundFade: 1);
+
+    /// <summary>
+    /// What the lights do when the desk program ends as it should (Exit, Windows shutting down, Ctrl+C), the same for
+    /// every output: 0 (at first) holds the last look (a box, an interface and a node keep it, sACN is not ended);
+    /// so many seconds fades the light to dark first (the attributes stay), and then every output ends. A crash
+    /// still holds what the outputs can hold.
+    /// </summary>
+    public double ExitFade { get; init; }
 
     /// <summary>The options, if they are among the choices.</summary>
     /// <exception cref="DeskException">Another choice.</exception>
@@ -49,6 +60,8 @@ public sealed record StartOptions(bool OpenLastProject, string AfterCrash, doubl
             throw new DeskException($"After a crash the desk asks (\"{Ask}\"), continues (\"{Continue}\") or starts clean (\"{Clean}\"), not \"{AfterCrash}\".");
         if (!SoundFades.Contains(SoundFade))
             throw new DeskException($"The sounds come back in {string.Join(", ", SoundFades.Where(seconds => seconds >= 0))} seconds, or stay off ({SoundsOff}), not in {SoundFade}.");
+        if (!ExitFades.Contains(ExitFade))
+            throw new DeskException($"When Lunet ends, the lights hold (0) or fade out in {string.Join(", ", ExitFades.Where(seconds => seconds > 0))} seconds, not in {ExitFade}.");
 
         return this;
     }
@@ -117,6 +130,7 @@ internal sealed class StartOptionsStore
                     OpenLastProject = checkedOptions.OpenLastProject,
                     AfterCrash = checkedOptions.AfterCrash,
                     SoundFade = checkedOptions.SoundFade,
+                    ExitFade = checkedOptions.ExitFade,
                 };
                 File.WriteAllText(written, JsonSerializer.Serialize(shape, Options));
                 File.Move(written, _path, overwrite: true);
@@ -145,7 +159,10 @@ internal sealed class StartOptionsStore
             return new StartOptions(
                 shape.OpenLastProject ?? StartOptions.Default.OpenLastProject,
                 shape.AfterCrash ?? StartOptions.Default.AfterCrash,
-                shape.SoundFade ?? StartOptions.Default.SoundFade).Checked();
+                shape.SoundFade ?? StartOptions.Default.SoundFade)
+            {
+                ExitFade = shape.ExitFade ?? StartOptions.Default.ExitFade,
+            }.Checked();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or DeskException)
         {
@@ -177,5 +194,7 @@ internal sealed class StartOptionsStore
         public string? AfterCrash { get; set; }
 
         public double? SoundFade { get; set; }
+
+        public double? ExitFade { get; set; }
     }
 }

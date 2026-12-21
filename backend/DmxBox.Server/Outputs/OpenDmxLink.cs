@@ -25,7 +25,9 @@ internal interface ISerialOutputLink : IDisposable
 /// <para>
 /// A frame takes 22.6 ms on the line (513 bytes of 11 bits at 250,000 baud). A serial port takes the
 /// bytes before they have gone out, and a break begun too early would cut the end of the frame off;
-/// so the frames are 30 ms apart, with time to spare.
+/// so the frames are 30 ms apart, with time to spare, and never begin sooner than
+/// <see cref="MinFrameGap"/> after the one before began: the thread's wait wakes on the system's
+/// clock, which on Windows can be 15.6 ms late for one frame and leave the next too little time.
 /// </para>
 /// <para>
 /// The interface does not answer anything: an open port that takes the frames is "sending", and
@@ -43,24 +45,29 @@ internal sealed class OpenDmxLink : ISerialOutputLink
     /// </summary>
     public static readonly TimeSpan BreakTime = TimeSpan.FromMicroseconds(150);
 
+    /// <summary>The least time from the beginning of one frame to the next: a frame takes 22.6 ms on the line.</summary>
+    public static readonly TimeSpan MinFrameGap = TimeSpan.FromMilliseconds(24);
+
     // How often a missing interface is looked for, and whether an open one is still there.
     private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(1);
 
     private readonly Desk _desk;
     private readonly string _name;
     private readonly Func<string, IOpenDmxPort> _portAt;
-    private readonly Func<string[]> _names;
     private readonly Action<string, string> _report;
     private readonly Action<TimeSpan> _pause;
     private readonly ILogger _logger;
+    private readonly SerialPortFinder _finder;
     private volatile int _universe;
 
     // Everything below belongs to the link's thread alone.
     private IOpenDmxPort? _port;
+    private string _at;   // the port open: the one the project names, or the one its interface came back at
     private TimeSpan _nextTry;
     private TimeSpan _nextPresence;
     private (string State, string Detail)? _reported;
     private string? _lastFailure;
+    private TimeSpan? _frameBegan;
 
     /// <summary>Prepares the link. Nothing is opened until it is run.</summary>
     /// <param name="desk">The desk whose output the interface has to play.</param>
@@ -71,6 +78,7 @@ internal sealed class OpenDmxLink : ISerialOutputLink
     /// <param name="report">Takes the state when it changes, and what it means.</param>
     /// <param name="logger">Gets a line when the interface comes or goes.</param>
     /// <param name="pause">Waits the time of a break; null for a real wait. The tests pass one that does not wait.</param>
+    /// <param name="ids">The identities of the USB devices at the ports now (<see cref="SerialPortIds.Now"/>, null).</param>
     public OpenDmxLink(
         Desk desk,
         string name,
@@ -79,16 +87,18 @@ internal sealed class OpenDmxLink : ISerialOutputLink
         Func<string[]> names,
         Action<string, string> report,
         ILogger logger,
-        Action<TimeSpan>? pause = null)
+        Action<TimeSpan>? pause = null,
+        Func<IReadOnlyList<SerialPortId>>? ids = null)
     {
         _desk = desk;
         _name = name;
+        _at = name;
         _universe = universe;
         _portAt = portAt;
-        _names = names;
         _report = report;
         _logger = logger;
         _pause = pause ?? Pause;
+        _finder = new SerialPortFinder(name, names, ids ?? SerialPortIds.Now);
     }
 
     /// <inheritdoc />
@@ -157,13 +167,13 @@ internal sealed class OpenDmxLink : ISerialOutputLink
     private void Open(TimeSpan now)
     {
         _nextTry = now + RetryInterval;
-        if (!_names().Contains(_name, StringComparer.OrdinalIgnoreCase))
+        if (_finder.Find() is not { } at)
         {
             Report(OutputView.Missing, $"{_name} is not there: is the interface plugged in?");
             return;
         }
 
-        IOpenDmxPort port = _portAt(_name);
+        IOpenDmxPort port = _portAt(at);
         try
         {
             port.Open();
@@ -175,38 +185,50 @@ internal sealed class OpenDmxLink : ISerialOutputLink
         }
 
         _port = port;
+        _at = at;
+        _finder.Opened(at);
         _lastFailure = null;
         _nextPresence = now + RetryInterval;
-        _logger.LogInformation("The Open DMX USB at {Port} is open.", _name);
-        SendFrame();
+        _logger.LogInformation("The Open DMX USB at {Port} is open.", at);
+        SendFrame(now);
         Report(
             OutputView.Sending,
-            "33 frames a second go out. An Open DMX USB does not answer, so only the lights show that DMX comes out.");
+            (at == _name ? "" : $"At {at}: the interface of {_name} came back there. ")
+                + "33 frames a second go out. An Open DMX USB does not answer, so only the lights show that DMX comes out.");
     }
 
     private void Serve(TimeSpan now)
     {
-        SendFrame();
+        SendFrame(now);
 
         // A port that went away can take its time to fail a write; the list of ports knows at once.
         if (now >= _nextPresence)
         {
             _nextPresence = now + RetryInterval;
-            if (!_names().Contains(_name, StringComparer.OrdinalIgnoreCase))
-                throw new IOException($"{_name} went away: the interface was pulled out.");
+            if (!_finder.There(_at))
+                throw new IOException($"{_at} went away: the interface was pulled out.");
         }
     }
 
-    // One whole frame on the line: the break, the mark after it, the start code and the levels.
-    private void SendFrame()
+    // One whole frame on the line: the break, the mark after it, the start code and the levels. Never sooner than
+    // MinFrameGap after the frame before began, which may still be on its way out of the port.
+    private void SendFrame(TimeSpan now)
     {
         // Nothing while the desk holds its output; the line stays without DMX, as it was since the desk stopped.
         if (_desk.OutputHeld)
             return;
 
+        if (_frameBegan is { } began && now - began < MinFrameGap)
+        {
+            TimeSpan rest = MinFrameGap - (now - began);
+            _pause(rest);
+            now += rest;
+        }
+
+        _frameBegan = now;
         IOpenDmxPort port = _port!;
         int universe = _universe;
-        byte[] output = _desk.GetOutput();
+        byte[] output = _desk.OutputFrame();
         ReadOnlySpan<byte> levels = universe >= 1 && universe * Desk.UniverseSize <= output.Length
             ? output.AsSpan((universe - 1) * Desk.UniverseSize, Desk.UniverseSize)
             : [];
@@ -223,6 +245,7 @@ internal sealed class OpenDmxLink : ISerialOutputLink
         bool wasOpen = _port is not null;
         _port?.Dispose();
         _port = null;
+        _frameBegan = null;
         _nextTry = now + RetryInterval;
 
         string why = reason switch

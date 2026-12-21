@@ -19,7 +19,7 @@ public sealed class OpenDmxLinkTests : IDisposable
     {
         _link = new OpenDmxLink(
             _desk, _device.Name, universe: 1, _device.PortAt, _device.Names,
-            (state, detail) => _reports.Add((state, detail)), NullLogger.Instance, _pauses.Add);
+            (state, detail) => _reports.Add((state, detail)), NullLogger.Instance, _pauses.Add, _device.Ids);
     }
 
     private (string State, string Detail) State => _reports[^1];
@@ -44,6 +44,48 @@ public sealed class OpenDmxLinkTests : IDisposable
         Assert.Equal(100, frame[1]);     // channel 1, the desk's master in it as for a box
         Assert.Equal([OpenDmxLink.BreakTime], _pauses);   // the line stays low for the break, at the least
         Assert.True(OpenDmxLink.BreakTime >= TimeSpan.FromMicroseconds(92));
+    }
+
+    [Fact]
+    public void AFrameNeverBeginsSoonerThan24MillisecondsAfterTheOneBefore()
+    {
+        // Worked out from the loop: Windows wakes the thread on its 15.6 ms clock, so a round that came late left the
+        // next one 15 ms after it, while the frame before (22.6 ms on the line) was still going out of the port.
+        _link.Step(At(0));
+        _pauses.Clear();
+
+        _link.Step(At(15));   // too soon: it waits for the rest of the 24 ms first
+        Assert.Equal([TimeSpan.FromMilliseconds(9), OpenDmxLink.BreakTime], _pauses);
+        _pauses.Clear();
+
+        _link.Step(At(40));   // 16 ms after the frame before began, at 24
+        Assert.Equal([TimeSpan.FromMilliseconds(8), OpenDmxLink.BreakTime], _pauses);
+        _pauses.Clear();
+
+        _link.Step(At(80));   // in time: no wait but the break's
+        Assert.Equal([OpenDmxLink.BreakTime], _pauses);
+        Assert.Equal(4, _device.Frames.Length);
+    }
+
+    [Fact]
+    public void AnInterfaceThatComesBackAtAnotherPortIsFoundByItsSerialNumber()
+    {
+        // Pulled out in a show and plugged in again, it came back as another port: before, it had to be pointed at
+        // again by hand, with the stack switched off.
+        _link.Step(At(0));
+        _device.PullOut();
+        _link.Step(At(30));
+        Assert.Equal(OutputView.Missing, State.State);
+
+        _device.PlugIn(at: "COM12");
+        _link.Step(At(1100));
+        Assert.Equal(OutputView.Sending, State.State);
+        Assert.StartsWith("At COM12: the interface of COM8 came back there.", State.Detail);
+        Assert.Equal(2, _device.Opens);
+
+        _link.Step(At(1130));
+        _link.Step(At(2200));   // its presence is checked at the port it is at
+        Assert.Equal(OutputView.Sending, State.State);
     }
 
     [Fact]

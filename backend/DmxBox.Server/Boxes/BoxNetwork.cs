@@ -44,6 +44,10 @@ internal sealed class BoxNetwork : BackgroundService
 
     private readonly Lock _lock = new();
     private readonly Dictionary<string, Running> _links = new(StringComparer.Ordinal);
+
+    // The boxes that answered since the project was opened, by address, with their outputs: while the project lists
+    // none, a box that drops out keeps its place in the automatic wiring (BoxWiring.Views).
+    private readonly Dictionary<string, int> _seen = new(StringComparer.Ordinal);
     private readonly List<Task> _finishing = [];   // links that were stopped and are being waited for
     private bool _closed;
 
@@ -158,6 +162,21 @@ internal sealed class BoxNetwork : BackgroundService
                 Start(address);
 
             RewireLocked();
+        }
+    }
+
+    /// <summary>
+    /// Another project opened: the boxes it finds wire themselves anew, in their order, without the places of the
+    /// boxes the project before saw (see <see cref="BoxWiring.Views"/>).
+    /// </summary>
+    /// <param name="project">Its name; not needed.</param>
+    public void ProjectOpened(string project)
+    {
+        lock (_lock)
+        {
+            _seen.Clear();
+            if (!_closed)
+                RewireLocked();
         }
     }
 
@@ -343,7 +362,10 @@ internal sealed class BoxNetwork : BackgroundService
     private void RewireLocked()
     {
         BoxStatus[] links = [.. _links.Values.Select(running => running.Link.Status)];
-        BoxView[] views = BoxWiring.Views(_desk.Boxes, links, _desk.Universes);
+        foreach (BoxStatus link in links.Where(link => link.Connected))
+            _seen[link.Host] = link.Outputs;
+
+        BoxView[] views = BoxWiring.Views(_desk.Boxes, links, _desk.Universes, _seen);
         var plays = views.ToDictionary(view => view.Address, view => view.Universes, StringComparer.Ordinal);
         foreach ((string address, Running running) in _links)
         {

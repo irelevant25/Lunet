@@ -97,6 +97,11 @@ internal sealed partial class Desk
     private long _outputChanges;
     private long _projectChanges;
 
+    // The last frame worked out for the outputs (OutputFrame): the count of changes it was worked out at, and when.
+    private byte[]? _frame;
+    private long _frameChanges = -1;
+    private double _frameAt;
+
     private readonly TimeProvider _time;
     private readonly long _born;
 
@@ -180,6 +185,35 @@ internal sealed partial class Desk
             {
                 return _outputChanges;
             }
+        }
+    }
+
+    /// <summary>
+    /// How long a frame worked out for the outputs (<see cref="OutputFrame"/>) serves the others that read after it,
+    /// when nothing changed: less than a tick of the clock, so that each tick's light is worked out anew.
+    /// </summary>
+    public static readonly TimeSpan FrameLife = TimeSpan.FromMilliseconds(20);
+
+    /// <summary>
+    /// The levels the outputs send at this moment, as <see cref="GetOutput"/> works them out, but worked out once for
+    /// all of them: the outputs that read within <see cref="FrameLife"/> of each other, with no change between
+    /// (<see cref="OutputChanges"/>), get the same frame. So every universe shows the same moment, and the work under
+    /// the desk's lock is done once, not once for every box, node and interface.
+    /// </summary>
+    /// <returns>A copy the caller may keep: a level for every channel of the project's universes.</returns>
+    public byte[] OutputFrame()
+    {
+        lock (_lock)
+        {
+            double now = Now;
+            if (_frame is null || _frameChanges != _outputChanges || now - _frameAt >= FrameLife.TotalSeconds || now < _frameAt)
+            {
+                _frame = GetOutput();
+                _frameChanges = _outputChanges;
+                _frameAt = now;
+            }
+
+            return (byte[])_frame.Clone();
         }
     }
 
@@ -324,6 +358,7 @@ internal sealed partial class Desk
 
             effects?.PutAttributes(output, touched: null);
             ComeBack(output, now);
+            GoOut(output, now);
 
             // last of all: a pan or a tilt held between limits of its light stays there, whatever moved it
             foreach (AxisLimit limit in _roles.AxisLimits)

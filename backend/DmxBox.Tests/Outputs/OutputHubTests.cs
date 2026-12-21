@@ -71,17 +71,18 @@ public sealed class OutputHubTests : IDisposable
     }
 
     [Fact]
-    public async Task OutputsCannotChangeWhileTheStackIsLive()
+    public async Task OutputsChangeWhileTheStackIsLiveAndTheShowGoesOn()
     {
+        // The outputs are wiring, not the show: one is repaired in the middle of it, the stack stays live.
         await using TestServer server = await StartAsync();
         await using HubClient ui = await server.ConnectAsync();
         await ui.InvokeAsync("AddStackStep", new { target = "channel", number = 1, value = 255, up = 1, wait = 0, down = 1 });
         await ui.InvokeAsync("SetStackLive", true);
 
-        var error = await Assert.ThrowsAsync<HubCallException>(() => ui.InvokeAsync(
-            "SetOutputs", (object)new[] { new { kind = "sacn", target = "multicast", ports = new[] { new { universe = 1, address = 1 } } } }));
+        await ui.InvokeAsync("SetOutputs", (object)new[] { new { kind = "sacn", target = "127.0.0.1", ports = new[] { new { universe = 1, address = 9 } } } });
 
-        Assert.Contains("The stack is live", error.Message);
+        await Wait.UntilAsync(() => _receiver.Packets.Any(packet => packet.Universe == 9), "The receiver got nothing.");
+        Assert.True((await ui.InvokeAsync("GetPlayback")).GetProperty("stack").GetProperty("live").GetBoolean());
     }
 
     [Fact]

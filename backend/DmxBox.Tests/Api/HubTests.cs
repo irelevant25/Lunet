@@ -692,9 +692,14 @@ public sealed class HubTests
         Assert.Equal(connected, (await ui.InvokeAsync("Hello")).GetProperty("boxes").GetRawText());
         Assert.Equal(connected, (await ui.InvokeAsync("GetBoxes")).GetRawText());
 
-        // While the project lists no boxes, only the boxes that answer are shown.
+        // While the project lists no boxes, a box that drops out leaves a gap until another project opens: shown as not
+        // answering, its universe kept for it, so that the other boxes keep theirs.
         server.Box.Unplug();
-        await AssertNextAsync(ui, "BoxesChanged", "[[]]");
+        HubMessage gone = await NextAsync(ui, "BoxesChanged");
+        JsonElement box = Assert.Single(Assert.Single(gone.Arguments).EnumerateArray());
+        Assert.Equal("pretend-box", box.GetProperty("address").GetString());
+        Assert.False(box.GetProperty("connected").GetBoolean());
+        Assert.Equal("[1]", box.GetProperty("universes").GetRawText());
     }
 
     [Fact]

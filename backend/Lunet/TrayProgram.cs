@@ -18,8 +18,9 @@ internal static class TrayProgram
     // Started a second time, Lunet asks the first one to open the page, and ends.
     private const string OpenPageSignal = @"Local\Lunet.OpenPage";
 
-    // How long the desk program may take to stop after Exit, as after Ctrl+C.
-    private static readonly TimeSpan StopTime = TimeSpan.FromSeconds(10);
+    // How long the desk program may take to stop after Exit, as after Ctrl+C: the light going out first, if Settings
+    // says so (at most 5 seconds), then the rest.
+    private static readonly TimeSpan StopTime = TimeSpan.FromSeconds(15);
 
     [STAThread]
     private static int Main(string[] args)

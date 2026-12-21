@@ -57,11 +57,12 @@ public sealed class RecoveryHubTests : IDisposable
         await using HubClient ui = await server.ConnectAsync();
         await using HubClient other = await server.ConnectAsync();
 
-        Assert.Equal("""{"openLastProject":true,"afterCrash":"ask","soundFade":1}""", (await ui.InvokeAsync("GetStartOptions")).GetRawText());
-        string set = (await ui.InvokeAsync("SetStartOptions", new { openLastProject = false, afterCrash = "continue", soundFade = -1 })).GetRawText();
-        Assert.Equal("""{"openLastProject":false,"afterCrash":"continue","soundFade":-1}""", set);
+        Assert.Equal("""{"openLastProject":true,"afterCrash":"ask","soundFade":1,"exitFade":0}""", (await ui.InvokeAsync("GetStartOptions")).GetRawText());
+        string set = (await ui.InvokeAsync("SetStartOptions", new { openLastProject = false, afterCrash = "continue", soundFade = -1, exitFade = 3 })).GetRawText();
+        Assert.Equal("""{"openLastProject":false,"afterCrash":"continue","soundFade":-1,"exitFade":3}""", set);
         Assert.Equal($"[{set}]", "[" + string.Join(",", (await UntilAsync(other, "StartOptionsChanged")).Arguments.Select(argument => argument.GetRawText())) + "]");
         await Assert.ThrowsAsync<HubCallException>(() => ui.InvokeAsync("SetStartOptions", new { openLastProject = true, afterCrash = "pray", soundFade = 1 }));
+        await Assert.ThrowsAsync<HubCallException>(() => ui.InvokeAsync("SetStartOptions", new { openLastProject = true, afterCrash = "ask", soundFade = 1, exitFade = 4 }));
         Assert.Null((await ui.InvokeAsync("GetRecovery")).ValueKind is JsonValueKind.Null ? null : "an offer");
     }
 
