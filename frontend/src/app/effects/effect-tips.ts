@@ -56,7 +56,9 @@ export const EFFECT_TIPS = {
   direction: 'Forward, or back: the other way through the lights, the other way round a circle.',
   run: 'In a loop, or there and back: a cycle forward, the next one backward. Each layer goes there and back over its own cycles.',
   times:
-    'How many cycles it runs; then it stays at the end of its last one until it is stopped. 0: for ever.',
+    'How many cycles it runs, counted from its start; started by its key or fader, it then goes out in its fade-out. 0: for ever.',
+  begin:
+    'On the beat: when it begins once started. At once, in step with the count; on the next beat; or where its next cycle begins on the count, so that a chase starts on the bar line.',
   offset:
     'How far into its cycle it starts: of two effects at the same speed, one starting at 50 % runs half a cycle after the other. Each layer starts by its own.',
   follows:

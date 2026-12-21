@@ -137,7 +137,8 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
   /**
    * Gives a preset of the console to the lights chosen on its Stage, live: a color and a position move their
    * channel faders (as a key of a matrix and a pad do) and take them out of the effects that colored or moved
-   * them (latest takes precedence), an effect runs a copy of it on them, a stop ends the copies they run.
+   * them (latest takes precedence), an effect runs a copy of it on them, a stop ends the copies they run, a release
+   * hands them back to the effects that ran on them (what colors and positions gave them taken away, in its time).
    * Nothing of the project changes; Clear takes it all away.
    */
   givePreset(number: number): void {
@@ -159,10 +160,14 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
         const brightened = preset.kind === 'color' ? this.brightenedLights() : new Set<number>();
         for (const light of lights) {
           const judged = brightened.has(light.id) ? this.shownChannels() : this.shownWithoutEffects();
+          // a head the preset keeps a place of its own for goes there, the others to its pan and tilt
+          const place = preset.heads?.find((head) => head.light === light.id);
           const own =
             preset.kind === 'color'
               ? this.fixtureColorChanges(light, color, judged)
-              : this.fixturePositionChanges(light, preset.pan / 100, preset.tilt / 100);
+              : place
+                ? this.fixturePositionChanges(light, place.pan / 65535, place.tilt / 65535)
+                : this.fixturePositionChanges(light, preset.pan / 100, preset.tilt / 100);
           for (const [channel, level] of own) changes.set(channel, level);
         }
         // the desk program takes the lights out of the effects and moves the faders in the preset's time (a
@@ -177,6 +182,11 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
       case 'effect':
         this.connection
           .invoke('GiveLiveEffect', preset.effect, chosen)
+          .catch((error: Error) => this.say(error.message));
+        return;
+      case 'release':
+        this.connection
+          .invoke('ReleaseLights', chosen, preset.time ?? 0)
           .catch((error: Error) => this.say(error.message));
         return;
       default:

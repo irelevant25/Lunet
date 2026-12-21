@@ -14,6 +14,14 @@ namespace DmxBox.Server.VirtualConsole;
 /// <param name="Pages">The pages, in the order of their keys.</param>
 public sealed partial record ConsolePlan(ConsolePage[] Pages)
 {
+    /// <summary>
+    /// Counts the changes of the console in this desk program. A page sends back the one it changed, so that a change
+    /// made from an older console is refused when another page changed it meanwhile, rather than taking its change away
+    /// (see Desk.SetConsole). No part of the project file.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public long Revision { get; init; }
+
     /// <summary>The squares of a page across, unless it has its own size.</summary>
     public const int DefaultColumns = 16;
 
@@ -112,7 +120,7 @@ public sealed partial record ConsolePlan(ConsolePage[] Pages)
     /// <param name="other">The plan to compare with.</param>
     public bool SameAs(ConsolePlan other)
     {
-        return JsonSerializer.Serialize(this, Compared) == JsonSerializer.Serialize(other, Compared);
+        return JsonSerializer.Serialize(this with { Revision = 0 }, Compared) == JsonSerializer.Serialize(other with { Revision = 0 }, Compared);
     }
 
     /// <summary>The control with this number, and the page it is on (from 1); null when no page has it.</summary>
@@ -153,6 +161,12 @@ public sealed partial record ConsolePlan(ConsolePage[] Pages)
     /// </summary>
     internal bool HasVersion21Parts => Presets.Length > 0 || Controls.Any(control =>
         control.Kind == ConsoleControl.StageKind || control.Targets.Any(target => target.Kind == ConsoleTarget.PresetKind));
+
+    /// <summary>
+    /// True when the plan has what came with version 26 of the project files: a preset that releases the lights, or a
+    /// position preset with a place of its own for each head.
+    /// </summary>
+    internal bool HasVersion26Parts => Presets.Any(preset => preset.Kind == ConsolePreset.ReleaseKind || preset.Heads.Length > 0);
 
     /// <summary>True when the plan has what came with version 20 of the project files: a page of its own size.</summary>
     internal bool HasVersion20Parts => Pages.Any(page => page.Columns != DefaultColumns || page.Rows != DefaultRows);

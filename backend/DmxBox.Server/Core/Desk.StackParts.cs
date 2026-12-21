@@ -12,7 +12,12 @@ internal partial class Desk
     }
 
     // A fader on its way: from one level to another, over some seconds.
-    private readonly record struct FaderMove(double Start, double Seconds, int From, int To);
+    // A fader the stack moves: from when, how long, from and to; "Final" where it stands at the end when that is not
+    // "To" (a pan or tilt of a head with a home of its own goes to its home on the way to 0, which means home).
+    private readonly record struct FaderMove(double Start, double Seconds, int From, int To, int? Final = null)
+    {
+        public int Target => Final ?? To;
+    }
 
     // A crossfade of the stack, see _crossfade: the faders that take part, each with the level it
     // starts from and the level it goes to, the light they give at the start and at the end, how

@@ -5,6 +5,7 @@ import { EffectLayers } from '../effect-layers/effect-layers';
 import { layerOff, withLayerChange, withLayerMoved, withoutLayer } from '../effect-layering';
 import {
   BEAT_CHOICES,
+  EFFECT_BEGINS,
   EFFECT_RUNS,
   beatsAt,
   beatsPlace,
@@ -13,7 +14,7 @@ import {
   newEffect,
 } from '../effect-shapes';
 import { EFFECT_TIPS } from '../effect-tips';
-import { EFFECT_NAME_LENGTH, Effect, EffectRun, MAX_EFFECT_LAYERS, MAX_EFFECT_TIMES } from '../effects';
+import { EFFECT_NAME_LENGTH, Effect, EffectBegin, EffectRun, MAX_EFFECT_LAYERS, MAX_EFFECT_TIMES } from '../effects';
 
 /** The fields of the effect itself that are typed as numbers. */
 type NumberKey = 'speed' | 'fadeIn' | 'fadeOut' | 'times';
@@ -41,6 +42,7 @@ export class EffectEditor {
 
   protected readonly tips = EFFECT_TIPS;
   protected readonly runs = EFFECT_RUNS;
+  protected readonly begins = EFFECT_BEGINS;
   protected readonly maxTimes = MAX_EFFECT_TIMES;
   protected readonly nameLength = EFFECT_NAME_LENGTH;
   protected readonly locked = this.store.live;
@@ -89,6 +91,13 @@ export class EffectEditor {
 
   protected chooseRun(run: EffectRun): void {
     this.updateEffect({ run });
+  }
+
+  /** When an effect on the beat begins once started. */
+  protected readonly begin = computed(() => this.effect().begin ?? 'now');
+
+  protected chooseBegin(begin: EffectBegin): void {
+    this.updateEffect({ begin });
   }
 
   /**

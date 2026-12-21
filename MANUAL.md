@@ -1462,7 +1462,8 @@ plan; a pixel effect works on every cell of its lights, by where the cell is on 
   so.)
 * **Live** (in the middle, under the preview): the speed, size and spread of this run of the effect, with all its layers,
   on lying faders. They change the run only, not the effect, and work also while the stack is live; nothing
-  of it is saved or undone. **↺** takes the effect's own values again, **Keep** stores these in the effect
+  of it is saved or undone. When the effect stops (its fader at zero, and Clear), they end: its next start
+  runs with its own values. **↺** takes the effect's own values again, **Keep** stores these in the effect
   (and in its layers the sizes and spreads they play at). The speed fader goes in octaves: twice as fast is
   always the same way further. While Rate is lit, a line under them says how fast the effect really runs (its
   room stays when it says nothing, so that nothing moves). For an effect
@@ -1597,14 +1598,20 @@ plan; a pixel effect works on every cell of its lights, by where the cell is on 
   shapes).
 * **Blocks:** lights next to each other in the order that move as one; 2 makes pairs.
 * **Wings:** the lights split into parts, every second one the other way round; 2 runs from both ends to the
-  middle, or out from it.
+  middle, or out from it. Wings of unequal length (five lights in two) go at the same spacing and mirror each
+  other.
 * **Direction:** forward, or back: the other way through the lights, the other way round a circle.
 * **Fade** (**In** and **Out**): the seconds the key takes to move the fader from zero to full and back. A
   movement grows from where the heads point, and shrinks back to it.
 * **Runs:** in a loop, or there and back: a cycle forward, the next one backward (the preview shows both).
-  Each layer goes there and back over its own cycles.
-* **Times:** how many cycles it runs; then it stays at the end of its last one until it is stopped. 0 for
-  ever.
+  Each layer goes there and back over its own cycles. A random movement and a smooth intensity there and back
+  swing between the same two points.
+* **Times:** how many cycles it runs, counted from where it started; started by its key or fader, it then goes
+  out in its fade-out by itself (a bump, a hit), and its key goes dark. Played by a sequence, it stays at the
+  end of its last one. 0 for ever.
+* **Begins** (an effect on the beat): **At once**, in step with the count where it stands; **Next beat**; or
+  **Next cycle**, where its next cycle begins on the count, so that a chase starts on the bar line. Its key is
+  lit meanwhile. A project with Next beat or Next cycle is a file of version 26.
 * **Starts at:** how far into its cycle it starts, in per cent: two effects of the same speed, one starting
   at 50 %, run half a cycle apart. Each layer starts by its own: the effect's moves only layer 1.
 * **Rate** (Main, General): while it is lit, every effect in BPM runs at its speed times the tempo over 120
@@ -1933,19 +1940,30 @@ the pars amber, each chosen and given in two presses.
   * **Color:** the lights mix it, or a head with a color wheel turns it to the slot nearest it; a dark light
     comes up to full with it.
   * **Position:** where the moving heads point, as the pan and the tilt in per cent of each head's own;
-    **Take from the chosen** takes them from the first head chosen on the Stage, as it points now (aim it on
-    the Fixtures view or with a pad first). A color takes the first light's color the same way.
-  * **In** (a color and a position): how long the lights take to get there, 0 to 60 seconds; 0 is at once. A
+    **Take from the chosen** keeps where each head chosen on the Stage points now, a place of its own for each,
+    to the 16 bits of its fine channels, so that heads hung at different places all meet one spot (aim them on
+    the Fixtures view or with a pad first); the row then says how many heads it keeps. A head it keeps no
+    place for takes the pan and tilt in per cent, which come from the first head. A pad or a preset never sends
+    a pan or a tilt of exactly 0, the home of a head that has one. A color takes the first light's color the
+    same way. A project with such a preset is a file of version 26.
+  * **In** (a color, a position and a release): how long the lights take to get there, 0 to 60 seconds; 0 is at once. A
     new position takes 1 second, a new color 0. The desk moves their faders at an even pace, a pan and a tilt
     with their fine channels as one value, so that a head goes its way smoothly; a color wheel, a gobo wheel
     and a shutter jump at once, as on a lighting desk. A fader moved by hand, a cue and Clear take a light out
     of its way.
   * **Effect:** an effect of the project (a movement, a chase of colors, a rainbow ...): a copy of it runs on
-    the chosen lights, at full, from the press, at the effect's speed or on the beat. The effect itself, its
+    the chosen lights from the press, coming in and going out in the effect's own fade times, at the effect's
+    speed or on the beat. The effect itself, its
     key and its fader stay as they are. A light runs one effect of each kind given to it, the latest: a
     movement given to two heads takes them from the movement they had, and their color effect goes on. The
     button of an effect is lit while the effect runs on a light chosen now, half lit while it runs on others.
-  * **Stop:** the effects given to the chosen lights end.
+  * **Stop:** the effects given to the chosen lights end, in their fade-out times.
+  * **Release:** the chosen lights go back to the effects that ran on them: what color and position presets gave
+    them is taken away (their faders back where they stood before, unless moved by hand since; a memory that
+    held a head holds it again), the effects that colored or moved them take them again, without starting anew
+    for the others, and a copy of an effect they left takes them back. In its time they glide back from where
+    they are. A color given to a copy of an effect with a movement layer leaves the heads moving. A project
+    with a Release preset is a file of version 26.
 * A button of a preset gives it at a press; it has no Toggle or Flash. Without lights chosen, it says to choose
   some first.
 * What is given last counts: a color takes the chosen lights out of the color effects running on them, and a

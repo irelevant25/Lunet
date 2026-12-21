@@ -3,7 +3,7 @@
     <h2 id="presets-title">Presets</h2>
     <p class="hint">
       A button of a preset gives it to the lights chosen on the console's Stage, live: Clear takes it away.
-      An effect runs on them from the press, at its speed; Stop ends it.
+      An effect runs on them from the press, at its speed; Stop ends it; Release gives them back to the effects that ran on them.
     </p>
     @if (presets().length === 0) {
       <p class="hint">No presets yet: + Preset makes one.</p>
@@ -75,11 +75,14 @@
                     }
                   </select>
                 }
+                @case ('release') {
+                  <span class="none">Gives the chosen lights back to their effects</span>
+                }
                 @default {
                   <span class="none">Ends the effects of the chosen lights</span>
                 }
               }
-              @if (preset.kind === 'color' || preset.kind === 'position') {
+              @if (preset.kind === 'color' || preset.kind === 'position' || preset.kind === 'release') {
                 <label>
                   In
                   <input
@@ -93,6 +96,11 @@
                   />
                   s
                 </label>
+              }
+              @if (preset.kind === 'position' && (preset.heads?.length ?? 0) > 0) {
+                <span class="none">{{ preset.heads!.length }} {{ preset.heads!.length === 1 ? 'head' : 'heads' }} each at a place of its own</span>
+              }
+              @if (preset.kind === 'color' || preset.kind === 'position') {
                 <button
                   type="button"
                   class="take"

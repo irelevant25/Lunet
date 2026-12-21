@@ -42,6 +42,9 @@ export type EffectOrder = 'address' | 'left' | 'center' | 'random';
 export type EffectBlend = '' | 'add' | 'mask' | 'subtract';
 /** How an effect runs: round and round, or there and back. */
 export type EffectRun = 'loop' | 'bounce';
+
+/** When an effect on the beat begins once started: at once, on the next beat, or where its next cycle begins. */
+export type EffectBegin = 'now' | 'beat' | 'cycle';
 /**
  * What the wave of an intensity moves: '' the brightness, or a channel of a light from the fixture
  * library found by its name (the strobe also at a light's letter S).
@@ -126,8 +129,10 @@ export interface Effect {
   smooth?: boolean;
   /** Round and round, or there and back ('loop' when missing). */
   run?: EffectRun;
-  /** How many cycles it runs before it stays at its end; 0 (or missing) for ever. */
+  /** How many cycles it runs, counted from its start; 0 (or missing) for ever. Started by its key, it then ends itself. */
   times?: number;
+  /** On the beat: when it begins once started ('now' when missing). */
+  begin?: EffectBegin;
   /** Where in its cycle it starts, per cent. */
   offset?: number;
   /** An intensity: what its wave moves; '' (or missing) the brightness. */

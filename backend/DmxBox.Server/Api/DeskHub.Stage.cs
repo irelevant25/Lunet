@@ -9,7 +9,7 @@ internal partial class DeskHub
     /// <summary>The stage plan of the project: the size of the stage and the lights of the rig on it.</summary>
     public StagePlan GetStage()
     {
-        return _desk.Stage;
+        return _desk.StageForPages;
     }
 
     /// <summary>
@@ -22,10 +22,10 @@ internal partial class DeskHub
     {
         bool changed;
         using (_history.Change("the stage plan", "stage"))
-            changed = _desk.SetStage(plan);
+            changed = _desk.SetStage(plan, Context.ConnectionId);
 
         if (changed)
-            await Clients.All.StageChanged(_desk.Stage);
+            await Clients.All.StageChanged(_desk.StageForPages);
 
         await TellProjectAsync();
     }
@@ -48,10 +48,10 @@ internal partial class DeskHub
     {
         bool changed;
         using (_history.Change(picture is null ? "taking the picture of the stage away" : "the picture of the stage"))
-            changed = _desk.SetStagePicture(picture);
+            changed = _desk.SetStagePicture(picture, Context.ConnectionId);
 
         if (changed)
-            await Clients.All.StageChanged(_desk.Stage);
+            await Clients.All.StageChanged(_desk.StageForPages);
 
         await TellProjectAsync();
     }

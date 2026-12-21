@@ -144,6 +144,23 @@ public sealed class EffectRuleTests
     }
 
     [Fact]
+    public void AColorEffectFadesInOnALightWhoseDimmerIsUpAndWhoseColorsAreAtZero()
+    {
+        // A memory holds the PAR's dimmer at full and no color is up. The effect's color took the cell whole,
+        // whatever the effect's level: a fade-in of 3 seconds popped to full on its first frame.
+        _desk.SetStage(Plan(Par()));
+        _desk.SetChannel(1, 255);
+        Start(On(1, Effect.ColorKind, "chase", 1) with { Colors = ["#ff0000"] });
+
+        _desk.SetEffectControl(1, "level", 20);
+        Assert.Equal([255, 51, 0, 0], Output(1, 4));    // a fifth of the red: on its way in
+        _desk.SetEffectControl(1, "level", 60);
+        Assert.Equal([255, 153, 0, 0], Output(1, 4));
+        _desk.SetEffectControl(1, "level", 100);
+        Assert.Equal([255, 255, 0, 0], Output(1, 4));
+    }
+
+    [Fact]
     public void TheFaderOfAColorEffectMixesItWithTheColorTheRestGives()
     {
         _desk.SetStage(Plan(Par()));

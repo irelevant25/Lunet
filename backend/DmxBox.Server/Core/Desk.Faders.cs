@@ -214,6 +214,7 @@ internal partial class Desk
         Array.Clear(_memoryLevels);
         EndSequenceHolds();
         _fades.Clear();
+        ForgetGifts();
         StopEffects();
         StopSounds();
         _moved.Clear();

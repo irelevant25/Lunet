@@ -18,6 +18,14 @@ namespace DmxBox.Server.Stage;
 /// <param name="Lights">The lights, in no particular order.</param>
 public sealed record StagePlan(int Width, int Depth, StageLight[] Lights)
 {
+    /// <summary>
+    /// Counts the changes of the plan in this desk program. A page sends back the one it changed, so that a change
+    /// made from an older plan is refused when another page changed it meanwhile, rather than taking its change away
+    /// (see Desk.SetStage). No part of the project file.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public long Revision { get; init; }
+
     /// <summary>The size of the stage of a new plan, in squares.</summary>
     public const int DefaultWidth = 16;
 

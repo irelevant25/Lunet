@@ -147,7 +147,7 @@ internal partial class Desk
     private void EndMoves()
     {
         foreach ((Fader fader, FaderMove move) in _moves.ToArray())
-            SetByStack(fader, (byte)move.To);
+            SetByStack(fader, (byte)move.Target);
         _moves.Clear();
         _crossfade = null;
     }
@@ -420,7 +420,7 @@ internal partial class Desk
         foreach (Fader fader in faders)
         {
             byte from = LevelOf(fader);
-            cross.Faders[fader] = (from, _moves.TryGetValue(fader, out FaderMove move) ? (byte)move.To : from);
+            cross.Faders[fader] = (from, _moves.TryGetValue(fader, out FaderMove move) ? (byte)move.Target : from);
         }
 
         foreach ((Fader fader, (byte from, byte to)) in cross.Faders)
@@ -469,7 +469,7 @@ internal partial class Desk
         foreach (Fader fader in leaving.Where(GivesLook))
             Contribute(going, fader, LevelOf(fader));
         foreach (Fader fader in coming.Where(GivesLook))
-            Contribute(arriving, fader, _moves.TryGetValue(fader, out FaderMove move) ? (byte)move.To : LevelOf(fader));
+            Contribute(arriving, fader, _moves.TryGetValue(fader, out FaderMove move) ? (byte)move.Target : LevelOf(fader));
 
         for (int channel = 0; channel < going.Length; channel++)
         {
@@ -558,7 +558,7 @@ internal partial class Desk
 
     private void StartMove(Fader fader, int to, double seconds, double now)
     {
-        _moves[fader] = new FaderMove(now, seconds, LevelOf(fader), to);
+        _moves[fader] = HomedMove(fader, LevelOf(fader), to, seconds, now);
 
         // A channel fader the stack starts to move takes its channel, like one moved by hand, out of a fade too.
         if (fader.Channel)
@@ -612,6 +612,22 @@ internal partial class Desk
         }
     }
 
+    // Call with the lock held. A move of a fader; for the pan or the tilt of a head with a home of its own (where 0 means
+    // home), one that sets off from 0 sets off from the home, and one that goes to 0 goes to the home and stands at 0
+    // there: the head no longer swung first to the edge, nor glided to the edge to jump home on its last frame.
+    private FaderMove HomedMove(Fader fader, int from, int to, double seconds, double now)
+    {
+        int index = fader.Number - 1;
+        if (!fader.Channel || _roles.AxisHomes.FirstOrDefault(home => home.Coarse == index || home.Fine == index) is not { } axis)
+            return new FaderMove(now, seconds, from, to);
+
+        int homePart = axis.Fine < 0 ? (int)Math.Round(axis.Value / 257.0, MidpointRounding.AwayFromZero)
+            : axis.Coarse == index ? axis.Value >> 8
+            : axis.Value & 0xff;
+        bool atHome = _channels[axis.Coarse] == 0 && (axis.Fine < 0 || _channels[axis.Fine] == 0);
+        return new FaderMove(now, seconds, atHome ? homePart : from, to == 0 ? homePart : to, to == 0 ? 0 : null);
+    }
+
     // Brings the faders the stack is moving to where they belong at "now", and the crossfade
     // with them. The crossfade ends when its times are over and none of its faders moves any more.
     private void MoveFaders(double now)
@@ -619,7 +635,7 @@ internal partial class Desk
         foreach ((Fader fader, FaderMove move) in _moves.ToArray())
         {
             double done = move.Seconds <= 0 ? 1 : Math.Clamp((now - move.Start) / move.Seconds, 0, 1);
-            SetByStack(fader, (byte)Math.Round(move.From + (move.To - move.From) * done));
+            SetByStack(fader, (byte)(done >= 1 ? move.Target : Math.Round(move.From + (move.To - move.From) * done)));
             if (done >= 1)
                 _moves.Remove(fader);
         }

@@ -1,0 +1,190 @@
+namespace DmxBox.Server.Core;
+
+/// <summary>
+/// What color and position presets of the console gave lights, kept as a layer of its own, light by light and part by
+/// part, so that a Release preset can hand the lights back (the owner's choice, 2026-12-21: "Layer + Release"). A
+/// preset still moves the channel faders, as the page shows them; under it the desk keeps where each of those faders
+/// stood before, and which fader then held the attribute, and the copies of effects the lights left.
+/// <see cref="ReleaseLights"/> takes the layer off: the faders back where they stood (unless moved by hand since), the
+/// effects that colored or moved the lights do so again, without starting anew for the others, and a copy the lights
+/// left takes them back. In a time, the lights glide from where they are to where that leaves them.
+/// </summary>
+internal sealed partial class Desk
+{
+    // What the presets gave, by light and part ("color", "position"). A later preset of the same part on the same light
+    // keeps what stood under the first.
+    private readonly Dictionary<(int Light, string Part), Gift> _gifts = [];
+
+    // Lights handed back in a time, gliding from where they were to where the rest has them now.
+    private readonly List<Glide> _glides = [];
+
+    /// <summary>
+    /// Hands lights back to the effects that ran on them, as a Release preset of the console does (see the class).
+    /// </summary>
+    /// <param name="lights">The lights, by their numbers in the patch.</param>
+    /// <param name="seconds">How long the way back takes, 0 (at once) to <see cref="MaxFadeSeconds"/>.</param>
+    /// <returns>True when a preset had given them something, or an effect had left them.</returns>
+    /// <exception cref="DeskException">No light is given, or the time is out of range.</exception>
+    public bool ReleaseLights(int[] lights, double seconds)
+    {
+        int[] chosen = [.. (lights ?? []).Distinct()];
+        if (chosen.Length == 0)
+            throw new DeskException("Choose lights first, on the Stage of the console.");
+        if (!(seconds >= 0 && seconds <= MaxFadeSeconds))
+            throw new DeskException(FormattableString.Invariant($"A release takes 0 to {MaxFadeSeconds} seconds, not {seconds}."));
+
+        lock (_lock)
+        {
+            double now = Now;
+            byte[] before = GetOutput();
+            bool changed = false;
+            var gliding = new HashSet<int>();
+            foreach (int id in chosen)
+            {
+                foreach (string part in new[] { ConsolePreset.ColorKind, ConsolePreset.PositionKind })
+                {
+                    if (!_gifts.Remove((id, part), out Gift? gift))
+                        continue;
+
+                    changed = true;
+                    foreach ((int index, (byte under, long claim)) in gift.Under)
+                    {
+                        // a fader moved by hand since is the hand's; one the preset's fade still moves is the preset's
+                        if (_channels[index] != gift.Given[index] && !_fades.ContainsKey(index))
+                            continue;
+
+                        LeaveFade(index);
+                        SetFaded(index, under);
+                        _channelClaims[index] = claim;
+                    }
+
+                    foreach (LiveRun copy in gift.Left)
+                    {
+                        // the copy it left takes it back; one that ended meanwhile starts anew on it
+                        if (_liveRuns.Contains(copy))
+                        {
+                            if (!copy.Lights.Contains(id))
+                            {
+                                copy.Lights = [.. copy.Lights, id];
+                                copy.Rigs = null;
+                            }
+                        }
+                        else if (_effects[copy.Effect - 1] is { } effect && !_liveRuns.Any(live => live.Kind == effect.Kind && live.Lights.Contains(id)))
+                        {
+                            var again = new LiveRun(copy.Effect, effect.Kind, [id]);
+                            again.Run.Speed = copy.Run.Speed;
+                            again.Run.Beats = copy.Run.Beats;
+                            again.Run.Size = copy.Run.Size;
+                            again.Run.Spread = copy.Run.Spread;
+                            Start(again.Run, now);
+                            _liveRuns.Add(again);
+                        }
+                    }
+                }
+
+                foreach (EffectRun run in _runs.Concat(_liveRuns.Select(live => live.Run)))
+                {
+                    changed |= run.ColorGiven?.Remove(id) == true;
+                    changed |= run.PositionGiven?.Remove(id) == true;
+                }
+
+                if (_stage.Lights.FirstOrDefault(light => light.Id == id) is { } found)
+                    gliding.UnionWith(Enumerable.Range(found.Address - 1, found.Channels.Length));
+            }
+
+            if (seconds > 0 && gliding.Count > 0)
+                _glides.Add(new Glide(now, seconds, before, [.. gliding.Order()]));
+
+            _outputChanges++;
+            return changed;
+        }
+    }
+
+    // Call with the lock held, before a color or position preset moves the faders: what stands under it, light by light.
+    private void KeepGifts(int[] lights, string part, int[] channels, int[] levels, List<(LiveRun Copy, int Light)> left)
+    {
+        var given = new Dictionary<int, byte>();
+        for (int at = 0; at < channels.Length; at++)
+            given[channels[at] - 1] = (byte)levels[at];
+
+        foreach (int id in lights)
+        {
+            if (_stage.Lights.FirstOrDefault(light => light.Id == id) is not { } light)
+                continue;
+
+            int[] own = [.. Enumerable.Range(light.Address - 1, light.Channels.Length).Where(given.ContainsKey)];
+            if (!_gifts.TryGetValue((id, part), out Gift? gift))
+            {
+                gift = new Gift();
+                _gifts[(id, part)] = gift;
+            }
+
+            foreach (int index in own)
+            {
+                gift.Under.TryAdd(index, (_channels[index], _channelClaims[index]));
+                gift.Given[index] = given[index];
+            }
+
+            gift.Left.AddRange(left.Where(each => each.Light == id).Select(each => each.Copy));
+        }
+    }
+
+    // Call with the lock held: Clear, a project loaded. What the presets gave is the faders' now.
+    private void ForgetGifts()
+    {
+        _gifts.Clear();
+        _glides.Clear();
+    }
+
+    // Call with the lock held, on the output near its end: lights handed back in a time glide from where they were (a
+    // pan or a tilt with its fine channel as one value of 16 bits) to where the rest has them now.
+    private void GlideBack(byte[] output, double now)
+    {
+        foreach (Glide glide in _glides)
+        {
+            double done = Math.Clamp((now - glide.Start) / glide.Seconds, 0, 1);
+            foreach (int index in glide.Channels)
+            {
+                if (index >= output.Length || index >= glide.From.Length || _roles.CoarseOfFine[index] is int coarse and >= 0 && glide.Channels.Contains(coarse))
+                    continue;
+
+                int fine = _roles.FineOfCoarse[index];
+                if (fine >= 0 && fine < output.Length && glide.Channels.Contains(fine))
+                {
+                    int from = (glide.From[index] << 8) | glide.From[fine];
+                    int to = (output[index] << 8) | output[fine];
+                    int value = (int)Math.Round(from + ((to - from) * done));
+                    output[index] = (byte)(value >> 8);
+                    output[fine] = (byte)(value & 0xff);
+                    continue;
+                }
+
+                output[index] = (byte)Math.Round(glide.From[index] + ((output[index] - glide.From[index]) * done));
+            }
+        }
+    }
+
+    // Call with the lock held, by the clock. True while a glide runs; one at its end is over.
+    private bool AdvanceGlides(double now)
+    {
+        if (_glides.Count == 0)
+            return false;
+
+        _glides.RemoveAll(glide => now - glide.Start >= glide.Seconds + 0.1);
+        return true;
+    }
+
+    // A preset's gift to one light and part: the channel faders under it, as they stood before it with the stamp of the
+    // fader that held each attribute then; what it gave each; and the copies of effects the light left for it.
+    private sealed class Gift
+    {
+        public Dictionary<int, (byte Under, long Claim)> Under { get; } = [];
+
+        public Dictionary<int, byte> Given { get; } = [];
+
+        public List<LiveRun> Left { get; } = [];
+    }
+
+    // Lights handed back in a time: from when, how long, the output then, and their channels.
+    private sealed record Glide(double Start, double Seconds, byte[] From, int[] Channels);
+}

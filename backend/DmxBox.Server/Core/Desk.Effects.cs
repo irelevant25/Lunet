@@ -563,7 +563,7 @@ internal sealed partial class Desk
             run.Played = _effects[index] is null ? 0 : played[index];
             if (run.Played > 0 && !wasPlayed && !run.Running)
             {
-                Start(run, now);
+                Start(run, now, _effects[index]?.Begin);
                 _outputChanges++;
             }
         }
@@ -583,7 +583,11 @@ internal sealed partial class Desk
                     level = run.MoveTo;
                     run.Moving = false;
                     if (level == 0)
+                    {
                         run.Running = false;
+                        EndOfRun(index, now);
+                    }
+
                     _outputChanges++;
                 }
 
@@ -595,7 +599,22 @@ internal sealed partial class Desk
                 }
             }
 
+            EndAfterItsTimes(index, now);
             any |= run.Plays;
+        }
+
+        // The copies given live fade in and out in their effects' fade times; one faded out ends.
+        foreach (LiveRun live in _liveRuns.Where(live => live.Run.Moving).ToList())
+        {
+            EffectRun run = live.Run;
+            _outputChanges++;
+            if (now - run.MoveStart < run.MoveTime)
+                continue;
+
+            run.Level = run.MoveTo;
+            run.Moving = false;
+            if (run.Level == 0)
+                _liveRuns.Remove(live);
         }
 
         // a copy given live to lights chosen on the console runs as long as it has lights
@@ -606,14 +625,17 @@ internal sealed partial class Desk
     // project loaded, the stack going live. (A sequence still up would start it again.)
     private void StopEffects()
     {
-        foreach (EffectRun run in _runs)
+        double now = Now;
+        for (int index = 0; index < _runs.Length; index++)
         {
+            EffectRun run = _runs[index];
             run.Running = false;
             run.Moving = false;
             run.Level = 0;
             run.Played = 0;
             run.PositionGiven = null;
             run.ColorGiven = null;
+            EndOfRun(index, now);
         }
 
         _liveRuns.Clear();
@@ -645,14 +667,28 @@ internal sealed partial class Desk
         }
 
         independents.CopyTo(_effectIndependents, 0);
+
+        // A copy given live by a preset whose effect is gone (an undo took it away) ends: it gave nothing, but counted
+        // as running, its playback sent 30 times a second and its lamps lit, until Clear. One whose effect changed
+        // finds its lights anew.
+        _liveRuns.RemoveAll(live => _effects[live.Effect - 1] is null);
+        foreach (LiveRun live in _liveRuns)
+            live.Rigs = null;
     }
 
-    // Call with the lock held. The plan changed: the lights of every effect are found anew.
+    // Call with the lock held. The plan changed: the lights of every effect are found anew. A copy given live keeps the
+    // lights the patch still has, and ends without any.
     private void ForgetEffectRigs()
     {
         Array.Clear(_rigs);
+        HashSet<int> patched = [.. _stage.Lights.Select(light => light.Id)];
         foreach (LiveRun live in _liveRuns)
+        {
             live.Rigs = null;
+            live.Lights = [.. live.Lights.Where(patched.Contains)];
+        }
+
+        _liveRuns.RemoveAll(live => live.Lights.Length == 0);
     }
 
     // Call with the lock held. The key of an effect: moves its fader up to full in the effect's
@@ -681,8 +717,17 @@ internal sealed partial class Desk
         if (start && !run.Running)
         {
             if (!run.Plays)
-                Start(run, now);
+                Start(run, now, effect.Begin);
             run.Running = true;
+        }
+        else if (start && run.Moving && run.MoveTo == 0)
+        {
+            // Started again on its way out: it counts as started (it takes back the lights given a color or a position
+            // on the console meanwhile, and its times count anew), going on from where its cycle stands.
+            run.Claim = ++_effectStarts;
+            run.PositionGiven = null;
+            run.ColorGiven = null;
+            run.StartPhase = PhaseOf(run, now);
         }
 
         run.Moving = true;
@@ -699,30 +744,79 @@ internal sealed partial class Desk
     {
         EffectRun run = _runs[number - 1];
         run.Moving = false;
-        if (level > 0 && !run.Running && _effects[number - 1] is not null)
+        if (level > 0 && !run.Running && _effects[number - 1] is { } moved)
         {
             if (!run.Plays)
-                Start(run, now);
+                Start(run, now, moved.Begin);
             run.Running = true;
         }
         else if (level == 0)
         {
             run.Running = false;
+            EndOfRun(number - 1, now);
         }
 
         run.Level = level;
     }
 
+    // Call with the lock held. An effect with a set number of times, started by its key or its fader, ends itself once it
+    // has run them: its fader goes down in its fade-out time, as its key would take it. A bump or a hit lets go; it
+    // stood at its end before, its key lit, until it was stopped by hand. (One a sequence plays is the sequence's.)
+    private void EndAfterItsTimes(int index, double now)
+    {
+        EffectRun run = _runs[index];
+        if (!run.Running || (run.Moving && run.MoveTo == 0) || _effects[index] is not { Times: > 0 } effect
+            || PhaseOf(run, now) - run.StartPhase < effect.Times)
+        {
+            return;
+        }
+
+        Go(index + 1, start: false, now);
+        if (!run.Running)
+        {
+            // no fade-out: down at once
+            _moved.RemoveAll(moved => moved.Effect && moved.Number == index + 1);
+            _moved.Add(new FaderMoved(Memory: false, index + 1, 0) { Effect = true });
+        }
+
+        _outputChanges++;
+    }
+
+    // Call with the lock held. An effect's live speed, size and spread last for that run only (decisions, 2026-11-24;
+    // the owner's word again, 2026-12-21): once it stops (its fader at zero, no sequence playing it), the playback takes
+    // the effect's own values, and the next start runs with them. Before, they lasted through a stop and Clear.
+    private void EndOfRun(int index, double now)
+    {
+        EffectRun run = _runs[index];
+        if (!run.Plays && _effects[index] is { } effect)
+            TakeLiveValues(run, effect, now);
+    }
+
     // Call with the lock held. An effect that starts begins its cycle (one on the beat where the beats of the
     // tempo have its cycle now, so it joins in step), and takes what it moves from the effects that started
     // before it, from a color or a position given on the console before too (see GiveLights).
-    private void Start(EffectRun run, double now)
+    // An effect on the beat may wait to begin (Effect.Begin): until the next beat, or until its next cycle begins on the
+    // count (its bar), it gives nothing; it then begins there, at the start of its cycle, and its times count from there.
+    private void Start(EffectRun run, double now, string? begin = null)
     {
         run.Claim = ++_effectStarts;
         run.PositionGiven = null;
         run.ColorGiven = null;
         run.PhaseBase = run.Beats is double beats ? Fraction(BeatsAt(now) / beats) : 0;
         run.PhaseAt = now;
+        run.StartPhase = run.PhaseBase;
+        run.BeginsAtBeat = null;
+        if (run.Beats is not double cycle || begin is null or Effect.BeginNow)
+            return;
+
+        // a whole beat (or cycle) only just begun counts as now
+        double count = BeatsAt(now);
+        double at = begin == Effect.BeginBeat ? Math.Ceiling(count - 0.001) : Math.Ceiling((count / cycle) - 0.001) * cycle;
+        if (at <= count)
+            return;
+
+        run.BeginsAtBeat = at;
+        run.StartPhase = run.PhaseBase + ((at - count) / cycle);
     }
 
     // Call with the lock held. The playback takes the effect's speed (or beats), size and spread, going on from where it is.
@@ -861,7 +955,9 @@ internal sealed partial class Desk
                 continue;
 
             live.Rigs ??= [.. effect.AllLayers.Select(layer => EffectRig.Of(_stage, layer with { Lights = live.Lights, Group = null }))];
-            AddLayers(running ??= [], effect, live.Rigs, live.Run, 1, now);
+            double level = LevelAt(live.Run, now) / MaxLevel;   // on its way in or out in its effect's fades
+            if (level > 0)
+                AddLayers(running ??= [], effect, live.Rigs, live.Run, level, now);
         }
 
         if (running is null || running.Count == 0)
@@ -875,6 +971,10 @@ internal sealed partial class Desk
     // Call with the lock held. What each layer of a playing effect gives in this frame, onto "running".
     private void AddLayers(List<EffectNow> running, Effect effect, EffectRig[] rigs, EffectRun run, double level, double now)
     {
+        // started, but waiting for the beat or the cycle it begins on: nothing yet
+        if (run.BeginsAtBeat is double begins && BeatsAt(now) < begins)
+            return;
+
         double phase = PhaseOf(run, now);
         int at = -1;
         foreach (Effect layer in effect.AllLayers)
@@ -887,7 +987,7 @@ internal sealed partial class Desk
             // A layer runs at its share of the effect's speed, from its own offset (see LayerRunAt); the
             // live size and spread of the effect scale its own as they do the effect's.
             bool own = at == 0;
-            double layerCycles = EffectEngine.LayerRunAt(effect, layer, phase);
+            double layerCycles = EffectEngine.LayerRunAt(effect, layer, phase, run.StartPhase);
             double size = own ? run.Size : Scaled(layer.Size, run.Size, effect.Size);
             double spread = own ? run.Spread : Scaled(layer.Spread, run.Spread, effect.Spread);
             double layerLevel = level;

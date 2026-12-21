@@ -80,6 +80,13 @@ library.
   effects of that part that ran before, copies and effects started by their keys alike, until such an effect
   starts again (`Desk.GiveLights`, `EffectRun.ColorGiven` / `PositionGiven`), and moves their faders in its time
   (`Desk.Fades.cs`: a pan or a tilt with its fine channel as one 16-bit value, wheels and shutters at once).
+  What a preset gave is kept as a layer of its own (`Desk.Gifts.cs`, since 2026-12-21): per light and part the
+  faders under it with the claim stamp of the fader that held each attribute, and the copies the light left; a
+  Release preset (`ReleaseLights`) puts them back (unless moved by hand since), clears the Given marks, gives the
+  light back to its copies, and glides in its time (`GlideBack` near the end of `GetOutput`). A copy of a layered
+  effect keeps its lights for its other layers (`TakeOut(..., whole: true)`); copies fade in and out in the
+  effect's times (`FadeLive`) and end when their effect or lights are gone. A position preset may keep a 16-bit
+  place for each head (`PresetHead`), stored on the page from where the chosen heads point.
 - **Projects** (`Projects/`): `ProjectFile` and `ProjectFormat*.cs` read and write the project file. Save writes it
   as one ZIP (`ProjectZip.cs`), the same kind of file as Export and a backup (`Sounds/SoundPack.cs`, version 3): a
   JSON per part, each a project file of that part alone (`ProjectParts.cs`: split, joined, and taken one by one
@@ -91,7 +98,21 @@ library.
   off, 17 a sound louder than its file, 18 an effect on the beat, 19 a light at no place or at several, 20 a console
   page of its own size, 21 pan and tilt limits, presets, a Stage control, a button of a preset, 22 a kind of light
   with a channel that gives light only up to a value of its own, 23 a muted step of a sequence, 24 a head with a
-  home, 25 the rig in 3D (trusses, a stage of another height, a light set in 3D).
+  home, 25 the rig in 3D (trusses, a stage of another height, a light set in 3D), 26 an effect that begins on the
+  next beat or cycle, a Release preset, a position preset with a place for each head.
+- **Effects, since 2026-12-21:** wings are spread over the blocks of the longest wing (`EffectRig.PlaceInRun`); a
+  wandering shape there and back swings between two points (`EffectEngine.LayerRunAt`); a cell the rest lit
+  without a color takes an effect's color at the effect's level (`CellState.Tint`); an effect's times count from
+  where it started (`EffectRun.StartPhase`) and one started by its key or fader ends itself after them
+  (`EndAfterItsTimes`); `Effect.Begin` (now, beat, cycle) holds an effect on the beat back until then
+  (`EffectRun.BeginsAtBeat`); live values end at a stop (`EndOfRun`); colors and drawn ways are read once per
+  effect (`ConditionalWeakTable`s in `EffectEngine`; `EffectCostTests` holds a 612-cell frame under 25 ms).
+- **The plan and the console carry a revision** for the pages (`Desk.StageForPages`, `ConsoleForPages`; kept
+  beside them, not in the file): a page's change made from an older one is refused when another connection changed
+  it since (`RequireFresh`), its own quick changes in a row go through. A page's plan may not put a light on
+  another's channels unless they shared them before (`RequireNoNewOverlap`); files load as they are.
+- **Pan and tilt of a head with a home** (0 means home): a stack move from 0 sets off from the home, one to 0 goes
+  to the home and stands at 0 (`HomedMove`, `FaderMove.Final`); the page never sends an exact 0 for a position.
 - **Hidden `lumenet-` markers** (the file formats `lumenet-project` and `lumenet-export`, localStorage
   `lumenet-settings`, the LAN cookie, the simulators' pipes) keep their old name on purpose, so that files and
   devices from before the rename keep working.

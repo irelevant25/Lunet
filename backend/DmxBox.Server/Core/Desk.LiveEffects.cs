@@ -8,9 +8,9 @@ public sealed record LiveEffectView(int Effect, int[] Lights);
 
 /// <summary>
 /// Effects given live to lights chosen on the console's Stage (a preset of an effect, see
-/// <see cref="ConsolePreset"/>): a copy of the effect runs on those lights at full, from the moment it was given,
-/// at the effect's speed or on the beat, as if its key had started it; the effect itself, its key and its
-/// fader are untouched. A light runs one copy of each kind of effect (a movement, a color, ...): the one
+/// <see cref="ConsolePreset"/>): a copy of the effect runs on those lights, from the moment it was given, coming in
+/// and going out in the effect's own fade times, at the effect's speed or on the beat, as if its key had started it;
+/// the effect itself, its key and its fader are untouched. A light runs one copy of each kind of effect (a movement, a color, ...): the one
 /// given last, so a movement given to some heads takes them from the movement they had. Like the faders
 /// it is no part of the project: Clear, a project loaded and the stack going live end them all
 /// (<see cref="StopEffects"/>). A color or a position given to lights works the other way round
@@ -58,6 +58,12 @@ internal sealed partial class Desk
             live.Run.Size = found.Size;
             live.Run.Spread = found.Spread;
             Start(live.Run, now);
+            if (found.FadeIn > 0)
+            {
+                // in, in its fade-in: heads do not snap to its movement, colors do not pop
+                live.Run.Level = 0;
+                FadeLive(live.Run, MaxLevel, found.FadeIn, now);
+            }
             _liveRuns.Add(live);
             _outputChanges++;
         }
@@ -70,12 +76,38 @@ internal sealed partial class Desk
     {
         lock (_lock)
         {
-            bool changed = TakeOut([.. lights ?? []], kinds: null);
+            // A copy that loses all its lights goes out in its effect's fade-out time, its lights with it; one that keeps
+            // some lets these go at once.
+            int[] stopped = [.. lights ?? []];
+            double now = Now;
+            bool changed = false;
+            foreach (LiveRun live in _liveRuns.Where(live => live.Lights.All(stopped.Contains)))
+            {
+                if (_effects[live.Effect - 1] is { FadeOut: > 0 } effect && !(live.Run.Moving && live.Run.MoveTo == 0))
+                {
+                    FadeLive(live.Run, 0, effect.FadeOut, now);
+                    live.Ending = true;
+                    changed = true;
+                }
+            }
+
+            changed |= TakeOut([.. stopped.Where(light => !_liveRuns.Any(live => live.Ending && live.Lights.Contains(light)))], kinds: null);
             if (changed)
                 _outputChanges++;
 
             return changed;
         }
+    }
+
+    // Call with the lock held. A copy's level goes to "to" in so many seconds for the whole way, from where it stands.
+    private static void FadeLive(EffectRun run, byte to, double seconds, double now)
+    {
+        double from = LevelAt(run, now);
+        run.Moving = true;
+        run.MoveFrom = from;
+        run.MoveTo = to;
+        run.MoveStart = now;
+        run.MoveTime = seconds * Math.Abs(to - from) / MaxLevel;
     }
 
     /// <summary>
@@ -110,7 +142,13 @@ internal sealed partial class Desk
             // where the heads point now, the effects' moves and all
             byte[]? before = position && seconds > 0 ? GetOutput() : null;
 
-            bool changed = TakeOut(chosen, position ? [Effect.MovementKind] : [Effect.ColorKind, Effect.PixelKind]);
+            // A copy whose every layer gives what the preset gives lets the lights go; a copy of a layered effect keeps
+            // them for its other layers (a color preset on a copy with a movement layer: the heads go on moving), and
+            // is told below which part they left. Before, it let them go whole, by its first layer.
+            string[] parts = position ? [Effect.MovementKind] : [Effect.ColorKind, Effect.PixelKind];
+            var left = new List<(LiveRun Copy, int Light)>();
+            bool changed = TakeOut(chosen, parts, whole: true, left);
+            KeepGifts(chosen, part, channels, levels, left);
             foreach (EffectRun run in _runs.Where(run => run.Plays).Concat(_liveRuns.Select(live => live.Run)))
             {
                 // the layers of another kind of the effects that keep them leave them too
@@ -140,15 +178,23 @@ internal sealed partial class Desk
 
     // Call with the lock held. The lights leave the copies of effects of these kinds (every kind: null); a copy
     // left without lights ends. True when one of them ran one.
-    private bool TakeOut(int[] lights, string[]? kinds)
+    private bool TakeOut(int[] lights, string[]? kinds, bool whole = false, List<(LiveRun Copy, int Light)>? left = null)
     {
         bool changed = false;
         foreach (LiveRun live in _liveRuns.Where(live => kinds is null || kinds.Contains(live.Kind)))
         {
-            int[] left = [.. live.Lights.Except(lights)];
-            if (left.Length != live.Lights.Length)
+            // whole: only a copy whose every layer is of those kinds
+            if (whole && kinds is not null && _effects[live.Effect - 1] is { } effect
+                && effect.AllLayers.Any(layer => !kinds.Contains(layer.Kind)))
             {
-                live.Lights = left;
+                continue;
+            }
+
+            int[] kept = [.. live.Lights.Except(lights)];
+            if (kept.Length != live.Lights.Length)
+            {
+                left?.AddRange(live.Lights.Except(kept).Select(light => (live, light)));
+                live.Lights = kept;
                 live.Rigs = null;
                 changed = true;
             }
@@ -168,6 +214,9 @@ internal sealed partial class Desk
         public int[] Lights { get; set; } = lights;
 
         public EffectRun Run { get; } = new() { Running = true, Level = MaxLevel };
+
+        // Going out in its effect's fade-out, all its lights stopped: it ends at zero.
+        public bool Ending { get; set; }
 
         // Its lights as the effect's layers find them; made when first needed, and anew when they change.
         public EffectRig[]? Rigs { get; set; }

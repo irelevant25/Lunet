@@ -80,7 +80,7 @@ describe('the desk page: the guides', () => {
     // opened again, it shows the view's guide, not the tab chosen last
     await press(button('Guide to the Sequences view'));
     expect(picture()).toBe('guide/sequences.webp');
-  });
+  }, 20000); // it walks every view: near the usual 5 s alone, past it on a busy PC
 
   it('H opens the guide of the view shown, and H again closes it; the other shortcuts rest meanwhile', async () => {
     await show('/memories');

@@ -2,6 +2,7 @@ import type { StageLight, StagePlan } from '../desk/desk-types';
 import {
   Effect,
   EffectAttribute,
+  EffectBegin,
   EffectBlend,
   EffectChanges,
   EffectFollows,
@@ -109,6 +110,13 @@ export const SHAPE_ANGLES: Readonly<Record<string, number>> = { rain: 90, fire: 
 export const EFFECT_RUNS: readonly { readonly run: EffectRun; readonly label: string }[] = [
   { run: 'loop', label: 'In a loop' },
   { run: 'bounce', label: 'There and back' },
+];
+
+/** When an effect on the beat begins, as the editor offers it. */
+export const EFFECT_BEGINS: readonly { readonly begin: EffectBegin; readonly label: string }[] = [
+  { begin: 'now', label: 'At once' },
+  { begin: 'beat', label: 'Next beat' },
+  { begin: 'cycle', label: 'Next cycle' },
 ];
 
 /** The points a drawn movement starts with: a diamond, pan and tilt in turn, in per cent. */

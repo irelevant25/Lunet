@@ -112,8 +112,14 @@ public sealed class EffectMotionTests
 
         _time.Pass(0.5);
         Assert.Equal(128, _desk.GetOutput()[0]);
-        _time.Pass(2);
-        Assert.Equal(255, _desk.GetOutput()[0]);   // once up, and there it stays
+        _time.Pass(0.49);
+        Assert.InRange(_desk.GetOutput()[0], 250, 255);   // once up
+        _desk.Tick();
+        _time.Pass(0.02);
+        _desk.Tick();
+        Assert.Equal(0, _desk.GetOutput()[0]);     // and then it lets go: its times are run (no fade-out: at once)
+        Assert.False(_desk.GetEffectPlayback(1).Running);
+        Assert.Equal(0, _desk.GetEffectPlayback(1).Level);
 
         _desk.SetEffect(ramp with { Times = 0, Run = Effect.Bounce });
         _desk.SetEffectControl(1, "go", 0);

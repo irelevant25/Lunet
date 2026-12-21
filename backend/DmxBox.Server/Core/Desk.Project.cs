@@ -62,6 +62,8 @@ internal partial class Desk
             EndSequenceHolds();
             StopEffects();
             StopSounds();
+            _fades.Clear();   // a preset's fade on its way belongs to the project before, and what presets gave
+            ForgetGifts();
             _cuePlaces.Clear();   // the project's own come with it (CuePlaces)
             CountLookChange();
             return _projectChanges;

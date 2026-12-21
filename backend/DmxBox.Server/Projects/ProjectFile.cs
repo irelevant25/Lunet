@@ -646,6 +646,10 @@ internal sealed class ProjectFileEffect
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Times { get; set; }
 
+    /// <summary>On the beat: "beat" or "cycle", when it begins once started (version 26); none for at once.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Begin { get; set; }
+
     /// <summary>Per cent of a cycle it starts into it (version 15); none for 0.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Offset { get; set; }

@@ -73,7 +73,7 @@ public sealed class PresetFadeTests
         ConsolePreset position = new ConsolePreset(1, "Drums", ConsolePreset.PositionKind) { Pan = 50, Tilt = 40, Time = 1.25 }.Checked("preset 1");
         Assert.Equal(1.3, position.Time);   // to a tenth of a second
         Assert.Equal(
-            "Preset 2 has no time: only a color and a position take one.",
+            "Preset 2 has no time: only a color, a position and a release take one.",
             Assert.Throws<DeskException>(() => new ConsolePreset(2, "", ConsolePreset.StopKind) { Time = 1 }.Checked("preset 2")).Message);
         Assert.Equal(
             "Preset 3 takes 0 to 60 seconds, not 90.",

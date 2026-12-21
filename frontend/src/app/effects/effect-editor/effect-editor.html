@@ -135,6 +135,25 @@
         <span class="dim">0: for ever</span>
       </div>
     </div>
+
+    @if (beats() !== null) {
+      <div class="row">
+        <span class="name" id="effect-begin-name" [title]="tips.begin">Begins</span>
+        <div class="keys" id="effect-begin" role="group" aria-labelledby="effect-begin-name" [title]="tips.begin">
+          @for (item of begins; track item.begin) {
+            <button
+              type="button"
+              class="key"
+              [attr.aria-pressed]="item.begin === begin()"
+              [disabled]="locked()"
+              (click)="chooseBegin(item.begin)"
+            >
+              {{ item.label }}
+            </button>
+          }
+        </div>
+      </div>
+    }
   </div>
 
   <lm-effect-layers

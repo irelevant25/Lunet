@@ -203,6 +203,7 @@ export const PRESET_KINDS: readonly { kind: string; name: string }[] = [
   { kind: 'position', name: 'Position' },
   { kind: 'effect', name: 'Effect' },
   { kind: 'stop', name: 'Stop the effects' },
+  { kind: 'release', name: 'Release' },
 ];
 
 /** A new preset of a kind: red, the middle, effect 1, or a stop. */
@@ -215,6 +216,7 @@ export function newPreset(number: number, kind: string): ConsolePreset {
     pan: 50,
     tilt: 50,
     effect: kind === 'effect' ? 1 : 0,
+    heads: [],
     // a head takes a second to its new place; a color comes at once
     time: kind === 'position' ? 1 : 0,
   };
@@ -239,6 +241,8 @@ export function presetName(
       return `Pan ${preset.pan} % tilt ${preset.tilt} %`;
     case 'effect':
       return effectName(preset.effect);
+    case 'release':
+      return 'Release';
     default:
       return 'Stop';
   }

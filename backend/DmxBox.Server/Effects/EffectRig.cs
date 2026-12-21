@@ -207,13 +207,19 @@ internal sealed class EffectRig
                 turns.Add([target]);
         }
 
+        // Every wing is spread over the blocks of the longest one: wings of unequal length (five lights in two wings)
+        // then go at the same spacing, and mirror each other (0, 1/3, 2/3, 1/3, 0), where each spread over a cycle of
+        // its own put the inner pair a sixth of a cycle apart.
         int wings = Math.Min(effect.Wings, Math.Max(1, turns.Count));
+        int longest = 0;
+        for (int wing = 0; wing < wings; wing++)
+            longest = Math.Max(longest, (turns.Count * (wing + 1) / wings) - (turns.Count * wing / wings));
+
+        int blocks = (longest + effect.Blocks - 1) / effect.Blocks;
         for (int wing = 0; wing < wings; wing++)
         {
             int from = turns.Count * wing / wings;
             int to = turns.Count * (wing + 1) / wings;
-            int length = to - from;
-            int blocks = (length + effect.Blocks - 1) / effect.Blocks;
             for (int at = from; at < to; at++)
             {
                 int inWing = wing % 2 == 1 ? to - 1 - at : at - from;

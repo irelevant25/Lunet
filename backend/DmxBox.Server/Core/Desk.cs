@@ -358,6 +358,7 @@ internal sealed partial class Desk
 
             effects?.PutAttributes(output, touched: null);
             ComeBack(output, now);
+            GlideBack(output, now);
             GoOut(output, now);
 
             // last of all: a pan or a tilt held between limits of its light stays there, whatever moved it

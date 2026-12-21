@@ -176,6 +176,108 @@ public sealed class LiveEffectTests
     }
 
     [Fact]
+    public void ACopyComesInAndGoesOutInItsEffectsFadeTimes()
+    {
+        // A copy was born at full and a stop took it away at once: heads snapped to the movement's middle and back.
+        _desk.SetEffect(new Effect(1, "Pan swing", Effect.MovementKind, "pan") { Size = 40, Speed = 60, Spread = 0, FadeIn = 2, FadeOut = 2 });
+        _desk.GiveLiveEffect(1, [3]);
+        _time.Pass(0.25);
+        Assert.InRange(Output(31, 1)[0], 132, 136);   // at its far end, an eighth of the swing: on its way in
+        Pass(0.75);
+        _time.Pass(0.25);                              // 1.25 s of 2 in: five eighths of the swing
+        Assert.InRange(Output(31, 1)[0], 157, 163);
+
+        _desk.StopLiveEffects([3]);                // out in its fade-out, the head with it
+        Pass(0.75);
+        Assert.Equal([(1, [3])], Given());
+        Pass(2);
+        Assert.Empty(Given());
+        Assert.Equal([128, 128], Output(31, 2));
+    }
+
+    [Fact]
+    public void AColorGivenToACopyOfALayeredEffectLeavesItsMovementRunning()
+    {
+        // A copy of an effect whose first layer is a color and whose second a movement: a color preset took its
+        // lights out of the whole copy, and the movement stopped too.
+        _desk.SetEffect(new Effect(4, "Red swing", Effect.ColorKind, "chase")
+        {
+            Colors = ["#ff0000"], Speed = 60, Layers = [new Effect(4, "", Effect.MovementKind, "pan") { Size = 40, Spread = 0 }],
+        });
+        _desk.GiveLiveEffect(4, [3]);
+        _desk.GiveLights([3], ConsolePreset.ColorKind, [33], [200], 0);
+        _time.Pass(0.25);
+        Assert.Equal([(4, [3])], Given());
+        Assert.Equal(179, Output(31, 1)[0]);       // it goes on swinging
+    }
+
+    [Fact]
+    public void ACopyEndsWhenItsEffectOrItsLightsAreGone()
+    {
+        // An undo took the effect away, or the patch its lights: the copy gave nothing but still counted as running.
+        _desk.GiveLiveEffect(1, [3, 6]);
+        _desk.SetStage(EffectRuleTests.Plan(EffectRuleTests.Head(3, 31), EffectRuleTests.Par()));
+        Assert.Equal([(1, [3])], Given());
+
+        var (content, _) = _desk.GetProject();
+        _desk.RestoreProject(content with { Effects = new Effect?[Effect.MaxEffects] });
+        Assert.Empty(Given());
+        Assert.False(_desk.Animating);
+    }
+
+    [Fact]
+    public void ReleaseHandsALightBackToWhatHeldItBeforeThePreset()
+    {
+        // A memory points head 3 at pan 60, later than its fader; a position preset takes it to 200. Release: the
+        // fader goes back where it stood, and the memory, which held the head before the preset, holds it again.
+        _desk.SetChannel(31, 60);
+        _desk.SaveMemory(1);
+        _desk.SetChannel(31, 128);
+        _desk.SetMemoryLevel(1, 255);
+        Assert.Equal(60, Output(31, 1)[0]);
+
+        _desk.GiveLights([3], ConsolePreset.PositionKind, [31], [200], 0);
+        Assert.Equal(200, Output(31, 1)[0]);
+        Assert.True(_desk.ReleaseLights([3], 0));
+        Assert.Equal(128, _desk.GetState().Channels[30]);
+        Assert.Equal(60, Output(31, 1)[0]);
+        Assert.False(_desk.ReleaseLights([3], 0));   // nothing left to hand back
+    }
+
+    [Fact]
+    public void ReleaseGivesTheLightBackToTheEffectsAndTheCopiesItLeftWithoutStartingThemAnew()
+    {
+        _desk.SetEffect(new Effect(5, "Swing", Effect.MovementKind, "pan") { Lights = [3, 6], Size = 40, Speed = 60, Spread = 0 });
+        _desk.SetEffectControl(5, "go", 1);
+        _desk.GiveLiveEffect(2, [3, 6]);                       // a copy of the tilt swing on both heads
+        _desk.GiveLights([3], ConsolePreset.PositionKind, [31, 32], [200, 90], 0);
+        _time.Pass(0.25);
+        Assert.Equal([200, 90], Output(31, 2));                // out of both swings
+        Assert.Equal([(2, [6])], Given());
+
+        _desk.ReleaseLights([3], 0);
+        Assert.Equal([(2, [6, 3])], Given());
+        Assert.Equal([179, 179], Output(31, 2));               // in both again, in step with head 6
+        Assert.Equal([179, 179], Output(41, 2));
+    }
+
+    [Fact]
+    public void ReleaseInATimeGlidesFromWhereTheLightIsAndAHandMoveStays()
+    {
+        _desk.GiveLights([3], ConsolePreset.PositionKind, [31], [228], 0);
+        _desk.GiveLights([6], ConsolePreset.PositionKind, [41], [228], 0);
+        _desk.SetChannel(41, 30);                              // moved by hand since: the hand's
+        _desk.ReleaseLights([3, 6], 2);
+        Assert.Equal(228, Output(31, 1)[0]);
+        Pass(1);
+        Assert.InRange(Output(31, 1)[0], 176, 180);            // half way back to 128
+        Pass(1.2);
+        Assert.Equal(128, Output(31, 1)[0]);
+        Assert.Equal(30, Output(41, 1)[0]);
+        Assert.False(_desk.Animating);
+    }
+
+    [Fact]
     public void ACopyTakesTheNewWaysOfItsEffectAndOfThePlan()
     {
         _desk.GiveLiveEffect(1, [3]);

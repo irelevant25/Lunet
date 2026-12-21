@@ -80,6 +80,15 @@ public sealed record Effect(int Number, string Name, string Kind, string Shape)
     /// <summary>Runs there and back: a cycle forward, the next one backward.</summary>
     public const string Bounce = "bounce";
 
+    /// <summary>An effect on the beat begins at once, in step with the tempo's count where it stands.</summary>
+    public const string BeginNow = "now";
+
+    /// <summary>An effect on the beat begins on the next beat of the tempo.</summary>
+    public const string BeginBeat = "beat";
+
+    /// <summary>An effect on the beat begins where its next cycle begins on the tempo's count (its bar).</summary>
+    public const string BeginCycle = "cycle";
+
     /// <summary>The most times an effect can run before it stays at its end.</summary>
     public const int MaxTimes = 999;
 
@@ -269,8 +278,18 @@ public sealed record Effect(int Number, string Name, string Kind, string Shape)
     /// <summary><see cref="Loop"/>, or <see cref="Bounce"/> there and back.</summary>
     public string Run { get; init; } = Loop;
 
-    /// <summary>How many cycles it runs before it stays at its end, 1 to <see cref="MaxTimes"/>; 0 for ever.</summary>
+    /// <summary>
+    /// How many cycles it runs, 1 to <see cref="MaxTimes"/>, counted from where it started; 0 for ever. Started by its
+    /// key or fader, it then ends itself in its fade-out; played by a sequence, it stays at its end.
+    /// </summary>
     public int Times { get; init; }
+
+    /// <summary>
+    /// When an effect on the beat begins once started: <see cref="BeginNow"/> (at first), on the next beat
+    /// (<see cref="BeginBeat"/>), or where its next cycle begins on the count (<see cref="BeginCycle"/>), so that a
+    /// hit lands on the beat and a chase on the bar line. An effect at a speed of its own begins at once.
+    /// </summary>
+    public string Begin { get; init; } = BeginNow;
 
     /// <summary>Where in its cycle it starts, 0 to 99 per cent.</summary>
     public int Offset { get; init; }
@@ -450,6 +469,9 @@ public sealed record Effect(int Number, string Name, string Kind, string Shape)
             throw new DeskException($"{where} runs in a loop or there and back, not \"{Run}\".");
         if (Times < 0 || Times > MaxTimes)
             throw new DeskException($"{where} runs 1 to {MaxTimes} times, or 0 for ever, not {Times}.");
+        string begin = (Begin ?? BeginNow).Trim().ToLowerInvariant();
+        if (begin is not (BeginNow or BeginBeat or BeginCycle))
+            throw new DeskException($"{where} begins at once (\"{BeginNow}\"), on the next beat (\"{BeginBeat}\") or on its next cycle (\"{BeginCycle}\"), not \"{Begin}\".");
         if (Offset < 0 || Offset > 99)
             throw new DeskException($"{where} starts 0 to 99 per cent into its cycle, not {Offset}.");
 
@@ -513,6 +535,7 @@ public sealed record Effect(int Number, string Name, string Kind, string Shape)
             FadeOut = parent is null ? Seconds(FadeOut, where, "fade out") : 0,
             Run = parent is null ? run : Loop,
             Times = parent is null ? Times : 0,
+            Begin = parent is null ? begin : BeginNow,
             SpeedFactor = parent is null ? 1 : Math.Round(SpeedFactor, 2),
             Layers = keptLayers,
 

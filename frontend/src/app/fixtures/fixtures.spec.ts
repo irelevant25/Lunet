@@ -250,6 +250,9 @@ describe('the lights of the plan as fixtures', () => {
     expect([...positionChanges(axes, 0.5, 1)]).toEqual([[1, 128], [2, 0], [3, 255]]);
     expect(positionOf(axes, levels(128, 0, 255))).toEqual({ x: 32768 / 65535, y: 1 });
     expect(panTiltOf(light('DRGB'), undefined)).toBeNull();
+
+    // never an exact 0, which is the home of a head that has one: the pad past its edge stays at the edge
+    expect([...positionChanges(axes, -0.2, 0)]).toEqual([[1, 0], [2, 1], [3, 1]]);
   });
 
   it('name each channel by the library, or by its letter and its cell', () => {

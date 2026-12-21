@@ -6,7 +6,7 @@ internal partial class DeskHub
     /// <summary>The console of the project: its pages and their controls.</summary>
     public ConsolePlan GetConsole()
     {
-        return _desk.ConsolePlan;
+        return _desk.ConsoleForPages;
     }
 
     /// <summary>
@@ -19,10 +19,10 @@ internal partial class DeskHub
     {
         bool changed;
         using (_history.Change("the console", "console"))
-            changed = _desk.SetConsole(plan);
+            changed = _desk.SetConsole(plan, Context.ConnectionId);
 
         if (changed)
-            await Clients.All.ConsoleChanged(_desk.ConsolePlan);
+            await Clients.All.ConsoleChanged(_desk.ConsoleForPages);
 
         await TellProjectAsync();
     }
@@ -96,6 +96,19 @@ internal partial class DeskHub
     public async Task GiveLights(int[] lights, string part, int[] channels, int[] levels, double seconds)
     {
         if (_desk.GiveLights(lights, part, channels, levels, seconds))
+            await Clients.All.LiveEffectsChanged(_desk.LiveEffects);
+    }
+
+    /// <summary>
+    /// A preset that releases: the lights go back to the effects that ran on them, what color and position presets gave
+    /// them taken away, in that many seconds (see <see cref="Desk.ReleaseLights"/>). Every page hears of the faders as
+    /// the clock moves them, and of the copies of effects.
+    /// </summary>
+    /// <param name="lights">The lights, by their numbers in the patch.</param>
+    /// <param name="seconds">How long the way back takes, 0 to 60.</param>
+    public async Task ReleaseLights(int[] lights, double seconds)
+    {
+        if (_desk.ReleaseLights(lights, seconds))
             await Clients.All.LiveEffectsChanged(_desk.LiveEffects);
     }
 

@@ -40,6 +40,36 @@ public sealed class AxisHomeTests
     }
 
     [Fact]
+    public void ACueWithAnUpTimeTakesAHeadFromItsHomeAndAWayToZeroEndsThere()
+    {
+        // 0 is the head's home. A cue that took the pan from 0 to 200 in its time set off from the edge, so the head
+        // first swung the wrong way; one that took it back to 0 glided to the edge and jumped home on its last frame.
+        _desk.SetStage(EffectRuleTests.Plan(EffectRuleTests.Head() with { HomePan = 50, HomeTilt = 25 }));
+        _desk.AddStackStep(new Step(Step.Channel, 31, 200, Up: 2, Wait: 0, Down: 2));
+        _desk.AddStackStep(new Step(Step.Channel, 32, 255, Up: 0, Wait: 0, Down: 0));
+        _desk.SetStackLive(true);
+        _desk.StackPlay();
+        _time.Pass(0.02);
+        _desk.Tick();
+        Assert.InRange(_desk.GetOutput()[30], 128, 131);   // from its home, not from the edge
+        _time.Pass(1);
+        _desk.Tick();
+        Assert.InRange(_desk.GetOutput()[30], 162, 166);   // half way from 128 to 200
+        _time.Pass(1.1);
+        _desk.Tick();
+        Assert.Equal(200, _desk.GetOutput()[30]);
+
+        _desk.StackPlay();   // the next cue takes the pan down to 0 in 2 s: home, by the way home
+        _time.Pass(1);
+        _desk.Tick();
+        Assert.InRange(_desk.GetOutput()[30], 162, 166);
+        _time.Pass(1.1);
+        _desk.Tick();
+        Assert.Equal(0, _desk.GetState().Channels[30]);    // the fader stands at 0
+        Assert.Equal(128, _desk.GetOutput()[30]);          // and the head at its home
+    }
+
+    [Fact]
     public void AHeadWithFineChannelsRestsToSixteenBitsAndAMovementGoesAroundItsHome()
     {
         // a spot of the library at 61-67: pan and its fine part, tilt and its fine part

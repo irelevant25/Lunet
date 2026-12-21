@@ -22,12 +22,12 @@ internal static partial class ProjectFormat
                 Controls = [.. page.Controls.Select(control => FileControl(control, places))],
             })],
             Groups = console.Groups.Length > 0 ? [.. console.Groups] : null,
-            Presets = console.Presets.Length > 0 ? [.. console.Presets.Select(FilePreset)] : null,
+            Presets = console.Presets.Length > 0 ? [.. console.Presets.Select(preset => FilePreset(preset, places))] : null,
         };
     }
 
     // A preset as the file has it: only what its kind gives.
-    private static ProjectFilePreset FilePreset(ConsolePreset preset) => new()
+    private static ProjectFilePreset FilePreset(ConsolePreset preset, StepPlaces places) => new()
     {
         Number = preset.Number,
         Name = preset.Name.Length > 0 ? preset.Name : null,
@@ -37,6 +37,9 @@ internal static partial class ProjectFormat
         Tilt = preset.Kind == ConsolePreset.PositionKind ? preset.Tilt : null,
         Effect = preset.Kind == ConsolePreset.EffectKind ? preset.Effect : null,
         Time = preset.Time > 0 ? preset.Time : null,
+        Heads = preset.Heads.Length > 0
+            ? [.. preset.Heads.Select(head => new ProjectFilePresetHead { Light = places.Lights.GetValueOrDefault(head.Light), Pan = head.Pan, Tilt = head.Tilt })]
+            : null,
     };
 
     private static ProjectFileControl? FileControl(ConsoleControl control, StepPlaces places)
@@ -153,6 +156,7 @@ internal static partial class ProjectFormat
                     Tilt = preset.Tilt ?? 50,
                     Effect = preset.Effect ?? 0,
                     Time = preset.Time ?? 0,
+                    Heads = [.. (preset.Heads ?? []).Select(head => new PresetHead(head?.Light ?? 0, head?.Pan ?? 0, head?.Tilt ?? 0))],
                 })];
             return new ConsolePlan(pages)
             {
@@ -192,7 +196,7 @@ internal sealed class ProjectFilePreset
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Name { get; set; }
 
-    /// <summary>"color", "position", "effect" or "stop".</summary>
+    /// <summary>"color", "position", "effect", "stop" or "release" (version 26).</summary>
     public string? Kind { get; set; }
 
     /// <summary>For a color: "#ff3b30".</summary>
@@ -210,9 +214,23 @@ internal sealed class ProjectFilePreset
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Effect { get; set; }
 
-    /// <summary>For a color and a position: how long the lights take to get there, in seconds; none for at once.</summary>
+    /// <summary>For a color, a position and a release: how long the lights take to get there, in seconds; none for at once.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Time { get; set; }
+
+    /// <summary>For a position: a place of its own for each head it was stored from (version 26).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<ProjectFilePresetHead?>? Heads { get; set; }
+}
+
+/// <summary>The place of a head in a position preset: the head by its place in the plan's list, its pan and tilt in 16 bits.</summary>
+internal sealed class ProjectFilePresetHead
+{
+    public int Light { get; set; }
+
+    public int Pan { get; set; }
+
+    public int Tilt { get; set; }
 }
 
 /// <summary>A page of the console, as it stands in a project file.</summary>

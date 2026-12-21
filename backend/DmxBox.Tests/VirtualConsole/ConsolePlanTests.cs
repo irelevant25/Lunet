@@ -25,6 +25,22 @@ public sealed class ConsolePlanTests
     private static ConsolePlan Plan(params ConsoleControl[] controls) => new([new ConsolePage("Opener", controls)]);
 
     [Fact]
+    public void APositionPresetKeepsAPlaceOfItsOwnForEachHeadAndAReleaseTakesATime()
+    {
+        ConsolePreset position = new ConsolePreset(1, "Singer", "position") { Heads = [new PresetHead(3, 40000, 21000), new PresetHead(6, 26000, 21500)], Time = 2 };
+        ConsolePreset release = new ConsolePreset(2, "", "release") { Time = 1.5 };
+        ConsolePlan plan = new ConsolePlan([]) { Presets = [position, release] }.Checked();
+        Assert.Equal(2, plan.Presets[0].Heads.Length);
+        Assert.Equal(1.5, plan.Presets[1].Time);
+        Assert.True(plan.HasVersion26Parts);
+
+        Assert.Throws<DeskException>(() => new ConsolePlan([]) { Presets = [new ConsolePreset(1, "", "color") { Color = "#ff0000", Heads = [new PresetHead(3, 1, 1)] }] }.Checked());
+        Assert.Throws<DeskException>(() => new ConsolePlan([]) { Presets = [position with { Heads = [new PresetHead(3, 1, 1), new PresetHead(3, 2, 2)] }] }.Checked());
+        Assert.Throws<DeskException>(() => new ConsolePlan([]) { Presets = [position with { Heads = [new PresetHead(3, 70000, 1)] }] }.Checked());
+        Assert.Throws<DeskException>(() => new ConsolePlan([]) { Presets = [new ConsolePreset(1, "", "stop") { Time = 1 }] }.Checked());
+    }
+
+    [Fact]
     public void ACheckedPlanKeepsItsNamesAndKindsTidy()
     {
         ConsolePlan plan = new ConsolePlan(

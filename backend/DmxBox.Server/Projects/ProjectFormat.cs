@@ -147,21 +147,26 @@ namespace DmxBox.Server.Projects;
 /// ("stageHeight"), a light's beam and a head's reach ("beam", "panRange", "tiltRange") and places with a height, a way
 /// of hanging, a vertical angle, a stand or a truss ("height", "hang", "tilt", "stand", "truss", in the listed places).
 /// An older program would drop all of it, so a project with any of it says version 25.
+/// Version 26 has an effect on the beat that begins on the next beat or on its next cycle ("begin"), a preset of the
+/// console that releases the lights ("kind": "release"), and a position preset with a place of its own for each head
+/// ("heads": the light, and its pan and tilt in 16 bits). An older program would start such an effect at once, off the
+/// beat, refuse such a preset, or point every head the same way, so a project with any of it says version 26.
 /// </remarks>
 internal static partial class ProjectFormat
 {
     /// <summary>What a project file says it is, in its "format".</summary>
     public const string FormatName = "lumenet-project";
 
-    // The newest version this program reads, and the one it writes for a project with the rig in 3D (see the remarks).
-    // Version 24 has a head that rests at a home of its own; version 23 has a muted step of a sequence; version 22 has a kind of light with a channel that gives light only up to a value of its own; version 21 has a light whose pan or tilt is
+    // The newest version this program reads, and the one it writes for a project with an effect that begins on the next
+    // beat or cycle (see the remarks). Version 25 has the rig in 3D; version 24 has a head that rests at a home of its own; version 23 has a muted step of a sequence; version 22 has a kind of light with a channel that gives light only up to a value of its own; version 21 has a light whose pan or tilt is
     // held between limits, or presets on the console. Version 20 has a console page of its own size; version 19 has a light at no place or at several of the plan; version 18 has an effect on the beat; version 17 has a sound louder than its file; version 16 has a layer of an effect that is switched off; version 15 an effect of Effects 2; version 14 more than 8 universes
     // or a memory, an effect or a sound numbered beyond 128, 64 and 64; version 13 an Open DMX USB, a console's
     // Sound to light, a button of the beat or a clock without its click or hold; version 12 a console; version 11
     // muted cues; version 10 cues at moments of sounds; version 9 sounds; version 8 sequences that add, release
     // or play effects; version 7 effects; version 6 a stack with steps that add or release; version 5 the
     // universes and the boxes.
-    private const int CurrentVersion = 25;
+    private const int CurrentVersion = 26;
+    private const int VersionWith3D = 25;
     private const int VersionWithHomes = 24;
     private const int VersionWithMutedSequenceSteps = 23;
     private const int VersionWithTops = 22;
@@ -234,7 +239,10 @@ internal static partial class ProjectFormat
         bool mutedInSequences = project.Sequences.Any(sequence => sequence is not null && sequence.Steps.Any(step => step.Muted));
         bool homes = project.Stage?.Lights.Any(light => light.HasHome) == true;
         bool threeD = project.Stage?.HasThreeD == true;
-        int version = threeD ? CurrentVersion
+        bool version26 = project.Effects.Any(effect => effect is not null && effect.Begin != Effect.BeginNow)
+            || project.Console?.HasVersion26Parts == true;
+        int version = version26 ? CurrentVersion
+            : threeD ? VersionWith3D
             : homes ? VersionWithHomes
             : mutedInSequences ? VersionWithMutedSequenceSteps
             : tops ? VersionWithTops

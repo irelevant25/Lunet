@@ -81,6 +81,7 @@ export interface DeskHubMethods {
   PressConsoleClock(id: number): void;
   PreviewEffectLights(effect: EffectSent): EffectLightsPreview;
   Redo(): string;
+  ReleaseLights(lights: readonly number[], seconds: number): void;
   RenumberSequenceStep(memory: number, step: number, cue: string): void;
   RenumberStackStep(id: number, cue: string): void;
   ReportMidiFaders(faders: readonly MidiFaderPosition[]): void;
@@ -338,12 +339,14 @@ export interface ConsolePageSent {
 
 export interface ConsolePlan {
   readonly pages: ConsolePage[];
+  readonly revision?: number;
   readonly groups: string[];
   readonly presets: ConsolePreset[];
 }
 
 export interface ConsolePlanSent {
   readonly pages: readonly ConsolePageSent[];
+  readonly revision?: number;
   readonly groups?: readonly string[];
   readonly presets?: readonly ConsolePresetSent[];
 }
@@ -356,6 +359,7 @@ export interface ConsolePreset {
   readonly pan: number;
   readonly tilt: number;
   readonly effect: number;
+  readonly heads: PresetHead[];
   readonly time: number;
 }
 
@@ -367,6 +371,7 @@ export interface ConsolePresetSent {
   readonly pan?: number;
   readonly tilt?: number;
   readonly effect?: number;
+  readonly heads?: readonly PresetHead[];
   readonly time?: number;
 }
 
@@ -453,6 +458,7 @@ export interface Effect {
   readonly smooth: boolean;
   readonly run: 'loop' | 'bounce';
   readonly times: number;
+  readonly begin: 'now' | 'beat' | 'cycle';
   readonly offset: number;
   readonly attribute: '' | 'zoom' | 'focus' | 'iris' | 'gobo' | 'goborotation' | 'prism' | 'strobe' | 'temperature' | 'frost';
   readonly low: number;
@@ -528,6 +534,7 @@ export interface EffectSent {
   readonly smooth?: boolean;
   readonly run?: 'loop' | 'bounce';
   readonly times?: number;
+  readonly begin?: 'now' | 'beat' | 'cycle';
   readonly offset?: number;
   readonly attribute?: '' | 'zoom' | 'focus' | 'iris' | 'gobo' | 'goborotation' | 'prism' | 'strobe' | 'temperature' | 'frost';
   readonly low?: number;
@@ -856,6 +863,12 @@ export interface Playback {
   readonly effectLevels?: EffectLevels | null;
   readonly sounds: SoundPlayback[];
   readonly timecode?: string | null;
+}
+
+export interface PresetHead {
+  readonly light: number;
+  readonly pan: number;
+  readonly tilt: number;
 }
 
 export interface ProjectEntry {
@@ -1187,6 +1200,7 @@ export interface StagePlan {
   readonly width: number;
   readonly depth: number;
   readonly lights: StageLight[];
+  readonly revision?: number;
   readonly pictureId: string | null;
   readonly pictureOpacity: number;
   readonly pictureOver: 'stage' | 'plan';
@@ -1200,6 +1214,7 @@ export interface StagePlanSent {
   readonly width: number;
   readonly depth: number;
   readonly lights: readonly StageLightSent[];
+  readonly revision?: number;
   readonly pictureId?: string | null;
   readonly pictureOpacity?: number;
   readonly pictureOver?: 'stage' | 'plan';

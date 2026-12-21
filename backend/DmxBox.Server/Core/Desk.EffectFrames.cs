@@ -22,6 +22,8 @@ internal partial class Desk
         public double PhaseBase;    // the cycles it had run at PhaseAt
         public double PhaseAt;      // desk seconds
         public long Claim;          // when it started, on the count of starts
+        public double StartPhase;   // the cycles it had run when it started: its times count from there
+        public double? BeginsAtBeat; // on the beat, begun on the next beat or cycle: the beat of the tempo's count it waits for
         public HashSet<int>? PositionGiven;   // lights given a position on the console since it started: it moves them no more
         public HashSet<int>? ColorGiven;      // lights given a color on the console since it started: it colors them no more
 
@@ -497,7 +499,12 @@ internal partial class Desk
                 return;
 
             state.Brightness = lift;
-            state.Shares ??= SharesOf(index, EffectEngine.Rgb.White);
+            if (state.Shares is null)
+            {
+                state.Shares = SharesOf(index, EffectEngine.Rgb.White);
+                state.Tint = 1;   // white, at full
+            }
+
             state.Changed = true;
         }
 
@@ -529,6 +536,13 @@ internal partial class Desk
                 double strongest = mixed.Max();
                 state.Shares = strongest > 0 ? [.. mixed.Select(share => share / strongest)] : null;
             }
+
+            // A cell the rest lit without a color (its dimmer up, every color at zero) takes the effect's color as strong
+            // as the effect gives it: a color effect fades in and out on it, and the dim parts of a pattern stay dim. It
+            // took the color whole, and popped to full on the first frame of a fade-in. (A cell the rest leaves dark the
+            // effect lights itself: its dimmer at the effect's level, the color whole.)
+            if (state.Strength <= 0 && state.LitByRest)
+                state.Tint = Math.Max(state.Tint ?? 0, Math.Clamp(amount, 0, 1));
 
             state.Changed = true;
         }
@@ -586,12 +600,19 @@ internal partial class Desk
 
         public double Brightness { get; set; } = brightness;
 
+        // True for a cell with a dimmer that the rest lit: as bright as that dimmer, before any effect.
+        public bool LitByRest { get; } = dimmed && brightness > 0;
+
         public double[]? Shares { get; set; } = shares;
 
         public bool Changed { get; set; }
 
-        // How strong the colors of a cell with a dimmer are: as the rest has them, or full for a cell
-        // that had no color (it comes up white, or in an effect's color).
-        public double ColorStrength => Strength > 0 ? Strength : 1;
+        // For a cell the rest gave no color: how strong the color the effects gave it is, the strongest of them (a
+        // color as strong as its effect's level, white at full); null while none gave it one.
+        public double? Tint { get; set; }
+
+        // How strong the colors of a cell with a dimmer are: as the rest has them, or for a cell that had no color
+        // as strong as the effects gave it one (it comes up white, or in an effect's color).
+        public double ColorStrength => Strength > 0 ? Strength : Tint ?? 1;
     }
 }

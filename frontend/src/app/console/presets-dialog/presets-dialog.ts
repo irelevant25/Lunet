@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
+import type { PresetHead } from '../../desk/hub-contract';
 import { mixedColor, panTiltOf, positionOf, typeOf } from '../../fixtures/fixtures';
 import { DialogDismiss } from '../../shared/dialog-dismiss';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
@@ -99,7 +100,11 @@ export class PresetsDialog {
     this.set(preset, { effect: Number((event.target as HTMLSelectElement).value) });
   }
 
-  /** Take from the chosen: the color of the first chosen light, or where the first chosen head points now. */
+  /**
+   * Take from the chosen: the color of the first chosen light; for a position, where each chosen head points now, a
+   * place of its own for each in 16 bits (heads hung at different places then all meet one spot), and the first one's in
+   * per cent for the heads it keeps no place for.
+   */
   protected take(preset: ConsolePreset): void {
     const light = this.firstChosen();
     if (!light) return;
@@ -109,10 +114,19 @@ export class PresetsDialog {
       if (mix) this.set(preset, { color: hexOf(mix) });
       return;
     }
-    const axes = panTiltOf(light, typeOf(this.store.stage(), light));
+    const plan = this.store.stage();
+    const heads: PresetHead[] = [];
+    for (const id of this.store.consoleChosen()) {
+      const head = plan.lights.find((each) => each.id === id);
+      const axes = head ? panTiltOf(head, typeOf(plan, head)) : null;
+      if (!head || !axes) continue;
+      const at = positionOf(axes, levels);
+      heads.push({ light: head.id, pan: Math.round(at.x * 65535), tilt: Math.round(at.y * 65535) });
+    }
+    const axes = panTiltOf(light, typeOf(plan, light));
     if (!axes) return;
     const at = positionOf(axes, levels);
-    this.set(preset, { pan: Math.round(at.x * 100), tilt: Math.round(at.y * 100) });
+    this.set(preset, { pan: Math.round(at.x * 100), tilt: Math.round(at.y * 100), heads });
   }
 
   protected remove(preset: ConsolePreset): void {

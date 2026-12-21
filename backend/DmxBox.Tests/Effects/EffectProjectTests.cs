@@ -303,8 +303,15 @@ public sealed class EffectProjectTests
         Assert.True(started.GetProperty("running").GetBoolean());
         await Wait.UntilAsync(() => server.Box.Levels[0] == 255, "The effect did not reach the box.");
 
+        // a pulse at 120 BPM is dark half of each quarter second: on a busy PC the playback can come in that half
         JsonElement playback = await ui.InvokeAsync("GetPlayback");
         Assert.Equal(2, playback.GetProperty("effects")[0].GetProperty("number").GetInt32());
+        for (int tries = 0; tries < 20 && !playback.GetProperty("effectLevels").GetProperty("channels").EnumerateArray().Any(channel => channel.GetInt32() == 1); tries++)
+        {
+            await Task.Delay(50);
+            playback = await ui.InvokeAsync("GetPlayback");
+        }
+
         Assert.Contains(1, playback.GetProperty("effectLevels").GetProperty("channels").EnumerateArray().Select(channel => channel.GetInt32()));
 
         // the preview of the Effects view: a round of the effect on the channels of its light, not stored

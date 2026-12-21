@@ -160,6 +160,35 @@ public sealed class EffectPlaybackTests
     }
 
     [Fact]
+    public void LiveValuesLastForTheRunOnlyAndEndWhenTheEffectStops()
+    {
+        // decisions.md, 2026-11-24, and the owner's word again: the live values are for that run. They lasted
+        // through a stop, a new start and Clear.
+        _desk.SetEffect(Pulse() with { Speed = 60, Size = 100, Spread = 0, FadeOut = 1 });
+        _desk.SetEffectControl(1, "go", 1);
+        _desk.SetEffectControl(1, "speed", 120);
+        _desk.SetEffectControl(1, "size", 40);
+
+        _desk.SetEffectControl(1, "go", 0);   // on its way out in its fade-out: still this run's
+        _time.Pass(0.5);
+        _desk.Tick();
+        Assert.Equal(120, Playback().Speed);
+        _time.Pass(0.6);
+        _desk.Tick();
+        Assert.Equal((60.0, 100, false), (Playback().Speed, Playback().Size, Playback().Changed));
+
+        // the fader taken to zero by hand, and Clear, end them too
+        _desk.SetEffectControl(1, "level", 100);
+        _desk.SetEffectControl(1, "spread", 75);
+        _desk.SetEffectControl(1, "level", 0);
+        Assert.Equal(0, Playback().Spread);
+        _desk.SetEffectControl(1, "level", 100);
+        _desk.SetEffectControl(1, "speed", 90);
+        _desk.Clear();
+        Assert.Equal(60, Playback().Speed);
+    }
+
+    [Fact]
     public void WhileTheStackIsLiveEffectsCannotBeChangedButTheirPlaybacksWork()
     {
         _desk.SetEffect(Pulse());

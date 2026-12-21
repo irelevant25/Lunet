@@ -20,6 +20,7 @@ internal static partial class ProjectFormat
         file.FadeOut = effect.FadeOut == 0 ? null : effect.FadeOut;
         file.Run = effect.Run == Effect.Loop ? null : effect.Run;
         file.Times = effect.Times == 0 ? null : effect.Times;
+        file.Begin = effect.Begin == Effect.BeginNow ? null : effect.Begin;
         file.Layers = effect.Layers.Length == 0 ? null : [.. effect.Layers.Select(layer => FileLayer(layer, places))];
         return file;
     }
@@ -127,6 +128,7 @@ internal static partial class ProjectFormat
             Smooth = entry.Smooth ?? false,
             Run = entry.Run ?? Effect.Loop,
             Times = entry.Times ?? 0,
+            Begin = entry.Begin ?? Effect.BeginNow,
             Offset = entry.Offset ?? 0,
             Attribute = entry.Attribute ?? EffectAttributes.Brightness,
             Low = entry.Range?[0] ?? 0,

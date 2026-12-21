@@ -73,9 +73,13 @@ internal static class EffectEngine
     /// <param name="effect">The effect.</param>
     /// <param name="layer">The effect itself (its first layer) or one of its layers.</param>
     /// <param name="cycles">How many cycles the effect has run since it started.</param>
-    public static double LayerRunAt(Effect effect, Effect layer, double cycles)
+    /// <param name="from">
+    /// Where in its cycles it started: an effect on the beat joins the tempo's count where it stands, and its times
+    /// count from there (one started at nine tenths of its cycle played a tenth of it and stood).
+    /// </param>
+    public static double LayerRunAt(Effect effect, Effect layer, double cycles, double from = 0)
     {
-        double ran = effect.Times > 0 ? Math.Min(cycles, effect.Times - 0.000001) : cycles;
+        double ran = effect.Times > 0 ? Math.Min(cycles, from + effect.Times - 0.000001) : cycles;
         double run = (ran * layer.SpeedFactor) + (layer.Offset / 100.0);
         if (!effect.Bounces)
             return run;
@@ -84,7 +88,17 @@ internal static class EffectEngine
         // cycles would be the start of one (a ramp up would show its bottom there, for that moment).
         double pair = Math.Floor(run / 2) * 2;
         double into = run - pair;
-        return pair + Math.Min(into <= 1 ? into : 2 - into, 1 - 0.000001);
+        double there = Math.Min(into <= 1 ? into : 2 - into, 1 - 0.000001);
+
+        // A shape that wanders from point to point (a random movement, a smooth intensity) swings between the same two
+        // points: two cycles on it would wander from other points, and the head snapped there every second cycle.
+        return Wanders(layer) ? there : pair + there;
+    }
+
+    // True for a shape that wanders from a random point to the next, one each cycle.
+    private static bool Wanders(Effect layer)
+    {
+        return (layer.Kind == Effect.MovementKind && layer.Shape == "random") || (layer.Kind == Effect.IntensityKind && layer.Shape == "smooth");
     }
 
     /// <summary>
@@ -158,9 +172,19 @@ internal static class EffectEngine
     private static readonly (double X, double Y)[] SquarePath = [(0, -0.5), (0.5, -0.5), (0.5, 0.5), (-0.5, 0.5), (-0.5, -0.5)];
     private static readonly (double X, double Y)[] TrianglePath = [(0, -0.5), (0.5, 0.5), (-0.5, 0.5)];
 
+    // What is worked out once for an effect, not for every head or pixel of every frame: the colors read from their
+    // text, and the way of a drawn movement. An effect is never changed, only replaced, so each is kept with it.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Effect, Rgb[]> ReadColors = [];
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Effect, (double X, double Y)[]> DrawnPaths = [];
+
     // The points of a drawn movement, from -0.5 to 0.5; with "smooth" a curve through them (Catmull-Rom,
-    // eight steps between two points).
+    // eight steps between two points). Worked out once for each effect.
     private static (double X, double Y)[] DrawnPath(Effect effect)
+    {
+        return DrawnPaths.GetValue(effect, MakeDrawnPath);
+    }
+
+    private static (double X, double Y)[] MakeDrawnPath(Effect effect)
     {
         double[] parts = effect.Points;
         var points = new (double X, double Y)[parts.Length / 2];
@@ -559,6 +583,6 @@ internal static class EffectEngine
 
     private static Rgb[] ColorsOf(Effect effect, Rgb[] usual)
     {
-        return effect.Colors.Length > 0 ? [.. effect.Colors.Select(Rgb.Of)] : usual;
+        return effect.Colors.Length > 0 ? ReadColors.GetValue(effect, read => [.. read.Colors.Select(Rgb.Of)]) : usual;
     }
 }

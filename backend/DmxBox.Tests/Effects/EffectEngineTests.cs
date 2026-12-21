@@ -44,6 +44,37 @@ public sealed class EffectEngineTests
     }
 
     [Fact]
+    public void WingsOfUnequalLengthGoAtTheSameSpacingAndMirrorEachOther()
+    {
+        // Five PARs in two wings: each wing spread over a cycle of its own put the inner pair a sixth apart.
+        double[] places = Places(Chase(1, 2, 3, 4, 5) with { Wings = 2 });
+        double[] expected = [0, 1 / 3.0, 2 / 3.0, 1 / 3.0, 0];
+        Assert.Equal(expected.Length, places.Length);
+        for (int index = 0; index < expected.Length; index++)
+            Assert.Equal(expected[index], places[index], 6);
+    }
+
+    [Fact]
+    public void ThereAndBackAWanderingShapeSwingsBetweenTheSameTwoPointsAndNeverJumps()
+    {
+        // A random movement there and back skipped to other points at cycles 2, 4, 6: the head snapped by up to a
+        // third of its pan. Now it swings between the same two points, smoothly.
+        Effect random = new(1, "Wander", Effect.MovementKind, "random") { Lights = [1], Run = Effect.Bounce, Seed = 3 };
+        (double Pan, double Tilt) At(double cycles) => EffectEngine.Movement(random, EffectEngine.RunAt(random, cycles), 1);
+
+        for (double cycles = 0.01; cycles < 8; cycles += 0.01)
+        {
+            (double pan, double tilt) = At(cycles);
+            (double before, double beforeTilt) = At(cycles - 0.01);
+            Assert.True(Math.Abs(pan - before) < 0.05 && Math.Abs(tilt - beforeTilt) < 0.05, $"It jumps at {cycles:0.00} cycles.");
+        }
+
+        Assert.Equal(At(0.5), At(2.5));   // the same two points, every round
+        Effect smooth = Chase() with { Shape = "smooth", Run = Effect.Bounce };
+        Assert.Equal(EffectEngine.Wave(smooth, EffectEngine.RunAt(smooth, 0.3), 1), EffectEngine.Wave(smooth, EffectEngine.RunAt(smooth, 4.3), 1), 9);
+    }
+
+    [Fact]
     public void FromTheMiddleOutwardsLightsAsFarOutGoTogether()
     {
         Effect effect = Chase() with { Order = Effect.FromCenter };

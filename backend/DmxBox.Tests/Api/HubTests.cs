@@ -955,7 +955,7 @@ public sealed class HubTests
             new { pages = new object[] { new { name = "", controls = new object[] { new { id = 1, kind = "button", x = 1, y = 1, width = 1, height = 1, label = "Chorus", targets = new object[] { new { kind = "memory", number = 600 } } } } } } });
 
         await ui.InvokeAsync("Undo");
-        Assert.Equal("""{"pages":[],"groups":[],"presets":[]}""", (await ui.InvokeAsync("GetConsole")).GetRawText());
+        Assert.Equal("""{"pages":[],"groups":[],"presets":[]}""", NoRevision((await ui.InvokeAsync("GetConsole")).GetRawText()));
     }
 
     [Fact]
@@ -1054,7 +1054,7 @@ public sealed class HubTests
         await using HubClient other = await server.ConnectAsync();
 
         const string empty = """{"width":16,"depth":10,"lights":[],"pictureId":null,"pictureOpacity":0.6,"pictureOver":"stage","types":[],"groups":[],"stageHeight":0.6,"trusses":[]}""";
-        Assert.Equal(empty, (await ui.InvokeAsync("GetStage")).GetRawText());
+        Assert.Equal(empty, NoRevision((await ui.InvokeAsync("GetStage")).GetRawText()));
 
         var plan = new
         {
@@ -1094,16 +1094,16 @@ public sealed class HubTests
 
         // Undo takes it back, redo brings it again.
         Assert.Equal("the stage plan", (await ui.InvokeAsync("Undo")).GetString());
-        Assert.Equal(empty, (await ui.InvokeAsync("GetStage")).GetRawText());
+        Assert.Equal(empty, NoRevision((await ui.InvokeAsync("GetStage")).GetRawText()));
         await ui.InvokeAsync("Redo");
-        Assert.Equal(kept, (await ui.InvokeAsync("GetStage")).GetRawText());
+        Assert.Equal(kept, NoRevision((await ui.InvokeAsync("GetStage")).GetRawText()));
 
         // It goes into the file. A new project has an empty stage; loading brings the project's.
         await ui.InvokeAsync("SaveProject", "rig");
         await ui.InvokeAsync("NewProject");
-        Assert.Equal(empty, (await ui.InvokeAsync("GetStage")).GetRawText());
+        Assert.Equal(empty, NoRevision((await ui.InvokeAsync("GetStage")).GetRawText()));
         await ui.InvokeAsync("LoadProject", "rig");
-        Assert.Equal(kept, (await ui.InvokeAsync("GetStage")).GetRawText());
+        Assert.Equal(kept, NoRevision((await ui.InvokeAsync("GetStage")).GetRawText()));
     }
 
     // ---------------------------------------------------------------- solo
@@ -1231,11 +1231,53 @@ public sealed class HubTests
         return message;
     }
 
-    // Checks the next message of the server: its name, and its arguments as the JSON on the wire.
+    [Fact]
+    public async Task AChangeOfThePlanMadeFromAnOlderOneIsRefusedWhenAnotherPageChangedItMeanwhile()
+    {
+        // The plan and the console go whole: two devices that edited at once lost each other's change.
+        await using TestServer server = await TestServer.StartAsync();
+        await using HubClient ui = await server.ConnectAsync();
+        await using HubClient other = await server.ConnectAsync();
+        long seen = (await ui.InvokeAsync("GetStage")).TryGetProperty("revision", out JsonElement revision) ? revision.GetInt64() : 0;   // left out while 0
+        object Plan(long revision, int address) => new
+        {
+            width = 16, depth = 10, revision,
+            lights = new[] { new { id = 1, name = "PAR", address, channels = "D", color = (string?)null, places = Array.Empty<object>() } },
+        };
+
+        await ui.InvokeAsync("SetStage", Plan(seen, 1));
+        await ui.InvokeAsync("SetStage", Plan(seen, 2));   // its own changes in a row, before the news came back
+        await other.InvokeAsync("SetStage", Plan(seen + 2, 3));
+        var refused = await Assert.ThrowsAsync<HubCallException>(() => ui.InvokeAsync("SetStage", Plan(seen + 2, 4)));
+        Assert.Contains("changed on another device meanwhile", refused.Message, StringComparison.Ordinal);
+        Assert.Equal(3, (await ui.InvokeAsync("GetStage")).GetProperty("lights")[0].GetProperty("address").GetInt32());
+
+        // a page that says nothing of a revision is taken as before; a light put on another's channels is not
+        var overlap = new
+        {
+            width = 16, depth = 10,
+            lights = new[]
+            {
+                new { id = 1, name = "PAR", address = 1, channels = "DRGB", color = (string?)null, places = Array.Empty<object>() },
+                new { id = 2, name = "Spot", address = 3, channels = "PTD", color = (string?)null, places = Array.Empty<object>() },
+            },
+        };
+        refused = await Assert.ThrowsAsync<HubCallException>(() => ui.InvokeAsync("SetStage", overlap));
+        Assert.Contains("would take channels of", refused.Message, StringComparison.Ordinal);
+    }
+
+    // The JSON of a plan or a console without the count of its changes, which every change moves on (see StagePlan.Revision).
+    private static string NoRevision(string json)
+    {
+        return System.Text.RegularExpressions.Regex.Replace(json, "\"revision\":\\d+,", "");
+    }
+
+    // Checks the next message of the server: its name, and its arguments as the JSON on the wire (a plan's and a
+    // console's count of changes left out).
     private static async Task AssertNextAsync(HubClient ui, string expectedName, string expectedArguments)
     {
         HubMessage message = await NextAsync(ui, expectedName);
-        string arguments = "[" + string.Join(",", message.Arguments.Select(argument => argument.GetRawText())) + "]";
+        string arguments = NoRevision("[" + string.Join(",", message.Arguments.Select(argument => argument.GetRawText())) + "]");
         Assert.Equal(expectedArguments, arguments);
     }
 

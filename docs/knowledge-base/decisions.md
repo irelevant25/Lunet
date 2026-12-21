@@ -457,6 +457,14 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   the volume, and the fades are worked out in the mix sample by sample. S2 "Allowed senders": OSC listens on the PC
   only unless a switch of its own lets the network in, with the addresses that may send; the timecode keeps to the
   first sender it hears, and shows it.
+- **Built for the effects batch, decided here** (2026-12-21): an effect with a set number of times that its key or
+  fader started ends itself in its fade-out (E18, as the finding said); one a sequence plays still stands at its end.
+  Release puts a fader back only if nothing moved it by hand since; Clear and a project loaded forget what presets
+  gave; a copy of an effect that ended meanwhile starts anew for the released light. Take from the chosen keeps the
+  places of all chosen heads (in place of those kept before) and the first one's in per cent for the others. A
+  head's home (E15) counts for the stack's moves and for the page's positions; a fader raised by hand still goes
+  from 0, as the fader is the head. A page may not put a light on another's channels (E11); a file loads as it is.
+  The concert example got a Release preset (version 26).
 - **License: all rights kept.** Their words: "The repository will be private for sure. And I prefer licence where
   no one can copy it or make change to it or sell it etc." Built: `LICENSE` (no license granted; the parts of
   others keep theirs) and its line on the About tab. Decided here: no name in it while the repo is public (rule 3

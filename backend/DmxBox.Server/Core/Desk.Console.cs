@@ -17,6 +17,16 @@ internal sealed partial class Desk
     // The buttons of the beat that are lit, by their numbers: they flash on the beats of their Sound to light.
     private readonly HashSet<int> _beatsLit = [];
 
+    /// <summary>The console as the pages get it: with the count of its changes, which a page sends back with a change.</summary>
+    public ConsolePlan ConsoleForPages
+    {
+        get
+        {
+            lock (_lock)
+                return _console with { Revision = _consoleRevision };
+        }
+    }
+
     /// <summary>The console of the project.</summary>
     public ConsolePlan ConsolePlan
     {
@@ -37,17 +47,18 @@ internal sealed partial class Desk
     /// <param name="plan">The whole console as it is to be.</param>
     /// <returns>True if it differs from the console the desk had.</returns>
     /// <exception cref="DeskException">Something in it cannot be used, or the stack is live.</exception>
-    public bool SetConsole(ConsolePlan? plan)
+    public bool SetConsole(ConsolePlan? plan, string? by = null)
     {
         ConsolePlan kept = (plan ?? throw new DeskException("The console is missing.")).Checked();
 
         lock (_lock)
         {
             RequireUnlocked();
+            RequireFresh(_consoleEdits, kept.Revision, by, "The console was changed on another device meanwhile");
             if (kept.SameAs(_console))
                 return false;
 
-            PutConsole(kept);
+            PutConsole(kept, by ?? "");
             _projectChanges++;
             return true;
         }
@@ -183,9 +194,10 @@ internal sealed partial class Desk
 
     // Call with the lock held. A console takes the place of the desk's; its clocks that are gone, or
     // show the time of day now, stop, and its buttons that are gone, or no more of the beat, go out.
-    private void PutConsole(ConsolePlan plan)
+    private void PutConsole(ConsolePlan plan, string by = "")
     {
-        _console = plan;
+        _console = plan with { Revision = 0 };   // the count is kept beside it, see ConsoleForPages
+        Edited(_consoleEdits, ++_consoleRevision, by);
         foreach (int id in _clocks.Keys.ToArray())
         {
             if (CountingClock(id) is null)

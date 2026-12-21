@@ -663,16 +663,20 @@ export function positionOf(axes: PanTilt, levels: readonly number[]): { x: numbe
   return { x: value(axes.pan, axes.panFine), y: value(axes.tilt, axes.tiltFine) };
 }
 
-/** The channels to set for a head to point at pan `x` and tilt `y`, each from 0 to 1. */
+/**
+ * The channels to set for a head to point at pan `x` and tilt `y`, each from 0 to 1. Never an exact 0: 0 is the home
+ * of a head that has one, so the pad dragged past its edge, or a preset at 0 %, stays at the edge (1 of 65535, or 1 of
+ * 255) instead of swinging the head home.
+ */
 export function positionChanges(axes: PanTilt, x: number, y: number): LevelChanges {
   const changes = new Map<number, number>();
   const put = (coarse: number, fine: number | null, value: number) => {
     const kept = Math.min(1, Math.max(0, value));
     if (fine === null) {
-      changes.set(coarse, Math.round(kept * 255));
+      changes.set(coarse, Math.max(1, Math.round(kept * 255)));
       return;
     }
-    const whole = Math.round(kept * 65535);
+    const whole = Math.max(1, Math.round(kept * 65535));
     changes.set(coarse, Math.floor(whole / 256));
     changes.set(fine, whole % 256);
   };

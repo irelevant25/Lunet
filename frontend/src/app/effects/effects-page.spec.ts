@@ -202,6 +202,14 @@ describe('the desk page: effects', () => {
     times.dispatchEvent(new Event('change'));
     await fixture.whenStable();
     expect(times.value).toBe('0'); // beyond 999: back to what it was
+
+    // when it begins is for an effect on the beat only
+    expect(page.querySelector('#effect-begin')).toBeNull();
+    connection.emit('EffectsChanged', [{ ...sent(), beats: 4 }]);
+    await fixture.whenStable();
+    await press(rowKey('effect-begin', 'Next cycle'));
+    await wait(200);
+    expect(sent().begin).toBe('cycle');
   });
 
   it('an intensity can move the zoom between its lowest and highest, taking over or adding', async () => {

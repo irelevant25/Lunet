@@ -249,15 +249,17 @@ describe('the desk page: the Console view', () => {
             control('button', 3, 10, 1, 1, 1, { targets: [target('preset', 2)] }),
             control('button', 4, 11, 1, 1, 1, { targets: [target('preset', 3)] }),
             control('button', 5, 12, 1, 1, 1, { targets: [target('preset', 4)] }),
+            control('button', 6, 13, 1, 1, 1, { targets: [target('preset', 5)] }),
           ],
         },
       ],
       groups: [],
       presets: [
-        { number: 1, name: '', kind: 'color', color: '#0000ff', pan: 50, tilt: 50, effect: 0, time: 0 },
-        { number: 2, name: 'Audience', kind: 'position', color: '', pan: 50, tilt: 100, effect: 0, time: 1.5 },
-        { number: 3, name: '', kind: 'effect', color: '', pan: 50, tilt: 50, effect: 4, time: 0 },
-        { number: 4, name: '', kind: 'stop', color: '', pan: 50, tilt: 50, effect: 0, time: 0 },
+        { number: 1, name: '', kind: 'color', color: '#0000ff', pan: 50, tilt: 50, effect: 0, heads: [], time: 0 },
+        { number: 2, name: 'Audience', kind: 'position', color: '', pan: 50, tilt: 100, effect: 0, heads: [], time: 1.5 },
+        { number: 3, name: '', kind: 'effect', color: '', pan: 50, tilt: 50, effect: 4, heads: [], time: 0 },
+        { number: 4, name: '', kind: 'stop', color: '', pan: 50, tilt: 50, effect: 0, heads: [], time: 0 },
+        { number: 5, name: '', kind: 'release', color: '', pan: 50, tilt: 50, effect: 0, heads: [], time: 2 },
       ],
     };
     connection.emit('ConsoleChanged', plan);
@@ -270,8 +272,8 @@ describe('the desk page: the Console view', () => {
     const pointer = (element: HTMLElement, type: string, more: MouseEventInit = {}) =>
       element.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0, ...more }));
 
-    // the buttons say what their presets give: the color's name, a name, the effect's name, Stop
-    expect([2, 3, 4, 5].map((id) => key(id).textContent?.trim())).toEqual(['Blue', 'Audience', 'Circle', 'Stop']);
+    // the buttons say what their presets give: the color's name, a name, the effect's name, Stop, Release
+    expect([2, 3, 4, 5, 6].map((id) => key(id).textContent?.trim())).toEqual(['Blue', 'Audience', 'Circle', 'Stop', 'Release']);
     expect(textOf('lm-console-stage .count')).toBe('None chosen');
 
     // nothing chosen: a preset says what to do first
@@ -294,6 +296,10 @@ describe('the desk page: the Console view', () => {
     await press(key(2));
     expect(store.channels().slice(6, 9)).toEqual([0, 0, 255]);
     expect(connection.last('GiveLights')).toEqual([[1, 3], 'color', [3, 7, 8, 9], [255, 0, 0, 255], 0]);
+
+    // Release gives the chosen lights back to their effects, in its time of 2 seconds
+    await press(key(6));
+    expect(connection.last('ReleaseLights')).toEqual([[1, 3], 2]);
 
     // a group's key chooses its lights; the position points them in its time of 1.5 seconds: the desk program moves
     // their pan and tilt there
@@ -348,7 +354,7 @@ describe('the desk page: the Console view', () => {
     connection.emit('ConsoleChanged', {
       pages: [{ name: 'Busk', columns: 16, rows: 10, controls: [control('stage', 1, 1, 1, 8, 6), control('button', 2, 9, 1, 1, 1, { targets: [target('preset', 1)] })] }],
       groups: [],
-      presets: [{ number: 1, name: '', kind: 'color', color: '#0000ff', pan: 50, tilt: 50, effect: 0, time: 0 }],
+      presets: [{ number: 1, name: '', kind: 'color', color: '#0000ff', pan: 50, tilt: 50, effect: 0, heads: [], time: 0 }],
     } satisfies ConsolePlan);
     await show('/console');
     await press(buttonIn('lm-console-stage', 'All'));

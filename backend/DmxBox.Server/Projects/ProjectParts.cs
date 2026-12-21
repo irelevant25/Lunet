@@ -291,6 +291,20 @@ internal static class ProjectParts
                 {
                     Controls = [.. page.Controls.Select(control => control with { Targets = TargetsOf(control.Targets) })],
                 })],
+
+                // the places of heads a position preset keeps, by the heads of this patch; one it does not have is lost
+                Presets = [.. console.Presets.Select(preset => preset with
+                {
+                    Heads = [.. preset.Heads.Select(head =>
+                    {
+                        if (head.Light == 0)
+                            return head;
+                        int? to = light(head.Light);
+                        if (to is null)
+                            Lost++;
+                        return head with { Light = to ?? 0 };
+                    })],
+                })],
             };
         }
 

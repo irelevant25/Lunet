@@ -80,7 +80,7 @@ internal sealed partial class Desk
             {
                 bool stackMoves = !_paused && (_moves.Count > 0 || _crossfade is not null || _phase is Fading or Waiting);
                 return stackMoves || SequencesMove(Now) || EffectsRun() || SoundsPlay() || RunningTimecode is not null || ComingBack(Now)
-                    || GoingOut(Now) || _fades.Count > 0 || _sequenceLearn is not null;
+                    || GoingOut(Now) || _fades.Count > 0 || _glides.Count > 0 || _sequenceLearn is not null;
             }
         }
     }
@@ -97,7 +97,7 @@ internal sealed partial class Desk
             double now = Now;
             AdvanceStack(now);
             bool effects = SettleEffects(now);
-            bool fades = AdvanceFades(now);
+            bool fades = AdvanceFades(now) | AdvanceGlides(now);
             SettleSounds(now);
             FollowSoundTimes(now);
             LeaveEndedSounds();

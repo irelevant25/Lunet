@@ -37,9 +37,10 @@ internal sealed partial class Desk
     private readonly Dictionary<(string, int, int, string?), FixtureLooks.Part[]> _lightLooks = [];
 
     // Call with the lock held. The plan of the project changes, and with it the roles of the channels.
-    private void PutStage(StagePlan plan)
+    private void PutStage(StagePlan plan, string by = "")
     {
-        _stage = plan;
+        _stage = plan with { Revision = 0 };   // the count is kept beside it, see StageForPages
+        Edited(_stageEdits, ++_stageRevision, by);
         _roles = new PlanRoles(plan);
         _lightLooks.Clear();
         ForgetEffectRigs();

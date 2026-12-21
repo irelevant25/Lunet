@@ -45,6 +45,7 @@ internal static class TypeScriptContract
         [(typeof(Effect), nameof(Effect.Order))] = [Effect.ByAddress, Effect.LeftToRight, Effect.FromCenter, Effect.RandomOrder],
         [(typeof(Effect), nameof(Effect.Blend))] = [Effect.UsualBlend, Effect.AddBlend, Effect.MaskBlend, Effect.SubtractBlend],
         [(typeof(Effect), nameof(Effect.Run))] = [Effect.Loop, Effect.Bounce],
+        [(typeof(Effect), nameof(Effect.Begin))] = [Effect.BeginNow, Effect.BeginBeat, Effect.BeginCycle],
         [(typeof(Effect), nameof(Effect.Attribute))] = [EffectAttributes.Brightness, .. EffectAttributes.All],
         [(typeof(Effect), nameof(Effect.Follows))] = Effect.Followed,
         [(typeof(Effect), nameof(Effect.Changes))] = Effect.Changed,

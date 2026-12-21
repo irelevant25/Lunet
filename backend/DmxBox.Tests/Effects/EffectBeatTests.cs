@@ -47,6 +47,64 @@ public sealed class EffectBeatTests
     }
 
     [Fact]
+    public void OnTheBeatItsTimesCountFromWhereItStartedAndAStartInItsFadeOutCounts()
+    {
+        // Started at nine tenths of its bar, a one-shot of 4 beats played a tenth of its cycle and stood.
+        _desk.SetRate(true, 120);   // two beats a second
+        _desk.SetEffect(Pulse() with { Beats = 4, Times = 1, FadeOut = 1 });
+        _time.Pass(1.8);            // beat 3.6 of the count: nine tenths of a bar of 4
+        _desk.SetEffectControl(1, "go", 1);
+        _time.Pass(1);
+        _desk.Tick();
+        Assert.True(Playback().Running);          // half its time on: it plays on
+        Assert.Equal(0.4, InCycle(), 3);          // in step with the count all the same
+        _time.Pass(1.1);
+        _desk.Tick();                             // its time is up: it goes out in its fade-out
+        _time.Pass(0.3);
+        _desk.Tick();
+        Assert.InRange(Playback().Level, 150, 200);
+
+        // GO again in its fade-out counts as a start: its times anew
+        _desk.SetEffectControl(1, "go", 1);
+        _time.Pass(1);
+        _desk.Tick();
+        Assert.True(Playback().Running);
+    }
+
+    [Fact]
+    public void ItCanBeginOnTheNextBeatOrWhereItsNextCycleBeginsAndKeepsThatInTheFile()
+    {
+        _desk.SetRate(true, 120);   // two beats a second
+        _desk.SetEffect(Pulse() with { Beats = 4, Begin = Effect.BeginCycle });
+        _time.Pass(0.3);            // beat 0.6 of the count
+        _desk.SetEffectControl(1, "go", 1);
+        Assert.True(Playback().Running);                 // its key is lit, it waits
+        Assert.Equal(0, _desk.GetOutput()[0]);           // nothing until the bar line, at beat 4
+        _time.Pass(1.6);                                 // beat 3.8
+        Assert.Equal(0, _desk.GetOutput()[0]);
+        _time.Pass(0.2);                                 // beat 4.2: it began at the bar line, at the start of its cycle
+        Assert.Equal(255, _desk.GetOutput()[0]);
+        Assert.Equal(0.05, InCycle(), 3);
+
+        _desk.SetEffectControl(1, "go", 0);
+        _desk.SetEffect(Pulse() with { Beats = 4, Begin = Effect.BeginBeat });
+        _time.Pass(0.1);                                 // beat 4.4
+        _desk.SetEffectControl(1, "go", 1);
+        Assert.Equal(0, _desk.GetOutput()[0]);           // until the next beat, at 5
+        _time.Pass(0.35);                                // beat 5.1
+        Assert.Equal(255, _desk.GetOutput()[0]);
+
+        // the file keeps it, as version 26
+        using var file = new MemoryStream();
+        ProjectFormat.Write(file, _desk.GetProject().Content);
+        string text = System.Text.Encoding.UTF8.GetString(file.ToArray());
+        Assert.Contains("\"begin\": \"beat\"", text, StringComparison.Ordinal);
+        Assert.Contains("\"version\": 26", text, StringComparison.Ordinal);
+        Assert.Equal(Effect.BeginBeat, ProjectFormat.Read(new MemoryStream(file.ToArray())).Effects[0]!.Begin);
+        Assert.Throws<DeskException>(() => (Pulse() with { Begin = "later" }).Checked());
+    }
+
+    [Fact]
     public void ItJoinsInStepAndTheTapsOfTempoKeepEverythingOnTheBeat()
     {
         _desk.SetRate(true, 120);   // two beats a second, counted from the start
