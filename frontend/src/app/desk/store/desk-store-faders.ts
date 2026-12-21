@@ -7,6 +7,8 @@ import {
   cellLevel,
   cellLevelChanges,
   colorChanges,
+  colorChannelsOf,
+  ColorMix,
   hasDimmer,
   intensityChanges,
   intensityOf,
@@ -14,6 +16,8 @@ import {
   MixCell,
   mixedColor,
   mixesColor,
+  mixOfChanges,
+  mixToScale,
   panTiltOf,
   positionChanges,
   shutterClosing,
@@ -60,14 +64,18 @@ export abstract class DeskStoreFaders extends DeskStoreState {
     if (this.channels()[channel - 1] === level) return;
     this.channels.update((levels) => withItem(levels, channel - 1, level));
     this.claimChannel(channel);
-    this.sendSoon(`channel ${channel}`, 'SetChannel', channel, level);
+    this.sendFader(`channel ${channel}`, () => this.connection.invoke('SetChannel', channel, level), (held) =>
+      this.channels.update((levels) => (levels[channel - 1] === held ? levels : withItem(levels, channel - 1, held))),
+    );
   }
 
   setMemoryLevel(memory: number, level: number): void {
     if (this.memoryLevels()[memory - 1] === level) return;
     this.claimMemory(memory, level);
     this.memoryLevels.update((levels) => withItem(levels, memory - 1, level));
-    this.sendSoon(`memory ${memory}`, 'SetMemoryLevel', memory, level);
+    this.sendFader(`memory ${memory}`, () => this.connection.invoke('SetMemoryLevel', memory, level), (held) =>
+      this.memoryLevels.update((levels) => (levels[memory - 1] === held ? levels : withItem(levels, memory - 1, held))),
+    );
   }
 
   // A channel fader that moves takes its channel, if that is an attribute of a light.
@@ -102,8 +110,9 @@ export abstract class DeskStoreFaders extends DeskStoreState {
     const type = typeOf(this.stage(), light);
     const color = mixedColor(light, shown);
     if (color) this.lastColors.set(light.id, color);
+    const mix = hasDimmer(light) ? undefined : this.keepMix(`light ${light.id}`, colorChannelsOf(light), shown);
     const changes = new Map(
-      intensityChanges(light, type, level, shown, this.lastColors.get(light.id) ?? null),
+      intensityChanges(light, type, level, shown, this.lastColors.get(light.id) ?? null, mix),
     );
     if (level === 0)
       for (const [channel, value] of shutterClosing(light, type, shown))
@@ -156,6 +165,8 @@ export abstract class DeskStoreFaders extends DeskStoreState {
     shown: readonly number[] = this.shownChannels(),
   ): Map<number, number> {
     this.lastColors.set(light.id, color);
+    // the picked color is the mix from now on, at full scale, whatever level it is picked at
+    this.colorMixes.set(`light ${light.id}`, mixOfChanges(colorChanges(light, color, MAX_LEVEL)));
     const intensity = intensityOf(light, shown);
     const type = typeOf(this.stage(), light);
     const changes = new Map<number, number>();
@@ -198,6 +209,7 @@ export abstract class DeskStoreFaders extends DeskStoreState {
     const shown = this.shownChannels();
     const type = typeOf(this.stage(), light);
     this.lastCellColors.set(cell[0].channel, color);
+    this.colorMixes.set(`cell ${cell[0].channel}`, mixOfChanges(cellColorChanges(cell, color, MAX_LEVEL)));
     const changes = new Map(cellColorChanges(cell, color, cellLevel(cell, shown) || MAX_LEVEL));
     const dimmers = cellDimmers(light, cell);
     const dark = dimmers.length > 0 && dimmers.every((channel) => (shown[channel - 1] ?? 0) === 0);
@@ -218,7 +230,16 @@ export abstract class DeskStoreFaders extends DeskStoreState {
     const shown = this.shownChannels();
     const now = cellColor(cell, shown);
     if (now) this.lastCellColors.set(cell[0].channel, now);
-    this.setChannels(cellLevelChanges(cell, level, shown, this.lastCellColors.get(cell[0].channel) ?? null));
+    const mix = this.keepMix(`cell ${cell[0].channel}`, cell.map((part) => part.channel), shown);
+    this.setChannels(cellLevelChanges(cell, level, shown, this.lastCellColors.get(cell[0].channel) ?? null, mix));
+  }
+
+  // The mix a fader of colors works its levels out from, kept at full scale (see mixToScale): taken down slowly and up
+  // again, a mix comes back as it was.
+  private keepMix(key: string, channels: readonly number[], shown: readonly number[]): ColorMix | undefined {
+    const mix = mixToScale(channels, shown, this.colorMixes.get(key));
+    if (mix) this.colorMixes.set(key, mix);
+    return mix;
   }
 
   /** The lights of a group, as the plan has them now. */
@@ -245,7 +266,7 @@ export abstract class DeskStoreFaders extends DeskStoreState {
   setMaster(level: number): void {
     if (this.master() === level) return;
     this.master.set(level);
-    this.sendSoon('master', 'SetMaster', level);
+    this.sendFader('master', () => this.connection.invoke('SetMaster', level), (held) => this.master.set(held));
   }
 
   // A note arrives here as joinNote made it. It is not trimmed again: a note with text only in

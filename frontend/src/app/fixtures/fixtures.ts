@@ -371,6 +371,11 @@ function fixtureParts(light: StageLight): FixtureParts {
   };
 }
 
+/** The channels of a fixture's colors, all cells: what its fader moves when it has no dimmer. */
+export function colorChannelsOf(light: StageLight): number[] {
+  return fixtureParts(light).cells.flat().map((part) => part.channel);
+}
+
 /**
  * The intensity of a fixture, 0 to 255: its dimmer; without one, its strongest color; for a
  * device, its first channel. `levels` are the levels the faders show (channel 1 at 0).
@@ -396,6 +401,7 @@ export function intensityChanges(
   level: number,
   levels: readonly number[],
   lastColor: readonly [number, number, number] | null,
+  mix?: ColorMix,
 ): LevelChanges {
   const changes = new Map<number, number>();
   const parts = fixtureParts(light);
@@ -413,13 +419,40 @@ export function intensityChanges(
 
   const colors = parts.cells.flat();
   const strongest = Math.max(0, ...colors.map((color) => current(color.channel)));
-  if (strongest > 0) {
+  if (mix) {
+    for (const color of colors) changes.set(color.channel, Math.round((mix.get(color.channel) ?? 0) * level));
+  } else if (strongest > 0) {
     for (const color of colors) changes.set(color.channel, Math.round((current(color.channel) * level) / strongest));
   } else {
     for (const [channel, value] of colorChanges(light, lastColor ?? [255, 255, 255], level)) changes.set(channel, value);
   }
   if (level > 0) openShutter(light, type, levels, changes);
   return changes;
+}
+
+/** The colors of a fixture at full scale: each color channel's share of the strongest, 0 to 1. */
+export type ColorMix = ReadonlyMap<number, number>;
+
+/**
+ * The mix to work a fixture's colors out from, at full scale: the one kept while the levels still are that mix
+ * (each within a step of rounding), else the one the levels hold now (its channels were moved otherwise meanwhile);
+ * none while it is dark and none is kept. Scaled from the rounded levels at every move, orange (255, 128, 0) taken
+ * slowly down to 1 and up again came back as yellow (255, 255, 0); read anew from them at every move, it drifts.
+ */
+export function mixToScale(channels: readonly number[], levels: readonly number[], kept: ColorMix | undefined): ColorMix | undefined {
+  const level = (channel: number) => levels[channel - 1] ?? 0;
+  const strongest = Math.max(0, ...channels.map(level));
+  if (strongest <= 0) return kept;
+  const still =
+    kept !== undefined &&
+    channels.every((channel) => Math.abs(Math.round((kept.get(channel) ?? 0) * strongest) - level(channel)) <= 1);
+  return still ? kept : new Map(channels.map((channel) => [channel, level(channel) / strongest]));
+}
+
+/** The mix that levels set for a color hold, at full scale (see mixToScale). */
+export function mixOfChanges(changes: LevelChanges): ColorMix {
+  const strongest = Math.max(0, ...changes.values());
+  return new Map([...changes].map(([channel, value]) => [channel, strongest > 0 ? value / strongest : 0]));
 }
 
 /**
@@ -549,7 +582,9 @@ export function cellLevelChanges(
   level: number,
   levels: readonly number[],
   lastColor: readonly [number, number, number] | null,
+  mix?: ColorMix,
 ): LevelChanges {
+  if (mix) return new Map(cell.map((part) => [part.channel, Math.round((mix.get(part.channel) ?? 0) * level)]));
   const strongest = cellLevel(cell, levels);
   if (strongest <= 0) return cellColorChanges(cell, lastColor ?? [255, 255, 255], level);
   return new Map(cell.map((part) => [part.channel, Math.round(((levels[part.channel - 1] ?? 0) * level) / strongest)]));

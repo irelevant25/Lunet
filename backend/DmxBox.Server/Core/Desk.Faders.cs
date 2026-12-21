@@ -47,6 +47,20 @@ internal partial class Desk
         }
     }
 
+    /// <summary>The level of one fader as the desk holds it now: a channel, a memory, or the master.</summary>
+    /// <param name="memory">True for a memory, false for a channel.</param>
+    /// <param name="number">The channel or the memory; any for the master.</param>
+    /// <param name="master">True for the master.</param>
+    public int LevelOf(bool memory, int number, bool master = false)
+    {
+        lock (_lock)
+        {
+            return master ? _master
+                : memory ? _memoryLevels[number - 1]
+                : _channels[number - 1];
+        }
+    }
+
     /// <summary>Moves the master fader, which scales the channels that give light (not the attributes of the lights).</summary>
     /// <param name="level">The fader's new level, 0-255. The desk starts with 255.</param>
     public void SetMaster(int level)
@@ -198,10 +212,20 @@ internal partial class Desk
     {
         Array.Clear(_channels);
         Array.Clear(_memoryLevels);
+        EndSequenceHolds();
         _fades.Clear();
         StopEffects();
         StopSounds();
         _moved.Clear();
         _crossfade = null;
+    }
+
+    // Call with the lock held, where every memory fader goes to zero at once rather than one by one through
+    // MoveMemoryFader: the sequences stop, and with them Learn and Pause, as when a fader is taken down. Left on, a
+    // Learn sent the playback 30 times a second after Clear, and refused GO for that sequence once the stack was live.
+    private void EndSequenceHolds()
+    {
+        _sequenceLearn = null;
+        Array.Clear(_sequencePauses);
     }
 }

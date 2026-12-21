@@ -23,6 +23,12 @@ export interface StackPosition {
 /** Fader moves are collected for this long and then sent together, the newest value of each fader only. */
 export const SEND_DELAY_MS = 15;
 
+/**
+ * After the desk program answered a move of a fader by hand, news of that fader from elsewhere is old for this long:
+ * the desk's clock may have worked out a fade's level just before the hand won, and sends it a few milliseconds later.
+ */
+export const FADER_QUIET_MS = 150;
+
 /** How long a notice stays in the top bar. */
 export const NOTICE_MS = 5000;
 

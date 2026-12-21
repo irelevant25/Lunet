@@ -110,15 +110,24 @@ internal sealed partial class Desk
     }
 
     // Call with the lock held. For the UIs: what the running sequences give the attributes, the
-    // sequence that took each part last; 0 where no sequence holds the part.
-    private void PutSequenceAttributes(byte[] levels, double now)
+    // sequence that took each part last; 0 where no sequence holds the part. Returns the channels (from 1) a sequence
+    // really gives: the others of a part it holds go out at their own faders' levels (PutAttributes).
+    private int[] PutSequenceAttributes(byte[] levels, double now)
     {
+        var given = new List<int>();
         foreach (int[] part in _roles.AttributeParts)
         {
             int latest = LatestMemory(part, leftOut: null, sequencesOnly: true);
             foreach (int channel in part)
-                levels[channel] = latest >= 0 ? AttributeOf(latest, channel, part, now) ?? 0 : (byte)0;
+            {
+                byte? held = latest >= 0 ? AttributeOf(latest, channel, part, now) : null;
+                levels[channel] = held ?? 0;
+                if (held is not null)
+                    given.Add(channel + 1);
+            }
         }
+
+        return [.. given];
     }
 
     // Call with the lock held. The memory whose fader is up, holds the part (a list of channels) and

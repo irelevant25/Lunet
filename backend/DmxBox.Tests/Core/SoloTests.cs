@@ -91,8 +91,8 @@ public sealed class SoloTests
         Assert.Equal([new SoloKey("channel", 2)], _desk.Solo.Up);
         Assert.Equal([new SoloKey("memory", 2)], _desk.Solo.Down);
 
-        Assert.True(_desk.DropSolo("phone"));
-        Assert.False(_desk.DropSolo("phone"));
+        Assert.True(_desk.DropSolo("phone", out _));
+        Assert.False(_desk.DropSolo("phone", out _));
         Assert.Empty(_desk.Solo.Up);
         Assert.Equal([new SoloKey("memory", 2)], _desk.GetState().Solo.Down);
 
@@ -100,5 +100,25 @@ public sealed class SoloTests
         Assert.StartsWith(
             "The memory must be from 1 to 512, not 0.",
             Assert.Throws<ArgumentOutOfRangeException>(() => _desk.HoldSolo("pc", up: true, "memory", 0, held: true)).Message);
+    }
+
+    [Fact]
+    public void AMemoryAUiHeldForASoloGoesBackWhereItStoodWhenTheUiGoes()
+    {
+        // The page moves the memory's fader for the solo, and back when its key comes up. A tablet that lost its
+        // Wi-Fi while holding it left the whole look at full.
+        _desk.SetMemoryLevel(3, 80);
+        _desk.HoldSolo("tablet", up: true, "memory", 3, held: true);   // told first, then the fader moves
+        _desk.SetMemoryLevel(3, 255);
+
+        Assert.True(_desk.DropSolo("tablet", out (int Memory, int Level)[] restored));
+        Assert.Equal([(3, 80)], restored);
+        Assert.Equal(80, _desk.LevelOf(memory: true, 3));
+
+        // let go as usual, nothing is left to put back
+        _desk.HoldSolo("pc", up: true, "memory", 3, held: true);
+        _desk.HoldSolo("pc", up: true, "memory", 3, held: false);
+        Assert.False(_desk.DropSolo("pc", out restored));
+        Assert.Empty(restored);
     }
 }

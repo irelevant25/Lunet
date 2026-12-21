@@ -33,8 +33,14 @@ export class DeskConnection {
   constructor() {
     this.hub = new HubConnectionBuilder()
       .withUrl(HUB_URL)
-      // Never give up: the desk program may be started long after the page.
-      .withAutomaticReconnect({ nextRetryDelayInMilliseconds: () => RETRY_MS })
+      // Never give up: the desk program may be started long after the page. But a desk program that asks for the
+      // LAN password (a new one, or this device's has run out) refuses every try: the password page comes instead.
+      .withAutomaticReconnect({
+        nextRetryDelayInMilliseconds: (context) => {
+          if (asksForPassword(context.retryReason)) toPasswordPage();
+          return RETRY_MS;
+        },
+      })
       // The page shows by itself when the backend is missing; no need to fill the console with it.
       .configureLogging(LogLevel.None)
       .build();
@@ -133,7 +139,8 @@ export class DeskConnection {
     try {
       await this.hub.start();
       this.announceConnected();
-    } catch {
+    } catch (error) {
+      if (asksForPassword(error)) toPasswordPage();
       this.connectLater();
     }
   }
@@ -159,10 +166,32 @@ export class DeskConnection {
 function plainMessage(error: unknown): string {
   const text = error instanceof Error ? error.message : String(error);
   if (text.includes('Unknown hub method')) {
-    return 'The desk program is older than this page and cannot do that yet. Start run.cmd again.';
+    return 'The desk program is older than this page and cannot do that yet. Start Lunet again.';
+  }
+  // A call while the connection is away: SignalR's own sentence says it in its words.
+  if (text.includes("'Connected' State") || text.includes('connection was stopped')) {
+    return 'The desk program is not connected now: nothing was done.';
   }
 
   const marker = 'HubException: ';
   const at = text.indexOf(marker);
   return at >= 0 ? text.slice(at + marker.length) : text;
+}
+
+/** True when the desk program refused this device for the LAN password (401): a try again changes nothing. */
+function asksForPassword(error: unknown): boolean {
+  return (error as { statusCode?: number } | null)?.statusCode === 401;
+}
+
+/**
+ * Loads the page again, which brings the password page of the desk program: once in half a minute at most, so
+ * that a page that still gets 401 after it does not load again and again.
+ */
+function toPasswordPage(): void {
+  if (typeof location === 'undefined' || typeof sessionStorage === 'undefined') return;
+  const key = 'lunet-password-reload';
+  const last = Number(sessionStorage.getItem(key) ?? 0);
+  if (Date.now() - last < 30_000) return;
+  sessionStorage.setItem(key, String(Date.now()));
+  location.reload();
 }

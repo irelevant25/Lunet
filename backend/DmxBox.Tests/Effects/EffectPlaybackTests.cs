@@ -202,6 +202,27 @@ public sealed class EffectPlaybackTests
     }
 
     [Fact]
+    public void ItsKeyPressedWhileACueFadesItUpWinsOverTheStackAsItsFaderDoes()
+    {
+        // The key stopped it, and a third of a second later the cue's move took it up again from the start of its
+        // cycle, on to full.
+        _desk.SetEffect(Pulse());
+        _desk.AddStackStep(new Step(Step.EffectTarget, 1, 255, 5, 0, 0));
+        _desk.SetStackLive(true);
+        _time.Pass(1.5);
+        _desk.Tick();
+        Assert.True(Playback().Running);
+
+        _desk.SetEffectControl(1, "toggle", 0);   // down in its own fade-out: none, so at once
+        _time.Pass(0.4);
+        _desk.Tick();
+        _time.Pass(3);
+        _desk.Tick();
+        Assert.False(Playback().Running);
+        Assert.Equal(0, Playback().Level);
+    }
+
+    [Fact]
     public void AReleaseTakesTheEffectDownInItsOwnDownTimeAndAnAddedEffectComesOnTop()
     {
         _desk.SetEffect(Pulse());

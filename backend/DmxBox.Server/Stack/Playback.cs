@@ -169,6 +169,14 @@ public sealed record Playback(
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int[]? SequencesPaused { get; init; }
 
+    /// <summary>
+    /// The channels of attributes (by number from 1) that a running sequence gives now, in a part of a light it holds:
+    /// the rest of such a part goes out at the level of its channel's own fader, and the pages show that. Left out
+    /// while none does. Without it the pages showed 0 for a gobo, a prism or a zoom a chase held but did not step.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public int[]? SequenceAttributes { get; init; }
+
     /// <summary>The stack's crossfade while one runs; left out while none does.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public StackCrossfade? Crossfade { get; init; }

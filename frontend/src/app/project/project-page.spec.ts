@@ -550,6 +550,20 @@ describe('the desk page: the project', () => {
     expect(text.getAttribute('contenteditable')).toBe('false');
     expect(edit.className).toContain('level-1');
 
+    // Edit on, then the notes change elsewhere (another project opened, Undo, another device): Edit goes off
+    // without sending, and the view shows them. What was written never goes into the project opened meanwhile.
+    await press(edit);
+    text.innerHTML = '<div>Written for the old show</div>';
+    text.dispatchEvent(new Event('input'));
+    const sent = connection.calls.filter((call) => call.method === 'SetNotes').length;
+    connection.emit('NotesChanged', '<div>The notes of the other show</div>');
+    await fixture.whenStable();
+    expect(text.getAttribute('contenteditable')).toBe('false');
+    expect(text.innerHTML).toBe('<div>The notes of the other show</div>');
+    expect(textOf('lm-notes-view .error')).toContain('changed elsewhere');
+    await new Promise((resolve) => setTimeout(resolve, 700)); // past the moment it would have gone
+    expect(connection.calls.filter((call) => call.method === 'SetNotes').length).toBe(sent);
+
     // Notes from another page come in; while the stack is live, Edit is locked, and a writer is stopped.
     connection.emit('NotesChanged', '<ul><li>Doors at 7</li></ul>');
     await fixture.whenStable();

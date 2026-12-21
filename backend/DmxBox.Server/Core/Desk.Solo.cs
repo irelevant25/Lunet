@@ -15,6 +15,10 @@ internal sealed partial class Desk
     // The keys held for a solo, by the UI that holds them.
     private readonly Dictionary<string, HashSet<SoloHold>> _soloHolds = [];
 
+    // The level each memory held for a solo stood at when its key went down, by the UI and the memory: the UI moves
+    // the memory's fader for the solo and back, and should it go away meanwhile, the desk puts it back itself.
+    private readonly Dictionary<(string Owner, int Memory), byte> _soloReturns = [];
+
     // A key held for a solo: SOLO UP or SOLO DOWN, and the fader of its channel or memory.
     private readonly record struct SoloHold(bool Up, Fader Fader);
 
@@ -60,12 +64,16 @@ internal sealed partial class Desk
                 if (!_soloHolds.TryGetValue(owner, out HashSet<SoloHold>? holds))
                     _soloHolds[owner] = holds = [];
                 changed = holds.Add(hold);
+                if (memory)
+                    _soloReturns.TryAdd((owner, number), _memoryLevels[number - 1]);
             }
             else
             {
                 changed = _soloHolds.TryGetValue(owner, out HashSet<SoloHold>? holds) && holds.Remove(hold);
                 if (holds is { Count: 0 })
                     _soloHolds.Remove(owner);
+                if (memory)
+                    _soloReturns.Remove((owner, number));
             }
 
             if (changed)
@@ -74,14 +82,28 @@ internal sealed partial class Desk
         }
     }
 
-    /// <summary>Lets go every key a UI held for a solo: it went away.</summary>
+    /// <summary>
+    /// Lets go every key a UI held for a solo: it went away (a tablet that lost its Wi-Fi, a page reloaded). The faders
+    /// of memories it held go back to where they stood when their keys went down, as the UI would have put them.
+    /// </summary>
     /// <param name="owner">The UI, by the name of its connection.</param>
+    /// <param name="restored">The memories whose faders went back, with their levels, for the UIs.</param>
     /// <returns>True if it held any.</returns>
-    public bool DropSolo(string owner)
+    public bool DropSolo(string owner, out (int Memory, int Level)[] restored)
     {
         lock (_lock)
         {
-            if (!_soloHolds.Remove(owner))
+            var back = new List<(int Memory, int Level)>();
+            foreach (((string who, int memory), byte level) in _soloReturns.Where(entry => entry.Key.Owner == owner).ToArray())
+            {
+                _soloReturns.Remove((who, memory));
+                _moves.Remove(new Fader(Memory: true, memory));
+                MoveMemoryFader(memory, level);
+                back.Add((memory, level));
+            }
+
+            restored = [.. back];
+            if (!_soloHolds.Remove(owner) && back.Count == 0)
                 return false;
 
             _outputChanges++;

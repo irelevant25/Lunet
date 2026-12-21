@@ -1,4 +1,5 @@
 import { Component, ElementRef, computed, inject, input, linkedSignal, output } from '@angular/core';
+import { WheelNotches } from '../wheel-notches';
 
 /** The arc of a knob: from down left (135°) round over the top to down right, 270° in all, as the console's. */
 const START = 135;
@@ -74,6 +75,7 @@ export class Knob {
   readonly wheelWhenFocused = input(false);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly notches = new WheelNotches();
 
   /** What the knob shows in its middle: the number and its unit. */
   protected readonly shown = computed(() => `${this.value()}${this.unit()}`);
@@ -174,10 +176,11 @@ export class Knob {
     const host = this.host.nativeElement;
     if (this.disabled() || host.ownerDocument.documentElement.classList.contains('mobile')) return;
     if (this.wheelWhenFocused() && host.ownerDocument.activeElement !== host) return;
-    const turn = event.deltaY !== 0 ? event.deltaY : event.deltaX;
-    if (turn === 0) return;
+    if (event.deltaY === 0 && event.deltaX === 0) return;
     event.preventDefault();
-    this.turn(turn < 0 ? 1 : -1);
+    // a step for each notch of a wheel; the small turns of a touchpad add up to one
+    const notches = this.notches.take(event);
+    if (notches !== 0) this.turn(notches);
   }
 
   // Some steps on: a dial goes round past its end, an arc stops there.

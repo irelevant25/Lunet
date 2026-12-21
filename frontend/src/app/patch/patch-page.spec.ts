@@ -701,10 +701,11 @@ describe('the desk page: the Patch view', () => {
     expect(levels(11, 14)).toEqual([255, 0, 255, 0]);
     key.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await fixture.whenStable();
-    expect(levels(11, 14)).toEqual([255, 255, 255, 255]);
+    expect(store.output().slice(10, 14)).toEqual([255, 255, 255, 255]); // what goes out; the faders stay
+    expect(levels(11, 14)).toEqual([255, 0, 255, 0]);
     key.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
     await fixture.whenStable();
-    expect(levels(11, 14)).toEqual([255, 0, 255, 0]);
+    expect(store.output().slice(10, 14)).toEqual([255, 0, 255, 0]);
     store.toggleSoloUp();
 
     // while a sequence is recorded, the colors stand apart, so that each channel's key can go into it

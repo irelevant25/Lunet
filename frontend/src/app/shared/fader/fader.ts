@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { MAX_LEVEL } from '../../desk/desk-types';
 import { LampTone } from '../lamp-button/lamp-button';
+import { WheelNotches } from '../wheel-notches';
 
 /** A mark of a fader's scale: where it stands, from 0 at the bottom (or left) to 1 at the top, and its words. */
 export interface FaderMark {
@@ -112,6 +113,7 @@ export class Fader {
 
   /** The pointer (mouse button or finger) that is dragging, or null. Each finger can hold its own fader. */
   private dragPointer: number | null = null;
+  private readonly notches = new WheelNotches();
   /** How far from the cap's middle it was grabbed, so that the cap does not jump under the finger. */
   private grabOffset = 0;
   private readonly dragging = signal(false);
@@ -177,14 +179,15 @@ export class Fader {
 
     event.preventDefault(); // the wheel moves the fader, not the page
 
-    // With Shift held, some browsers report the turn as sideways scrolling.
-    const turn = event.deltaY !== 0 ? event.deltaY : event.deltaX;
-    if (turn === 0) return;
+    // A step for each notch of a wheel; the small turns of a touchpad add up to one (with Shift held, some
+    // browsers report the turn as sideways scrolling, which counts the same).
+    const notches = this.notches.take(event);
+    if (notches === 0) return;
 
     const step = event.shiftKey
       ? 1
       : (this.wheelStep() ?? (this.step() === 1 ? WHEEL_STEP : this.step()));
-    this.nudge(turn < 0 ? step : -step);
+    this.nudge(notches * step);
   }
 
   protected onKeyDown(event: KeyboardEvent): void {

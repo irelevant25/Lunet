@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, DestroyRef, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, take } from 'rxjs';
 import { DeskMidi } from './midi/desk-midi';
@@ -34,6 +34,23 @@ export class App {
 
     // The MIDI controllers of the PC: a page on the PC that is used presses their keys.
     inject(DeskMidi).start();
+
+    // A file dropped where no view takes it would be opened by the browser in place of the desk (and an MP3 would
+    // play outside Lunet's volume and MUTE). A view that takes files (Sounds) handles its drop first; anywhere else
+    // the drop is refused, with the pointer saying so.
+    if (typeof document !== 'undefined') {
+      const refuse = (event: DragEvent): void => {
+        if (event.defaultPrevented || !event.dataTransfer?.types.includes('Files')) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'none';
+      };
+      document.addEventListener('dragover', refuse);
+      document.addEventListener('drop', refuse);
+      inject(DestroyRef).onDestroy(() => {
+        document.removeEventListener('dragover', refuse);
+        document.removeEventListener('drop', refuse);
+      });
+    }
 
     // A desk whose Settings leave Main out of the top bar opens on the first view that is in it.
     const router = inject(Router);

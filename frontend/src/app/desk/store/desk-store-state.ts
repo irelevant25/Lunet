@@ -51,6 +51,7 @@ import {
   applyAxisLimits,
   applyLimits,
   AttributePart,
+  ColorMix,
   fixtureLabels,
   lookHolds,
   rolesOf,
@@ -78,6 +79,7 @@ import {
   lookChannels,
   NO_PLAYBACK,
   noNotes,
+  FADER_QUIET_MS,
   NOTICE_MS,
   oneToCount,
   RecordedSteps,
@@ -303,13 +305,21 @@ export abstract class DeskStoreState {
     const memoryClaims = this.memoryClaims();
     const channelClaims = this.channelClaims();
     const running = this.sequenceLevels();
+    // what the running sequences really give, of the parts they hold: the rest of such a part goes out at its own
+    // fader's level, as the desk program sends it (a gobo a chase holds but does not step)
+    const given = new Set((this.playback().sequenceAttributes ?? []).map((channel) => channel - 1));
     for (const part of this.roles().attributeParts) {
       const latest = this.latestHolding(part);
       for (const channel of part) {
         const taken = latest >= 0 && memoryClaims[latest] > channelClaims[channel];
-        shown[channel] = taken
-          ? (looks[latest + 1]?.[channel] ?? running[channel] ?? 0)
-          : own[channel];
+        const look = looks[latest + 1];
+        shown[channel] = !taken
+          ? own[channel]
+          : look
+            ? (look[channel] ?? 0)
+            : given.has(channel)
+              ? (running[channel] ?? 0)
+              : own[channel];
       }
     }
     // a pan or a tilt that gets nothing rests at the home of its head
@@ -444,6 +454,9 @@ export abstract class DeskStoreState {
   protected readonly lastColors = new Map<number, [number, number, number]>();
   // The same for one cell of a fixture, the fader of "Colors as one" on the Patch view: by the channel of its first color.
   protected readonly lastCellColors = new Map<number, [number, number, number]>();
+  // The mix of the colors of each fixture without a dimmer ("light 5") and of each cell ("cell 23"), at full scale: the
+  // fader works every level out from it, so a mix taken down slowly and up again comes back as it was (mixToScale).
+  protected readonly colorMixes = new Map<string, ColorMix>();
 
   /**
    * True while the stack is live. Then the desk plays a show and nothing that is stored can be
@@ -670,6 +683,53 @@ export abstract class DeskStoreState {
     this.connection.invoke(method, ...args).catch((error: Error) => this.say(error.message));
   }
 
+  // Moves of faders by hand on their way to the desk program (a channel, a memory, the master), by fader ("channel 3"):
+  // the newest move that waits while one is on its way; and until when news of that fader from elsewhere is old.
+  private readonly faderCalls = new Map<string, { next: (() => Promise<number | null | undefined>) | null }>();
+  private readonly faderQuietUntil = new Map<string, number>();
+
+  /**
+   * Sends a move of a fader by hand: one call on its way for each fader, the newest move waiting for its answer, which
+   * is the level the desk holds; the page takes it. While a call is on its way, and for a moment after it (the desk's
+   * clock may have worked out a fade's level just before the hand won, and send it after the answer), what other
+   * messages say of that fader is old news: a key pressed while a cue faded its fader once left the page at 52 to 70
+   * where the desk held 255, and the next press sent full again. A call that is refused says why.
+   */
+  protected sendFader(key: string, call: () => Promise<number | null | undefined>, take: (level: number) => void): void {
+    const busy = this.faderCalls.get(key);
+    if (busy) {
+      busy.next = call;
+      return;
+    }
+    const entry: { next: (() => Promise<number | null | undefined>) | null } = { next: null };
+    this.faderCalls.set(key, entry);
+    const go = (send: () => Promise<number | null | undefined>): void => {
+      send().then(
+        (held) => {
+          const after = entry.next;
+          entry.next = null;
+          if (after) {
+            go(after);
+            return;
+          }
+          this.faderCalls.delete(key);
+          this.faderQuietUntil.set(key, Date.now() + FADER_QUIET_MS);
+          if (typeof held === 'number') take(held);
+        },
+        (error: Error) => {
+          this.faderCalls.delete(key);
+          if (this.connection.online()) this.say(error.message);
+        },
+      );
+    };
+    go(call);
+  }
+
+  /** True while news of this fader from elsewhere is older than this page's own move of it (see sendFader). */
+  protected faderNewsOld(key: string): boolean {
+    return this.faderCalls.has(key) || Date.now() < (this.faderQuietUntil.get(key) ?? 0);
+  }
+
   protected sendSoon<Method extends HubMethod>(
     key: string,
     method: Method,
@@ -691,6 +751,8 @@ export abstract class DeskStoreState {
     if (this.outboxTimer !== null) clearTimeout(this.outboxTimer);
     this.outboxTimer = null;
     this.outbox.clear();
+    // a fader move waiting behind one on its way would come after Clear, or after the stack went live
+    for (const call of this.faderCalls.values()) call.next = null;
   }
 
   /** Shows a few words for the owner, as the desk's own notices are shown. */

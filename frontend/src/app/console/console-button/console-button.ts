@@ -1,4 +1,4 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, DestroyRef, computed, inject, input } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
 import { CycleBar } from '../../shared/cycle-bar';
 import { playedShare } from '../../sounds/sounds';
@@ -64,6 +64,16 @@ export class ConsoleButton {
   });
 
   private pointer: number | null = null;
+
+  constructor() {
+    // The button goes away while a finger holds it (another finger pressed a page key, the plan changed): its release
+    // never comes, so it is let go here, or a flash would hold its memory at full until the page came back.
+    inject(DestroyRef).onDestroy(() => {
+      if (this.pointer === null) return;
+      this.pointer = null;
+      this.store.pressConsole(this.control(), false);
+    });
+  }
 
   protected onDown(event: PointerEvent): void {
     if (this.editing() || event.button !== 0 || this.pointer !== null) return;

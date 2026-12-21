@@ -291,14 +291,15 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
 * **Master** dims the light, not the attributes of the fixtures.
 * **Solo up** and **Solo down** (white, in General under Clear) change what a key under a fader or of the
   independents does while it is held; so does its shortcut. Lighting one darkens the other.
-  * **Solo up:** the key puts its fader to full and every other light goes dark: only that channel (or that
-    memory's look or sequence, at full) shines. Let go, the fader is back where it was and every light as
-    before.
-  * **Solo down:** the key takes only its own fader down, to zero; every other light stays. A channel goes
-    dark even where a memory holds it up. Let go, it is back.
+  * **Solo up:** only that channel (or that memory's look or sequence, at full) shines, and every other light
+    goes dark. A channel's fader stays where it is; a memory's fader goes to full while the key is held (for its
+    sequence and the attributes of its lights). Let go, every light is as before.
+  * **Solo down:** the key takes only its own light out; every other light stays. A channel goes dark even where
+    a memory holds it up, its fader where it is; a memory's fader goes to zero while held. Let go, it is back.
   * A solo changes what goes out, like Black out: the other faders do not move. The master still dims what a
     solo lets out, and Black out still darkens it. Several keys can be held at once; a key held on a phone
-    counts for the whole desk, and the desk lets it go if that phone loses its connection. While a record
+    counts for the whole desk, and the desk lets it go if that phone loses its connection, a memory's fader
+    back where it stood. While a record
     key waits for a memory, the memory keys are for that, and while a sequence is recorded the channel keys
     put in steps, as always. Both dark again: the keys switch on and off as before. A solo is for the light:
     the key of an attribute of a fixture (a pan) does nothing while one is lit.
@@ -470,8 +471,9 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   * **Three keys** over the faders at the right, lit while they are on; the device keeps them:
     * **Only the chosen light**: only the faders of the light chosen on the map (with none chosen, none).
     * **Colors as one**: the red, green, blue, white and amber of each light on one fader (of each cell of a bar),
-      under a circle of the color they mix. Its fader moves them keeping their mix, and from dark brings them up in
-      the color they had last, or white; its key puts them to full and back to zero, by the level of their own
+      under a circle of the color they mix. Its fader moves them keeping their mix, also when it is taken down slowly
+      to its last step and up again (the mix is kept at full, not read back from levels of 1 or 2), and from dark
+      brings them up in the color they had last, or white; its key puts them to full and back to zero, by the level of their own
       faders, as a channel's key does (with SOLO lit it is held instead, as their own keys held together); its mark
       opens the color picker. UV keeps its own fader, as the picker gives none, and colors that do not stand side
       by side (a strobe between them) stay apart. While a sequence is recorded the colors stand apart again, so
@@ -644,7 +646,8 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   lines to type into, in white as typed; where nothing was typed, the name from the stage stands there,
   dimmed. The note belongs to the fixture (a group has its own too) and is saved with the stage plan; the
   name on the Stage view stays as it is. The fader moves its dimmer; a light without one, such as an
-  RGB bar, keeps the mix of its colors, and comes up from dark in the color it had last (white at first); a
+  RGB bar, keeps the mix of its colors (also taken slowly down to its last step and up again: orange stays
+  orange), and comes up from dark in the color it had last (white at first); a
   moving head opens its shutter when it comes up, and closes it again at zero (unless a look gives the
   shutter then). **Groups** stand under the fixtures, each with a fader that
   moves all its lights to its level, each in its own color; **New group** makes one of the fixture chosen,
@@ -725,7 +728,9 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   chosen; Ctrl + B and Ctrl + U work as everywhere. Pasted text comes in as plain text. What is written goes
   to the desk program as soon as the typing rests, and when Edit goes off; every page shows it. The notes
   belong to the project: saved with it, a step of Undo (typing that goes on is one step), and locked while
-  the stack is live. The page shows only those marks, whatever a file holds: anything else (a script, a
+  the stack is live. Should they change elsewhere while Edit is on (another project opened, New, Import, Undo,
+  another device), Edit goes off without sending what was written, the view shows them as they are now and says
+  so: what was written for one show never goes into another. The page shows only those marks, whatever a file holds: anything else (a script, a
   picture, a link) is taken out, and its text stays.
 * **Project:** New, Save, Load, Import and Export at the top right. A project is one ZIP file ("Show.zip"),
   in `Documents\Lunet` unless it was opened from elsewhere: a JSON file for each of its parts (the memories,
@@ -1219,7 +1224,8 @@ faders show what it gives in red.
   down), and the sequence holds each step until the next GO, which gives that step the time it stood,
   less its up time, as its wait (to a tenth of a second) and starts the next step. So press GO on the
   first beat, and on every change after it. After the GO of the last step, Learn goes out by itself;
-  pressed again, it stops sooner, and the fader at zero stops it. While it blinks, GO goes through the
+  pressed again, it stops sooner, and the fader at zero stops it, as do Clear, the stack going live and Go to
+  cue: they take every fader to zero, and end a Pause of a sequence the same way. While it blinks, GO goes through the
   sequence (Back, Pause and Next wait) and Rate does not time it. It does not work at random (the steps
   have no place of their own there) or while the stack is live (nothing stored can be changed then). Undo
   takes learned waits back. Settings, Keyboard can give Back, GO, Pause, Next and Learn shortcuts (under
@@ -1279,7 +1285,9 @@ faders show what it gives in red.
 
 The project has one stack: a list of cues for a show. The stack moves the real faders:
 going to a cue moves the fader of its channel or memory up to the cue's value, leaving it moves that fader
-back to zero. A memory that holds a sequence starts running, because its fader goes up.
+back to zero. A memory that holds a sequence starts running, because its fader goes up. A fader the hand moves,
+or a key presses, while a cue fades it is the hand's from then on: the cue leaves it alone (an effect's key too:
+stopped during the cue's fade, it stays stopped).
 
 ![The Stack view, live: the previous, the current and the next cue over the table of the 14 cues](docs/screenshots/stack.png)
 
@@ -1985,7 +1993,8 @@ output: + and - change its tempo, S gives silence.
 
 ### Laying it out
 
-**Edit** shows the squares of the grid and a panel at the right. With no control chosen, the panel has the
+**Edit** shows the squares of the grid and a panel at the right. It goes off when the stack goes live, also from
+another device: the controls play again at once (the console is not changed while the stack is live). With no control chosen, the panel has the
 page shown: its name, its **Grid** (squares across and down, 1 to 32 across and 1 to 20 down), **←** and
 **→** to move it among the pages, **Del** to take it away (one with controls after a question), **+ Page** for
 a new one, and under **Add** the kinds of controls; a new one comes to the first place with room. A page is
@@ -2069,7 +2078,9 @@ The desk can be used from another device in the same network as the PC.
 * The password has 5 letters and digits (no 0, O, 1, I or L, which are easily mixed up). It is made once and
   kept in `%LOCALAPPDATA%\Lunet\lan-password.txt`, so a phone that knows it gets in again next time.
   Settings can type another one (5 to 20 letters and digits) or make a new one; delete that file for a new
-  one too. Every phone then has to give the new password, and the connected ones lose the desk.
+  one too. Every phone then has to give the new password, and the connected ones lose the desk: their page
+  loads again by itself and shows the password page (before, it waited for ever under "The desk program is not
+  running").
 * When the PC is in more than one network (a cable and Wi-Fi), Settings can choose the address that phones
   use: the desk then lets devices in at that address only. Without a choice it lets them in at every address
   and shows the first. A chosen address that the PC no longer has (the router gave it another one) counts as
@@ -2096,9 +2107,22 @@ The desk can be used from another device in the same network as the PC.
 ### Moving a fader
 
 Drag the handle, or press in the slot to bring the handle there. The mouse wheel moves it
-in steps of 5 (with Shift: 1). With the keyboard: the arrows, Page Up, Page Down, Home and End.
+in steps of 5 for each notch (with Shift: 1); the small turns of a touchpad add up, a step for about a notch, so
+that a scroll with two fingers over a fader no longer takes it to its end. With the keyboard: the arrows, Page Up,
+Page Down, Home and End.
 With a finger a fader moves only by its handle: a touch in the slot does nothing, so a thumb that scrolls the
 page cannot move a light. In the small-screen layout the mouse wheel scrolls the page and leaves the faders alone.
+
+The desk program answers every move of a channel, a memory or the master with the level it holds, and the page
+shows that: a key pressed while a cue fades its fader stays where the key put it.
+
+A key held by a keyboard shortcut (under SOLO, or a flash of the console) is let go when the window loses the
+focus or the page is hidden, and a flash held on the console is let go when its page changes under the finger.
+While the desk program is away or does not respond, the shortcuts and the keys of MIDI controllers press nothing:
+they would all fire at once when it is back.
+
+A file dropped on the page where no view takes it is refused: the browser does not open it in place of the desk.
+The Sounds view takes a dropped file whatever number is chosen (the next empty numbers when it has a sound).
 
 ## Settings
 
@@ -2231,7 +2255,8 @@ autosave file (`%LOCALAPPDATA%\Lunet\logs` on Windows, `~/.local/share/Lunet/log
 last 7 days. An error that ends it is
 written there first. **Save a report** on the About tab downloads one ZIP with that log, the notes of the
 guard (when it started the desk program again, and why), the versions of Lunet and of the system, and the open
-project without its sound files: send it with a question. It goes nowhere by itself.
+project without its sound files: send it with a question. It goes nowhere by itself. On the PC only, as the
+backups: the log names the PC's folders and addresses.
 
 When work of the desk program in the background fails (the autosave, an output, a sound file that cannot be
 read further), the desk goes on and the top bar of every page says what failed, for 15 seconds; the log says

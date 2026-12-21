@@ -292,7 +292,7 @@ public sealed class EffectRuleTests
         _desk.HoldSolo("a page", up: true, "channel", 99, held: true);   // another light alone
         Assert.Equal([51, 0, 0], Output(31, 3));
         Assert.Equal(0, Output(1, 1)[0]);
-        _desk.DropSolo("a page");
+        _desk.DropSolo("a page", out _);
 
         _desk.HoldSolo("a page", up: false, "channel", 1, held: true);   // the PAR's dimmer held down
         Assert.Equal(0, Output(1, 1)[0]);

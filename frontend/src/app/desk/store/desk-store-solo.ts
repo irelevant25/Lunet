@@ -59,8 +59,12 @@ export abstract class DeskStoreSolo extends DeskStoreSounds {
     const level =
       target === 'channel' ? this.channels()[number - 1] : this.memoryLevels()[number - 1];
     this.held.set(name, { level, up });
-    this.setLevel(target, number, up ? MAX_LEVEL : 0);
+    // A channel needs no fader move: the desk program lets it out at full (SOLO UP) or not at all (SOLO DOWN), as
+    // the page shows it (soloLevels); its fader stays where it is. A memory's fader moves, for its sequence and the
+    // attributes of its lights: the desk program, told first, keeps where it stood, and puts it back should this
+    // page go away before the key comes up.
     this.holdSolo(up, target, number, true);
+    if (target === 'memory') this.setLevel(target, number, up ? MAX_LEVEL : 0);
   }
 
   protected holdOff(target: StepTarget, number: number): void {
@@ -69,14 +73,13 @@ export abstract class DeskStoreSolo extends DeskStoreSounds {
     if (hold === undefined) return;
 
     this.held.delete(name);
-    this.setLevel(target, number, hold.level);
+    if (target === 'memory') this.setLevel(target, number, hold.level);
     this.holdSolo(hold.up, target, number, false);
   }
 
   /**
-   * Tells the desk program that a key is held for a solo, or let go: at once, after the fader
-   * move (so that the fader is where it belongs when the solo begins and ends). The page shows
-   * it at once; the desk program answers every page with the keys held.
+   * Tells the desk program that a key is held for a solo, or let go: at once, before a memory's fader moves for it and
+   * after it moved back. The page shows it at once; the desk program answers every page with the keys held.
    */
   protected holdSolo(up: boolean, target: StepTarget, number: number, held: boolean): void {
     const side = up ? 'up' : 'down';

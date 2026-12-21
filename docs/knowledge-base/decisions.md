@@ -431,7 +431,10 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   words: "you can split it to smaller batches if you want and commit and push by batch". Answers to the questions
   around it: only the last batch makes a new version (the others `[skip ci]`); each finding marked "your call"
   is asked about before its batch; an effect's live speed, size and spread end at a stop, as the entry of
-  2026-11-24 says (the code follows the sentence).
+  2026-11-24 says (the code follows the sentence). Built as the picked findings say, where that changes what
+  was described: a key held for a solo no longer moves a channel's fader (only what goes out changes; a memory's
+  fader still moves, and the desk puts it back when its page goes away); a part imported alone names the lights by
+  their places, also when the patch comes alone (before: by their numbers); backups are kept for each project.
 - **License: all rights kept.** Their words: "The repository will be private for sure. And I prefer licence where
   no one can copy it or make change to it or sell it etc." Built: `LICENSE` (no license granted; the parts of
   others keep theirs) and its line on the About tab. Decided here: no name in it while the repo is public (rule 3

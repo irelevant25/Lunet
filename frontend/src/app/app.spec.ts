@@ -48,6 +48,31 @@ describe('the desk page', () => {
     expect(universes.filter((key) => !left(key))).toEqual([]);
   });
 
+  it('a key pressed while a cue fades its fader: news of the fade on its way does not set it back, the desk answer counts', async () => {
+    await press(memoryKey(1)); // to full, while the stack fades it up
+    expect(store.memoryLevels()[0]).toBe(255);
+    connection.emit('MemoryLevelChanged', 1, 60); // the fade's level, worked out just before the hand won
+    await fixture.whenStable();
+    expect(store.memoryLevels()[0]).toBe(255);
+
+    await new Promise((resolve) => setTimeout(resolve, 200)); // later news counts again
+    connection.emit('MemoryLevelChanged', 1, 90);
+    expect(store.memoryLevels()[0]).toBe(90);
+  });
+
+  it('a file dropped where no view takes it is not opened by the browser in place of the desk', () => {
+    const dropped = (type: 'dragover' | 'drop') => {
+      const event = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, 'dataTransfer', { value: { types: ['Files'], files: [], dropEffect: 'move' } });
+      document.body.dispatchEvent(event);
+      return event as Event & { dataTransfer: { dropEffect: string } };
+    };
+    const over = dropped('dragover');
+    expect(over.defaultPrevented).toBe(true);
+    expect(over.dataTransfer.dropEffect).toBe('none');
+    expect(dropped('drop').defaultPrevented).toBe(true);
+  });
+
   it('work of the desk program that failed in the background is said in the top bar', async () => {
     connection.emit('Fault', 'The unsaved work could not be kept in autosave.json: disk full');
     await fixture.whenStable();
@@ -262,7 +287,8 @@ describe('the desk page', () => {
     expect(store.channels()[0]).toBe(0);
     expect(store.memoryLevels()[1]).toBe(0);
     expect(button('Copy memory').getAttribute('aria-pressed')).toBe('false');
-    expect(connection.methods()).toEqual(['Clear']); // the fader moves that were waiting are dropped
+    // the fader moves went out at once, before Clear; none waits to come after it
+    expect(connection.methods()).toEqual(['SetChannel', 'SetMemoryLevel', 'Clear']);
   });
 
   it('a note typed under a key is kept and sent to the backend', async () => {
@@ -503,7 +529,7 @@ describe('the desk page', () => {
     expect(page.querySelector('lm-fader[aria-label="Channel 449 (U1)"]')).toBeTruthy();
   });
 
-  it('SOLO UP: a key held puts its fader to full and every other light out; let go, everything is back', async () => {
+  it('SOLO UP: a key held lets its channel out at full and every other light out; let go, everything is back', async () => {
     // jsdom knows no PointerEvent; a MouseEvent of that name does the same here.
     const hold = (key: Element, down: boolean) =>
       key.dispatchEvent(new MouseEvent(down ? 'pointerdown' : 'pointerup', { bubbles: true, button: 0 }));
@@ -515,8 +541,8 @@ describe('the desk page', () => {
     expect(button('Solo up').className).toContain('level-3');
 
     hold(channelKey(5)!, true);
-    expect(store.channels()[4]).toBe(255);
-    // The desk program lets only this one out; the stage plan shows it the same way.
+    expect(store.channels()[4]).toBe(40); // a solo changes what goes out, not the channel's fader
+    // The desk program lets only this one out, at full; the stage plan shows it the same way.
     expect(connection.last('HoldSolo')).toEqual([true, 'channel', 5, true]);
     expect(store.output()[4]).toBe(255);
     expect(store.output()[5]).toBe(0); // channel 6 is dark, though its fader stays at 100
@@ -535,17 +561,32 @@ describe('the desk page', () => {
 
     const independent = page.querySelector('[data-action="ind.channel.3"]')!;
     hold(independent, true);
-    expect(store.channels()[2]).toBe(255);
+    expect(store.output()[2]).toBe(255);
     hold(independent, false);
-    expect(store.channels()[2]).toBe(0);
+    expect(store.output()[2]).toBe(0);
 
-    // Its shortcut puts it to full while the key of the keyboard is held.
+    // Its shortcut lets it out at full while the key of the keyboard is held.
     store.setChannel(7, 0);
     TestBed.inject(DeskSettings).setShortcuts({ ...TestBed.inject(DeskSettings).shortcuts(), 'channel.7': 'KeyJ' });
     document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ', key: 'j', bubbles: true, cancelable: true }));
-    expect(store.channels()[6]).toBe(255);
+    expect(store.output()[6]).toBe(255);
     document.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyJ', key: 'j', bubbles: true }));
-    expect(store.channels()[6]).toBe(0);
+    expect(store.output()[6]).toBe(0);
+
+    // The window loses the focus while the key is held (Alt + Tab): its letting go never comes, so it is let go then.
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ', key: 'j', bubbles: true, cancelable: true }));
+    expect(store.output()[6]).toBe(255);
+    window.dispatchEvent(new Event('blur'));
+    expect(store.output()[6]).toBe(0);
+    expect(connection.last('HoldSolo')).toEqual([true, 'channel', 7, false]);
+
+    // While the desk program is away, a shortcut presses nothing (it would fire once it is back).
+    connection.online.set(false);
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ', key: 'j', bubbles: true, cancelable: true }));
+    expect(store.output()[6]).toBe(0);
+    document.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyJ', key: 'j', bubbles: true }));
+    connection.online.set(true);
+    await fixture.whenStable();
 
     // A key held while SOLO UP goes dark comes back down; then the keys switch on and off again.
     hold(channelKey(5)!, true);
@@ -568,9 +609,9 @@ describe('the desk page', () => {
     expect(button('Solo down').getAttribute('aria-pressed')).toBe('true');
     expect(button('Solo up').getAttribute('aria-pressed')).toBe('false');
 
-    // A channel: its fader to zero, and its light dark, also where a memory holds it; the rest stays.
+    // A channel: its light dark, also where a memory holds it, its fader where it is; the rest stays.
     hold(channelKey(5)!, true);
-    expect(store.channels()[4]).toBe(0);
+    expect(store.channels()[4]).toBe(40);
     expect(connection.last('HoldSolo')).toEqual([false, 'channel', 5, true]);
     expect(store.output()[4]).toBe(0);
     expect(store.output()[5]).toBe(100);

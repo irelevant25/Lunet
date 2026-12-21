@@ -22,11 +22,14 @@ export class DeskStore extends DeskStoreConsole {
     super();
     const connection = this.connection;
 
+    // News of a fader this page has just moved itself is older than its move (see sendFader): it does not count.
     connection.on('ChannelChanged', (channel, level) => {
+      if (this.faderNewsOld(`channel ${channel}`)) return;
       this.channels.update((levels) => withItem(levels, channel - 1, level));
       this.claimChannel(channel);
     });
     connection.on('MemoryLevelChanged', (memory, level) => {
+      if (this.faderNewsOld(`memory ${memory}`)) return;
       this.claimMemory(memory, level);
       this.memoryLevels.update((levels) => withItem(levels, memory - 1, level));
     });
@@ -42,7 +45,9 @@ export class DeskStore extends DeskStoreConsole {
     connection.on('MemoryIndependentChanged', (key, memory) =>
       this.memoryIndependents.update((memories) => withItem(memories, key - 1, memory)),
     );
-    connection.on('MasterChanged', (level) => this.master.set(level));
+    connection.on('MasterChanged', (level) => {
+      if (!this.faderNewsOld('master')) this.master.set(level);
+    });
     connection.on('BlackoutChanged', (on) => this.blackout.set(on));
     connection.on('DeskChanged', (desk) => this.takeDesk(desk));
     connection.on('BoxesChanged', (boxes) => this.boxes.set(boxes));

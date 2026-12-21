@@ -63,6 +63,11 @@ export class NotesView {
   // went to the tool key.
   private range: Range | null = null;
   private sendTimer: ReturnType<typeof setTimeout> | null = null;
+  /**
+   * The notes as Edit found them and every text this view sent since: the desk sends each back to every page, an
+   * older one perhaps after a newer was sent, and none of them means that the notes changed elsewhere.
+   */
+  private readonly own = new Set<string>();
 
   constructor() {
     // While Edit is off, the notes are shown as the desk program keeps them; while it is on, the
@@ -82,6 +87,16 @@ export class NotesView {
       }
     });
 
+    // The notes changed elsewhere while Edit is on: another project loaded, New, Import, Undo, or another device.
+    // Edit goes off without sending, and the view shows them: what this view wrote must never go into a project
+    // that was loaded meanwhile. What this view sent itself comes back the same, and changes nothing.
+    effect(() => {
+      const notes = this.store.notes();
+      if (!untracked(this.editing) || this.own.has(notes)) return;
+      this.dropEdit();
+      this.error.set('The notes were changed elsewhere (a project opened, Undo, another device): Edit went off, and they show as they are now.');
+    });
+
     inject(DestroyRef).onDestroy(() => this.send());
   }
 
@@ -96,6 +111,8 @@ export class NotesView {
     if (this.store.live()) return;
 
     this.error.set('');
+    this.own.clear();
+    this.own.add(this.store.notes());
     this.editing.set(true);
     const editor = this.editor().nativeElement;
     // Once the text can be written in: the keyboard goes there, with the cursor at the end. Marks
@@ -207,7 +224,16 @@ export class NotesView {
 
     const notes = cleanNotes(this.editor().nativeElement.innerHTML);
     if (notes === this.store.notes()) return;
+    this.own.add(notes);
     this.store.setNotes(notes).catch((error: Error) => this.error.set(error.message));
+  }
+
+  /** Edit goes off without sending what was written: the notes changed elsewhere meanwhile. */
+  private dropEdit(): void {
+    if (this.sendTimer !== null) clearTimeout(this.sendTimer);
+    this.sendTimer = null;
+    this.editing.set(false);
+    this.tools.set(NO_TOOLS);
   }
 }
 

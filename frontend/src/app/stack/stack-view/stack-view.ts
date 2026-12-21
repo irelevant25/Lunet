@@ -96,7 +96,7 @@ export class StackView {
 
   protected readonly summary = computed(() => {
     if (!this.store.playbackKnown()) {
-      return 'The desk program is older than this page and knows no stack. Start run.cmd again.';
+      return 'The desk program is older than this page and knows no stack. Start Lunet again.';
     }
     const count = this.steps().length;
     if (count === 0) return 'The stack is empty. Add cue puts in the first cue.';

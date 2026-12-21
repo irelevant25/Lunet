@@ -135,8 +135,7 @@ internal sealed partial class Desk
             var stepsOn = new Dictionary<int, int>();
             var onSteps = new Dictionary<int, int[]>();
             AddSequences(levels, now, stepsOn, onSteps: onSteps);
-            if (_roles.AttributeParts.Length > 0)
-                PutSequenceAttributes(levels, now);
+            int[] attributes = _roles.AttributeParts.Length > 0 ? PutSequenceAttributes(levels, now) : [];
 
             double until = _phase is Fading or Waiting ? _phaseEnd - (_paused ? _pausedAt : now) : 0;
             var stack = new StackPlayback(
@@ -151,6 +150,7 @@ internal sealed partial class Desk
                 SequenceTimes = SequenceTimesNow(now),
                 SequenceLearning = _sequenceLearn is { } learn ? new SequenceLearnView(learn.Memory, learn.Step + 1) : null,
                 SequencesPaused = PausedSequencesNow() is { Length: > 0 } paused ? paused : null,
+                SequenceAttributes = attributes.Length > 0 ? attributes : null,
                 Crossfade = CrossfadeForUi(),
                 Effects = EffectPlaybacksNow(now),
                 EffectLevels = EffectLevelsForUi(now),

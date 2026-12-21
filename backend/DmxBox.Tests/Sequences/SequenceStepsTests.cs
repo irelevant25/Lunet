@@ -161,6 +161,34 @@ public sealed class SequenceStepsTests
     }
 
     [Fact]
+    public void ClearAndTheStackGoingLiveEndLearnAndPauseAsAFaderTakenDownDoes()
+    {
+        // Clear zeroes the faders at once, not one by one: Learn stayed on, the playback went out 30 times a second, and
+        // with the stack live GO of that sequence was refused.
+        _desk.SetSequence(6, loop: true, [Channel(1, wait: 2), Channel(2, wait: 2)]);
+        _desk.SetMemoryLevel(6, 255);
+        _desk.LearnSequence(6, true);
+        _desk.SequenceGo(6);
+        _time.Pass(1);
+        _desk.SequenceGo(6);
+        _desk.Clear();
+        Assert.Null(_desk.SequenceLearning);
+        Assert.False(_desk.Animating);
+
+        _desk.SetMemoryLevel(6, 255);
+        _desk.SequencePause(6);
+        Assert.Equal([6], _desk.GetPlayback().SequencesPaused!);
+        _desk.Clear();
+        Assert.Null(_desk.GetPlayback().SequencesPaused);
+
+        _desk.AddStackStep(new Step("channel", 1, 255, 0, 0, 0));
+        _desk.SetMemoryLevel(6, 255);
+        _desk.LearnSequence(6, true);
+        _desk.SetStackLive(true);                                // every fader to zero
+        Assert.Null(_desk.SequenceLearning);
+    }
+
+    [Fact]
     public void GoBackPauseAndNextGoThroughASequenceAsOnTheStack()
     {
         _desk.SetSequence(7, loop: true, [Channel(1, wait: 10), Channel(2, wait: 10), Channel(3, wait: 10)]);

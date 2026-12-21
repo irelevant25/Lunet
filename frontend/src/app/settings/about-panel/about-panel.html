@@ -76,7 +76,11 @@
   The desk program keeps a log of the last {{ logDays }} days on its PC. A report puts that log, the versions and
   the open project (without its sound files) into one ZIP, to send with a question. It goes nowhere by itself.
 </p>
-<a class="report" href="/api/report" download aria-describedby="report-title">Save a report</a>
+@if (elsewhere()) {
+  <p class="hint">A report is saved on the PC the desk program runs on.</p>
+} @else {
+  <a class="report" href="/api/report" download aria-describedby="report-title">Save a report</a>
+}
 
 <h4 id="license-title">License</h4>
 <p class="hint">

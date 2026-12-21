@@ -1,6 +1,7 @@
 import { DestroyRef, Service, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { ActionContext, DESK_ACTIONS, SIDED_KEYS, actionWithId, pressOf, shortcutOf, shortcutsOf, slotKey } from './desk-actions';
+import { DeskAlive } from './desk-alive';
 import { DEFAULT_SHORTCUTS, DeskSettings } from './desk-settings';
 import { DeskStore } from './desk-store';
 import { GuideWindow } from '../guide/guide-window';
@@ -47,6 +48,7 @@ const PICKED_DOUBLE_CLICK_MS = 600;
 export class Keyboard {
   private readonly settings = inject(DeskSettings);
   private readonly store = inject(DeskStore);
+  private readonly alive = inject(DeskAlive);
   private readonly router = inject(Router);
   private readonly guide = inject(GuideWindow);
 
@@ -111,8 +113,16 @@ export class Keyboard {
     };
     const click = (event: MouseEvent): void => this.onClick(event);
     const doubleClick = (event: MouseEvent): void => this.onDoubleClick(event);
-    // A key let go while the window had no focus says nothing: when it comes back, none is held.
-    const away = (): void => this.sides.clear();
+    // A key let go while the window had no focus says nothing: when it comes back, none is held. So everything a
+    // shortcut holds is let go when the window loses the focus or the page is hidden (Alt + Tab, a click in another
+    // window): under SOLO UP a held key kept its fader at full and every other light dark.
+    const away = (): void => {
+      this.sides.clear();
+      this.letGoHeld();
+    };
+    const hidden = (): void => {
+      if (document.visibilityState === 'hidden') this.letGoHeld();
+    };
     document.addEventListener('keydown', keyDown, true);
     document.addEventListener('keyup', keyUp, true);
     // In the capture phase: a press that picks a key must not reach the key itself. The presses
@@ -123,6 +133,7 @@ export class Keyboard {
     document.addEventListener('click', click, true);
     document.addEventListener('dblclick', doubleClick, true);
     window.addEventListener('blur', away);
+    document.addEventListener('visibilitychange', hidden);
     this.destroyRef.onDestroy(() => {
       document.removeEventListener('keydown', keyDown, true);
       document.removeEventListener('keyup', keyUp, true);
@@ -131,7 +142,23 @@ export class Keyboard {
       document.removeEventListener('click', click, true);
       document.removeEventListener('dblclick', doubleClick, true);
       window.removeEventListener('blur', away);
+      document.removeEventListener('visibilitychange', hidden);
     });
+  }
+
+  // Every key of the desk a shortcut holds is let go, as when its key comes up.
+  private letGoHeld(): void {
+    const held = [...this.held.values()];
+    this.held.clear();
+    for (const id of held) actionWithId(id)?.hold?.(this.context(), false);
+  }
+
+  /**
+   * True while a key may be pressed: the page is connected and the desk program answers. The dimmed page stops the
+   * pointer; the keys stop here, or GO pressed three times while the desk hangs fired three times once it answered.
+   */
+  private answering(): boolean {
+    return this.store.online() && !this.alive.stuck();
   }
 
   // Notes which Ctrl and Alt keys are down. A key whose letting go was not seen (the event says
@@ -207,7 +234,7 @@ export class Keyboard {
       if (this.midiHeld.delete(key)) actionWithId(key)?.hold?.(this.context(), false);
       return;
     }
-    if (this.listening() || this.recording() !== null) return;
+    if (this.listening() || this.recording() !== null || !this.answering()) return;
     const dialog = openWindow();
     if (dialog) {
       closeWindow(dialog, id);
@@ -245,7 +272,7 @@ export class Keyboard {
       return;
     }
 
-    if (event.repeat || typing(event.target)) return;
+    if (event.repeat || typing(event.target) || !this.answering()) return;
     // While a window is open the shortcuts rest, but for the one of the key the window names: it closes it.
     const dialog = openWindow();
     if (dialog && !dialog.hasAttribute(CLOSING_ACTION)) return;

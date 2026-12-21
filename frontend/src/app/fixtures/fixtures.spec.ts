@@ -8,12 +8,14 @@ import {
   cellLevelChanges,
   channelName,
   colorChanges,
+  ColorMix,
   fixtureLabels,
   hexOf,
   hsvOf,
   intensityChanges,
   intensityOf,
   mixCells,
+  mixToScale,
   panTiltOf,
   positionChanges,
   positionOf,
@@ -168,6 +170,32 @@ describe('the lights of the plan as fixtures', () => {
     // from dark: in the color it had last
     expect([...intensityChanges(par, undefined, 255, levels(), [255, 0, 0])]).toEqual([[1, 255], [2, 0], [3, 0]]);
     expect([...intensityChanges(light('DRGB'), undefined, 128, levels(0, 255), null)]).toEqual([[1, 128]]);
+  });
+
+  it('keep their mix when their fader is taken slowly down to the last step and up again', () => {
+    // Scaled from rounded levels at every move, orange came back as yellow, pink as magenta, (0, 90, 255) as cyan.
+    for (const [color, name] of [
+      [[255, 128, 0], 'orange'],
+      [[255, 0, 128], 'pink'],
+      [[0, 90, 255], 'sky'],
+    ] as const) {
+      const par = light('RGB');
+      let now = levels(...color);
+      let mix: ColorMix | undefined;
+      const fader = (level: number) => {
+        mix = mixToScale([1, 2, 3], now, mix);
+        const changes = intensityChanges(par, undefined, level, now, null, mix);
+        now = now.map((value, index) => changes.get(index + 1) ?? value);
+      };
+      for (let level = 254; level >= 0; level--) fader(level);
+      for (let level = 1; level <= 255; level++) fader(level);
+      expect([name, ...now.slice(0, 3)]).toEqual([name, ...color]);
+    }
+
+    // channels set by hand meanwhile are the new mix, also at a low level
+    let mix = mixToScale([1, 2, 3], levels(255, 128, 0), undefined);
+    mix = mixToScale([1, 2, 3], levels(0, 0, 9), mix);
+    expect([...intensityChanges(light('RGB'), undefined, 255, levels(0, 0, 9), null, mix)]).toEqual([[1, 0], [2, 0], [3, 255]]);
   });
 
   it('open the shutter of a moving head that is brought up', () => {

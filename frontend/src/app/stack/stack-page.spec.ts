@@ -132,9 +132,9 @@ describe('the desk page: the stack', () => {
     expect(liveTag()).toBeNull();
     expect(page.querySelector('.card.next .cue')?.textContent?.trim()).toBe('Cue 1.0'); // where live starts
 
-    store.setChannel(4, 90); // a fader move that is still waiting to be sent
+    store.setChannel(4, 90); // a fader move: it goes out at once, before the stack goes live and every fader down
     await press(button('Stack live'));
-    expect(connection.methods()).toEqual(['SetStackLive']); // the waiting move is dropped: every fader goes down
+    expect(connection.methods()).toEqual(['SetChannel', 'SetStackLive']);
     expect(connection.last('SetStackLive')).toEqual([true]);
 
     await stackStands(LIVE);

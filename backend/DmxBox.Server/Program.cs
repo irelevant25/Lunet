@@ -219,11 +219,15 @@ internal static class Program
     }
 
     // GET /api/report: a ZIP to send with a question or after a fault (Settings, About): the log of the last days, the
-    // guard's notes, the versions, and the open project without its sound files. See LogReport.
+    // guard's notes, the versions, and the open project without its sound files. See LogReport. On the PC only, as
+    // the backups: the log names the PC's folders and addresses, which another device has no need of.
     private static void MapReport(WebApplication app)
     {
-        app.MapGet("/api/report", (Desk desk, ProjectStore projects, LogFile log) =>
+        app.MapGet("/api/report", (HttpContext context, LanAccess lan, Desk desk, ProjectStore projects, LogFile log) =>
         {
+            if (!lan.IsLocal(context.Connection.RemoteIpAddress))
+                return Results.Json(new { message = "A report is made on the PC." }, statusCode: StatusCodes.Status403Forbidden);
+
             using var zip = new MemoryStream();
             LogReport.Write(zip, log, projects.Current.Name, ProjectFormat.WriteText(desk.GetProject().Content));
             return Results.File(zip.ToArray(), "application/zip", LogReport.FileName(DateTime.Now));

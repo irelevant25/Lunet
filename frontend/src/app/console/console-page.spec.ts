@@ -5,7 +5,7 @@ import { DeskStore } from '../desk/desk-store';
 import { EMPTY_STAGE, StagePlan } from '../desk/desk-types';
 import { Keyboard } from '../desk/keyboard';
 import { DeskMidi } from '../midi/desk-midi';
-import { deskPageHelpers, FakeConnection, MIDI, startDeskPage } from '../testing/desk-page.testing';
+import { deskPageHelpers, FakeConnection, LIVE, MIDI, startDeskPage } from '../testing/desk-page.testing';
 import type { Effect } from '../effects/effects';
 import type { SoundInputView } from '../sounds/sound-to-light';
 import { CLOCK_HOLD_MS } from './console-clock/console-clock';
@@ -17,7 +17,7 @@ describe('the desk page: the Console view', () => {
   let fixture: ComponentFixture<App>;
   let page: HTMLElement;
   let store: DeskStore;
-  const { show, button, buttonIn, press, until, textOf, aSound } = deskPageHelpers(() => ({
+  const { show, button, buttonIn, press, until, textOf, aSound, stackStands } = deskPageHelpers(() => ({
     connection,
     fixture,
     page,
@@ -65,6 +65,19 @@ describe('the desk page: the Console view', () => {
     );
     await fixture.whenStable();
   }
+
+  it('Edit goes off when the stack goes live, also from another device, and the console plays again at once', async () => {
+    await consoleWith(control('button', 1, 1, 1, 2, 2));
+    await show('/console');
+    await press(button('Edit the console'));
+    expect(button('Edit the console').getAttribute('aria-pressed')).toBe('true');
+    expect(page.querySelector('lm-console-view .grid.editing, lm-console-view .editing')).not.toBeNull();
+
+    await stackStands(LIVE);
+    expect(button('Edit the console').getAttribute('aria-pressed')).toBe('false');
+    expect(button('Edit the console').disabled).toBe(true);
+    expect(page.querySelector('lm-console-view .editing')).toBeNull(); // the controls take the pointer again
+  });
 
   it('says how to begin, and Edit with + Page and a kind under Add lays out the first page', async () => {
     await show('/console');
@@ -153,6 +166,24 @@ describe('the desk page: the Console view', () => {
     expect(store.channels()[6]).toBe(255);
     keyboard.midiKey('console.1', false);
     expect(store.channels()[6]).toBe(0);
+  });
+
+  it('a flash held while its page goes away under the finger is let go with its button', async () => {
+    store.setConsole({
+      pages: [
+        { name: 'Show', columns: 16, rows: 10, controls: [control('button', 1, 1, 1, 2, 2, { mode: 'flash', targets: [target('channel', 7)] })] },
+        { name: 'More', columns: 16, rows: 10, controls: [] },
+      ],
+      groups: [],
+      presets: [],
+    });
+    await show('/console');
+    await hold(key(1), true);
+    expect(store.channels()[6]).toBe(255);
+
+    await press(button('More')); // another finger: the page key
+    await fixture.whenStable();
+    expect(store.channels()[6]).toBe(0); // its release never came: the button went, and let go
   });
 
   it('a matrix gives the lights of a row the color of its key, and that key lights', async () => {

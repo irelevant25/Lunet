@@ -139,9 +139,14 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
         // A page on the PC that pressed the keys of the MIDI controllers hands that to the one used before it.
         _midi.Leave(Context.ConnectionId);
 
-        // Keys it held for a solo are let go with it: no solo stays on by itself.
-        if (_desk.DropSolo(Context.ConnectionId))
+        // Keys it held for a solo are let go with it: no solo stays on by itself, and the faders of the memories it held go
+        // back to where they stood.
+        if (_desk.DropSolo(Context.ConnectionId, out (int Memory, int Level)[] restored))
+        {
             await Clients.Others.SoloChanged(_desk.Solo);
+            foreach ((int memory, int level) in restored)
+                await Clients.Others.MemoryLevelChanged(memory, level);
+        }
 
         await base.OnDisconnectedAsync(exception);
     }
@@ -176,27 +181,36 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     /// <summary>Moves one channel fader.</summary>
     /// <param name="channel">Channel number, 1-512.</param>
     /// <param name="value">The fader's new level, 0-255.</param>
-    public Task SetChannel(int channel, int value)
+    /// <returns>
+    /// The level the desk holds for it now, which the page takes: its own move, unless another came in between. A
+    /// page that went by the messages alone could keep the level of a fade the hand had already ended.
+    /// </returns>
+    public async Task<int> SetChannel(int channel, int value)
     {
         _desk.SetChannel(channel, value);
-        return Clients.Others.ChannelChanged(channel, value);
+        await Clients.Others.ChannelChanged(channel, value);
+        return _desk.LevelOf(memory: false, channel);
     }
 
     /// <summary>Moves the fader of one memory.</summary>
     /// <param name="memory">Memory number, 1-128.</param>
     /// <param name="value">The fader's new level, 0-255.</param>
-    public Task SetMemoryLevel(int memory, int value)
+    /// <returns>The level the desk holds for it now, which the page takes (see SetChannel).</returns>
+    public async Task<int> SetMemoryLevel(int memory, int value)
     {
         _desk.SetMemoryLevel(memory, value);
-        return Clients.Others.MemoryLevelChanged(memory, value);
+        await Clients.Others.MemoryLevelChanged(memory, value);
+        return _desk.LevelOf(memory: true, memory);
     }
 
     /// <summary>Moves the master fader.</summary>
     /// <param name="value">The fader's new level, 0-255.</param>
-    public Task SetMaster(int value)
+    /// <returns>The level the desk holds for it now, which the page takes (see SetChannel).</returns>
+    public async Task<int> SetMaster(int value)
     {
         _desk.SetMaster(value);
-        return Clients.Others.MasterChanged(value);
+        await Clients.Others.MasterChanged(value);
+        return _desk.LevelOf(memory: false, 0, master: true);
     }
 
     /// <summary>Writes the note under a channel fader. An empty text takes the note away.</summary>

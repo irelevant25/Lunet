@@ -89,18 +89,24 @@ export class SoundsView {
     await this.add(files);
   }
 
-  // Files dragged over the view can be dropped onto an empty number.
+  // Files dragged over the view can be dropped whatever number is chosen: they go to it when it is empty, else to
+  // the next empty numbers (see add). While the stack is live nothing is added; the page's guard keeps the browser
+  // from opening the file instead (App).
   protected onDragOver(event: DragEvent): void {
-    if (!this.sound() && !this.store.live() && event.dataTransfer?.types.includes('Files')) {
+    if (!this.store.live() && event.dataTransfer?.types.includes('Files')) {
       event.preventDefault();
       event.dataTransfer.dropEffect = 'copy';
     }
   }
 
   protected async onDrop(event: DragEvent): Promise<void> {
-    if (this.sound() || this.store.live()) return;
+    if (!event.dataTransfer?.types.includes('Files')) return;
     event.preventDefault();
-    await this.add([...(event.dataTransfer?.files ?? [])]);
+    if (this.store.live()) {
+      this.store.tell('While the stack is live no sound can be added.');
+      return;
+    }
+    await this.add([...(event.dataTransfer.files ?? [])]);
   }
 
   /**

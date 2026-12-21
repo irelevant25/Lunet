@@ -161,7 +161,7 @@ export class MemoriesView {
     const look = this.look();
     if (!look) {
       if (!this.store.memoryLooksKnown()) {
-        return 'The desk program is older than this page and cannot say what the memories hold. Start run.cmd again.';
+        return 'The desk program is older than this page and cannot say what the memories hold. Start Lunet again.';
       }
       if (this.store.memorySequence()[memory - 1]) {
         return `Memory ${memory} holds a sequence, not a look. Its steps are in the Sequences view.`;

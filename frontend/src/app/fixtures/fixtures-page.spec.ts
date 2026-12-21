@@ -317,10 +317,20 @@ describe('the desk page: fixtures', () => {
     store.setMemoryLevel(6, 255);
     connection.emit('PlaybackChanged', {
       ...connection.playback,
-      sequenceLevels: { channels: [3, 4, 5], levels: [8, 8, 255] },
+      sequenceLevels: { channels: [3, 4, 5], levels: [8, 30, 255] },
+      sequenceAttributes: [3, 4],
     });
     await fixture.whenStable();
-    expect(store.shownChannels().slice(0, 5)).toEqual([10, 20, 8, 8, 255]);
+    expect(store.shownChannels().slice(0, 5)).toEqual([10, 20, 8, 30, 255]);
+
+    // of a part it holds, what it does not give goes out at its own fader's level, as the desk program sends it
+    connection.emit('PlaybackChanged', {
+      ...connection.playback,
+      sequenceLevels: { channels: [3, 5], levels: [8, 255] },
+      sequenceAttributes: [3],
+    });
+    await fixture.whenStable();
+    expect(store.shownChannels().slice(0, 5)).toEqual([10, 20, 8, 8, 255]); // the shutter at its own 8, not 0
   });
 
   it('a step of a sequence can be a fixture or a group, in a color', async () => {

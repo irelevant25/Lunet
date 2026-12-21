@@ -484,6 +484,22 @@ public sealed class LanTests
         Assert.Contains(server.Log.Entries, entry => entry.Message.Contains("The UI's files are not in") && entry.Message.Contains(missing));
     }
 
+    [Fact]
+    public async Task AReportIsSavedOnThePcOnly()
+    {
+        // The log names the PC's folders and addresses: a phone with the password gets no report, as it makes no backup.
+        await using TestServer server = await TestServer.StartAsync();
+        server.Lan.Switch(true);
+        server.Pc.LoopbackIsAnotherDevice = true;
+        using HttpClient phone = server.CreateBrowser(new CookieContainer());
+        using (HttpResponseMessage login = await LogInAsync(phone, server.Lan.Password, back: "/"))
+            Assert.Equal(HttpStatusCode.SeeOther, login.StatusCode);
+
+        using HttpResponseMessage report = await phone.GetAsync("/api/report");
+        Assert.Equal(HttpStatusCode.Forbidden, report.StatusCode);
+        Assert.Contains("A report is made on the PC.", await report.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+    }
+
     private static Task<HttpResponseMessage> LogInAsync(HttpClient browser, string password, string back)
     {
         var form = new FormUrlEncodedContent(new Dictionary<string, string> { ["password"] = password, ["back"] = back });

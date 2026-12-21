@@ -589,6 +589,11 @@ export interface Playback {
   sequenceLearning?: { memory: number; step: number } | null;
   /** The memories whose sequences are paused; missing while none is. */
   sequencesPaused?: number[] | null;
+  /**
+   * The channels of attributes (from 1) a running sequence gives now, in a part of a light it holds; the rest of such
+   * a part goes out at its own fader's level. Missing while none does.
+   */
+  sequenceAttributes?: number[] | null;
   stack: StackPlayback;
   /** The stack's crossfade while one runs; missing while none does. */
   crossfade?: StackCrossfade | null;

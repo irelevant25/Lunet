@@ -284,6 +284,9 @@ export class FakeConnection {
   async invoke(method: string, ...args: unknown[]): Promise<unknown> {
     this.calls.push({ method, args });
     if (method === 'Hello') return this.welcome;
+    // a fader moved by hand: the desk holds what the hand set, and answers with it
+    if (method === 'SetChannel' || method === 'SetMemoryLevel') return args[1];
+    if (method === 'SetMaster') return args[0];
     if (method === 'GetMemories') return this.looks;
     if (method === 'GetSequences') return this.sequences;
     if (method === 'GetStack') return this.stack;

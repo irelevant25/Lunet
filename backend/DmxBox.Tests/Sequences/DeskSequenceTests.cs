@@ -327,6 +327,24 @@ public sealed class DeskSequenceTests
     }
 
     [Fact]
+    public void OfAPartASequenceHoldsTheChannelsItDoesNotGiveGoOutAtTheirFadersAndThePagesAreToldWhich()
+    {
+        // A sequence that steps a head's tilt alone holds where it points: the pan goes out at its own fader, and the
+        // pages learn which channels the sequence gives (they showed 0 for the others).
+        _desk.SetStage(new StagePlan(16, 10, [new StageLight(1, "Head", 1, "PTD", null, 4, 4, 0)]));
+        _desk.SetChannel(1, 100);
+        _desk.SetSequence(2, loop: true, [new Step("channel", 2, 200, Up: 0, Wait: 1, Down: 0)]);
+        _desk.SetMemoryLevel(2, 255);
+
+        Assert.Equal([2], _desk.GetPlayback().SequenceAttributes!);
+        Assert.Equal(100, _desk.GetOutput()[0]);
+        Assert.Equal(200, _desk.GetOutput()[1]);
+
+        _desk.SetMemoryLevel(2, 0);
+        Assert.Null(_desk.GetPlayback().SequenceAttributes);
+    }
+
+    [Fact]
     public void TheFirstTickAfterASequenceCameToRestCountsOneChangeMore()
     {
         // An output read the desk just before the step came all the way in, between two ticks. Without one

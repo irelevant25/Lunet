@@ -59,6 +59,7 @@ internal partial class Desk
             ClearConsoleRun();
             PutProject(project);
             Array.Clear(_memoryLevels);
+            EndSequenceHolds();
             StopEffects();
             StopSounds();
             _cuePlaces.Clear();   // the project's own come with it (CuePlaces)

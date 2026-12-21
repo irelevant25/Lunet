@@ -248,10 +248,14 @@ internal sealed partial class Desk
             Effect? effect = _effects[number - 1];
             switch (control)
             {
+                // The key wins over the stack as the fader does: a cue still fading the effect up would otherwise take
+                // it up again a moment after the key stopped it, from the beginning of its cycle.
                 case "go":
+                    _moves.Remove(new Fader(Memory: false, number, Effect: true));
                     Go(number, value >= 0.5, now);
                     break;
                 case "toggle":
+                    _moves.Remove(new Fader(Memory: false, number, Effect: true));
                     Go(number, !run.Running || (run.Moving && run.MoveTo == 0), now);
                     break;
                 case "level":

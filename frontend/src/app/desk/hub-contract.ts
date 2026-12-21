@@ -99,7 +99,7 @@ export interface DeskHubMethods {
   SetBackup(setup: BackupSetup): BackupView;
   SetBlackout(on: boolean): void;
   SetBoxes(boxes: readonly BoxPlan[]): void;
-  SetChannel(channel: number, value: number): void;
+  SetChannel(channel: number, value: number): number;
   SetChannelNote(channel: number, text: string): void;
   SetConsole(plan: ConsolePlanSent): void;
   SetConsoleBeat(id: number, on: boolean): void;
@@ -110,10 +110,10 @@ export interface DeskHubMethods {
   SetLanAccess(on: boolean): void;
   SetLanAddress(address: string | null): void;
   SetLanPassword(password: string): void;
-  SetMaster(value: number): void;
+  SetMaster(value: number): number;
   SetMemoryChannel(memory: number, channel: number, value: number): void;
   SetMemoryIndependent(index: number, memory: number): void;
-  SetMemoryLevel(memory: number, value: number): void;
+  SetMemoryLevel(memory: number, value: number): number;
   SetMemoryNote(memory: number, text: string): void;
   SetMidiDevice(name: string, use: boolean): MidiState;
   SetMidiMappings(mappings: readonly MidiMappingSent[]): MidiState;
@@ -849,6 +849,7 @@ export interface Playback {
   readonly sequenceTimes: Record<number, number>;
   readonly sequenceLearning?: SequenceLearnView | null;
   readonly sequencesPaused?: number[] | null;
+  readonly sequenceAttributes?: number[] | null;
   readonly crossfade?: StackCrossfade | null;
   readonly effects: EffectPlayback[];
   readonly effectLevels?: EffectLevels | null;

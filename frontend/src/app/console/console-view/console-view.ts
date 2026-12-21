@@ -108,7 +108,14 @@ interface Drag {
 export class ConsoleView {
   protected readonly store = inject(DeskStore);
 
-  protected readonly editing = signal(false);
+  /** Edit as pressed; it counts only while it may be used (see `editing`). */
+  private readonly editMode = signal(false);
+  /**
+   * Edit counts only while the console can be changed, as on the Stage view: a stack that goes live (on this device
+   * or another) ends it, and the controls play again at once instead of waiting under a lit Edit that cannot be
+   * pressed.
+   */
+  protected readonly editing = computed(() => this.editMode() && this.canEdit());
   protected readonly selected = signal<number | null>(null);
   /** What the last try to add or change a control said, when there was no room. */
   protected readonly message = signal('');
@@ -189,7 +196,7 @@ export class ConsoleView {
   }
 
   protected toggleEdit(): void {
-    this.editing.update((on) => !on);
+    this.editMode.set(!this.editing());
     this.selected.set(null);
     this.message.set('');
   }

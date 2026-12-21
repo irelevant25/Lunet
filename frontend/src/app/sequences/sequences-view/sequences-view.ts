@@ -146,7 +146,7 @@ export class SequencesView {
   protected readonly summary = computed(() => {
     const memory = this.memory();
     if (!this.store.playbackKnown()) {
-      return 'The desk program is older than this page and knows no sequences. Start run.cmd again.';
+      return 'The desk program is older than this page and knows no sequences. Start Lunet again.';
     }
 
     const live = this.locked() ? ' The stack is live, so nothing can be changed here.' : '';

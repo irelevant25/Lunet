@@ -65,15 +65,6 @@ router-outlet {
   color: var(--legend-dim);
 }
 
-.offline code {
-  display: block;
-  padding: 10px 12px;
-  border-radius: 4px;
-  background: var(--well);
-  font-family: Consolas, 'Cascadia Mono', monospace;
-  font-size: 14px;
-}
-
 /* While Settings listens for a key to be clicked: an amber band at the bottom of the window,
    over the desk, with a key to stop. */
 .listening {

@@ -1052,6 +1052,37 @@ state as soon as a box answers.
   (`BuiltIn.Adjust` makes it the setting), so the sources name no owner; `--Update:Repository=owner/name`
   gives one by hand. A page that finds a desk program of another version after a reconnect loads itself again
   (`DeskStore.refresh`), as its files are those of the other version.
+* **A fader moved by hand** (a channel, a memory, the master) goes to the desk program by `sendFader`
+  (`desk-store-state.ts`): one call on its way for each fader, the newest move waiting for its answer, which is
+  the level the desk holds (`SetChannel`, `SetMemoryLevel` and `SetMaster` return it since 2026-12-21), and the
+  page takes it. While a call is on its way and for `FADER_QUIET_MS` (150 ms) after it, `ChannelChanged`,
+  `MemoryLevelChanged` and `MasterChanged` of that fader are old news (`faderNewsOld`): the clock may have worked
+  out a fade's level just before the hand won and send it after the answer (SignalR writes the answer and our
+  broadcasts by different ways, so their order is not certain). A key pressed while a cue faded its fader left
+  the page at 52 to 70 where the desk held 255 before. Clear and Stack live drop the moves still waiting
+  (`dropOutbox`). The other live values (effects, sounds, the rate) still go by `sendSoon` (15 ms).
+* **A solo** changes what goes out, not the faders: a channel's key moves no fader at all (the desk program and
+  the page's `soloLevels` let it out at full, or not at all); a memory's fader still goes to full (SOLO UP) or
+  zero (SOLO DOWN) for its sequence and the attributes of its lights. The page tells the desk first
+  (`HoldSolo`), so the desk keeps the level to return to (`Desk._soloReturns`) and `DropSolo` puts the fader
+  back when that page goes away while it holds the key.
+* **Held keys** (`keyboard.ts`): everything a shortcut holds is let go on the window's `blur` and when the page
+  is hidden; the shortcuts and `midiKey` press nothing while the page is offline or the desk does not answer
+  (`DeskAlive.stuck`). A console button that goes away while a finger holds it lets go itself (`DestroyRef`).
+* **The page's own connection** (`desk-connection.ts`): a start or a reconnect that the desk refuses with 401 (the
+  LAN password changed, or its cookie ran out) loads the page again, once in 30 s at most, which brings the
+  password page; SignalR's own sentence for a call while offline becomes "The desk program is not connected now".
+  `App` refuses a file dropped where no view takes it (`dragover` and `drop` with `dropEffect = 'none'`), so the
+  browser never opens it in place of the desk.
+* **The wheel** (`shared/wheel-notches.ts`): a turn of 30 pixels or more is a notch of a wheel, a step; smaller
+  ones (a touchpad) add up, a step for each 100 pixels, starting anew after 400 ms or a turn the other way.
+* **A fader of colors** (a light without a dimmer, Colors as one): `mixToScale` keeps the mix at full scale
+  (`DeskStore.colorMixes`) while the levels still are that mix within a step of rounding, else takes it from the
+  levels; a picked color sets it (`mixOfChanges`). Scaled from the rounded levels at each move, orange taken slowly
+  down to 1 and up came back yellow; refreshed from the levels at each move, it drifts.
+* **What a sequence holds of a light** (`Playback.SequenceAttributes`): the attribute channels a running sequence
+  really gives, by number from 1; the rest of a part it holds goes out at its own fader's level (`PutAttributes`),
+  and the page shows that (`attributesTaken`), not 0.
 * **Settings** has a tab for each part (`settings/settings-tabs.ts`): the fragment of the address names it
   (`/settings#keyboard`), so links and shortcuts open a tab, and `/keyboard` leads to that one. The tabs
   stand in the middle, and so do their sections of 760 pixels at most (`settings-view.css`): General two
@@ -1956,7 +1987,7 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1256 tests; nothing in the background ends the program (a voice of the mixer that fails, a WAV with a cut last frame, the host told to go on), the log in files and the report, the last frame of a sequence counted, a box sent its output again after a second, a start of a sound at its place through the real engine, each part of a project imported alone with its lights by their places, backups per project and none without a project, requests of other pages refused but GET; the rig in 3D (trusses, heights, how a light hangs, the file of version 25,
+`dotnet test backend/DmxBox.sln` (1261 tests; Learn and Pause of a sequence ended by Clear and the stack going live, an effect's key that wins over a cue's fade, the level a fader call answers with, a memory held for a solo put back when its page goes, the attributes a sequence gives named in the playback, the report on the PC only; nothing in the background ends the program (a voice of the mixer that fails, a WAV with a cut last frame, the host told to go on), the log in files and the report, the last frame of a sequence counted, a box sent its output again after a second, a start of a sound at its place through the real engine, each part of a project imported alone with its lights by their places, backups per project and none without a project, requests of other pages refused but GET; the rig in 3D (trusses, heights, how a light hangs, the file of version 25,
 example 3 in 3D); how phones and tablets reach the PC as Windows has it, with a pretend
 Windows: the network's profile, and Windows Firewall's rules for the program or for its port, a block rule winning
 and the default where no rule speaks; projects from anywhere through a pretend Open window: the file kept, Save
@@ -2050,7 +2081,7 @@ download checked by size and SHA-256, the stream of its steps, a GitHub that doe
 run.cmd; Pause of the stack's sounds (a paused voice of the mixer), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (487 tests of the page; the top bar says what failed in the background; the stage in 3D (the plan in meters, frames, beams, trusses, the
+`npm test -- --watch=false` (494 tests of the page; news of a fader on its way is old, a solo that moves no channel fader, a fader of colors that keeps its mix, the notes left in Edit when they change elsewhere, Edit of the console off when the stack goes live, a flash let go with its button, keys let go on blur and none while offline, a dropped file refused, the notches of the wheel; the top bar says what failed in the background; the stage in 3D (the plan in meters, frames, beams, trusses, the
 scene, the rules of editing it, a light beside its truss on an arm, in `three-d.spec.ts`; the keys 2D and 3D, the slider
 Handles, the panel's 3D with its sliders and truss keys and trusses, a light on a truss moved on the plan); the marks of what each channel does over the Patch view's
 faders (`channel-roles.spec.ts`: letters, the names and ranges of a library's channels, fine channels), a press on one for its
@@ -2362,6 +2393,13 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **The review's second batch (2026-12-21):** the backend's 1261 tests pass, the page's 494 with lint. On a test copy
+  (port 5081), the review's reproductions again: a memory key pressed during a cue's fade of 6 s left the page and
+  the desk both at 255 in 12 of 12 runs (before: the page at 52 to 70 in 9 of 12); the notes of a project loaded
+  while the Notes view stood in Edit stayed its own, not unsaved (before: overwritten); Edit lit on the Console view
+  went off when the stack went live from another device, and the controls took the pointer again (before: Edit
+  locked on, nothing playable). Every view walked at 1366, 1600 and 1920 wide and on a phone: nothing scrolls
+  sideways; the known "ResizeObserver loop" message (P2) shows on Main at 1366 and on four views on the phone.
 * **The review's first batch (2026-12-21):** the backend's 1256 tests pass, the page's 487 with lint. On a test copy
   (port 5081), the review's reproductions again: a sequence played once 12 times rested in the sACN stream at
   exactly 0 and 255 every time (before: 7 of 12 at DMX 1-5 or 250-254); five backups posted by a page of another
