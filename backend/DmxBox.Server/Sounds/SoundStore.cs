@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Security.Cryptography;
 using NAudio.Wave;
 
@@ -132,11 +133,19 @@ internal sealed class SoundStore
                     File.Delete(temporary);
                     return Info(hash, kept, name);
                 }
+            }
 
-                SoundFileInfo info = Probe(hash, temporary, name);
+            // The check reads a first piece of the sound, which takes a moment: not under the store's lock, which a sound
+            // that starts meanwhile waits for, and the desk's tick with it.
+            SoundFileInfo info = Probe(hash, temporary, name);
+            lock (_lock)
+            {
+                if (FindPath(hash) is { } keptMeanwhile)
+                    return Info(hash, keptMeanwhile, name);
+
                 File.Move(temporary, path);
-                _known[hash] = info;
-                return info;
+                _known[hash] = info with { Path = path };
+                return _known[hash];
             }
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -188,7 +197,8 @@ internal sealed class SoundStore
 
     /// <summary>
     /// How loud the file with this hash is along its length, for the wave the Sounds view draws.
-    /// Measured once (it reads the whole file), then kept while the desk program runs.
+    /// Measured once (it reads the whole file) and kept beside the file as &lt;hash&gt;.wave, so that a start does not
+    /// measure it again.
     /// </summary>
     /// <param name="hash">The hash.</param>
     /// <returns>The wave; null when the store does not have the file.</returns>
@@ -200,10 +210,20 @@ internal sealed class SoundStore
         if (_waves.TryGetValue(hash!, out SoundWave? known))
             return known;
 
+        // kept beside the file once measured: every wave was measured again after each start, by decoding the whole
+        // file (seconds a song on a Raspberry Pi)
+        string kept = Path.ChangeExtension(path, WaveEnding);
+        if (ReadWave(kept) is { } read)
+        {
+            _waves[hash!] = read;
+            return read;
+        }
+
         try
         {
             SoundWave wave = SoundWave.Measure(path);
             _waves[hash!] = wave;
+            WriteWave(kept, wave);
             return wave;
         }
         catch (Exception e) when (e is not DeskException)
@@ -284,6 +304,13 @@ internal sealed class SoundStore
         try
         {
             using WaveStream reader = SoundFiles.Open(path);
+
+            // a first piece of the sound is read, as it will be played: a file that opens but gives nothing is refused
+            float[] first = new float[Math.Max(2, reader.WaveFormat.SampleRate / 10 * reader.WaveFormat.Channels)];
+            if (reader.TotalTime > TimeSpan.Zero && reader.ToSampleProvider().Read(first.AsSpan()) <= 0)
+                throw new DeskException("it gives no sound");
+
+            reader.Position = 0;
             return new SoundFileInfo(hash, name, Math.Round(reader.TotalTime.TotalSeconds, 3), reader.WaveFormat.Channels, reader.WaveFormat.SampleRate)
             {
                 Path = path,
@@ -292,6 +319,39 @@ internal sealed class SoundStore
         catch (Exception e) when (e is not DeskException)
         {
             throw new DeskException($"\"{name}\" cannot be played: {e.Message}");
+        }
+    }
+
+    // The ending of a wave kept beside its sound's file: no ending of sound, so the store never takes it for one.
+    private const string WaveEnding = ".wave";
+
+    private static readonly JsonSerializerOptions WaveJson = new(JsonSerializerDefaults.Web);
+
+    private static SoundWave? ReadWave(string path)
+    {
+        try
+        {
+            if (!File.Exists(path))
+                return null;
+
+            SoundWave? wave = JsonSerializer.Deserialize<SoundWave>(File.ReadAllText(path), WaveJson);
+            return wave is { Peaks.Length: SoundWave.Parts, Levels.Length: SoundWave.Parts } ? wave : null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return null;   // measured again
+        }
+    }
+
+    private static void WriteWave(string path, SoundWave wave)
+    {
+        try
+        {
+            File.WriteAllText(path, JsonSerializer.Serialize(wave, WaveJson));
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // measured again at the next start
         }
     }
 
@@ -329,6 +389,26 @@ public sealed record SoundFileInfo(string Hash, string Name, double Seconds, int
 /// </summary>
 internal static class SoundFiles
 {
+    /// <summary>True when this computer plays a file of this name: MP3, WAV and AIFF everywhere, the others on Windows.</summary>
+    /// <param name="file">The file's name, as a sound has it.</param>
+    public static bool PlaysHere(string file)
+    {
+        return OperatingSystem.IsWindows() || Path.GetExtension(file).ToLowerInvariant() is ".mp3" or ".wav" or ".aif" or ".aiff";
+    }
+
+    /// <summary>
+    /// What a page hears at Load when a project has sounds this computer cannot play (a show made on Windows with M4A or
+    /// FLAC, opened on a Raspberry Pi); null when it plays them all. Before, it said so only when such a sound started.
+    /// </summary>
+    /// <param name="sounds">The project's sounds.</param>
+    public static string? NotPlayedHere(IEnumerable<Sound> sounds)
+    {
+        string[] files = [.. sounds.Where(sound => !PlaysHere(sound.File)).Select(sound => sound.File).Distinct()];
+        return files.Length == 0
+            ? null
+            : $"This computer cannot play {(files.Length == 1 ? "a sound" : $"{files.Length} sounds")} of the project: {string.Join(", ", files.Take(5))}{(files.Length > 5 ? " ..." : "")}. MP3, WAV and AIFF play everywhere; the others on Windows.";
+    }
+
     /// <summary>A reader of the file, from its start.</summary>
     /// <param name="path">The file.</param>
     /// <exception cref="DeskException">It needs Windows to be played, and this is not Windows.</exception>
@@ -336,7 +416,7 @@ internal static class SoundFiles
     {
         string ending = Path.GetExtension(path).ToLowerInvariant();
         if (ending == ".wav")
-            return new WaveFileReader(path);
+            return Wave(path);
         if (ending is ".aif" or ".aiff")
             return new AiffFileReader(path);
         if (!OperatingSystem.IsWindows())
@@ -346,7 +426,41 @@ internal static class SoundFiles
                 : throw new DeskException($"A {ending} file plays on Windows only; MP3, WAV and AIFF play everywhere.");
         }
 
-        return new MediaFoundationReader(path);
+        // The reader opened here is the one that reads: by default it was thrown away and the file opened again at the
+        // first read, inside the device's call, and at every seek and round of a loop. And a place is taken at once, not
+        // at the next read. Every thread of the desk program that opens or reads a sound is an MTA thread, as the first
+        // setting asks.
+        return new MediaFoundationReader(path, new MediaFoundationReader.MediaFoundationReaderSettings
+        {
+            SingleReaderObject = true,
+            RepositionInRead = false,
+        });
+    }
+
+    // A WAV file. One of plain samples is read as it is; one that holds another coding (ADPCM, a telephone coding, MP3)
+    // is decoded by Windows; elsewhere it is refused, as it would never play.
+    private static WaveStream Wave(string path)
+    {
+        var reader = new WaveFileReader(path);
+        if (reader.WaveFormat.Encoding is WaveFormatEncoding.Pcm or WaveFormatEncoding.IeeeFloat or WaveFormatEncoding.Extensible)
+            return reader;
+
+        WaveFormatEncoding coding = reader.WaveFormat.Encoding;
+        if (!OperatingSystem.IsWindows())
+        {
+            reader.Dispose();
+            throw new DeskException($"A WAV file of the coding {coding} plays on Windows only; one of plain samples plays everywhere.");
+        }
+
+        try
+        {
+            return WaveFormatConversionStream.CreatePcmStream(reader);
+        }
+        catch
+        {
+            reader.Dispose();
+            throw new DeskException($"This PC has no decoder for a WAV file of the coding {coding}.");
+        }
     }
 }
 

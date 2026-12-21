@@ -24,6 +24,9 @@
     [value]="sound().decibels"
     (change)="onNumber('decibels', $event, minDecibels, maxDecibels, 1)"
   />
+  <button type="button" class="text match" [title]="tips.match" (click)="store.matchSoundLevel(sound().number)">
+    Match
+  </button>
 </div>
 
 <!-- Under it two columns: what plays (its name, its file, where it plays in the file, its

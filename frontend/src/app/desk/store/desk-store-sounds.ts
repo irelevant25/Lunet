@@ -125,11 +125,6 @@ export abstract class DeskStoreSounds extends DeskStoreEffects {
       .catch((error: Error) => this.say(error.message));
   }
 
-  /**
-   * Stores a sound, new or changed. The page shows it at once and sends it at once; while it keeps
-   * changing (a slider dragged) the newest goes out every SOUND_SEND_MS, so a sound that plays
-   * follows the slider. The desk program makes one step of the history of them.
-   */
   /** LISTEN ON on or off: the key LISTEN of the sound section (the device to listen on is chosen in Settings). */
   toggleListen(): void {
     const listen = !this.listen().listen;
@@ -142,6 +137,21 @@ export abstract class DeskStoreSounds extends DeskStoreEffects {
       .catch((error: Error) => this.say(error.message));
   }
 
+  /** Sets a sound's level so that it sounds as loud as the other sounds of the project (the desk program measures them). */
+  matchSoundLevel(number: number): void {
+    this.connection
+      .invoke('MatchSoundLevel', number)
+      .then((sound) => {
+        if (sound) this.putSound(sound);
+      })
+      .catch((error: Error) => this.say(error.message));
+  }
+
+  /**
+   * Stores a sound, new or changed. The page shows it at once and sends it at once; while it keeps
+   * changing (a slider dragged) the newest goes out every SOUND_SEND_MS, so a sound that plays
+   * follows the slider. The desk program makes one step of the history of them.
+   */
   setSound(sound: Sound): void {
     this.putSound(sound);
     this.soundChanges.set(sound.number, (this.soundChanges.get(sound.number) ?? 0) + 1);

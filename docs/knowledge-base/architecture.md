@@ -124,7 +124,10 @@ library.
   QLC+, `lights.json.gz`, which a key on Patch brings up to date; and Jahoda, Lunet's own list of lights neither
   has, `jahoda.json`, written by hand from the lights' manuals and never touched by an update).
 - **Sounds** (`Sounds/`): the PC's player and inputs (its setup per PC in `sound.json`), Sound to light
-  (`SoundToLight.cs`, `BeatTracker.cs`: bands, beats, and the pulses of PULSE). Files only: the tracks of a
+  (`SoundToLight.cs`, `BeatTracker.cs`: bands, beats, and the pulses of PULSE). The audio thread only mixes
+  (`SoundMixer`); each sound that plays has its file read and decoded about 0.3 s ahead on a thread of its own
+  (`SoundVoice.FileSource`), and a file that fails stops that sound alone. Waves and loudness are kept beside
+  the files (`<hash>.wave`). Files only: the tracks of a
   Soundcraft Ui mixer's own player were taken out on 2026-12-20 (see decisions.md).
 - **The rest:** MIDI controllers (`Midi/`), OSC (`/lunet/...`), timecode (MIDI and Art-Net), RDM through the
   boxes (`Rdm/`), who may use the desk over the LAN (`Lan/`: a password is the gate), the way back into a show

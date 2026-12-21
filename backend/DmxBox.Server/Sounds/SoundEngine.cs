@@ -40,6 +40,9 @@ internal interface ISoundPlayer
 
     /// <summary>Whether a sound plays, and where it is in its file.</summary>
     SoundVoiceState StateOf(int number);
+
+    /// <summary>How loud what goes out peaks now, and whether its sum went over full scale in the last second.</summary>
+    SoundMeter Meter => SoundMeter.Silent;
 }
 
 /// <summary>No sound at all, for a desk without the sound engine (the tests of other parts): a sound plays from its start until it is stopped.</summary>
@@ -127,6 +130,7 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
         _log = log;
         _setup = ReadSetup();
         _mixer.Route(_setup.Outputs - 1);
+        _mixer.SoftLimit = _setup.SoftLimit;
         _mixer.Faulted = (text, error) => _log.LogError(error, "{Text}", text);
     }
 
@@ -181,21 +185,24 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
         // place before the voice joins the mix: a place sent after the start found no voice yet, and was lost.
         _ = Task.Run(() =>
         {
-            SoundVoice voice;
+            SoundVoice? made = null;
             try
             {
-                voice = new SoundVoice(sound, path, rate);
+                made = new SoundVoice(sound, path, rate);
                 if (from is { } place)
-                    voice.Seek(place);
+                    made.Seek(place);
+                made.Prime();
             }
             catch (Exception e)
             {
+                made?.Dispose();   // its file, and the thread that reads it ahead
                 _log.LogWarning("Sound {Number} ({File}) cannot be played: {Message}", number, sound.File, e.Message);
                 if (Interlocked.Read(ref _starts[number - 1]) == start)
                     _mixer.MarkMissing(number);
                 return;
             }
 
+            SoundVoice voice = made;
             _mixer.Post(() =>
             {
                 // a stop or another start since: this one is too late
@@ -239,6 +246,8 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
         _mixer.SetMaster(volume, mute);
     }
 
+    public SoundMeter Meter => _mixer.Meter;
+
     public SoundVoiceState StateOf(int number)
     {
         return _mixer.StateOf(number);
@@ -264,6 +273,7 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
                 ListenDevice = _setup.ListenDevice,
                 ListenState = _listenState,
                 ListenName = _listenName,
+                SoftLimit = _setup.SoftLimit,
             };
         }
     }
@@ -311,6 +321,7 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
             checkedSetup = checkedSetup with { PulseInput = _setup.PulseInput };   // PULSE's is set apart
             _setup = checkedSetup;
             _mixer.Route(checkedSetup.Outputs - 1);
+            _mixer.SoftLimit = checkedSetup.SoftLimit;
             WriteSetup(checkedSetup);
         }
 
@@ -389,6 +400,7 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
                 {
                     if (_system.Open(_setup.Device, _mixer) is { } opened)
                     {
+                        _mixer.OutputLatency = _system.Latency;
                         _output = opened.Output;
                         _openName = opened.Name;
                         _openId = opened.Id;
@@ -408,6 +420,7 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
 
             if (_output is null)
             {
+                _mixer.OutputLatency = 0;   // the clock alone: nothing waits to be heard
                 if (_mixer.WaveFormat.Channels != 2)
                     _mixer.Reshape(DefaultRate, 2);
                 _output = new TimedSoundOutput(_mixer);
@@ -564,6 +577,9 @@ internal interface ISoundDevices
 
     /// <summary>The id of the system's default device; empty when it has none.</summary>
     string DefaultId();
+
+    /// <summary>How long what the mixer gives waits in a device's buffer before it is heard, in seconds.</summary>
+    double Latency => 0.06;
 
     /// <summary>
     /// Opens the device with this id, or for "" the system's default device; the mixer takes the device's
@@ -793,6 +809,12 @@ public sealed record SoundSetup
     public int Outputs { get; init; } = 1;
 
     /// <summary>
+    /// True: the sum of the sounds is limited softly as it nears full scale, so that two loud songs in a crossfade or
+    /// a sound over its file round off instead of cutting hard. Off at first: then the sum is cut at full scale.
+    /// </summary>
+    public bool SoftLimit { get; init; }
+
+    /// <summary>
     /// The pair of outputs of music, as sound.json had it before every sound was one kind: read as
     /// <see cref="Outputs"/> where that is missing, never written.
     /// </summary>
@@ -877,4 +899,7 @@ public sealed record SoundOutputView(SoundDevice[] Devices, string Device, int O
 
     /// <summary>The device listened on; empty for none.</summary>
     public string ListenName { get; init; } = "";
+
+    /// <summary>True: the sum of the sounds is limited softly near full scale (see <see cref="SoundSetup.SoftLimit"/>).</summary>
+    public bool SoftLimit { get; init; }
 }

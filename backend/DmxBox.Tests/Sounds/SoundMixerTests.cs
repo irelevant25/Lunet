@@ -112,9 +112,10 @@ public sealed class SoundMixerTests : IDisposable
         Assert.InRange(Rms(full, 0), 0.34, 0.37);    // a sine at half: 0.354
         Assert.InRange(Rms(full, 1), 0.34, 0.37);    // mono on both sides
 
+        // the fader half way down is 12 dB down, as the volume's fader: the gain is the place squared
         mixer.SetLevel(1, 0.5);
         Read(mixer, 0.05);
-        Assert.InRange(Rms(Read(mixer, 0.1), 0), 0.17, 0.185);
+        Assert.InRange(Rms(Read(mixer, 0.1), 0), 0.085, 0.092);
 
         string half = Tone(name: "half.wav");
         SoundMixer quieter = Playing(SoundOf(half) with { Decibels = -6.0206 }, half);   // half the gain
@@ -124,6 +125,91 @@ public sealed class SoundMixerTests : IDisposable
         string twice = Tone(name: "twice.wav");
         SoundMixer louder = Playing(SoundOf(twice) with { Decibels = 6.0206 }, twice);
         Assert.InRange(Rms(Read(louder, 0.1), 0), 0.68, 0.74);
+    }
+
+    [Fact]
+    public void AFaderTheDeskMovesInStepsGoesOnSmoothlySampleBySample()
+    {
+        // The desk moves a sound's fader a step each tick (33 ms) in a fade; the mix moved its gain to each step within
+        // one read and held it there, a staircase 30 steps a second. Now the level goes on evenly between the steps.
+        string path = Wave("dc.wav", _ => 0.5f, 2);
+        SoundMixer mixer = Playing(SoundOf(path) with { Seconds = 2 }, path);
+        Read(mixer, 0.1);
+        int tick = (int)(0.033 * Rate);
+        float[] heard = new float[tick * 6 * 2];
+        for (int step = 0; step < 6; step++)
+        {
+            mixer.SetLevel(1, 0.95 - (step * 0.05));   // a fade-out, as the desk moves it each tick
+            mixer.Read(heard.AsSpan(step * tick * 2, tick * 2));
+        }
+
+        // every frame a little lower than the one before, never held flat for a run of frames on the way down
+        int flat = 0, longestFlat = 0;
+        for (int frame = 1; frame < heard.Length / 2; frame++)
+        {
+            float before = heard[(frame - 1) * 2], now = heard[frame * 2];
+            Assert.True(now <= before + 1e-6f, $"It went up at frame {frame}.");
+            flat = Math.Abs(now - before) < 1e-7f ? flat + 1 : 0;
+            longestFlat = Math.Max(longestFlat, flat);
+        }
+
+        Assert.True(longestFlat < Rate / 100, $"It stood still for {longestFlat} frames on its way down.");
+    }
+
+    [Fact]
+    public void TheMeterShowsThePeakAndClipLightsWhenTheSumGoesOverFullScaleAndTheSoftLimitRoundsItOff()
+    {
+        // The sum was cut hard at full scale, and nothing showed it.
+        string path = Tone();
+        SoundMixer quiet = Playing(SoundOf(path), path);
+        Read(quiet, 0.1);
+        Assert.InRange(quiet.Meter.Peak, 0.45, 0.55);   // a sine at half
+        Assert.False(quiet.Meter.Clipping);
+
+        string loud = Tone(name: "loud.wav");
+        SoundMixer hard = Playing(SoundOf(loud) with { Decibels = 10 }, loud);   // 3.2 times as loud: over full scale
+        float[] cut = Read(hard, 0.1);
+        Assert.True(hard.Meter.Clipping);
+        Assert.True(hard.Meter.Peak > 1);
+        Assert.Contains(cut, sample => sample >= 0.999f);   // cut flat at full scale
+
+        SoundMixer soft = Playing(SoundOf(loud) with { Decibels = 10 }, loud);
+        soft.SoftLimit = true;
+        float[] rounded = Read(soft, 0.1);
+        Assert.True(soft.Meter.Clipping);                   // the sum still went over: the lamp says so
+        Assert.All(rounded, sample => Assert.True(Math.Abs(sample) < 1f));   // rounded off below full scale, never cut flat
+    }
+
+    [Fact]
+    public void ATrimmedEndFadesOutAFileOfSixChannelsIsFoldedAndThePlaceIsWhatIsHeard()
+    {
+        // a trimmed end without a fade-out cut at full level: its last 10 ms fade now
+        string path = Wave("dc2.wav", _ => 0.5f, 2);
+        SoundMixer trimmed = Playing(SoundOf(path) with { Seconds = 2, End = 0.5 }, path);
+        float[] tail = Read(trimmed, 0.5);
+        int last = (int)(0.45 * Rate) - 1;                   // the last frame of the sound: 0.05 s read at the start
+        Assert.InRange(tail[(last - (Rate / 100)) * 2], 0.4f, 0.6f);
+        Assert.True(Math.Abs(tail[last * 2]) < 0.01f);
+
+        // 5.1 with sound in its centre only: it played its first two channels, and the centre was not heard
+        string surround = Path.Combine(_folder.FullName, "centre.wav");
+        using (var writer = new WaveFileWriter(surround, WaveFormat.CreateIeeeFloatWaveFormat(Rate, 6)))
+        {
+            float[] frames = new float[Rate * 6];
+            for (int frame = 0; frame < Rate; frame++)
+                frames[(frame * 6) + 2] = (float)(0.5 * Math.Sin(2 * Math.PI * 440 * frame / Rate));
+            writer.WriteSamples(frames, 0, frames.Length);
+        }
+
+        SoundMixer folded = Playing(SoundOf(surround), surround);
+        float[] both = Read(folded, 0.1);
+        Assert.True(Rms(both, 0) > 0.1 && Math.Abs(Rms(both, 0) - Rms(both, 1)) < 0.01);
+
+        // the place counts what is heard: what waits in the device's buffer is not yet
+        SoundMixer late = Playing(SoundOf(Tone(seconds: 2, name: "late.wav")) with { Seconds = 2 }, Path.Combine(_folder.FullName, "late.wav"));
+        late.OutputLatency = 0.06;
+        Read(late, 0.45);
+        Assert.InRange(late.StateOf(1).Position, 0.43, 0.45);   // 0.5 read, 0.06 of it still on its way
     }
 
     [Fact]
@@ -166,16 +252,38 @@ public sealed class SoundMixerTests : IDisposable
         string path = Tone(seconds: 3);
         SoundMixer mixer = Playing(SoundOf(path) with { Seconds = 3, Start = 0.5, End = 2.5 }, path);
         mixer.Seek(1, 2);
+        Assert.InRange(mixer.StateOf(1).Position, 1.99, 2.01);   // the pages hear of the new place at once
+        float[] leaving = Read(mixer, 0.1);                        // the old place fades out over a read, no click
+        Assert.True(Math.Abs(leaving[^2]) < 0.01f);
         Assert.InRange(mixer.StateOf(1).Position, 1.99, 2.01);
-        Read(mixer, 0.1);
+        Read(mixer, 0.1);                                         // in again from silence, at the new place
         Assert.InRange(mixer.StateOf(1).Position, 2.09, 2.11);
-        Assert.InRange(Rms(Read(mixer, 0.1), 0), 0.3, 0.37);   // back from silence over one read, then as loud as before
+        Assert.InRange(Rms(Read(mixer, 0.1), 0), 0.3, 0.37);      // then as loud as before
 
         mixer.Seek(1, 0);                                       // before its start: its start
         Assert.InRange(mixer.StateOf(1).Position, 0.49, 0.51);
         mixer.Seek(1, 9);                                       // after its end: a moment before it
-        Read(mixer, 0.2);
+        Read(mixer, 0.2);                                       // out, then there
+        Read(mixer, 0.2);                                       // and the moment plays out
         Assert.False(mixer.StateOf(1).Playing);
+    }
+
+    [Fact]
+    public void ASoundPlaysOnWhereItIsWhenADeviceOfAnotherRateTakesThePlaceOfTheOneBefore()
+    {
+        // The USB card pulled while Lunet follows Windows' own choice: the PC's own device, of another rate, took its
+        // place, the mix was built anew, and every sound that played ended. It goes on now, at the new rate.
+        string path = Tone(seconds: 3);
+        SoundMixer mixer = Playing(SoundOf(path) with { Seconds = 3 }, path);
+        Read(mixer, 0.45);
+        mixer.Reshape(Rate * 2, 2);
+        Assert.True(mixer.StateOf(1).Playing);
+        Assert.InRange(mixer.StateOf(1).Position, 0.49, 0.51);
+
+        float[] next = new float[(int)(0.25 * Rate * 2) * 2];   // a quarter second at twice the rate
+        mixer.Read(next);
+        Assert.InRange(Rms(next, 0), 0.3, 0.37);
+        Assert.InRange(mixer.StateOf(1).Position, 0.74, 0.76);
     }
 
     [Fact]

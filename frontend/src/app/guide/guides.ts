@@ -281,6 +281,11 @@ const SETTINGS_GUIDES: readonly Guide[] = [
         text: 'Where LISTEN plays the sounds once more: headphones, the PC.',
       },
       {
+        target: 'lm-sound-output #sound-limit',
+        title: 'Over full scale',
+        text: 'All sounds together too loud: cut, and CLIP lights; or rounded off softly.',
+      },
+      {
         target: 'lm-sound-output p.state',
         title: 'Now',
         text: 'What the sounds play on now, or what is wrong.',
@@ -775,7 +780,7 @@ export const GUIDES: readonly Guide[] = [
         target: 'lm-main-view lm-sound-master',
         frame: true,
         title: 'Sound',
-        text: 'MUTE, LISTEN (on headphones too), and the volume of all sounds.',
+        text: 'MUTE, LISTEN (on headphones too), and the volume of all sounds with its meter and CLIP.',
       },
       {
         target: 'lm-main-view lm-independents',
@@ -1568,7 +1573,7 @@ export const GUIDES: readonly Guide[] = [
         target: 'lm-sounds-view lm-sound-master',
         frame: true,
         title: 'Sound',
-        text: 'MUTE silences all, LISTEN plays them on headphones too; the volume of all.',
+        text: 'MUTE silences all, LISTEN plays them on headphones too; the volume of all, its meter and CLIP.',
       },
       {
         target: 'lm-sounds-view [aria-label="Playing sound 1"]',
@@ -1583,13 +1588,13 @@ export const GUIDES: readonly Guide[] = [
         text: 'Where it plays; a double click plays it from there.',
       },
       {
-        target: ['lm-sound-editor lm-fader', 'lm-sounds-view #sound-level'],
+        target: ['lm-sound-editor lm-fader', 'lm-sounds-view #sound-level', 'lm-sound-editor button.match'],
         frame: true,
         title: 'Level',
-        text: 'How loud it is, in dB, up to +10.',
+        text: 'How loud it is, in dB, up to +10; Match makes it as loud as the others.',
       },
       {
-        target: ['lm-sounds-view #sound-name', 'lm-sound-editor button.text'],
+        target: ['lm-sounds-view #sound-name', 'lm-sound-editor .pair button.text'],
         frame: true,
         title: 'Name and file',
         text: "Its name; Another file… gives it another, and that file's name.",

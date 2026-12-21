@@ -33,8 +33,19 @@
 
 <!-- The volume stands above its fader, as the level does above every other fader: dB over the number,
      so that a longer number does not make the column wider (one line when it lies). -->
-<span class="readout" aria-hidden="true" [class.up]="!store.soundMute() && place() > 0"
-  ><span class="unit">dB</span><span class="number">{{ volumeNumber() }}</span></span
+<span class="readout" [class.up]="!store.soundMute() && place() > 0"
+  ><span class="unit" aria-hidden="true">dB</span><span class="number" aria-hidden="true">{{ volumeNumber() }}</span
+  ><span
+    class="meter"
+    role="meter"
+    aria-label="Level of what goes out"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    [attr.aria-valuenow]="meter()"
+    [attr.aria-valuetext]="meterSaid()"
+    title="What goes out, from -60 dB to full scale"
+    ><span class="fill" [style.width.%]="meter()"></span></span
+  ><span class="clip" [class.on]="clipping()" title="Lit while the sum of the sounds goes over full scale">CLIP</span></span
 >
 <lm-fader
   tone="system"

@@ -221,6 +221,8 @@ export class FakeConnection {
   effects: Effect[] = [];
   /** The sounds of the project, as the backend answers "GetSounds": none at first. */
   sounds: Sound[] = [];
+  /** What the backend answers to "MatchSoundLevel": the sound with its level matched. */
+  soundMatch: Sound | null = null;
   /** The device of the sound, as the backend answers "GetSoundOutput": none (a page not on the PC) unless a test gives it. */
   soundOutput: SoundOutput | undefined = undefined;
   /** The MIDI of the PC, as the backend answers "GetMidi": none (a desk program from before MIDI) unless a test gives it. */
@@ -371,6 +373,7 @@ export class FakeConnection {
     if (method === 'GetNetworks') return this.networks;
     if (method === 'GetEffects') return this.effects;
     if (method === 'GetSounds') return this.sounds;
+    if (method === 'MatchSoundLevel') return this.soundMatch;
     if (method === 'GetSoundOutput') return this.soundOutput;
     if (method === 'SetSoundOutput')
       return (this.soundOutput = { ...this.soundOutput!, ...(args[0] as SoundSetup) });

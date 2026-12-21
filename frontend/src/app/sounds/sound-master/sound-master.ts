@@ -46,6 +46,22 @@ export class SoundMaster {
   });
   protected readonly volumeSaid = computed(() => `${this.store.soundDecibels()} decibels`);
 
+  /**
+   * What goes out, while a sound plays: how far the meter reaches, in per cent of its length from -60 dB to full scale,
+   * and whether CLIP is lit (the sum went over full scale in the last second; Settings, Sound can round it off instead).
+   */
+  protected readonly meter = computed(() => {
+    const peak = this.store.playback().soundMeter?.peak ?? 0;
+    return peak <= 0.001 ? 0 : Math.round(Math.min(100, Math.max(0, ((20 * Math.log10(peak)) + 60) / 60 * 100)));
+  });
+  protected readonly clipping = computed(() => this.store.playback().soundMeter?.clipping === true);
+  /** The meter as a screen reader says it: the peak in whole decibels, and CLIP. */
+  protected readonly meterSaid = computed(() => {
+    const peak = this.store.playback().soundMeter?.peak ?? 0;
+    const said = peak <= 0.001 ? 'nothing' : `${Math.round(20 * Math.log10(peak))} decibels`;
+    return this.clipping() ? `${said}, over full scale` : said;
+  });
+
   protected onFader(place: number): void {
     this.store.setSoundVolume(decibelsAt(place));
   }

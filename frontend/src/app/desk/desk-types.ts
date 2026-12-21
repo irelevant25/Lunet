@@ -610,6 +610,8 @@ export interface Playback {
   sounds?: SoundPlayback[];
   /** The timecode from outside while it runs, with its rate: "01:02:03:04 (25)"; missing while none comes, and from older desk programs. */
   timecode?: string | null;
+  /** What goes out of the sound while a sound plays: its peak (1 is full scale) and whether it clipped in the last second. */
+  soundMeter?: { readonly peak: number; readonly clipping: boolean } | null;
 }
 
 /** The first step of a new list, and the pattern for the next ones. */

@@ -166,7 +166,15 @@ internal partial class DeskHub
         ProjectInfo project = _projects.Load(name);
         _history.Clear();
         await TellDeskAsync();
+        await SayWhatPlaysNotHereAsync();
         return project;
+    }
+
+    // At Load, the page that loaded hears which sounds of the project this computer cannot play.
+    private async Task SayWhatPlaysNotHereAsync()
+    {
+        if (SoundFiles.NotPlayedHere(_desk.GetSounds()) is { } said)
+            await Clients.Caller.Fault(said);
     }
 
     /// <summary>
@@ -181,6 +189,7 @@ internal partial class DeskHub
         ProjectInfo project = _projects.OpenExample(name);
         _history.Clear();
         await TellDeskAsync();
+        await SayWhatPlaysNotHereAsync();
         return project;
     }
 

@@ -76,6 +76,38 @@ lm-fader.off {
   color: #fff;
 }
 
+/* what goes out: a thin bar under the volume, green to full scale, and CLIP lit red while the sum goes over it */
+.meter {
+  display: block;
+  width: 5ch;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--edge);
+}
+
+.meter .fill {
+  display: block;
+  height: 100%;
+  background: #3ddc84;
+}
+
+.clip {
+  padding: 0 3px;
+  border-radius: 3px;
+  color: var(--legend-dim);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  opacity: 0.5;
+}
+
+.clip.on {
+  background: var(--danger);
+  color: #fff;
+  opacity: 1;
+}
+
 /* ---- mobile, and lying (the Stack view): one line. MUTE and LISTEN, then the title as the fader's
    caption, the fader over the room that is left, and the volume. */
 :host(.lying),

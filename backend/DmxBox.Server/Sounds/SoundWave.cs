@@ -15,6 +15,13 @@ public sealed record SoundWave(double Seconds, byte[] Peaks, byte[] Levels)
     /// <summary>How many parts a wave has.</summary>
     public const int Parts = 1000;
 
+    /// <summary>
+    /// How loud the whole file is: the mean loudness of its sound (RMS, the channels mixed) in decibels of full scale,
+    /// over the parts that are not silent (the quiet start and end of a song do not count); null for a silent file.
+    /// A sound's level that matches another's is the difference of the two.
+    /// </summary>
+    public double? Loudness { get; init; }
+
     // The file is read in blocks of this many frames; the parts are made of them at the end, when it
     // is known how many there are (the length a reader tells beforehand is not always exact).
     private const int BlockFrames = 256;
@@ -73,7 +80,20 @@ public sealed record SoundWave(double Seconds, byte[] Peaks, byte[] Levels)
             levelParts[part] = ToByte(count > 0 ? (float)Math.Sqrt(sum / count) : 0);
         }
 
-        return new SoundWave(Math.Round(total / (double)rate, 3), peakParts, levelParts);
+        // the loudness: of the blocks above -60 dB of full scale, the mean of their squares
+        double heard = 0;
+        long heardFrames = 0;
+        for (int block = 0; block < blocks; block++)
+        {
+            if (frames[block] > 0 && squares[block] / frames[block] > 1e-6)
+            {
+                heard += squares[block];
+                heardFrames += frames[block];
+            }
+        }
+
+        double? loudness = heardFrames > 0 ? Math.Round(10 * Math.Log10(heard / heardFrames), 1) : null;
+        return new SoundWave(Math.Round(total / (double)rate, 3), peakParts, levelParts) { Loudness = loudness };
 
         // One block: its loudest sample, and the sum of the squares of its frames (the channels mixed).
         void Take(Span<float> block)

@@ -68,6 +68,25 @@ describe('the desk page: sounds', () => {
     expect(mute.getAttribute('aria-pressed')).toBe('false');
   });
 
+  it('under the volume, a meter shows what goes out while a sound plays, and CLIP lights while the sum goes over full scale', async () => {
+    const meter = () => page.querySelector<HTMLElement>('lm-sound-master [role="meter"]')!;
+    const clip = () => page.querySelector<HTMLElement>('lm-sound-master .clip')!;
+    expect(meter().getAttribute('aria-valuenow')).toBe('0');
+    expect(meter().getAttribute('aria-valuetext')).toBe('nothing');
+    expect(clip().classList).not.toContain('on');
+
+    connection.emit('PlaybackChanged', { ...connection.playback, soundMeter: { peak: 0.1, clipping: false } });
+    await fixture.whenStable();
+    expect(meter().getAttribute('aria-valuenow')).toBe('67');   // -20 dB of the 60 the meter shows
+    expect(meter().getAttribute('aria-valuetext')).toBe('-20 decibels');
+
+    connection.emit('PlaybackChanged', { ...connection.playback, soundMeter: { peak: 1.4, clipping: true } });
+    await fixture.whenStable();
+    expect(meter().getAttribute('aria-valuenow')).toBe('100');
+    expect(meter().getAttribute('aria-valuetext')).toBe('3 decibels, over full scale');
+    expect(clip().classList).toContain('on');
+  });
+
   it('the row of sounds on Main: a key starts and stops its sound, and Copy and Del work on sounds, a sound onto a sound', async () => {
     connection.emit('SoundsChanged', [aSound(2, { name: 'Rain' }), aSound(4, { name: 'Bell' })]);
     TestBed.inject(DeskSettings).setSoundRows(1);
@@ -435,6 +454,20 @@ describe('the desk page: sounds', () => {
     ); // of the reverb
     expect(page.querySelector('label[for="sound-loop"]')?.textContent?.trim()).toBe('Loop');
     expect(page.querySelector('lm-sound-editor')?.textContent).not.toContain('After its end');
+  });
+
+  it('Match beside the level sets it so that the sound sounds as loud as the others, as the desk program measures their files', async () => {
+    connection.emit('SoundsChanged', [aSound(1, { name: 'Rain' }), aSound(2, { name: 'Bell', decibels: -3 })]);
+    connection.soundMatch = aSound(1, { name: 'Rain', decibels: -4.5 });
+    await show('/sounds');
+    await until(() => !!page.querySelector('lm-sound-editor'));
+
+    const match = buttonIn('lm-sound-editor .level', 'Match');
+    expect(match.title).toContain('as loud as the other sounds of the project');
+    match.click();
+    await until(() => page.querySelector<HTMLInputElement>('#sound-level')?.value === '-4.5');
+    expect(connection.last('MatchSoundLevel')).toEqual([1]);
+    expect(store.soundsByNumber().get(1)?.decibels).toBe(-4.5);
   });
 
   it('the editor of a sound stands in two columns, what plays and how it sounds, and every field says what it is for', async () => {
@@ -847,15 +880,21 @@ describe('the desk page: sounds', () => {
     outputs.dispatchEvent(new Event('change'));
     await until(() => connection.last('SetSoundOutput') !== undefined);
     expect(connection.last('SetSoundOutput')).toEqual([
-      { device: '', outputs: 2, listen: false, listenDevice: '' },
+      { device: '', outputs: 2, listen: false, listenDevice: '', softLimit: false },
     ]);
 
     device.value = 'd1';
     device.dispatchEvent(new Event('change'));
     await until(() => (connection.last('SetSoundOutput')?.[0] as SoundSetup).device === 'd1');
     expect(connection.last('SetSoundOutput')).toEqual([
-      { device: 'd1', outputs: 2, listen: false, listenDevice: '' },
+      { device: 'd1', outputs: 2, listen: false, listenDevice: '', softLimit: false },
     ]);
+
+    // over full scale: cut (CLIP lights), or rounded off softly
+    const limit = page.querySelector<HTMLSelectElement>('#sound-limit')!;
+    limit.value = 'on';
+    limit.dispatchEvent(new Event('change'));
+    await until(() => (connection.last('SetSoundOutput')?.[0] as SoundSetup).softLimit === true);
     // a device of two outputs has only 1 and 2: no field for them
     connection.emit('SoundOutputChanged', { ...connection.soundOutput!, outputs: 1, channels: 2 });
     await fixture.whenStable();

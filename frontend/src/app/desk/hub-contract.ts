@@ -71,6 +71,7 @@ export interface DeskHubMethods {
   LoadMemory(memory: number): void;
   LoadProject(name: string): ProjectInfo;
   LoadRecentProject(path: string): ProjectInfo;
+  MatchSoundLevel(number: number): Sound;
   MoveSequenceStep(memory: number, step: number, after: number | null): void;
   MoveStackStep(id: number, afterId: number | null): void;
   NewLanPassword(): void;
@@ -863,6 +864,7 @@ export interface Playback {
   readonly effectLevels?: EffectLevels | null;
   readonly sounds: SoundPlayback[];
   readonly timecode?: string | null;
+  readonly soundMeter?: SoundMeter | null;
 }
 
 export interface PresetHead {
@@ -1020,6 +1022,11 @@ export interface SoundInputView {
   readonly pulses?: number;
 }
 
+export interface SoundMeter {
+  readonly peak: number;
+  readonly clipping: boolean;
+}
+
 export interface SoundOutputView {
   readonly devices: SoundDevice[];
   readonly device: string;
@@ -1031,6 +1038,7 @@ export interface SoundOutputView {
   readonly listenDevice: string;
   readonly listenState: '' | 'playing' | 'missing' | 'none' | 'off' | 'same';
   readonly listenName: string;
+  readonly softLimit: boolean;
 }
 
 export interface SoundPlayback {
@@ -1070,6 +1078,7 @@ export interface SoundSent {
 export interface SoundSetupSent {
   readonly device?: string;
   readonly outputs?: number;
+  readonly softLimit?: boolean;
   readonly music?: number | null;
   readonly listen?: boolean;
   readonly listenDevice?: string;

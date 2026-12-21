@@ -197,6 +197,13 @@ public sealed record Playback(
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? Timecode { get; init; }
+
+    /// <summary>
+    /// What goes out of the sound now, while a sound plays: how loud it peaks, and whether its sum went over full
+    /// scale in the last second (the CLIP lamp). Null while no sound plays.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public SoundMeter? SoundMeter { get; init; }
 }
 
 /// <summary>

@@ -12,8 +12,14 @@ internal sealed class AlsaSoundDevices : ISoundDevices
     /// <summary>The id of ALSA's default device.</summary>
     public const string DefaultDevice = "default";
 
+    /// <inheritdoc />
+    public double Latency => BufferMicroseconds / 1_000_000.0;
+
     // How much sound ALSA holds ahead, as the 60 ms of Windows' devices.
-    private const int Latency = 60_000;
+    // The device's buffer, in microseconds: 60 ms on a PC; on a Raspberry Pi (an ARM board) 120 ms, as the sound's
+    // thread there shares a small processor with everything else and a buffer that runs dry is a hole in the sound.
+    private static readonly int BufferMicroseconds = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture
+        is System.Runtime.InteropServices.Architecture.Arm or System.Runtime.InteropServices.Architecture.Arm64 ? 120_000 : 60_000;
 
     private const int Rate = 48000;
 
@@ -34,7 +40,7 @@ internal sealed class AlsaSoundDevices : ISoundDevices
             return null;
 
         string device = id.Length == 0 ? DefaultDevice : id;
-        AlsaPcm pcm = AlsaPcm.OpenToPlay(device, 2, Rate, Latency);
+        AlsaPcm pcm = AlsaPcm.OpenToPlay(device, 2, Rate, BufferMicroseconds);
         if (mixer.WaveFormat.SampleRate != Rate || mixer.WaveFormat.Channels != 2)
             mixer.Reshape(Rate, 2);
         return (new AlsaSoundOutput(pcm, mixer), NameOf(device), device);
@@ -47,7 +53,7 @@ internal sealed class AlsaSoundDevices : ISoundDevices
             return null;
 
         string device = id.Length == 0 ? DefaultDevice : id;
-        AlsaPcm pcm = AlsaPcm.OpenToPlay(device, 2, tap.Rate, Latency);
+        AlsaPcm pcm = AlsaPcm.OpenToPlay(device, 2, tap.Rate, BufferMicroseconds);
         return (new AlsaSoundOutput(pcm, new ListenSource(tap, tap.Rate, 2)), NameOf(device), device);
     }
 

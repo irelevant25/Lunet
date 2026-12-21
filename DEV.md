@@ -1459,8 +1459,9 @@ The MIDI controllers call it through the targets `fader.effect.N`, `fader.effect
 ### Sounds
 
 The desk program plays the sounds itself, with NAudio (MIT): on Windows through WASAPI, shared, on one
-device of the PC; elsewhere, and on a desk for tests (`--Sound:Output=none`), the mixer runs on a clock of
-its own without a device, so that playing, ending and the positions work the same.
+device of the PC; on Linux through ALSA (`LinuxSound.cs`, a buffer of 60 ms, 120 ms on ARM); elsewhere, and on
+a desk for tests (`--Sound:Output=none`), the mixer runs on a clock of its own without a device, so that
+playing, ending and the positions work the same.
 
 * **Where:** `Sound.cs` is a sound as the project keeps it (number 1 to 64, name, the file's name and hash, start, end, loop, its level in decibels, fades, pan, speed, pitch, echo, reverb)
   and its check. `Desk.Sounds.cs` plays them as the desk sees it: the faders, the keys with their fades, the
@@ -1473,10 +1474,36 @@ its own without a device, so that playing, ending and the positions work the sam
   device that went or came back. A change of the outputs or of the listening leaves the device open.
   `SoundMixer.cs` mixes on the audio thread: commands are posted to it, gains move in short ramps, the
   sounds go out on their pair of outputs, under the volume of all sounds and MUTE; a voice's gain is
-  its fader times the gain of its sound's own level (`Sound.GainOf`). `SoundVoice.cs` is one
-  sound: the file read from its start to its end (in a loop), the speed (WdlResampler), the pitch
-  (SmbPitchShifter, only when the pitch is not the speed's), pan, echo (a delay with feedback) and reverb
-  (Freeverb).
+  its fader's level squared, as the volume's (-12 dB half way), times the gain of its sound's own level
+  (`Sound.GainOf`), and the level moves to what the desk asks sample by sample in 40 ms (`MixLevel`,
+  `LevelSeconds`), so that a fade the desk moves a step a tick goes on without steps (since 2026-12-21; it was
+  a straight line, 6 dB down half way). A device of another rate in the place of the one before (`Reshape`:
+  Windows' default device after a USB card was pulled) takes the voices that play along instead of ending
+  them. The sum is measured, `SoundMeter` (the peak held and falling 20 dB a second, and whether it went over
+  full scale in the last second; `Playback.SoundMeter` while sounds play, the page's meter and CLIP lamp in
+  `sound-master`), and then cut at full scale, or with `SoundSetup.SoftLimit` (Settings, Sound, "Over full
+  scale", in the PC's sound.json) rounded off above -2 dB (tanh). The place the mixer tells the desk is where the
+  sound is heard: what was read less what waits in the device's buffer (`OutputLatency`: WASAPI's 60 ms, or the
+  ALSA buffer; at the sound's speed), so that a cue at a moment comes when it is heard. The audio thread asks
+  Windows for "Pro Audio" priority on its first read (`AudioThread`, MMCSS through avrt.dll).
+  `SoundVoice.cs` is one sound: the file read from its start to its end (in a loop), the speed (WdlResampler,
+  its sinc mode), the pitch (SmbPitchShifter, only when the pitch is not the speed's), pan, echo (a delay with
+  feedback) and reverb (Freeverb). More than two channels are folded into two (`Folded`: the centre and the
+  surrounds at -3 dB, the LFE left out), and a sound trimmed to an end of its own without a loop fades out in
+  its last 10 ms (`FadeBeforeEnd`). Media Foundation (MP3, M4A, AAC, WMA on Windows) is opened once
+  (`SingleReaderObject`, no `RepositionInRead`), where it opened the file again on the thread that read it
+  first; a WAV of another coding (mu-law, ADPCM) becomes PCM through Windows' ACM (`WaveFormatConversionStream`)
+  and is refused elsewhere.
+* **The file read ahead** (since 2026-12-21): `SoundVoice.FileSource` reads and decodes the file on a thread of
+  its own, about 0.3 s ahead, in pieces of 1024 frames; each piece is one stretch of the file (a loop begins a
+  new one, `Piece.Next`), so where the sound is follows from the piece played. The audio thread only copies,
+  and reads the file itself (`FileReading`, under one lock with the helper) only when nothing is ready: the
+  helper fell behind, or the voice was not primed; nothing is ever left out. A seek, and a change of the start,
+  the end or the loop, drop what was read ahead (`NewGeneration`) and read again from the place heard; a
+  change of how it sounds keeps it. A read that fails on the helper is thrown on the audio thread when it gets
+  there, so the mixer stops that sound alone, as before. `SoundEngine.Start` makes the voice on a thread of
+  the pool, seeks it, and `Prime` reads its first 0.1 s there and starts the helper; a voice that fails there
+  is let go with its helper.
 * **Listen on:** the mixer writes what goes out, every sound in stereo under the
   master, into a `ListenTap` (`ListenTap.cs`), a ring of a second that the second device reads on its own
   clock (`ListenSource`: WdlResamplingSampleProvider to its rate, the first two of its outputs). Two devices
@@ -1496,7 +1523,11 @@ its own without a device, so that playing, ending and the positions work the sam
   `DEFAULT_SOUND_DECIBELS`), and a double click on its fader puts it back there.
 * **The wave:** `GET /api/sounds/{hash}/wave` reads the whole file once (`SoundWave.cs`, on a thread of
   the pool) and gives the loudest sample and the mean loudness of each of 1000 parts, 0 to 255, as Base64;
-  the store keeps it while the desk program runs. The page (`sound-wave`) draws it on a canvas and moves the
+  the store keeps it beside the file as `<hash>.wave` (JSON; one that cannot be read is measured again), so
+  that a start does not decode every file again. It has `Loudness` too: the mean RMS of its blocks above
+  -60 dB, in dB of full scale (its silence left out), for `MatchSoundLevel` of the hub, the editor's key
+  Match: the level that makes a sound as loud as the mean of the others with their levels (a sound at
+  -100 dB left out), -18 dB of full scale for one alone, at most +10 dB, as a `SetSound`. The page (`sound-wave`) draws it on a canvas and moves the
   line on at the sound's speed between the positions the desk program sends about 30 times a second; the
   pointer over it shows the time of the file there (`hover`), and while the sound is paused (`paused` in
   its playback) the line stands.
@@ -1589,8 +1620,11 @@ its own without a device, so that playing, ending and the positions work the sam
   pause of the hand is `SoundRun.HandPaused`, apart from the stack's `Paused`, so that GO does not let it go
   on, and it is kept in the show state; "stop" puts the fader to zero at once and the place back to the
   start), SeekSound, SetSoundVolume (decibels, -100 to 0), SetSoundMute,
-  SetSoundListen (LISTEN, from any page), SetSoundIndependent, GetSoundOutput and SetSoundOutput (only a
-  page on the PC). The pages hear SoundsChanged, SoundPlaybackChanged, SoundMasterChanged (decibels and
+  SetSoundListen (LISTEN, from any page), SetSoundIndependent, MatchSoundLevel, GetSoundOutput and
+  SetSoundOutput (only a page on the PC). LoadProject and LoadExample tell the page that loads which sounds
+  this computer cannot play (`SoundFiles.NotPlayedHere`: MP3, WAV and AIFF play everywhere, the others need
+  Windows); `SoundStore.AddAsync` checks a new file (a first piece read) outside the store's lock, where a
+  sound that started meanwhile waited for it, and the desk's tick with it. The pages hear SoundsChanged, SoundPlaybackChanged, SoundMasterChanged (decibels and
   MUTE), SoundOutputChanged (the pages on the PC) and SoundListenChanged (all; Hello has `listen` too).
 * **No Soundcraft Ui mixer (since 2026-12-20):** from 2026-11-25 a sound could also be a track of the USB stick
   of a Soundcraft Ui mixer, played on the mixer's own player beside the files, with its PLAYER L/R as the sound
@@ -1605,8 +1639,9 @@ its own without a device, so that playing, ending and the positions work the sam
 * **MIDI:** fader.sound.N moves a sound's fader, fader.sound-volume the volume of all sounds (-100 dB at 0,
   0 dB at the top, the gain as the place squared).
 * **Seeking** (`SeekSound` of the hub, `ISoundPlayer.Seek`): a file's voice jumps on the mixer's thread
-  (`SoundMixer.Seek`, clamped to its start and a moment before its end, its gain from 0 again so that it
-  does not click). The page sends it from a
+  (`SoundMixer.Seek`, clamped to its start and a moment before its end): it fades out over one read
+  (`SoundVoice.SeekTo`), then goes there and comes in again from silence, so that it does not click; the pages
+  hear of the new place at once. The page sends it from a
   double click on the wave (`sound-wave`, a slider for the keyboard while the sound plays), also from the
   wave over the Stack and Stage views (`sound-now`, the sound `DeskStore.shownSound` picks).
 * **The end of a sound** (`Desk.Sounds`): where its fader is the hand's (`FaderOfHand`: no sequence plays
@@ -1646,13 +1681,21 @@ and only on localhost or HTTPS, and a controller belongs to the PC it is plugged
   says where the console stands.
   A mapping `"message": "dmx"` takes a channel 1 to 512 on MIDI channel 1: a fader takes its level as it is,
   a key is pressed from 128 on; nothing goes back (no feedback).
-* **Keys go through a page:** the desk program does not press the desk's keys itself. It sends a key
-  (`MidiKey`) to the page on the PC that was used last (`ClaimMidi` when it connects, gets the focus, a click
-  or a key; at most once a second), which presses it as its shortcut would (`Keyboard.midiKey`): the locks,
-  the Record keys and the holds of a solo are the page's own. That page tells which pages of faders it shows
-  (`ReportMidiPages`, for the slots) and how the keys the controllers have are lit (`ReportMidiLamps`, only
-  what changed, at most every 40 ms; `desk/action-lamps.ts` works a lamp out from the store, also for a key
-  that is not shown). Without such a page the keys do nothing; the faders still work. A phone never claims.
+* **The keys of the show the desk presses; the rest go through a page** (since 2026-12-21, the owner's word):
+  GO, Back, Pause, Next, Black out and the keys of channels, memories, effects and sounds (slots too) are
+  pressed by the desk program itself (`MidiControl.PressKey` → `IMidiDesk.PressKey` in `MidiDeskFaders`, as a
+  page in its idle state presses them: a fader's key toggles its level between 0 and full, an effect's and a
+  sound's key is "toggle"; the live lock and Learn kept), page or not, unless the PC's page reports
+  `MidiPages.KeysOwn` (a solo lit, a Record key waiting), when they go to that page. Every other key
+  (`MidiKey`) goes to the page on the PC that was used last (`ClaimMidi` when it connects, gets the focus, a
+  click or a key; at most once a second), which presses it as its shortcut would (`Keyboard.midiKey`): the
+  locks, the Record keys and the holds of a solo are the page's own. That page tells which pages of faders it
+  shows (`ReportMidiPages`, for the slots, with `keysOwn`) and how the keys the controllers have are lit
+  (`ReportMidiLamps`, only what changed, at most every 40 ms; `desk/action-lamps.ts` works a lamp out from
+  the store, also for a key that is not shown). It sends at once while hidden (`sendSoon` skips its 15 ms
+  outbox: a hidden page's timers run about once a second) and holds a shared Web Lock (`lunet-page-awake`), so
+  that the browser does not freeze it. Without such a page only the page's own keys do nothing; the keys of
+  the show and the faders work. A phone never claims.
 * **Faders** go straight to the desk (`SetChannel`, `SetMemoryLevel`, `SetMaster`, `SetRate`, the speed of a
   sequence as a step of Undo, `SetEffectControl`), and the pages hear of them as of any change.
 * **The names of the targets**, which OSC is to use too: a key by its name in `desk-actions.ts`
@@ -1720,7 +1763,8 @@ OSC from other programs (`backend/DmxBox.Server/Osc`) works the same targets as 
   out), slashes for dots, is a `ControlTarget` name. A key: no argument (an impulse, nil, a text) presses it
   and lets it go, above 0 or true presses it, 0 or false lets it go (held keys are kept, `LetGo` lets them
   go when OSC goes off). A fader: a double 0 to 1 or a long 0 to 255, at once, without pickup. The keys go
-  through `MidiControl.PressKey`, so the page on the PC used last presses them; `MidiControl.HandleOsc` does
+  through `MidiControl.PressKey`, as a controller's do (the keys of the show by the desk, the rest by the page
+  on the PC used last); `MidiControl.HandleOsc` does
   it under the MIDI lock and lists the message as from "OSC from <address>". A name like a key's that the
   page does not have goes to it all the same (the page passes it over, and its list says "The desk has no
   key").

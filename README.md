@@ -51,9 +51,9 @@ desk sends over USB to the DMX512 cable of the lights.
   a fader, live speed, size and spread, up to four layers, and a preview on the stage plan with a map of where
   the heads point; on Main and in the stack too.
 * **Sounds:** music and other sounds from files, mixed by the desk program and played on a sound device of the
-  PC, each with a key and a fader, its own level in decibels, fades, pan, speed, pitch, echo and reverb; a
-  volume for all, MUTE and LISTEN on a second device; in the stack and in sequences, where a sound can play on
-  through the steps after it until its end or a release.
+  PC, each with a key and a fader, its own level in decibels (Match makes it as loud as the others), fades, pan,
+  speed, pitch, echo and reverb; a volume for all with a meter and CLIP, MUTE and LISTEN on a second device; in
+  the stack and in sequences, where a sound can play on through the steps after it until its end or a release.
 * **Sound to light:** music on a microphone or line in of the PC, or what the PC plays on one of its outputs
   (the desk's own sounds too), sets the tempo of the sequences and effects, and buttons of the console flash
   their lights on its beats; a control of the console hears it and shows what it hears.
@@ -311,8 +311,9 @@ hits of the music, whenever they rise above the level of its fader.
 ![The Sounds view: two sounds of example 6 playing, and sound 1 with its wave, its level and its settings](docs/screenshots/sounds.png)
 
 Music and sound effects from files, played on a sound device of the PC, each with a key and a fader, its level
-in decibels, fades, pan, speed, pitch, echo and reverb. They play in the stack too, as cues. A bar on the key of
-a playing sound shows how far it has come.
+in decibels (Match makes it as loud as the others), fades, pan, speed, pitch, echo and reverb. They play in the
+stack too, as cues. A bar on the key of a playing sound shows how far it has come, and a meter under the volume
+what goes out.
 
 ## What it runs on
 

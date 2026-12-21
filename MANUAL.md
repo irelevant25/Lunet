@@ -1386,7 +1386,8 @@ stopped during the cue's fade, it stays stopped).
   while the sound plays to take where it is; for **Timecode**, the first in the list, type the time with its
   frame (`01:00:12:05`), or press Now while the timecode comes in (see [Timecode](#timecode)). **Use** gives
   the cue that moment, **None** takes it away. While the stack is live and
-  the cue before is on, the cue comes the moment the sound gets there, as if GO was pressed then. GO still
+  the cue before is on, the cue comes the moment the sound gets there (the moment it is heard: the time the
+  sound waits in the device is counted), as if GO was pressed then. GO still
   goes earlier, and the next cue with a moment then waits for its own. A wait does not take the stack on
   to a cue with a moment. Past several moments at once (a double click further on in the wave), the stack
   goes straight to the last of them; sent back (a double click further back, a loop that begins again),
@@ -1725,14 +1726,17 @@ A sound is a file (music, a noise, a voice) that the desk program plays on a dev
 AIFF, FLAC, M4A, AAC or WMA. A project has up to 512 sounds, numbered like the effects (the views show 64 at first; see
 [Settings](#settings)). The desk program mixes
 them itself, as many at once as are up, and plays them out of one device; the files stay with the desk
-program and are saved with the project (see [The files](#the-files)). Sounds play on Windows; on another
-system the desk program plays them without a sound.
+program and are saved with the project (see [The files](#the-files)). Sounds play on Windows and on Linux:
+MP3, WAV and AIFF on both, the others on Windows only; Load says which sounds of a project the PC cannot
+play. A file of more than two outputs (5.1, say) is folded into two.
 
 ### The Sounds view
 
 * **The row of sounds** at the top: a fader for each sound, its key under it and its name under the key, as
   on the Effects view, all of them cyan, as the page keys are.
-  * **The fader** is the sound's level: at full it plays at the sound's own level. Raised from zero, it
+  * **The fader** is the sound's level: at full it plays at the sound's own level. It goes as the volume's
+    fader does, half way down -12 dB and at a tenth -40 dB, so that a fade sinks evenly to the ear; the
+    sound follows it smoothly, without steps. Raised from zero, it
     starts the sound from its start; down at zero, the sound stops. A sound without a loop takes its fader
     down with its end: in its fade-out time before its end, as its key would, so that it fades out, and at
     its end without one. Its key, or its fader from zero, plays it again. Where a cue of the stack holds
@@ -1770,11 +1774,15 @@ system the desk program plays them without a sound.
     takes the name of that file, as a new sound does; the rest stays, and a sound that plays starts again
     with it.
   * **Plays from** and **to**, in seconds of the file: empty "to" is the end of the file. **Loop**: after
-    its end it starts again from its start, until it is stopped.
+    its end it starts again from its start, until it is stopped. A sound that stops before the end of its
+    file, without a loop, fades out in its last hundredth of a second, so that it does not click.
   * **Level:** its own level in decibels, from -100 dB (nothing) through 0 dB (the file as it is, at first)
     to +10 dB, for a file that is too quiet (a loud file over 0 dB can clip), to a tenth of a decibel: typed,
     or with the long slider, which goes as the fader of a mixing desk: 0 dB at about three quarters of
     the way, about -12 dB half way, +10 dB at its end. A double click on the slider puts it back to 0 dB.
+    **Match**, beside the number, sets the level so that the sound is as loud as the other sounds of the
+    project with their levels, by how loud their files are (their silence left out); a sound alone goes
+    to -18 dB of full scale. Undo takes it back.
   * **Fade** (**In** and **Out**): the seconds its key takes to bring it up and to take it down.
   * **Pan:** from -100 (all left) to 100 (all right); a double click on the slider puts it in the middle.
   * **Speed:** 0.5 to 2 times, with 1× in the middle of its slider; its pitch stays. **Pitch:** -12 to 12
@@ -1791,7 +1799,8 @@ system the desk program plays them without a sound.
   while it is quiet), at the right how long the file is, and a line that glides along while it plays. Before
   From and after To the wave is dim; what the sound has played is brighter than what is still to come.
   The pointer over the wave shows the time in the file where it points.
-* **To play from elsewhere,** double click the wave of a sound that plays: it goes on from that place.
+* **To play from elsewhere,** double click the wave of a sound that plays: it goes on from that place,
+  out for a moment and in again there, without a click.
   With the focus on the wave, the arrows go 5 seconds back and on, Page Up and Page Down 30, Home to its
   start. A fade at its end that had begun is taken back. The Stack view and the Stage view show the wave
   of the sound that plays over their steps, with the same double click: the one that started last, and
@@ -1806,7 +1815,11 @@ outputs (a sound card of four, say) also shows **Outputs**: the two of them the 
 it is back; Settings says so. The device and the outputs
 belong to the PC, not to the project, and only a page on that PC can change them; a page on a phone or a
 tablet says where they are chosen. To play through a mixing desk, a cable from the device's output to the
-mixer's line input is enough.
+mixer's line input is enough. With Windows' default device, a USB card pulled out does not end the sounds:
+they go on, on the device Windows takes in its place.
+
+**Over full scale** says what happens when all sounds together go over full scale: **Cut (CLIP lights)**, as
+at first, or **Rounded off softly**, a little quieter near full scale and without the harsh sound of cutting.
 
 **LISTEN** plays what goes out once more on a second device of the PC, in stereo: headphones or the
 speakers of the PC, while the device of the sound feeds a mixing desk. Choose that device in the Sound tab
@@ -1826,6 +1839,9 @@ already), and a device that is not there is looked for again. Like the device, i
   nothing), and a double click puts it back to -20 dB. Its fader has the scale of a mixer's: 0, -5, -10, -20
   and -30 dB, closer together further down, and -∞ at the bottom; so does every fader in decibels (the level
   of a sound on the Sounds view, a slider of the volume on the Console view). Both belong to the evening, like the master fader: a project keeps neither.
+  Under the volume a **meter** shows how loud what goes out peaks while sounds play (from -60 dB to full
+  scale), and **CLIP** lights for a second each time the sum of the sounds went over full scale and was
+  cut: take a sound or the volume down (or round it off, see [The device](#the-device)).
 * **The sound section** is also on the Sounds view, on the Stage view (in a line under the master
   section) and on the Stack view (lying, beside the master section).
 * **Sound keys** of the independents: when Settings shows them, keys that start and stop their sounds (see

@@ -157,6 +157,7 @@ internal sealed partial class Desk
                 EffectLevels = EffectLevelsForUi(now),
                 Sounds = SoundPlaybacksNow(),
                 Timecode = TimecodeForUi(),
+                SoundMeter = SoundsPlay() ? _player.Meter : null,
             };
         }
     }

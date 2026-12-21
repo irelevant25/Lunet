@@ -242,6 +242,8 @@ export interface SoundSetup {
   listen: boolean;
   /** The device to listen on, by Windows' id; empty for Windows' default device. */
   listenDevice: string;
+  /** True: the sum of the sounds is rounded off softly near full scale; else cut there. Missing from older desk programs. */
+  softLimit?: boolean;
 }
 
 /** LISTEN ON as every page hears of it: on or off, and the state of the device to listen on. */

@@ -12,10 +12,10 @@
   font-size: 14px;
 }
 
-/* its level: its name, a long lying fader with its marks, and its number */
+/* its level: its name, a long lying fader with its marks, its number, and Match */
 .level {
   display: grid;
-  grid-template-columns: var(--name-w) minmax(0, 1fr) 6em;
+  grid-template-columns: var(--name-w) minmax(0, 1fr) 6em auto;
   align-items: center;
   gap: 5px 12px;
 }
@@ -41,11 +41,15 @@
   width: 6em;
 }
 
-/* a small screen with the columns under each other: the level's slider under its name and number, as
-   long as the width */
+/* a small screen with the columns under each other: the level's slider under its name, number and
+   Match, as long as the width */
 @container editor-form (max-width: 760px) {
   .level {
-    grid-template-columns: var(--name-w) minmax(0, 1fr);
+    grid-template-columns: var(--name-w) auto minmax(0, 1fr);
+  }
+
+  .level button {
+    justify-self: start;
   }
 
   .level lm-fader {

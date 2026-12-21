@@ -14,6 +14,8 @@ export const SOUND_TIPS = {
   fadeOut: 'The seconds its key takes to take it down.',
   level:
     'Its own level in decibels, from -100 (nothing) through 0 (the file as it is) to +10 for a file that is too quiet; a loud file over 0 can clip. The slider goes as a mixer fader: 0 dB at about three quarters, +10 dB at its end. A double click on the slider: 0 dB.',
+  match:
+    'Sets its level so that it sounds as loud as the other sounds of the project, by how loud their files are; alone, as -18 dB of full scale.',
   pan: 'From -100 (all left) to 100 (all right). A double click on the slider: the middle.',
   speed: '0.5 to 2 times as fast; its pitch stays. A double click on the slider: 1×.',
   pitch: '-12 to 12 semitones; its speed stays. A double click on the slider: 0.',

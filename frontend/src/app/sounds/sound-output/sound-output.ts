@@ -74,7 +74,7 @@ export class SoundOutputPanel {
       case 'none':
         return 'This PC has no device that plays sound.';
       default:
-        return 'This desk program plays no sound (a desk for tests, or a system without Windows).';
+        return 'This desk program plays no sound here: a desk for tests, or a system it cannot play sound on.';
     }
   });
 
@@ -97,6 +97,10 @@ export class SoundOutputPanel {
 
   protected async onOutputs(event: Event): Promise<void> {
     await this.change({ outputs: Number((event.target as HTMLSelectElement).value) });
+  }
+
+  protected async onSoftLimit(event: Event): Promise<void> {
+    await this.change({ softLimit: (event.target as HTMLSelectElement).value === 'on' });
   }
 
   protected async onListenDevice(event: Event): Promise<void> {
@@ -124,6 +128,7 @@ export class SoundOutputPanel {
       outputs: old.outputs,
       listen: old.listen ?? false,
       listenDevice: old.listenDevice ?? '',
+      softLimit: old.softLimit ?? false,
       ...part,
     };
     try {

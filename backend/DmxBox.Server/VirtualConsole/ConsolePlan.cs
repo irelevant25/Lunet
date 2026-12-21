@@ -113,7 +113,8 @@ public sealed partial record ConsolePlan(ConsolePage[] Pages)
             keptPresets.Add(preset);
         }
 
-        return new ConsolePlan(kept) { Groups = [.. groups], Presets = [.. keptPresets.OrderBy(preset => preset.Number)] };
+        // the count of changes it was made from goes with it: the desk refuses a change made from an older console
+        return new ConsolePlan(kept) { Groups = [.. groups], Presets = [.. keptPresets.OrderBy(preset => preset.Number)], Revision = Revision };
     }
 
     /// <summary>True when both plans hold the same pages and controls.</summary>

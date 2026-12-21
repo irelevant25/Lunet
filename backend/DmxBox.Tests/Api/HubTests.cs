@@ -1266,6 +1266,23 @@ public sealed class HubTests
         Assert.Contains("would take channels of", refused.Message, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task AChangeOfTheConsoleMadeFromAnOlderOneIsRefusedWhenAnotherPageChangedItMeanwhile()
+    {
+        await using TestServer server = await TestServer.StartAsync();
+        await using HubClient ui = await server.ConnectAsync();
+        await using HubClient other = await server.ConnectAsync();
+        long seen = (await ui.InvokeAsync("GetConsole")).TryGetProperty("revision", out JsonElement revision) ? revision.GetInt64() : 0;
+        object Console(long at, string name) => new { revision = at, pages = new[] { new { name, controls = Array.Empty<object>() } } };
+
+        await ui.InvokeAsync("SetConsole", Console(seen, "One"));
+        await ui.InvokeAsync("SetConsole", Console(seen, "Two"));   // its own changes in a row
+        await other.InvokeAsync("SetConsole", Console(seen + 2, "Three"));
+        var refused = await Assert.ThrowsAsync<HubCallException>(() => ui.InvokeAsync("SetConsole", Console(seen + 2, "Four")));
+        Assert.Contains("changed on another device meanwhile", refused.Message, StringComparison.Ordinal);
+        Assert.Equal("Three", (await ui.InvokeAsync("GetConsole")).GetProperty("pages")[0].GetProperty("name").GetString());
+    }
+
     // The JSON of a plan or a console without the count of its changes, which every change moves on (see StagePlan.Revision).
     private static string NoRevision(string json)
     {

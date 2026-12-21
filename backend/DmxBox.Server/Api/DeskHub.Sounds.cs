@@ -25,6 +25,44 @@ internal partial class DeskHub
     }
 
     /// <summary>
+    /// Sets a sound's level so that it sounds as loud as the other sounds of the project, each at its level (by the
+    /// loudness of their files, measured with their waves and kept beside them); alone, as -18 dB of full scale. Every
+    /// page hears of it, and it is a step of the history.
+    /// </summary>
+    /// <param name="number">The sound.</param>
+    /// <returns>The sound as it is now.</returns>
+    /// <exception cref="DeskException">There is no such sound, or its file is silent or cannot be read.</exception>
+    public async Task<Sound> MatchSoundLevel(int number)
+    {
+        Sound[] sounds = _desk.GetSounds();
+        Sound sound = sounds.FirstOrDefault(each => each.Number == number) ?? throw new DeskException($"There is no sound {number}.");
+        double own = await Task.Run(() => LoudnessOf(sound)) ?? throw new DeskException($"Sound {number} is silent, or its file cannot be read.");
+        var others = new List<double>();
+        foreach (Sound other in sounds.Where(each => each.Number != number && each.Decibels > Sound.MinDecibels))
+        {
+            if (await Task.Run(() => LoudnessOf(other)) is double loudness)
+                others.Add(loudness + other.Decibels);
+        }
+
+        double target = others.Count > 0 ? others.Average() : -18;
+        double decibels = Math.Clamp(Math.Round(target - own, 1), Sound.MinDecibels, Sound.MaxLevelDecibels);
+        return await SetSound(sound with { Decibels = decibels });
+    }
+
+    // How loud a sound's file is; null for a silent one, or one that cannot be read.
+    private double? LoudnessOf(Sound sound)
+    {
+        try
+        {
+            return _soundFiles.WaveOf(sound.Hash)?.Loudness;
+        }
+        catch (DeskException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
     /// Stores a sound under its number, new or in place of the one there, as the Sounds view changes
     /// it. Its file must be one the desk program has (POST /api/sounds brings it). The length of the
     /// file comes from the file; a name of a file that another sound of the project uses for another

@@ -471,6 +471,24 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   of CLAUDE.md); the owner may add theirs once it is private. A private repo also means an update cannot find
   the releases without a login: where the releases go is theirs to decide before the repo turns private.
 
+## 2026-12-22
+
+- **Built for the sound batch, decided here** (the review's A3 to A12): a sound's file is read about 0.3 s ahead
+  by a thread of its own while it plays (A11); when nothing is ready the sound's thread still reads it itself, as
+  before, so that nothing is ever left out, and a seek or a change of the start, end or loop reads there too (a
+  seek fades out and in again, no cross-fade). A sound's fader has the volume's curve and moves in the mix in
+  40 ms, sample by sample (A7). The meter goes from -60 dB to full scale, its peak falling 20 dB a second; CLIP
+  stays lit a second; "Over full scale" is Cut at first, kept per PC (sound.json), and rounds off from -2 dB
+  (A10). Match aims at the mean loudness of the other sounds with their levels (a sound at -100 dB left out),
+  -18 dB of full scale for a sound alone, at most +10 dB; a silent file is refused (A12). Waves and loudness are
+  kept beside the files; a project loaded on a PC that cannot play some of its sounds gets a notice naming them.
+  A seek fades out over one read of the device; a trimmed end without a loop fades in its last 10 ms; 5.1 and
+  the like fold into two (the centre and the surrounds at -3 dB, the LFE left out) (A9). LISTEN on a second
+  device keeps its ring of a second, which jumps or waits when the two clocks drift apart: following the drift
+  with a resampler would be the next step, not built. The speed uses WDL's sinc resampler (A6); a device of
+  another rate in place of the one before keeps the sounds playing (A5); the sound's thread asks for "Pro Audio"
+  priority on Windows, and ALSA gets 60 ms of buffer, 120 ms on ARM (A4).
+
 ## Waiting for the owner
 
 Offered or half done, each waiting for their word; ask before building.

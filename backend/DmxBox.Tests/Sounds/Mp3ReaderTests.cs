@@ -38,6 +38,66 @@ public sealed class Mp3ReaderTests
     }
 
     [Fact]
+    public async Task AVoiceOpenedAndPrimedOnOneThreadPlaysOnAnother()
+    {
+        // As the engine does: opened, put at its place and read ahead on a worker, then read by the device's thread. The
+        // reader of Windows keeps the reader it opened (it opened the file again at the first read, in the device's call).
+        Sound sound = new Sound(1, "Applause", "applause.mp3", new string('a', 32)) with { Start = 0 };
+        SoundVoice voice = await Task.Run(() =>
+        {
+            var made = new SoundVoice(sound, Applause, 48000);
+            made.Seek(3);
+            made.Prime();
+            return made;
+        });
+        try
+        {
+            Assert.InRange(voice.Position, 2.99, 3.01);   // what was read ahead is not yet heard
+            float[] stereo = new float[48000];
+            await Task.Factory.StartNew(() => voice.Render(stereo), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+            Assert.Contains(stereo, sample => Math.Abs(sample) > 0.05f);
+            Assert.InRange(voice.Position, 3.45, 3.55);
+        }
+        finally
+        {
+            voice.Dispose();
+        }
+    }
+
+    [Fact]
+    public void AWavOfATelephoneCodingIsDecodedOnWindowsAndRefusedElsewhere()
+    {
+        // A WAV of mu-law passed the check and never played.
+        string folder = Directory.CreateTempSubdirectory("lumenet-mulaw-").FullName;
+        string path = Path.Combine(folder, "phone.wav");
+        try
+        {
+            using (var writer = new WaveFileWriter(path, WaveFormat.CreateMuLawFormat(8000, 1)))
+            {
+                byte[] tone = new byte[8000];
+                for (int index = 0; index < tone.Length; index++)
+                    tone[index] = (byte)(index % 16 < 8 ? 0x20 : 0xA0);   // a loud square
+                writer.Write(tone, 0, tone.Length);
+            }
+
+            if (!OperatingSystem.IsWindows())
+            {
+                Assert.Throws<DeskException>(() => SoundFiles.Open(path));
+                return;
+            }
+
+            using WaveStream opened = SoundFiles.Open(path);
+            float[] samples = new float[4000];
+            Assert.True(opened.ToSampleProvider().Read(samples.AsSpan()) > 0);
+            Assert.Contains(samples, sample => Math.Abs(sample) > 0.05f);
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    [Fact]
     public void OnLinuxAnMp3OpensWithIt()
     {
         using WaveStream opened = SoundFiles.Open(Applause);

@@ -45,6 +45,13 @@
         <option [value]="current.listenDevice" selected>The device chosen (not there)</option>
       }
     </select>
+
+    <!-- the sum of all sounds near full scale: cut hard (at first), or rounded off -->
+    <label for="sound-limit">Over full scale</label>
+    <select id="sound-limit" (change)="onSoftLimit($event)">
+      <option value="off" [selected]="!current.softLimit">Cut (CLIP lights)</option>
+      <option value="on" [selected]="current.softLimit">Rounded off softly</option>
+    </select>
   </div>
   <p class="state" [class.bad]="current.state !== 'playing'" role="status">{{ state() }}</p>
   @if (listening(); as said) {

@@ -153,11 +153,16 @@ internal sealed class SoundMixer : ISampleProvider
         if (!_voices.TryGetValue(number, out SoundVoice? voice))
             return;
 
-        voice.Seek(seconds);
-        voice.Gain = 0;
+        // It goes there once it has faded out over the next read, and comes in from silence: a seek cut the sound with a
+        // click. The pages hear of the new place at once.
+        double place = voice.PlaceOf(seconds);
+        voice.SeekTo = place;
         lock (_statesLock)
-            _states[number - 1] = new SoundVoiceState(Playing: true, voice.Position, Missing: false);
+            _states[number - 1] = new SoundVoiceState(Playing: true, place, Missing: false);
     }
+
+    /// <summary>How long what the mixer gives waits in the device's buffer before it is heard, in seconds (0 for none).</summary>
+    public double OutputLatency { get; set; }
 
     /// <summary>On the output's thread: a voice for a sound, in place of the one it had (which fades out).</summary>
     public void Attach(int number, SoundVoice voice)
@@ -198,15 +203,35 @@ internal sealed class SoundMixer : ISampleProvider
         }
     }
 
-    /// <summary>On the output's thread, before it reads: the mixer's rate and outputs for a new device.</summary>
+    // The meter: the peak held and falling (to a tenth in a second, -20 dB/s), and when the sum last went over full scale.
+    private const double PeakFallPerSecond = 0.1;
+    private const float Knee = 0.8f;   // the soft limit begins at -2 dB
+    private double _peak;
+    private long _clippedAt = long.MinValue / 2;
+
+    /// <summary>True: the sum is limited softly near full scale (Settings, Sound), see <see cref="SoundSetup.SoftLimit"/>.</summary>
+    public bool SoftLimit { get; set; }
+
+    /// <summary>How loud what goes out peaks now (1 is full scale), and whether its sum went over full scale in the last second.</summary>
+    public SoundMeter Meter => new(
+        Math.Round(Volatile.Read(ref _peak), 3),
+        Environment.TickCount64 - Volatile.Read(ref _clippedAt) < 1000);
+
+    /// <summary>
+    /// While no output reads (the one before is closed, the new one not yet started): the mixer's rate and outputs for a
+    /// new device. The sounds that play go on where they are, at the new rate: pulling the USB card while Lunet follows
+    /// Windows' own choice of device ended every sound, and none came back with the card.
+    /// </summary>
     public void Reshape(int rate, int channels)
     {
-        Clear();
+        foreach (SoundVoice voice in _voices.Values.Concat(_leaving))
+            voice.Retarget(rate);
         WaveFormat = WaveFormat.CreateIeeeFloatWaveFormat(rate, Math.Max(2, channels));
     }
 
     public int Read(Span<float> buffer)
     {
+        AudioThread.Raise();
         while (_posted.TryDequeue(out Action? change))
         {
             try
@@ -243,10 +268,10 @@ internal sealed class SoundMixer : ISampleProvider
             if (paused && voice.Gain <= 0)
                 continue;
 
-            float target = paused ? 0 : (float)(Volatile.Read(ref _levels[number - 1]) * Sound.GainOf(voice.Sound.Decibels));
+            float target = paused ? 0 : (float)Volatile.Read(ref _levels[number - 1]);
             try
             {
-                MixVoice(voice, bus, frames, target, 0);
+                MixLevel(voice, bus, frames, target, (float)Sound.GainOf(voice.Sound.Decibels));
             }
             catch (Exception e) when (e is not OutOfMemoryException)
             {
@@ -304,8 +329,26 @@ internal sealed class SoundMixer : ISampleProvider
         }
 
         _master = target2;
+
+        // the meter: how loud the sum peaks, and whether it went over full scale (the CLIP lamp, held a second); then,
+        // with the soft limit, a sum that nears full scale is rounded off, and whatever is over is cut
+        float peak = 0;
+        bool soft = SoftLimit;
         for (int index = 0; index < buffer.Length; index++)
-            buffer[index] = Math.Clamp(buffer[index], -1f, 1f);
+        {
+            float sample = buffer[index];
+            float size = Math.Abs(sample);
+            if (size > peak)
+                peak = size;
+            if (soft && size > Knee)
+                sample = MathF.CopySign(Knee + ((1 - Knee) * MathF.Tanh((size - Knee) / (1 - Knee))), sample);
+            buffer[index] = Math.Clamp(sample, -1f, 1f);
+        }
+
+        double held = Volatile.Read(ref _peak) * Math.Pow(PeakFallPerSecond, frames / (double)WaveFormat.SampleRate);
+        Volatile.Write(ref _peak, Math.Max(held, peak));
+        if (peak > 1)
+            Volatile.Write(ref _clippedAt, Environment.TickCount64);
 
         tap?.Write(_listen.AsSpan(0, frames * 2));
         own?.Write(_ownSound.AsSpan(0, frames), WaveFormat.SampleRate);
@@ -340,6 +383,56 @@ internal sealed class SoundMixer : ISampleProvider
         }
     }
 
+    // How long a sound's fader takes, in the mix, to get where the desk asks: a little more than the desk's tick (33 ms),
+    // so that a fade, which the desk moves a step each tick, goes on smoothly sample by sample instead of in steps.
+    private const double LevelSeconds = 0.04;
+
+    // Renders one voice into its bus: its fader's level moves sample by sample towards "target" (0 to 1), and the gain is
+    // the level squared, as the volume's fader has it (-12 dB half way down, -40 dB at a tenth), times the sound's own.
+    // A fade-out half way through was only 6 dB down and then dropped; now it goes down evenly in decibels.
+    private void MixLevel(SoundVoice voice, Span<float> bus, int frames, float target, float soundGain)
+    {
+        if (voice.LevelTarget < 0)
+            voice.Level = 0;   // a new voice comes in from silence, at once on its way up
+        if (target != voice.LevelTarget)
+        {
+            voice.LevelTarget = target;
+            voice.LevelStep = (float)((target - voice.Level) / Math.Max(1, LevelSeconds * WaveFormat.SampleRate));
+        }
+
+        Span<float> stereo = _voiceBuffer.AsSpan(0, frames * 2);
+        voice.Render(stereo);
+        Sound sound = voice.Sound;
+        float left = sound.Pan > 0 ? 1 - sound.Pan / 100f : 1;
+        float right = sound.Pan < 0 ? 1 + sound.Pan / 100f : 1;
+        float level = voice.Level;
+        float step = voice.LevelStep;
+        float gain = 0;
+        bool seeking = voice.SeekTo is not null;
+        float fall = seeking ? level / frames : 0;
+        for (int frame = 0; frame < frames; frame++)
+        {
+            if (seeking)
+                level = Math.Max(0, level - fall);   // out over this read, before it goes to its new place
+            else if (level != target)
+                level = step > 0 ? Math.Min(target, level + step) : Math.Max(target, level + step);
+
+            gain = level * level * soundGain;
+            bus[frame * 2] += stereo[frame * 2] * gain * left;
+            bus[frame * 2 + 1] += stereo[frame * 2 + 1] * gain * right;
+        }
+
+        voice.Level = level;
+        voice.Gain = gain;
+        if (voice.SeekTo is double seekTo)
+        {
+            voice.Seek(seekTo);
+            voice.SeekTo = null;
+            voice.Level = 0;
+            voice.LevelTarget = -2;   // in again from silence, at its pace
+        }
+    }
+
     // Renders one voice into its bus at its gain, moving the gain towards "target" over the frames
     // (or down by "fall" each frame while it leaves), panned.
     private void MixVoice(SoundVoice voice, Span<float> bus, int frames, float target, float fall)
@@ -367,8 +460,14 @@ internal sealed class SoundMixer : ISampleProvider
         int[] ended = [.. _voices.Where(pair => pair.Value.Ended).Select(pair => pair.Key)];
         lock (_statesLock)
         {
+            // where it is heard: what was read, less what still waits in the device's buffer (at its speed): a cue at a
+            // moment of the sound came 60 to 100 ms before that moment was heard
+            double waiting = OutputLatency;
             foreach ((int number, SoundVoice voice) in _voices)
-                _states[number - 1] = new SoundVoiceState(Playing: !voice.Ended, voice.Position, Missing: false);
+            {
+                double heard = voice.SeekTo ?? Math.Max(voice.Sound.Start, voice.Position - (waiting * voice.Sound.Speed));
+                _states[number - 1] = new SoundVoiceState(Playing: !voice.Ended, heard, Missing: false);
+            }
 
             foreach (int number in ended)
                 _states[number - 1] = _states[number - 1] with { Playing = false };
@@ -380,6 +479,16 @@ internal sealed class SoundMixer : ISampleProvider
                 DisposeQuietly(voice);
         }
     }
+}
+
+/// <summary>What goes out of the sound: how loud it peaks, and whether it clips.</summary>
+/// <param name="Peak">The peak of the sum, held and falling: 1 is full scale, above 1 over it.</param>
+/// <param name="Clipping">True while the sum went over full scale in the last second: the CLIP lamp.</param>
+/// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
+public sealed record SoundMeter(double Peak, bool Clipping)
+{
+    /// <summary>Nothing goes out.</summary>
+    public static readonly SoundMeter Silent = new(0, false);
 }
 
 /// <summary>Whether a sound plays, as the mixer tells the desk.</summary>
