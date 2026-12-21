@@ -7,6 +7,7 @@ import {
   computed,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { DeskSettings } from '../../desk/desk-settings';
@@ -96,8 +97,9 @@ export class PatchFaders {
 
   /**
    * With "Colors as one" (and no sequence being recorded): the faders of the cells' colors by the channel of their
-   * first color, and the other channels of those cells, which have no fader of their own then. A cell whose channels
-   * another light covers first (a project from before the patch) keeps its channels apart.
+   * first color, and the other channels of those cells, which have no fader of their own then. A cell whose colors do
+   * not stand side by side (a UV or a strobe between them) keeps them apart, so that a fader's numbers are its
+   * channels; so does a cell whose channels another light covers first (a project from before the patch).
    */
   private readonly merged = computed(() => {
     const at = new Map<number, StripItem>();
@@ -110,6 +112,7 @@ export class PatchFaders {
         if (!cell.every((part) => owners[part.channel - 1]?.light.id === light.id)) return;
         const first = cell[0].channel;
         const last = cell[cell.length - 1].channel;
+        if (last - first + 1 !== cell.length) return;
         at.set(first, { kind: 'colors', key: `colors-${first}`, channel: first, last, light, cell, index, count: cells.length });
         for (const part of cell.slice(1)) inside.add(part.channel);
       });
@@ -166,6 +169,17 @@ export class PatchFaders {
       : null;
   });
 
+  /** What an empty strip says (Only the chosen light): none is chosen, or the one chosen is in another universe. */
+  protected readonly emptySaid = computed(() => {
+    const light = this.state.chosen();
+    return light
+      ? `Only the chosen light shows here, and ${light.name || 'it'} is in U${universeOf(light.address)}.`
+      : 'Only the chosen light shows here: a click on one in the map chooses it.';
+  });
+
+  /** True while the strip has faders: the first ones that come are measured. */
+  private readonly hasFaders = computed(() => this.items().length > 0);
+
   /** Where the fader of the chosen light's first channel stands in the strip; -1 for none. */
   private readonly chosenIndex = computed(() => {
     const light = this.state.chosen();
@@ -185,6 +199,12 @@ export class PatchFaders {
 
     this.destroyRef.onDestroy(() => {
       if (this.scrollFrame !== null) cancelAnimationFrame(this.scrollFrame);
+    });
+
+    // A view opened with no fader drawn (Only the chosen light, none chosen) has none to measure: the first ones
+    // that come are measured (once each time faders come, so that a strip that cannot be measured asks no more).
+    afterRenderEffect(() => {
+      if (this.hasFaders() && !this.measured) untracked(() => this.measure());
     });
 
     // A light chosen on the map: its first fader comes into sight, near the left of the strip (the fader before it
@@ -209,6 +229,8 @@ export class PatchFaders {
   }
 
   private scrollFrame: number | null = null;
+  /** True once a drawn strip was measured. */
+  private measured = false;
 
   // The width of a drawn strip and of the gap, and the strip's own width and scroll position.
   private measure(): void {
@@ -217,6 +239,7 @@ export class PatchFaders {
     const gap = parseFloat(getComputedStyle(strip).columnGap) || 0;
     const width = one?.getBoundingClientRect().width ?? 0;
     if (width > 0) {
+      this.measured = true;
       this.gap.set(gap);
       this.pitch.set(width + gap);
     }
@@ -260,9 +283,15 @@ export class PatchFaders {
     return owner ? owner.offset + 1 : channelNumber(channel);
   }
 
-  /** What a screen reader calls the fader: "Channel 113 (U2)". */
+  /**
+   * What a screen reader calls the fader and its key: "Channel 113 (U2)"; with "Numbers in the light", the number its
+   * key shows first: "5 of Par 1, channel 14 (U1)".
+   */
   protected called(channel: number): string {
-    return `Channel ${channelLabel(channel)}`;
+    const owner = this.settings.patchLightNumbers() ? this.owners()[channel - 1] : null;
+    return owner
+      ? `${owner.offset + 1} of ${owner.light.name || 'a light'}, channel ${channelLabel(channel)}`
+      : `Channel ${channelLabel(channel)}`;
   }
 
   /** The steps of the sequence being recorded that use this channel. */
@@ -287,9 +316,19 @@ export class PatchFaders {
     return channelLamp(this.cellLevel(cell));
   }
 
-  /** The key: the cell's colors to full, keeping their mix (from dark: in the color they had last), or to zero. */
+  /**
+   * The key: the cell's colors to full, keeping their mix (from dark: in the color they had last), or to zero, by the
+   * level of their own faders, as a channel's key (one a memory holds at full still goes to full). While a solo is lit
+   * a press does nothing: the key is held instead.
+   */
   protected toggleCell(cell: MixCell): void {
-    this.store.setCellLevel(cell, this.cellLevel(cell) > 0 ? 0 : MAX_LEVEL);
+    if (this.store.soloMode()) return;
+    this.store.setCellLevel(cell, this.cellOwnLevel(cell) === MAX_LEVEL ? 0 : MAX_LEVEL);
+  }
+
+  /** The key held while a solo is lit: each channel of the cell as if its own key were held. */
+  protected holdCell(cell: MixCell, down: boolean): void {
+    for (const part of cell) this.store.holdKey('channel', part.channel, down);
   }
 
   /** "Color", or "Color 2" for the second cell of a light of several. */
@@ -316,9 +355,13 @@ export class PatchFaders {
     return joinNote(item.light.name || 'Light', this.colorsName(item));
   }
 
-  /** What a screen reader calls the cell's fader: "Color of Par 1, channels 21 to 23 (U1)". */
+  /**
+   * What a screen reader calls the cell's fader and its key, with the numbers the key shows: "Color of Par 1 23-27,
+   * channels 23 to 27 (U1)"; "Color of Par 1 3-7, ..." with "Numbers in the light".
+   */
   protected colorsCalled(item: Extract<StripItem, { kind: 'colors' }>): string {
-    return `${this.colorsName(item)} of ${item.light.name || 'a light'}, channels ${channelSpan(item.channel, item.last)}`;
+    const shown = `${this.colorsCaption(item, 'first')}-${this.colorsCaption(item, 'last')}`;
+    return `${this.colorsName(item)} of ${item.light.name || 'a light'} ${shown}, channels ${channelSpan(item.channel, item.last)}`;
   }
 
   /** The numbers on the cell's key: the first channel's and the last's, in the universe or in the light. */

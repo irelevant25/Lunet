@@ -1,4 +1,15 @@
-import { Component, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
 import { FixtureRange, MAX_LEVEL, NO_LIMIT, StageLight } from '../../desk/desk-types';
 import { channelLabel, channelSpan } from '../../desk/universes';
@@ -100,8 +111,12 @@ export class ChannelChoices {
   private readonly injector = inject(Injector);
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
+  private readonly levelField = viewChild<ElementRef<HTMLInputElement>>('levelField');
+
   /** What the window is open for; null while it is closed. */
   protected readonly of = signal<ChoicesOf | null>(null);
+  /** Each channel's light (channel 1 at 0), once for each plan: the levels change far more often. */
+  private readonly owners = computed(() => channelOwners(this.store.stage()));
   /** The marker that opened it: the window stands next to it, and the focus goes back to it. */
   private anchor: HTMLElement | null = null;
 
@@ -131,7 +146,7 @@ export class ChannelChoices {
       };
     }
 
-    const owner = channelOwners(plan)[of.channel - 1];
+    const owner = this.owners()[of.channel - 1];
     if (!owner) return null;
     const { light, offset } = owner;
     const type = typeOf(plan, light);
@@ -169,6 +184,20 @@ export class ChannelChoices {
   protected readonly valuesOf = valuesOf;
   protected readonly maxLevel = MAX_LEVEL;
 
+  constructor() {
+    // The light it was open for is gone (taken out, another project): the window closes rather than stand empty.
+    effect(() => {
+      if (this.of() !== null && this.view() === null) untracked(() => this.close());
+    });
+
+    // The field of the level shows the level as it moves (an effect, a sequence), but never while it is typed in.
+    effect(() => {
+      const field = this.levelField()?.nativeElement;
+      const level = this.view()?.level;
+      if (field && level !== undefined && document.activeElement !== field) field.value = String(level);
+    });
+  }
+
   /** Opens the window for a channel, or the colors of a cell, next to the marker that was pressed. */
   open(of: ChoicesOf, anchor: HTMLElement): void {
     this.of.set(of);
@@ -201,8 +230,22 @@ export class ChannelChoices {
     else if (of?.kind === 'colors') this.store.setCellLevel(of.cell, clamped);
   }
 
+  /** True while the field of the level holds what was typed and its change has not taken it yet. */
+  private typed = false;
+
+  protected onLevelInput(): void {
+    this.typed = true;
+  }
+
+  /** The field of the level left without a change: it shows the level as it is now (it may have moved meanwhile). */
+  protected showLevel(event: Event): void {
+    if (this.typed) return; // its change takes what was typed
+    (event.target as HTMLInputElement).value = String(this.view()?.level ?? 0);
+  }
+
   /** The field of the level, when it is left or Enter is pressed: a number from 0 to 255, else it shows the level again. */
   protected typeLevel(event: Event): void {
+    this.typed = false;
     const field = event.target as HTMLInputElement;
     const typed = Number(field.value);
     if (field.value.trim() === '' || !Number.isFinite(typed)) {

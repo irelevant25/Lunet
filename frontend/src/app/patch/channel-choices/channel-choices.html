@@ -38,14 +38,16 @@
     <div class="level">
       <label for="channel-choices-level">Level</label>
       <input
+        #levelField
         id="channel-choices-level"
         type="number"
         inputmode="numeric"
         min="0"
         [max]="maxLevel"
         step="1"
-        [value]="view.level"
+        (input)="onLevelInput()"
         (change)="typeLevel($event)"
+        (blur)="showLevel($event)"
       />
       <button type="button" (click)="setLevel(0)">Zero</button>
       <button type="button" (click)="setLevel(128)">Half</button>

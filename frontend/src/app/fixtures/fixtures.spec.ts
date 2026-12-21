@@ -3,6 +3,7 @@ import {
   applyLimits,
   cellColor,
   cellColorChanges,
+  cellDimmers,
   cellLevel,
   cellLevelChanges,
   channelName,
@@ -206,6 +207,13 @@ describe('the lights of the plan as fixtures', () => {
     expect([...cellLevelChanges(front, 0, levels(0, 128, 64, 0, 0), null)]).toEqual([[2, 0], [3, 0], [4, 0], [5, 0]]);
     expect([...cellLevelChanges(back, 255, levels(), [0, 0, 255])]).toEqual([[7, 0], [8, 0], [9, 255]]);
     expect([...cellLevelChanges(front, 100, levels(), null)]).toEqual([[2, 0], [3, 0], [4, 0], [5, 100]]);
+
+    // what dims a cell: its own dimmer on a bar of one for each cell, the light's one dimmer for all of them
+    const [first, second] = mixCells(light('DRGBDRGB'));
+    expect([cellDimmers(light('DRGBDRGB'), first), cellDimmers(light('DRGBDRGB'), second)]).toEqual([[1], [5]]);
+    const [left, right] = mixCells(light('DRGBRGB'));
+    expect([cellDimmers(light('DRGBRGB'), left), cellDimmers(light('DRGBRGB'), right)]).toEqual([[1], [1]]);
+    expect(cellDimmers(light('RGB'), mixCells(light('RGB'))[0])).toEqual([]);
   });
 
   it('point a moving head in 16 bits with its fine channel', () => {

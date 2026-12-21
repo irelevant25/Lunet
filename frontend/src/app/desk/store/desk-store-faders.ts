@@ -3,6 +3,7 @@ import { IDLE, MemoryContent } from '../function-mode';
 import {
   cellColor,
   cellColorChanges,
+  cellDimmers,
   cellLevel,
   cellLevelChanges,
   colorChanges,
@@ -188,8 +189,9 @@ export abstract class DeskStoreFaders extends DeskStoreState {
 
   /**
    * One cell of a fixture in a color (the Patch view's "Colors as one" and the choices of a color channel): its red,
-   * green, blue, white and amber mix it at the level the cell has, full when it is dark; its UV stays as it is. A
-   * fixture that is dark comes up with it, so that the color shows, as with setFixtureColor.
+   * green, blue, white and amber mix it at the level the cell has, full when it is dark; its UV stays as it is. The
+   * dimmer that dims the cell (the light's, or the cell's own on a bar of a dimmer for each) comes up to full when it is
+   * at zero, so that the color shows, and a closed shutter opens, as with setFixtureColor; other cells stay as they are.
    */
   setCellColor(light: StageLight, cell: MixCell, color: [number, number, number]): void {
     if (cell.length === 0) return;
@@ -197,10 +199,11 @@ export abstract class DeskStoreFaders extends DeskStoreState {
     const type = typeOf(this.stage(), light);
     this.lastCellColors.set(cell[0].channel, color);
     const changes = new Map(cellColorChanges(cell, color, cellLevel(cell, shown) || MAX_LEVEL));
-    if (!hasDimmer(light)) {
+    const dimmers = cellDimmers(light, cell);
+    const dark = dimmers.length > 0 && dimmers.every((channel) => (shown[channel - 1] ?? 0) === 0);
+    if (dark) for (const channel of dimmers) changes.set(channel, MAX_LEVEL);
+    if (dimmers.length === 0 || dark) {
       for (const [channel, level] of shutterOpening(light, type, shown)) changes.set(channel, level);
-    } else if (intensityOf(light, shown) === 0) {
-      for (const [channel, level] of intensityChanges(light, type, MAX_LEVEL, shown, color)) changes.set(channel, level);
     }
     this.setChannels(changes);
   }

@@ -61,9 +61,11 @@ h3 {
   border-color: var(--legend-dim);
 }
 
+/* on: amber, with a bar along its bottom, so that it is not told by its color alone */
 .ways button[aria-pressed='true'] {
   border-color: #ffb020;
   color: #ffb020;
+  box-shadow: inset 0 -3px 0 #ffb020;
 }
 
 .strip {

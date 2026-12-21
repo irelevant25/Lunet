@@ -558,11 +558,15 @@ describe('the desk page: the Patch view', () => {
     ],
   };
 
-  /** The head at 1 and a par of a dimmer, red, green, blue, white and UV at 10. */
+  /** The head at 1, a par of a dimmer, red, green, blue, white and UV at 10, and a bar with a strobe amid its colors at 20. */
   async function headAndPar(): Promise<void> {
     connection.emit('StageChanged', {
       ...EMPTY_STAGE,
-      lights: [{ ...stageLight(1, 'Head', 1, 'PTXSD', null, 2, 2), type: 1 }, stageLight(2, 'Par', 10, 'DRGBWU', null, 4, 2)],
+      lights: [
+        { ...stageLight(1, 'Head', 1, 'PTXSD', null, 2, 2), type: 1 },
+        stageLight(2, 'Par', 10, 'DRGBWU', null, 4, 2),
+        stageLight(3, 'Bar', 20, 'RGBSW', null, 6, 2),
+      ],
       types: [HEAD],
     } satisfies StagePlan);
     await fixture.whenStable();
@@ -635,6 +639,11 @@ describe('the desk page: the Patch view', () => {
     expect(inChoices('lm-color-picker')).toBeNull();
     await press(buttonIn('lm-channel-choices', 'Full'));
     expect(store.channels()[0]).toBe(255);
+
+    // the light taken out (here by another page): its window closes rather than stand empty
+    connection.emit('StageChanged', { ...EMPTY_STAGE, lights: [stageLight(2, 'Par', 10, 'DRGBWU', null, 4, 2)] } satisfies StagePlan);
+    await fixture.whenStable();
+    expect(choices().open).toBe(false);
   });
 
   it('three keys over the faders: only the chosen light, colors as one, numbers in the light; the device keeps them', async () => {
@@ -659,7 +668,9 @@ describe('the desk page: the Patch view', () => {
     expect(drawn().slice(8, 13)).toEqual(['9', '10', '11-14', '15', '16']);
     expect(keyOf(11)).toBe('11-14');
     const colors = page.querySelector<HTMLElement>('lm-patch-faders [data-colors="11-14"]')!;
-    expect(colors.querySelector('lm-fader')?.getAttribute('aria-label')).toBe('Color of Par, channels 11 to 14 (U1)');
+    expect(colors.querySelector('lm-fader')?.getAttribute('aria-label')).toBe('Color of Par 11-14, channels 11 to 14 (U1)');
+    // the bar's colors do not stand side by side (its strobe between them): they stay apart
+    expect(drawn().slice(16, 21)).toEqual(['20', '21', '22', '23', '24']);
     expect(colors.querySelector('lm-fader')?.hasAttribute('data-fader')).toBe(false); // no shortcut or MIDI finds it as channel 11
     expect([...colors.querySelectorAll<HTMLInputElement>('.note input')].map((field) => field.placeholder)).toEqual(['Par', 'Color']);
     expect(colors.querySelector<HTMLElement>('lm-role-badge')?.style.getPropertyValue('--fill')).toBe('transparent');
@@ -683,6 +694,19 @@ describe('the desk page: the Patch view', () => {
     await press(colors.querySelector<HTMLButtonElement>('button.number')!);
     expect(levels(11, 14)).toEqual([255, 0, 255, 0]);
 
+    // with SOLO UP lit a press changes nothing; held, it holds its channels at full as their own keys do, until let go
+    const key = colors.querySelector<HTMLButtonElement>('button.number')!;
+    store.toggleSoloUp();
+    await press(key);
+    expect(levels(11, 14)).toEqual([255, 0, 255, 0]);
+    key.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await fixture.whenStable();
+    expect(levels(11, 14)).toEqual([255, 255, 255, 255]);
+    key.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }));
+    await fixture.whenStable();
+    expect(levels(11, 14)).toEqual([255, 0, 255, 0]);
+    store.toggleSoloUp();
+
     // while a sequence is recorded, the colors stand apart, so that each channel's key can go into it
     store.mode.set({ kind: 'recording', memory: 9 });
     await fixture.whenStable();
@@ -693,6 +717,13 @@ describe('the desk page: the Patch view', () => {
     // Numbers in the light: each light's keys from 1; a free channel keeps its number
     await press(way('Numbers in the light'));
     expect([1, 5, 6, 9, 10, 11, 15].map(keyOf)).toEqual(['1', '5', '6', '9', '1', '2-5', '6']);
+    const nameOf = (channel: number) =>
+      page.querySelector(`lm-patch-faders [data-channel="${channel}"] button.number`)?.getAttribute('aria-label');
+    expect([10, 11, 6].map(nameOf)).toEqual([
+      '1 of Par, channel 10 (U1) key',
+      'Color of Par 2-5, channels 11 to 14 (U1) key',
+      'Channel 6 (U1) key',
+    ]);
 
     // Only the chosen light: none chosen, none shown; the par chosen, its faders alone
     await press(way('Only the chosen light'));

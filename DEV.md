@@ -731,15 +731,19 @@ state as soon as a box answers.
   channel's cell for its red, green, blue, white and amber (`store.setCellColor`), the slots of a wheel
   (`wheelColors` of that channel), the pad for pan and tilt and their fine channels (`setFixturePosition`), the
   ranges of a library's channel as keys (`range.from`, as the Fixtures panel's Settings), and a Level field with
-  Zero, Half and Full; Esc, ✕ and a press outside (`lmDialog`) close it and the focus goes back to the mark. Three
+  Zero, Half and Full (the field not written while it has the focus); Esc, ✕ and a press outside (`lmDialog`)
+  close it, and so does its light gone, and the focus goes back to the mark. Three
   keys over the strip (`.ways`), kept per device in `DeskSettings` (`patchChosenOnly`, `patchColorsAsOne`,
   `patchLightNumbers`): the strip is a list of items (`items`), a channel each, or with Colors as one the red, green,
   blue, white and amber of a cell (`mixCells` in fixtures.ts: UV left out, as no picked color gives it; a cell of
-  one color left out) on one `lm-fader-strip` at its first channel, its band from the first channel's to the last's,
+  one color left out; one whose colors do not stand side by side stays apart, so that the key's numbers are its
+  channels) on one `lm-fader-strip` at its first channel, its band from the first channel's to the last's,
   its key `first-last` (`captionLast`, as the range keys of a page), no `data-fader` or `data-action` (`learnable`
   false: no shortcut or MIDI control takes it for its first channel), its fader `store.setCellLevel` (the mix kept;
-  from dark the cell's last color, `lastCellColors` by its first channel, or white), its mark a circle of
-  `cellColor`. While a sequence is recorded (`channelKeysArmed`) the cells stand apart again. Numbers in the light:
+  from dark the cell's last color, `lastCellColors` by its first channel, or white), its key by the cells' own level
+  as `toggleFader` (nothing while a solo is lit; `holdKey` for each of its channels instead), its mark a circle of
+  `cellColor`; `setCellColor` raises only the cell's dimmer (`cellDimmers`: the light's master, or the cell's own)
+  when it is at zero. The names of a fader and its key carry the numbers the key prints (WCAG's label in name). While a sequence is recorded (`channelKeysArmed`) the cells stand apart again. Numbers in the light:
   the caption is the channel's place in its light (`channelOwners` in patch.ts: the first light on a channel wins,
   as for its mark), a free channel's its number in the universe. Only the chosen light: the light's channels alone,
   none while none is chosen. Of its 512 strips only those in sight

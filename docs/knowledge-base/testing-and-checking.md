@@ -64,6 +64,10 @@ memories or levels above zero mean someone is using that desk.
   times a run with `--blame-hang --blame-hang-timeout 90s --blame-hang-dump-type none` passed and named nothing.
   `OutputHubTests.SearchFindsTheNodesThatAnswerAndTellsADmxbox` is known to be flaky; a thread that throws after
   shutdown crashes the test host.
+- Browsers of check scripts can outlive them (a script that exits right after `close()`, the guide pictures' cleanup
+  failing on a busy file): on 2026-12-21 over 200 Edge processes of `lunet-guide-*` profiles were found. After a round
+  of checks, close those whose command line names the script's profile (`edge-profile-*`, `lunet-guide-*`) and
+  remove the `lunet-guide-*` folders in the temp folder; never any other Edge.
 - On Linux the runners are slower: tests wait for a condition, never a fixed time.
 - Windows drops the first datagrams of a new UDP flow: tests warm up for three rounds, use `SendAsync`, and keep
   one sender each.

@@ -511,6 +511,18 @@ export function mixCells(light: StageLight): MixCell[] {
     .filter((cell) => cell.length > 1);
 }
 
+/**
+ * The dimmers that dim one cell of a fixture (channel numbers): the light's own dimmer for all its cells, or the cell's
+ * own; none for a cell no dimmer dims.
+ */
+export function cellDimmers(light: StageLight, cell: MixCell): number[] {
+  if (cell.length === 0) return [];
+  const parts = partsOf(light.channels);
+  const offset = cell[0].channel - light.address;
+  const own = parts.cells.find((candidate) => candidate.colors.some((color) => color.offset === offset));
+  return [...parts.masters, ...(own?.dimmers ?? [])].map((dimmer) => light.address + dimmer);
+}
+
 /** The level of a cell's colors: its strongest channel, 0 to 255. */
 export function cellLevel(cell: MixCell, levels: readonly number[]): number {
   return Math.max(0, ...cell.map((part) => levels[part.channel - 1] ?? 0));

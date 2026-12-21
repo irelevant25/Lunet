@@ -419,6 +419,14 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   stays apart; while a sequence is recorded the colors stand apart again, so that each channel's key can go into
   it; a free channel keeps its number in the universe; no shortcut or MIDI control finds a fader of colors as its
   first channel.
+- **After a review of the above** (2026-12-21): the key of a fader of colors goes by the level of the colors' own
+  faders, as a channel's key (a memory holding them at full, it still brings them to full), and with SOLO lit a press
+  does nothing and a hold holds each of its channels, as their own keys held together (SOLO UP: all at full, white);
+  only colors that stand side by side go on one fader (a strobe or UV between them keeps them apart); a color picked
+  keeps the cell's level (full from dark), where the Fixtures view puts the colors at full under the dimmer; it raises
+  only the dimmer of that cell (the light's master, or the cell's own on a bar of a dimmer each) and only from zero;
+  the names of a fader and its key say the numbers the key shows; the window is modal (the faders wait while it is
+  open) and closes when its light is gone; "a selected lights" was read as the one light the Patch view chooses.
 
 ## Waiting for the owner
 

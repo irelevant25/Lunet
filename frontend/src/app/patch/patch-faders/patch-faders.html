@@ -94,11 +94,12 @@
         [locked]="true"
         (valueChange)="store.setCellLevel(item.cell, $event)"
         (keyPress)="toggleCell(item.cell)"
+        (keyHold)="holdCell(item.cell, $event)"
         (markPress)="openChoices({ kind: 'colors', lightId: item.light.id, cell: item.cell }, $event)"
       />
     }
   } @empty {
-    <p class="empty">Only the chosen light shows here: a click on one in the map chooses it.</p>
+    <p class="empty">{{ emptySaid() }}</p>
   }
   @if (drawn().after > 0) {
     <span class="room" aria-hidden="true" [style.width.px]="drawn().after"></span>
