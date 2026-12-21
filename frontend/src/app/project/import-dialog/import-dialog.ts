@@ -321,13 +321,13 @@ export class ImportDialog {
       await this.store.importProjectFile(source.name, source.project);
       report.push(`The project "${this.store.project().name}" is open. Save keeps it in the projects folder.`);
     } else if (parts.length > 0 && source.project !== null) {
-      await this.store.importProjectParts(source.project, parts);
-      report.push(`Taken into the open project: ${partsWords(parts)}. Undo takes it back.`);
+      const lost = await this.store.importProjectParts(source.project, parts);
+      report.push(`Taken into the open project: ${partsWords(parts)}. Undo takes it back.`, ...lost);
     } else if (chosen.has('stage') && source.stage !== null) {
       // a stage alone, from a file of before
-      await this.store.importStage(source.stage);
+      const lost = await this.store.importStage(source.stage);
       const lights = (JSON.parse(source.stage) as { lights?: unknown[] }).lights?.length ?? 0;
-      report.push(`The stage is that of the file, with ${lights} ${lights === 1 ? 'light' : 'lights'}. Undo takes it back.`);
+      report.push(`The stage is that of the file, with ${lights} ${lights === 1 ? 'light' : 'lights'}. Undo takes it back.`, ...lost);
     }
     if (chosen.has('settings')) {
       this.settings.takeSettings(source.settings);

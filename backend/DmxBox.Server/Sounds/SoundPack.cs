@@ -365,6 +365,17 @@ internal static class SoundPack
         writer.Write(text);
     }
 
+    /// <summary>Whether a text of Export holds a project file of Lunet: a backup of anything else is refused.</summary>
+    /// <param name="json">The text of Export.</param>
+    /// <exception cref="DeskException">The text is no JSON of Export.</exception>
+    public static bool HoldsProject(string json)
+    {
+        return ParseExport(json)["project"] is JsonObject project
+            && project["format"] is JsonValue format
+            && format.TryGetValue(out string? name)
+            && name == ProjectFormat.FormatName;
+    }
+
     // The text of Export as the page makes it.
     private static JsonObject ParseExport(string json)
     {

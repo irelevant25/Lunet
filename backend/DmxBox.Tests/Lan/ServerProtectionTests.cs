@@ -121,7 +121,7 @@ public sealed class ServerProtectionTests
     }
 
     [Fact]
-    public async Task OriginRuleGuardsTheHubOnly()
+    public async Task APageOfAnotherSiteMayAskButNotChangeAnything()
     {
         await using TestServer server = await TestServer.StartAsync();
         using HttpClient http = server.CreateHttpClient();
@@ -134,6 +134,17 @@ public sealed class ServerProtectionTests
         // other site's page is not told that the page may read the answer.
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         Assert.False(response.Headers.Contains("Access-Control-Allow-Origin"));
+
+        // What changes something is refused before it is read: such a page in a browser on the desk's PC once wrote
+        // empty backups until the real ones were deleted to make room, and could post sound files until the disk
+        // was full. Without an Origin (no web page) or from the desk's own page it goes through.
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(server, HttpMethod.Post, "/api/backup?name=Show", OtherSite));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(server, HttpMethod.Post, "/api/sounds", OtherSite));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(server, HttpMethod.Post, "/api/export/pack", OtherSite));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(server, HttpMethod.Post, "/api/import/unpack", OtherSite));
+        Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(server, HttpMethod.Delete, "/api/sounds", OtherSite));
+        Assert.NotEqual(HttpStatusCode.Forbidden, await StatusAsync(server, HttpMethod.Post, "/api/backup?name=Show", null));
+        Assert.NotEqual(HttpStatusCode.Forbidden, await StatusAsync(server, HttpMethod.Post, "/api/backup?name=Show", server.Address.GetLeftPart(UriPartial.Authority)));
     }
 
     [Fact]

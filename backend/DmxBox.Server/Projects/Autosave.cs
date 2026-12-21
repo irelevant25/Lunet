@@ -215,8 +215,24 @@ internal sealed class Autosave : BackgroundService
 
         try
         {
+            string? lastFault = null;
             while (await timer.WaitForNextTickAsync(stoppingToken))
-                Keep();
+            {
+                try
+                {
+                    Keep();
+                    lastFault = null;
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    // A fault in writing the project, not of the disk: the program and the show go on, and the
+                    // next round tries again. The log and the pages hear of each new fault once.
+                    if (e.Message != lastFault)
+                        _log.LogError(e, "The unsaved work could not be kept in {File}.", _file);
+
+                    lastFault = e.Message;
+                }
+            }
         }
         catch (OperationCanceledException)
         {
@@ -256,7 +272,15 @@ internal sealed class Autosave : BackgroundService
     public override async Task StopAsync(CancellationToken cancellationToken)
     {
         await base.StopAsync(cancellationToken);
-        Keep();
+        try
+        {
+            Keep();
+        }
+        catch (Exception e)
+        {
+            // The rest of the program still stops as it should, and keeps what it keeps.
+            _log.LogError(e, "The unsaved work could not be kept in {File} as the program stopped.", _file);
+        }
     }
 
     // Writes a temporary file first and then moves it over the real one, as the projects do:

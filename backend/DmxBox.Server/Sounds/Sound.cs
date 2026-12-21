@@ -137,6 +137,8 @@ public sealed record Sound(int Number, string Name, string File, string Hash)
             throw new DeskException($"{where} needs a file of the desk program.");
 
         string file = SoundStore.CheckedFileName(File, where);
+        if (!double.IsFinite(Seconds) || Seconds < 0)
+            throw new DeskException(Text($"{where}: the length of its file is a number of seconds from 0 on, not {Seconds}."));
         if (!(Start >= 0 && Start <= 86400))
             throw new DeskException(Text($"{where}: it starts from 0 seconds on, not at {Start}."));
         if (End is double end && !(end > Start && end <= 86400))

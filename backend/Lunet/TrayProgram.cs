@@ -57,6 +57,9 @@ internal static class TrayProgram
             return Refuse($"The settings could not be read. {e.Message}");
         }
 
+        // An error that nothing caught goes into the log file before it ends Lunet.
+        desk.Services.GetRequiredService<LogFile>().WatchCrashes();
+
         // The desk of run.cmd (or another program) may have the port already. Found out before
         // the desk starts: started, it would talk to the box at the same time as the other one.
         string? taken = TakenAddress(desk.Configuration);

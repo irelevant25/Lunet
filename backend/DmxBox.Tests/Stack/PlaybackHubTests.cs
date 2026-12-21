@@ -486,6 +486,8 @@ public sealed class PlaybackHubTests
 
         public Task LightsChanged(DmxBox.Server.Library.LightsInfo info) => Task.CompletedTask;
 
+        public Task Fault(string text) => Note($"fault {text}");
+
         public Task SoundsChanged(Sound[] sounds) => Note("sounds");
 
         public Task SoundPlaybackChanged(SoundPlayback playback) => Note($"sound {playback.Number} {playback.Level}");

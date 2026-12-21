@@ -12,9 +12,9 @@ internal sealed class PretendSoundPlayer : ISoundPlayer
     /// <summary>Where each sound is in its file, as the test sets it.</summary>
     public double[] Position { get; } = new double[Sound.MaxSounds];
 
-    public void Start(Sound sound)
+    public void Start(Sound sound, double? from = null)
     {
-        Calls.Add($"start {sound.Number}");
+        Calls.Add(from is { } place ? FormattableString.Invariant($"start {sound.Number} at {place}") : $"start {sound.Number}");
         _playing[sound.Number - 1] = true;
     }
 

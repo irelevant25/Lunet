@@ -57,12 +57,14 @@ internal partial class DeskHub
     }
 
     /// <summary>
-    /// Puts a stage that the user chose on their device (Import) in place of the project's: its
-    /// lights, kinds of lights, groups and picture, see <see cref="Desk.ReplaceStage"/>. One step
-    /// of the history; every UI gets the plan.
+    /// Puts a stage that the user chose on their device (Import, a file of before that holds only a stage) in place
+    /// of the project's: its lights, kinds of lights, groups and picture. What the project keeps names the lights
+    /// at their places in the new plan, as when the patch and the stage are taken as a part (see
+    /// <see cref="ProjectParts.Take"/>). One step of the history; every UI gets the plan.
     /// </summary>
     /// <param name="text">The stage as a project file has it under "stage".</param>
-    public async Task ImportStage(string text)
+    /// <returns>A sentence for each part that names lights or groups the new plan does not have; none when all were found.</returns>
+    public async Task<string[]> ImportStage(string text)
     {
         StagePlan plan;
         string? picture;
@@ -75,13 +77,14 @@ internal partial class DeskHub
             throw new DeskException($"The stage cannot be imported. {e.Message}");
         }
 
-        bool changed;
+        var said = new List<string>();
         using (_history.Change("importing a stage"))
-            changed = _desk.ReplaceStage(plan, picture);
+        {
+            ProjectContent open = _desk.GetProject().Content;
+            _desk.RestoreProject(ProjectParts.Take(open, open with { Stage = plan, StagePicture = picture }, ["stage"], said));
+        }
 
-        if (changed)
-            await Clients.All.StageChanged(_desk.Stage);
-
-        await TellProjectAsync();
+        await TellDeskAsync();
+        return [.. said];
     }
 }

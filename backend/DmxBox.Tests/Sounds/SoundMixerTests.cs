@@ -220,6 +220,58 @@ public sealed class SoundMixerTests : IDisposable
     }
 
     [Fact]
+    public void AWaveWhoseLastFrameIsCutPlaysToItsEnd()
+    {
+        // A download or a recording that broke off: half of one more frame after the last whole one. The reader
+        // refuses to be asked for a frame in part, and that error once ended the desk program at the sound's end.
+        string path = Path.Combine(_folder.FullName, "cut.wav");
+        using (var writer = new WaveFileWriter(path, new WaveFormat(Rate, 16, 2)))
+        {
+            byte[] frames = new byte[Rate / 2 * 4];
+            writer.Write(frames, 0, frames.Length);
+            writer.Write([1, 2], 0, 2);
+        }
+
+        SoundMixer mixer = Mixer();
+        mixer.Attach(1, new SoundVoice(SoundOf(path) with { Seconds = 0.5 }, path, Rate));
+        mixer.SetLevel(1, 1);
+        for (int read = 0; read < 8; read++)
+            Read(mixer, 0.1);                        // past its end, without an error
+
+        Assert.False(mixer.StateOf(1).Playing);
+        Assert.False(mixer.StateOf(1).Missing);
+    }
+
+    [Fact]
+    public void ASoundWhoseFileFailsStopsAloneAndTheOthersPlayOn()
+    {
+        string first = Tone(seconds: 2, name: "first.wav");
+        string second = Tone(seconds: 2, name: "second.wav");
+        SoundMixer mixer = Mixer();
+        var faults = new List<string>();
+        mixer.Faulted = (text, _) => faults.Add(text);
+        var broken = new SoundVoice(SoundOf(first) with { Seconds = 2 }, first, Rate);
+        mixer.Attach(1, broken);
+        mixer.Attach(2, new SoundVoice(new Sound(2, "Other", "second.wav", "0123456789abcdef0123456789abcdef") { Seconds = 2 }, second, Rate));
+        mixer.SetLevel(1, 1);
+        mixer.SetLevel(2, 1);
+        Read(mixer, 0.05);
+
+        broken.Dispose();                            // its file is gone from under it: reading it fails
+        Read(mixer, 0.1);                            // no error leaves the mixer, nor ends the program
+        Assert.True(mixer.StateOf(1).Missing);
+        Assert.False(mixer.StateOf(1).Playing);
+        Assert.True(mixer.StateOf(2).Playing);
+        Assert.InRange(Rms(Read(mixer, 0.1), 0), 0.34, 0.37);   // the other one alone, as loud as before
+        Assert.Equal(["Sound 1 could not be read further, and stopped."], faults);
+
+        mixer.Post(() => throw new InvalidOperationException("a change that fails"));
+        Read(mixer, 0.05);                           // goes on all the same
+        Assert.Equal("A change of the sounds failed.", faults[^1]);
+        Assert.True(mixer.StateOf(2).Playing);
+    }
+
+    [Fact]
     public void SpeedKeepsThePitchAndPitchKeepsTheSpeed()
     {
         string path = Tone(seconds: 2);

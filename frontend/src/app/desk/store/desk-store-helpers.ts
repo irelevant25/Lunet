@@ -29,6 +29,9 @@ export const NOTICE_MS = 5000;
 /** How long the notice stays that unsaved work was brought back: longer, it matters. */
 export const RECOVERED_NOTICE_MS = 15000;
 
+/** How long the top bar says that work of the desk program in the background failed: as long, it matters too. */
+export const FAULT_MS = 15000;
+
 /** Changes of one effect in the editor are collected for this long and then stored together. */
 export const EFFECT_SEND_DELAY_MS = 150;
 

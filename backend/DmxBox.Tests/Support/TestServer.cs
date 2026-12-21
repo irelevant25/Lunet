@@ -47,6 +47,9 @@ internal sealed class TestServer : IAsyncDisposable
     /// <summary>Whether other devices may use the desk, and the password they need.</summary>
     public LanAccess Lan => _app.Services.GetRequiredService<LanAccess>();
 
+    /// <summary>The server's parts, for a test that looks at one of them.</summary>
+    public IServiceProvider Services => _app.Services;
+
     /// <summary>The file in which the server keeps the LAN password.</summary>
     public string PasswordFile => Path.Combine(_folder.FullName, "lan-password.txt");
 

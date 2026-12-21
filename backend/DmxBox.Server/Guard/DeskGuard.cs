@@ -185,11 +185,11 @@ internal static class DeskGuard
         // a restart asked for by hand always comes; one after a crash or a countdown that ran out, so many times only
         if (!watch.ByHand && !RestartAllowed(Path.Combine(folder, "guard-restarts.json")))
         {
-            Note(logFile, $"The desk program stopped (exit code {code}) and is not started again: it stopped {MaxRestarts} times within {RestartWindow.TotalMinutes} minutes.");
+            Note(logFile, $"The desk program stopped (exit code {code}) and is not started again: it stopped {MaxRestarts} times within {RestartWindow.TotalMinutes} minutes. Why is in its log, in the folder {LogFile.FolderName} beside this file.");
             return 0;
         }
 
-        Note(logFile, $"The desk program stopped (exit code {code}): it starts again.");
+        Note(logFile, $"The desk program stopped (exit code {code}): it starts again. Why is in its log, in the folder {LogFile.FolderName} beside this file.");
         // the guard runs the same program file as the desk program it watched
         var start = new ProcessStartInfo(Environment.ProcessPath!)
         {

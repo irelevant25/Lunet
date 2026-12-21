@@ -547,23 +547,31 @@ internal sealed class MidiControl : BackgroundService
     /// <inheritdoc />
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        Look();
         using var timer = new PeriodicTimer(TickEvery);
+        string? lastFault = null;
         try
         {
-            while (await timer.WaitForNextTickAsync(stoppingToken))
+            do
             {
+                // The first round, with the first look, comes at once. A fault in it, or in any round, leaves the next
+                // round to try again; the log and the pages hear of each new fault once, not with every round.
                 try
                 {
                     Tick();
                     if (_now() - _lookedAt >= LookEvery)
                         Look();
+
+                    lastFault = null;
                 }
                 catch (Exception e) when (e is not OperationCanceledException)
                 {
-                    _log.LogError(e, "MIDI: a round of the controllers failed; the next one tries again.");
+                    if (e.Message != lastFault)
+                        _log.LogError(e, "MIDI: a round of the controllers failed; the next one tries again.");
+
+                    lastFault = e.Message;
                 }
             }
+            while (await timer.WaitForNextTickAsync(stoppingToken));
         }
         catch (OperationCanceledException)
         {

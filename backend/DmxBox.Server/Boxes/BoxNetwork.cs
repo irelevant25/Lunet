@@ -39,6 +39,8 @@ internal sealed class BoxNetwork : BackgroundService
     private readonly bool _discover;
     private readonly Simulators? _simulators;
     private readonly ILogger<BoxLink> _linkLogger;
+    private readonly ILogger<BoxNetwork> _logger;
+    private volatile string? _lastFault;   // the last fault of a look for the boxes, logged once
 
     private readonly Lock _lock = new();
     private readonly Dictionary<string, Running> _links = new(StringComparer.Ordinal);
@@ -83,10 +85,11 @@ internal sealed class BoxNetwork : BackgroundService
         _boxAt = boxAt;
         _simulators = simulators;
         _linkLogger = loggers.CreateLogger<BoxLink>();
+        _logger = loggers.CreateLogger<BoxNetwork>();
         _configured = BoxPlan.NormalAddress(port == BoxPlan.DefaultPort ? host : $"{host}:{port}");
         if (_configured is null)
         {
-            loggers.CreateLogger<BoxNetwork>().LogWarning(
+            _logger.LogWarning(
                 "Box:Host \"{Host}\" is no address like 192.168.7.1 or a host name; the desk does not look for that box.", host);
         }
     }
@@ -169,13 +172,13 @@ internal sealed class BoxNetwork : BackgroundService
     /// <param name="stoppingToken">Signals that the server is shutting down.</param>
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _pc.Changed += Refresh;
+        _pc.Changed += RefreshGuarded;
         try
         {
-            Refresh();
+            RefreshGuarded();
             using var timer = new PeriodicTimer(RefreshInterval);
             while (await timer.WaitForNextTickAsync(stoppingToken))
-                Refresh();
+                RefreshGuarded();
         }
         catch (OperationCanceledException)
         {
@@ -183,8 +186,26 @@ internal sealed class BoxNetwork : BackgroundService
         }
         finally
         {
-            _pc.Changed -= Refresh;
+            _pc.Changed -= RefreshGuarded;
             StopAll();
+        }
+    }
+
+    // A look for the boxes that fails is a fault in this program: the look goes on every 2 seconds, and the log
+    // and the pages hear of each new fault once. Left alone, it would end the whole program.
+    private void RefreshGuarded()
+    {
+        try
+        {
+            Refresh();
+            _lastFault = null;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            if (e.Message != _lastFault)
+                _logger.LogError(e, "The look for the boxes failed; it tries again.");
+
+            _lastFault = e.Message;
         }
     }
 

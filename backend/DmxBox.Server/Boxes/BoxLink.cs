@@ -70,6 +70,8 @@ internal sealed class BoxLink : IDisposable
     private TimeSpan _nextPing;     // when to ping next: to find the box, or to check on it
     private TimeSpan _lastUptime;   // the box's uptime at the last ping
     private long _sentOutput;       // the desk's OutputChanges that belong to the last frame sent
+    private TimeSpan _now;          // the time of the round that runs
+    private TimeSpan _sentAt;       // when the last frame was read from the desk and sent
     private string? _lastFailure;   // why the box was not reached the last time
 
     /// <summary>Prepares the link. Nothing is sent until it is run.</summary>
@@ -159,6 +161,7 @@ internal sealed class BoxLink : IDisposable
     /// </param>
     public void Step(TimeSpan now)
     {
+        _now = now;
         try
         {
             if (_connected)
@@ -329,9 +332,11 @@ internal sealed class BoxLink : IDisposable
             listener.Take(input.Frame, levels);
     }
 
+    // Sends when the desk's output changed, when the wiring did, and after a second without either:
+    // a net in case a change was not counted.
     private void SendOutputIfChanged()
     {
-        if (_desk.OutputChanges != _sentOutput || Interlocked.Exchange(ref _resend, 0) == 1)
+        if (_desk.OutputChanges != _sentOutput || _now - _sentAt >= Desk.OutputReadAgain || Interlocked.Exchange(ref _resend, 0) == 1)
             SendOutput();
     }
 
@@ -342,6 +347,7 @@ internal sealed class BoxLink : IDisposable
         long changes = _desk.OutputChanges;
         _box.SetLevels(FrameOf(_desk.GetOutput()));
         _sentOutput = changes;
+        _sentAt = _now;
     }
 
     // The box's levels: for each of its outputs, the 512 levels of the universe it plays; zeros

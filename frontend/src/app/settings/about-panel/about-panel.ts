@@ -42,6 +42,8 @@ export class AboutPanel {
   protected readonly progress = this.update.progress;
   protected readonly restarting = this.update.restarting;
   protected readonly madeWith = MADE_WITH;
+  /** How many days of the log the desk program keeps (LogFile.DaysKept). */
+  protected readonly logDays = 7;
   protected readonly checking = signal(false);
   protected readonly problem = signal('');
   /** True while the question before the update is shown. */

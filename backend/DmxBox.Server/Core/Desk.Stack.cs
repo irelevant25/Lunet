@@ -66,6 +66,7 @@ internal sealed partial class Desk
     private double _phaseEnd;         // when the fade or the wait is over, in desk seconds
     private bool _paused;
     private double _pausedAt;
+    private bool _outputMoving;       // the last tick counted a change of the output because something moved
 
     /// <summary>
     /// True while something on the desk changes by itself: the stack moves a fader or counts
@@ -100,9 +101,15 @@ internal sealed partial class Desk
             SettleSounds(now);
             FollowSoundTimes(now);
             LeaveEndedSounds();
-            if (_moved.Any(moved => !moved.Sound) || (_crossfade is not null && !_paused) || SequencesMove(now) || effects || fades || ComingBack(now))
+            bool moving = _moved.Any(moved => !moved.Sound) || (_crossfade is not null && !_paused) || SequencesMove(now) || effects || fades || ComingBack(now);
+
+            // One change more on the first tick after the last move, as the clock does for the pages: the last
+            // change of a fade or a sequence lands between two ticks, and an output that read the desk just
+            // before it would keep a level a step short (DMX 1 to 5 where 0 was due) until something else moved.
+            if (moving || _outputMoving)
                 _outputChanges++;
 
+            _outputMoving = moving;
             FaderMoved[] moved = [.. _moved];
             _moved.Clear();
             return moved;

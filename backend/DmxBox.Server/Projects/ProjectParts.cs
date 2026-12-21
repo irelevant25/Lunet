@@ -150,10 +150,175 @@ internal static class ProjectParts
     /// The open project with some parts of another in place of its own, for Import. Where a part of the other
     /// reaches into universes the open project does not have, the project gets them: nothing that comes is cut off.
     /// </summary>
+    /// <remarks>
+    /// A file names lights and groups by their places in its lists; the open project names them by their numbers,
+    /// which have gaps once a light was taken out. So whatever names a light or a group is translated by its place:
+    /// the parts that come without the patch name the lights of the open patch at those places, and when the patch
+    /// and the stage come, the parts the project keeps name the lights at their places in the new one. What names a
+    /// light or a group the patch does not have names none (a step plays nothing, a list leaves it out), and is said.
+    /// </remarks>
     /// <param name="open">The open project.</param>
-    /// <param name="from">The project the parts come from.</param>
+    /// <param name="from">The project the parts come from, as <see cref="ProjectFormat"/> read it from its file.</param>
     /// <param name="parts">The parts to take, of <see cref="Names"/>.</param>
-    public static ProjectContent Take(ProjectContent open, ProjectContent from, IReadOnlyCollection<string> parts)
+    /// <param name="said">Gets a sentence for each part that names lights or groups the patch does not have.</param>
+    public static ProjectContent Take(ProjectContent open, ProjectContent from, IReadOnlyCollection<string> parts, List<string>? said = null)
+    {
+        ProjectContent taken = TakeParts(open, from, parts);
+        StagePlan openPlan = open.Stage ?? StagePlan.Empty;
+        string[] naming = [.. Naming.Where(part => parts.Contains("stage") ? !parts.Contains(part) : parts.Contains(part))];
+        if (naming.Length == 0)
+            return taken;
+
+        // The patch and the stage come: the light at a place of the open patch becomes the one at that place of the new.
+        // They do not: the place a file names is that of the open patch.
+        StagePlan plan = taken.Stage ?? StagePlan.Empty;
+        Func<int, int?> light;
+        Func<int, int?> group;
+        if (parts.Contains("stage"))
+        {
+            Dictionary<int, int> lightPlaces = openPlan.Lights.Select((each, index) => (each.Id, index)).ToDictionary();
+            Dictionary<int, int> groupPlaces = openPlan.Groups.Select((each, index) => (each.Id, index)).ToDictionary();
+            light = id => lightPlaces.TryGetValue(id, out int index) && index < plan.Lights.Length ? plan.Lights[index].Id : null;
+            group = id => groupPlaces.TryGetValue(id, out int index) && index < plan.Groups.Length ? plan.Groups[index].Id : null;
+        }
+        else
+        {
+            light = place => place >= 1 && place <= plan.Lights.Length ? plan.Lights[place - 1].Id : null;
+            group = place => place >= 1 && place <= plan.Groups.Length ? plan.Groups[place - 1].Id : null;
+        }
+
+        var renaming = new Renaming(light, group);
+        foreach (string part in naming)
+        {
+            taken = renaming.Of(taken, part);
+            if (renaming.Lost > 0)
+                said?.Add(Lost(part, renaming.Lost));
+            renaming.Lost = 0;
+        }
+
+        return taken;
+    }
+
+    // The parts that name lights and groups of the patch: by their steps, their controls, their lights.
+    private static readonly string[] Naming = ["memories", "stack", "console", "effects"];
+
+    // "The console named 2 lights or groups the patch does not have: they are left out."
+    private static string Lost(string part, int count)
+    {
+        string what = count == 1 ? "light or group" : "lights or groups";
+        string now = part switch
+        {
+            "memories" or "stack" => "those steps play nothing",
+            "console" => "those buttons play nothing",
+            _ => "they are left out",
+        };
+        string who = char.ToUpperInvariant(Said[part][0]) + Said[part][1..];
+        return $"{who} named {count} {what} the patch does not have: {now}.";
+    }
+
+    // Translates what names a light or a group in a part; counts what the patch does not have.
+    private sealed class Renaming(Func<int, int?> light, Func<int, int?> group)
+    {
+        public int Lost { get; set; }
+
+        public ProjectContent Of(ProjectContent content, string part) => part switch
+        {
+            "memories" => content with { Sequences = [.. content.Sequences.Select(sequence => sequence is null ? null : sequence with { Steps = [.. sequence.Steps.Select(StepOf)] })] },
+            "stack" => content with { Stack = [.. content.Stack.Select(step => step with { Step = StepOf(step.Step) })] },
+            "effects" => content with { Effects = [.. content.Effects.Select(EffectOf)] },
+            "console" => content with { Console = ConsoleOf(content.Console) },
+            _ => content,
+        };
+
+        private Step StepOf(Step step)
+        {
+            Func<int, int?>? map = step.Target switch
+            {
+                Step.Fixture => light,
+                Step.Group => group,
+                _ => null,
+            };
+            if (map is null || step.Number == 0)
+                return step;
+
+            int? to = map(step.Number);
+            if (to is null)
+                Lost++;
+            return step with { Number = to ?? 0 };
+        }
+
+        private Effect? EffectOf(Effect? effect)
+        {
+            return effect is null ? null : effect with
+            {
+                Lights = LightsOf(effect.Lights),
+                Group = GroupOf(effect.Group),
+                Layers = [.. effect.Layers.Select(layer => layer with { Lights = LightsOf(layer.Lights), Group = GroupOf(layer.Group) })],
+            };
+        }
+
+        // An effect's group: without a group the patch has, it works on its lights, as many as it names (none).
+        private int? GroupOf(int? id)
+        {
+            if (id is not int number)
+                return null;
+
+            int? to = group(number);
+            if (to is null)
+                Lost++;
+            return to;
+        }
+
+        private int[] LightsOf(int[] ids)
+        {
+            var kept = new List<int>();
+            foreach (int id in ids)
+            {
+                if (light(id) is { } to)
+                    kept.Add(to);
+                else
+                    Lost++;
+            }
+
+            return [.. kept.Distinct()];
+        }
+
+        private ConsolePlan? ConsoleOf(ConsolePlan? console)
+        {
+            return console is null ? null : console with
+            {
+                Pages = [.. console.Pages.Select(page => page with
+                {
+                    Controls = [.. page.Controls.Select(control => control with { Targets = TargetsOf(control.Targets) })],
+                })],
+            };
+        }
+
+        // A control keeps as many targets as it had (a button drives one thing): one the patch does not have
+        // becomes light or group 0, which plays nothing, as a file writes it.
+        private ConsoleTarget[] TargetsOf(ConsoleTarget[] targets)
+        {
+            return [.. targets.Select(target =>
+            {
+                Func<int, int?>? map = target.Kind switch
+                {
+                    ConsoleTarget.FixtureKind => light,
+                    ConsoleTarget.GroupKind => group,
+                    _ => null,
+                };
+                if (map is null || target.Number == 0)
+                    return target;
+
+                int? to = map(target.Number);
+                if (to is null)
+                    Lost++;
+                return target with { Number = to ?? 0 };
+            })];
+        }
+    }
+
+    // The parts as they come, without translating what names lights.
+    private static ProjectContent TakeParts(ProjectContent open, ProjectContent from, IReadOnlyCollection<string> parts)
     {
         // The parts whose content is as long as the channels go, or that use channels by their numbers.
         bool usesChannels = parts.Any(part => part is "memories" or "main" or "stack" or "stage" or "console" or "outputs");

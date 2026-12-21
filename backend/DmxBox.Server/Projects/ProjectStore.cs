@@ -364,6 +364,11 @@ internal sealed class ProjectStore
         lock (_lock)
         {
             string path = name is null ? Path.ChangeExtension(CurrentPath(), ProjectZip.Ending) : PathOf(name);
+
+            // A project of that name is replaced, as the page asked; a file of that name that is no project is not.
+            if (name is not null && File.Exists(path) && !ProjectZip.HoldsProject(path))
+                throw new DeskException($"The projects folder has a file \"{Path.GetFileName(path)}\" that is no project. It stays: choose another name.");
+
             (ProjectContent content, long changes) = _desk.GetProject();
             WriteFile(path, name ?? _name, content);
 

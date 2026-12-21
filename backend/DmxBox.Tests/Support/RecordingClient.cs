@@ -11,6 +11,19 @@ internal sealed class RecordingClient : IDeskClient
     private readonly List<BoxView[]> _boxesChanges = [];
     private readonly List<bool> _blackoutChanges = [];
     private readonly List<OutputView[]> _outputsChanges = [];
+    private readonly List<string> _faults = [];
+
+    /// <summary>Every "Fault" message so far, in order.</summary>
+    public IReadOnlyList<string> Faults
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _faults.ToArray();
+            }
+        }
+    }
 
     /// <summary>Every "OutputsChanged" message so far, in order.</summary>
     public IReadOnlyList<OutputView[]> OutputsChanges
@@ -182,6 +195,17 @@ internal sealed class RecordingClient : IDeskClient
     public Task MidiRole(MidiRole role) => Task.CompletedTask;
 
     public Task LightsChanged(DmxBox.Server.Library.LightsInfo info) => Task.CompletedTask;
+
+    /// <inheritdoc />
+    public Task Fault(string text)
+    {
+        lock (_lock)
+        {
+            _faults.Add(text);
+        }
+
+        return Task.CompletedTask;
+    }
 
     /// <inheritdoc />
     public Task SoundsChanged(Sound[] sounds) => throw new NotSupportedException();

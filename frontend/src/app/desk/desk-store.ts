@@ -3,7 +3,7 @@ import { DEFAULT_BPM } from './tempo';
 import { DeskState, MEMORY_COUNT, NO_SOLO } from './desk-types';
 import { NO_LISTEN } from '../sounds/sounds';
 import { DEFAULT_PULSE_LEVEL, NO_SOUND_TO_LIGHT } from '../sounds/sound-to-light';
-import { allFalse, withItem, zeros } from './store/desk-store-helpers';
+import { allFalse, FAULT_MS, withItem, zeros } from './store/desk-store-helpers';
 import { DeskStoreConsole } from './store/desk-store-console';
 
 /**
@@ -70,6 +70,8 @@ export class DeskStore extends DeskStoreConsole {
     });
     connection.on('StageChanged', (plan) => this.takeStage(plan));
     connection.on('LightsChanged', (info) => this.lightsInfo.set(info));
+    // Work of the desk program in the background failed and goes on: said in the top bar, for longer than a notice.
+    connection.on('Fault', (text) => this.say(text, FAULT_MS));
     connection.on('ConsoleChanged', (plan) => this.consolePlan.set(plan));
     connection.on('ConsoleClocksChanged', (clocks) => this.takeConsoleClocks(clocks ?? []));
     connection.on('ConsoleBeatsChanged', (lit) => this.takeConsoleBeats(lit ?? []));

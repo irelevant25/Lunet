@@ -43,6 +43,21 @@ public sealed class ProjectStoreTests : IDisposable
     }
 
     [Fact]
+    public void AFileOfThatNameThatIsNoProjectIsNotReplaced()
+    {
+        // Save as onto the owner's own ZIP once wrote over it without a word.
+        string photos = Path.Combine(_folder.FullName, "Photos.zip");
+        File.WriteAllText(photos, "not a project");
+        var error = Assert.Throws<DeskException>(() => _store.Save("Photos"));
+        Assert.Equal("The projects folder has a file \"Photos.zip\" that is no project. It stays: choose another name.", error.Message);
+        Assert.Equal("not a project", File.ReadAllText(photos));
+
+        _store.Save("Show");
+        _store.Save("Show");   // a project of that name is replaced, as the page asked
+        Assert.Equal("Show", _store.Current.Name);
+    }
+
+    [Fact]
     public void SaveWritesTheDocumentedFormat()
     {
         _desk.SetUniverses(2);

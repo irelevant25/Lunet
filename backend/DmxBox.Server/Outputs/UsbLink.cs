@@ -64,6 +64,7 @@ internal sealed class UsbLink : ISerialOutputLink
     private byte[]? _last;
     private long _sentChanges = -1;
     private int _sentUniverse = -1;
+    private TimeSpan _readAt;
     private readonly List<byte> _received = [];
     private readonly byte[] _buffer = new byte[1024];
     private (string State, string Detail)? _reported;
@@ -254,12 +255,13 @@ internal sealed class UsbLink : ISerialOutputLink
     }
 
     // The interface's universe, when it changed or the universe it plays did, and again after a
-    // second without a change.
+    // second without a change. The desk's output is read anew after a second too, a net in case
+    // a change was not counted.
     private void SendFrame(TimeSpan now)
     {
         long changes = _desk.OutputChanges;
         int universe = _universe;
-        if (changes != _sentChanges || universe != _sentUniverse)
+        if (changes != _sentChanges || universe != _sentUniverse || now - _readAt >= Desk.OutputReadAgain)
         {
             byte[] output = _desk.GetOutput();
             byte[] levels = new byte[Desk.UniverseSize];
@@ -268,6 +270,7 @@ internal sealed class UsbLink : ISerialOutputLink
 
             _sentChanges = changes;
             _sentUniverse = universe;
+            _readAt = now;
             if (_last is null || !levels.AsSpan().SequenceEqual(_last))
             {
                 Write(levels, now);

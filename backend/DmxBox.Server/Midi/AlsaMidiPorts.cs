@@ -203,27 +203,36 @@ internal sealed class RawMidiConnection : IMidiConnection
     {
         var reader = new MidiStreamReader();
         byte[] buffer = new byte[256];
-        while (!_stop)
+        try
         {
-            short ready = Wait(_in, CanRead, 100);
-            if (ready == 0)
-                continue;
-            if ((ready & Trouble) != 0 && (ready & CanRead) == 0)
+            while (!_stop)
             {
-                _failed = true;   // pulled out
-                return;
-            }
+                short ready = Wait(_in, CanRead, 100);
+                if (ready == 0)
+                    continue;
+                if ((ready & Trouble) != 0 && (ready & CanRead) == 0)
+                {
+                    _failed = true;   // pulled out
+                    return;
+                }
 
-            nint count = read(_in, buffer, buffer.Length);
-            if (count > 0)
-            {
-                reader.Take(buffer.AsSpan(0, (int)count), _received);
+                nint count = read(_in, buffer, buffer.Length);
+                if (count > 0)
+                {
+                    reader.Take(buffer.AsSpan(0, (int)count), _received);
+                }
+                else if (count < 0 && Marshal.GetLastPInvokeError() != TryAgain)
+                {
+                    _failed = true;
+                    return;
+                }
             }
-            else if (count < 0 && Marshal.GetLastPInvokeError() != TryAgain)
-            {
-                _failed = true;
-                return;
-            }
+        }
+        catch (Exception)
+        {
+            // An error that left this thread would end the whole desk program. The device counts as failed:
+            // the next look for the controllers opens it again, as after it was pulled out.
+            _failed = true;
         }
     }
 

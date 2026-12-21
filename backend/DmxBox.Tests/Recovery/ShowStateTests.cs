@@ -129,7 +129,7 @@ public sealed class ShowStateTests
         desk.RestoreShowState(state, soundFade: 1);
         time.Pass(0.5);
         desk.Tick();
-        Assert.Equal(["start 1", "seek 1 42.5"], player.Calls.Where(call => !call.StartsWith("master", StringComparison.Ordinal)));
+        Assert.Equal(["start 1 at 42.5"], player.Calls.Where(call => !call.StartsWith("master", StringComparison.Ordinal)));
         Assert.InRange(desk.GetSoundPlayback(1).Level, 95, 105);   // half way up to 200 in 1 s
         time.Pass(0.6);
         desk.Tick();
@@ -158,7 +158,7 @@ public sealed class ShowStateTests
         (Desk desk, _, PretendSoundPlayer player) = Restart();
         desk.RestoreShowState(state, soundFade: 0);
         desk.Tick();
-        Assert.Equal(["start 1", "seek 1 10", "pause 1"], player.Calls.Where(call => !call.StartsWith("master", StringComparison.Ordinal)));
+        Assert.Equal(["start 1 at 10", "pause 1"], player.Calls.Where(call => !call.StartsWith("master", StringComparison.Ordinal)));
         Assert.True(desk.GetPlayback().Stack.Paused);
 
         desk.StackPlay();

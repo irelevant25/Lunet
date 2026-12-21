@@ -228,7 +228,8 @@ internal partial class DeskHub
     /// </summary>
     /// <param name="text">The project file the parts come from, as saving or Export writes it; it may hold only those parts.</param>
     /// <param name="parts">The parts to take, by their names in <see cref="ProjectParts.Names"/>.</param>
-    public async Task ImportProjectParts(string text, string[] parts)
+    /// <returns>A sentence for each part that names lights or groups the patch does not have; none when all were found.</returns>
+    public async Task<string[]> ImportProjectParts(string text, string[] parts)
     {
         string[] taken = [.. ProjectParts.Names.Where(part => parts?.Contains(part, StringComparer.Ordinal) == true)];
         if (taken.Length == 0)
@@ -237,17 +238,19 @@ internal partial class DeskHub
         ProjectContent from;
         try
         {
-            from = ProjectFormat.ReadText(text);
+            from = ProjectFormat.ReadText(text, parts: true);
         }
         catch (InvalidDataException e)
         {
             throw new DeskException($"The parts cannot be imported. {e.Message}");
         }
 
+        var said = new List<string>();
         using (_history.Change($"importing {ProjectParts.Words(taken)}"))
-            _desk.RestoreProject(ProjectParts.Take(_desk.GetProject().Content, from, taken));
+            _desk.RestoreProject(ProjectParts.Take(_desk.GetProject().Content, from, taken, said));
 
         await TellDeskAsync();
+        return [.. said];
     }
 
     /// <summary>

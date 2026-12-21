@@ -111,6 +111,12 @@ internal sealed class AlsaSoundOutput : ISoundOutput
         {
             _failed = true;   // pulled out: the engine opens it again when it is back
         }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            // Anything else that left this thread would end the whole desk program, as a WAV file whose last
+            // frame was cut once did on a Raspberry Pi: the output counts as failed, and the engine opens it again.
+            _failed = true;
+        }
         finally
         {
             _pcm.Dispose();
@@ -238,8 +244,10 @@ internal sealed class AlsaSoundCapture : ISoundCapture
                         _heard(buffer.AsSpan(0, read), _pcm.Rate);
                 }
             }
-            catch (InvalidOperationException e)
+            catch (Exception e) when (e is not OutOfMemoryException)
             {
+                // Pulled out, or a fault in what hears it: either way the input stops, as said, and the desk
+                // program goes on. An error that left this thread would end it.
                 if (!_stop)
                     _stopped(e.Message);
             }
@@ -279,8 +287,17 @@ internal sealed class AlsaSoundCapture : ISoundCapture
         {
             while (!_stop)
             {
-                foreach ((float[] samples, int rate) in _own.Take())
-                    _heard(samples, rate);
+                try
+                {
+                    foreach ((float[] samples, int rate) in _own.Take())
+                        _heard(samples, rate);
+                }
+                catch (Exception e) when (e is not OutOfMemoryException)
+                {
+                    // A fault in what hears it: the next 10 ms are passed on as usual. An error that left this
+                    // thread would end the whole desk program.
+                }
+
                 Thread.Sleep(10);
             }
         }

@@ -212,7 +212,9 @@ internal sealed class SoundVoice : IDisposable
             return read;
         }
 
-        // Reads until the buffer is full or the file is over: a reader may give less than asked.
+        // Reads until the buffer is full or the file is over: a reader may give less than asked. Only whole frames
+        // are ever asked for: a WAV reader refuses a part of one. A read that gives a frame in part is the file's
+        // last frame, cut short (a download or a recording that broke off): it is left out, and the file is over.
         private int Fill(Span<float> buffer)
         {
             int filled = 0;
@@ -221,7 +223,10 @@ internal sealed class SoundVoice : IDisposable
                 int read = _samples.Read(buffer[filled..]);
                 if (read <= 0)
                     break;
+
                 filled += read;
+                if (read % _channels != 0)
+                    break;
             }
 
             return filled - filled % _channels;

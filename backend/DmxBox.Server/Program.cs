@@ -68,6 +68,7 @@ internal static class Program
         }
 
         WebApplication app = Build(args);
+        app.Services.GetRequiredService<LogFile>().WatchCrashes();
         app.Start();
 
         // "--Guard:On=true" (the Raspberry Pi's service): a guard ends the desk program when it stops answering,
@@ -128,6 +129,7 @@ internal static class Program
         ApplyDefaults(builder.Configuration);
         AllowedOrigins origins = ReadAllowedOrigins(builder.Configuration);
         string passwordFile = Setting(builder.Configuration, "Lan:PasswordFile", DefaultPasswordFile);
+        AddLogs(builder);
 
         // The simulated devices of sim.cmd say that they run in "simulators" beside the LAN
         // password: %LOCALAPPDATA%\Lunet\simulators for the desk of this PC, a folder of its own
@@ -183,8 +185,22 @@ internal static class Program
         app.MapGet("/api/alive", Alive);
         MapSoundFiles(app);
         MapLights(app);
+        MapReport(app);
         app.MapHub<DeskHub>(DeskHubPath);
         return app;
+    }
+
+    // The log in files, a few days of it in the folder "logs" beside the autosave file, and the faults of the desk
+    // program's own work told to every page. Work in the background that fails is logged and goes on: by
+    // default .NET ends the whole program, and a show with it, when one background service fails.
+    private static void AddLogs(WebApplicationBuilder builder)
+    {
+        string beside = Path.GetDirectoryName(Path.GetFullPath(Setting(builder.Configuration, "Autosave:File", DefaultAutosaveFile))) ?? AppContext.BaseDirectory;
+        builder.Services.AddSingleton(_ => new LogFile(Path.Combine(beside, LogFile.FolderName)));
+        builder.Services.AddSingleton<ILoggerProvider>(provider => provider.GetRequiredService<LogFile>());
+        builder.Services.AddSingleton<ILoggerProvider>(provider =>
+            new PageFaults(() => provider.GetService<IHubContext<DeskHub, IDeskClient>>()?.Clients.All));
+        builder.Services.Configure<HostOptions>(options => options.BackgroundServiceExceptionBehavior = BackgroundServiceExceptionBehavior.Ignore);
     }
 
     // The lists of lights of the fixture libraries that Lunet carries in itself, and the newer ones Look for
@@ -199,6 +215,18 @@ internal static class Program
             var http = new HttpClient { Timeout = TimeSpan.FromMinutes(2) };
             http.DefaultRequestHeaders.UserAgent.Add(new System.Net.Http.Headers.ProductInfoHeaderValue(AppInfo.Name, AppInfo.Version));
             return new LightsUpdate(http, provider.GetRequiredService<ILoggerFactory>().CreateLogger<LightsUpdate>());
+        });
+    }
+
+    // GET /api/report: a ZIP to send with a question or after a fault (Settings, About): the log of the last days, the
+    // guard's notes, the versions, and the open project without its sound files. See LogReport.
+    private static void MapReport(WebApplication app)
+    {
+        app.MapGet("/api/report", (Desk desk, ProjectStore projects, LogFile log) =>
+        {
+            using var zip = new MemoryStream();
+            LogReport.Write(zip, log, projects.Current.Name, ProjectFormat.WriteText(desk.GetProject().Content));
+            return Results.File(zip.ToArray(), "application/zip", LogReport.FileName(DateTime.Now));
         });
     }
 
@@ -752,16 +780,21 @@ internal static class Program
         });
     }
 
-    // Stands in front of the hub: a request from a web page that is not on the list, and is not
-    // the page this server handed out itself, gets "403 Forbidden" and never reaches SignalR,
-    // whatever kind of request it is. CORS alone would not do, see AllowedOrigins.
+    // Stands in front of the hub and of every request that changes something: a request from a web page
+    // that is not on the list, and is not the page this server handed out itself, gets "403 Forbidden".
+    // To the hub that is any request; elsewhere any but GET and HEAD, which only read (a page of a
+    // stranger cannot read the answer). CORS alone would not do, see AllowedOrigins: a stranger's page
+    // in a browser on this PC could post backups until the real ones were deleted to make room, or
+    // sound files until the disk was full.
     private static void RefuseOtherPages(WebApplication app, AllowedOrigins origins)
     {
         app.Use(async (context, next) =>
         {
             HttpRequest request = context.Request;
             string? origin = OriginOf(request);
-            if (request.Path.StartsWithSegments(HubsPath)
+            bool guarded = request.Path.StartsWithSegments(HubsPath)
+                || !(HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method));
+            if (guarded
                 && !origins.Allows(origin)
                 && !AllowedOrigins.IsServerItself(origin, $"{request.Scheme}://{request.Host}"))
             {

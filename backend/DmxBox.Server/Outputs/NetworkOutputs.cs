@@ -50,6 +50,7 @@ internal sealed class NetworkOutputs : IDisposable
     private OutputPlan[]? _applied;
     private List<Link> _links = [];
     private long _seenChanges = -1;
+    private TimeSpan _readAt;
     private byte[] _output = [];
     private Socket? _sacnSocket;
     private readonly Dictionary<string, Socket> _multicastSockets = new(StringComparer.Ordinal);
@@ -124,12 +125,14 @@ internal sealed class NetworkOutputs : IDisposable
             return;
 
         // The count first, then the output: a change in between is sent once more than needed,
-        // but never missed.
+        // but never missed. And read anew after a second without a change, a net in case one was
+        // not counted; a universe goes out only if its levels differ, or as the keep-alive.
         long changes = _desk.OutputChanges;
-        if (changes != _seenChanges)
+        if (changes != _seenChanges || now - _readAt >= Desk.OutputReadAgain)
         {
             _output = _desk.GetOutput();
             _seenChanges = changes;
+            _readAt = now;
         }
 
         foreach (Link link in _links)

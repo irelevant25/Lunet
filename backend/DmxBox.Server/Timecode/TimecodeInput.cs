@@ -192,6 +192,7 @@ internal sealed class TimecodeInput : IHostedService, IDisposable
 
     private async Task ReceiveAsync(UdpClient udp, CancellationToken stop)
     {
+        string? lastFault = null;
         while (!stop.IsCancellationRequested)
         {
             UdpReceiveResult received;
@@ -213,7 +214,19 @@ internal sealed class TimecodeInput : IHostedService, IDisposable
                 return;
             }
 
-            TakeArtNet(received.Buffer);
+            try
+            {
+                TakeArtNet(received.Buffer);
+                lastFault = null;
+            }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                // A fault in this program: the listening goes on with the next packet, and the log hears of it once.
+                if (e.Message != lastFault)
+                    _log.LogError(e, "Timecode: a packet could not be taken; the next one is taken as usual.");
+
+                lastFault = e.Message;
+            }
         }
     }
 }

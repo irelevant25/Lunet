@@ -161,6 +161,13 @@ internal sealed partial class Desk
     }
 
     /// <summary>
+    /// How long an output goes at most without reading <see cref="GetOutput"/> anew, even when
+    /// <see cref="OutputChanges"/> did not move: a net under the count, so that a change the count
+    /// missed stands on the stage for a second at most.
+    /// </summary>
+    public static readonly TimeSpan OutputReadAgain = TimeSpan.FromSeconds(1);
+
+    /// <summary>
     /// Grows with every change that can alter <see cref="GetOutput"/>. Whoever sends the output
     /// to the box remembers the count and sends again once it has moved. Read the count before
     /// the output, not after: then no change can slip through between the two.

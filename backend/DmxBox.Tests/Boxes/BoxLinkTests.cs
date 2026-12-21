@@ -125,6 +125,20 @@ public sealed class BoxLinkTests
     }
 
     [Fact]
+    public void UnchangedOutputIsReadAndSentAgainAfterASecond()
+    {
+        Connect();   // the output went out at 0 ms
+
+        for (int milliseconds = 25; milliseconds < 1000; milliseconds += 25)
+            _link.Step(At(milliseconds));
+        Assert.DoesNotContain("levels", _box.Calls);
+
+        // A net under the desk's count of changes: one it missed is on the stage within a second.
+        _link.Step(At(1000));
+        Assert.Contains("levels", _box.Calls);
+    }
+
+    [Fact]
     public void ChangesBetweenTwoRoundsGoOutAsOneFrame()
     {
         Connect();

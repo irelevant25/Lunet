@@ -85,6 +85,47 @@ public sealed class BackupsTests : IDisposable
     }
 
     [Fact]
+    public void EachProjectKeepsItsOwnNewestBackups()
+    {
+        // Thirty saves of one show in an evening once deleted every backup of another.
+        Backups backups = Make();
+        backups.Set(new BackupSetup(Target, OnSave: true, Keep: 2));
+        var concert = new List<string>();
+        var rehearsal = new List<string>();
+        var longer = new List<string>();
+        for (int backup = 0; backup < 4; backup++)
+        {
+            _now = _now.AddMinutes(1);
+            concert.Add(backups.Write(ExportText(null), "Concert").File);
+            _now = _now.AddSeconds(1);
+            longer.Add(backups.Write(ExportText(null), "Concert - 2027").File);   // its name begins as Concert's
+            if (backup < 2)
+                rehearsal.Add(backups.Write(ExportText(null), "Rehearsal").File);
+        }
+
+        string[] kept = [.. Directory.GetFiles(Target).Select(file => Path.GetFileName(file)!).Order(StringComparer.Ordinal)];
+        Assert.Equal([.. new[] { concert[2], concert[3], longer[2], longer[3], rehearsal[0], rehearsal[1] }.Order(StringComparer.Ordinal)], kept);
+        Assert.Equal("Concert - 2027", Backups.ProjectOf(longer[0]));
+        Assert.Equal("Concert", Backups.ProjectOf("Lumenet backup - Concert - 2026-11-20 10.00.00.zip"));
+        Assert.Null(Backups.ProjectOf("Lunet backup - old.txt"));
+    }
+
+    [Fact]
+    public void ABackupWithoutAProjectIsRefusedAndDeletesNothing()
+    {
+        // A stranger's page once posted empty texts until the real backups were deleted to make room.
+        Backups backups = Make();
+        backups.Set(new BackupSetup(Target, OnSave: true, Keep: 1));
+        string real = backups.Write(ExportText(null), "Concert").File;
+
+        Assert.Equal("A backup needs a project: the text holds none.", Assert.Throws<DeskException>(() => backups.Write("{}", "Concert")).Message);
+        Assert.Equal(
+            "A backup needs a project: the text holds none.",
+            Assert.Throws<DeskException>(() => backups.Write("""{ "format": "lumenet-export", "project": { "format": "other" } }""", "Concert")).Message);
+        Assert.Equal([real], Directory.GetFiles(Target).Select(Path.GetFileName));
+    }
+
+    [Fact]
     public void ABackupOfLumenetBeforeTheRenameIsListedAndCountsAmongTheKept()
     {
         Backups backups = Make();
@@ -116,7 +157,7 @@ public sealed class BackupsTests : IDisposable
             $"The folder of the backups has to be a whole path, like {example}.",
             Assert.Throws<DeskException>(() => backups.Set(new BackupSetup("My Drive", OnSave: true, Keep: 5))).Message);
         Assert.Equal(
-            "A folder keeps 1 to 1000 backups.",
+            "A folder keeps 1 to 1000 backups of each project.",
             Assert.Throws<DeskException>(() => backups.Set(new BackupSetup(Target, OnSave: true, Keep: 0))).Message);
         Assert.Equal((Target, 5), (Make().View.Folder, Make().View.Keep));   // the refused ones changed nothing
 

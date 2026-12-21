@@ -141,11 +141,21 @@ internal sealed class HubClient : IAsyncDisposable
         }
     }
 
-    /// <summary>Waits for the next message the server sent on its own, for example "DeskChanged".</summary>
+    /// <summary>
+    /// Waits for the next message the server sent on its own, for example "DeskChanged": for as long as the
+    /// patience lasts in all. The server's keep-alives come more often than that, so a patience for each piece
+    /// alone never ran out, and a message that never came hung the test run instead of failing the test.
+    /// </summary>
     public async Task<HubMessage> NextMessageAsync()
     {
+        long deadline = Environment.TickCount64 + (long)Patience.TotalMilliseconds;
         while (_messages.Count == 0)
+        {
+            if (Environment.TickCount64 > deadline)
+                throw new TimeoutException($"The hub sent no message of its own for {Patience.TotalSeconds} seconds.");
+
             Keep(await ReadAsync());
+        }
 
         return _messages.Dequeue();
     }

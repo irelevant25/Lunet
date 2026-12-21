@@ -23,6 +23,7 @@
     <Using Include="DmxBox.Server.Effects" />
     <Using Include="DmxBox.Server.Import" />
     <Using Include="DmxBox.Server.Lan" />
+    <Using Include="DmxBox.Server.Logging" />
     <Using Include="DmxBox.Server.Midi" />
     <Using Include="DmxBox.Server.Osc" />
     <Using Include="DmxBox.Server.Outputs" />

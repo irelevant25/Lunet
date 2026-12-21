@@ -71,8 +71,17 @@
   <p class="problem" role="alert">{{ problem() }}</p>
 }
 
+<h4 id="report-title">When something goes wrong</h4>
+<p class="hint">
+  The desk program keeps a log of the last {{ logDays }} days on its PC. A report puts that log, the versions and
+  the open project (without its sound files) into one ZIP, to send with a question. It goes nowhere by itself.
+</p>
+<a class="report" href="/api/report" download aria-describedby="report-title">Save a report</a>
+
 <h4 id="license-title">License</h4>
-<p class="hint">The license of Lunet itself is not chosen yet. It is made with:</p>
+<p class="hint">
+  Lunet is not free to copy, change, pass on or sell: all rights are kept (see LICENSE). It is made with:
+</p>
 <ul class="parts" aria-labelledby="license-title">
   @for (part of madeWith; track part.name) {
     <li>

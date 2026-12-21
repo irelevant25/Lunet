@@ -427,6 +427,16 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   only the dimmer of that cell (the light's master, or the cell's own on a bar of a dimmer each) and only from zero;
   the names of a fader and its key say the numbers the key shows; the window is modal (the faders wait while it is
   open) and closes when its light is gone; "a selected lights" was read as the one light the Patch view chooses.
+- **The deep review's findings, picked to be fixed** (144 of 151; left out: S10, T2, T4, X4, V11, W13, H2). Their
+  words: "you can split it to smaller batches if you want and commit and push by batch". Answers to the questions
+  around it: only the last batch makes a new version (the others `[skip ci]`); each finding marked "your call"
+  is asked about before its batch; an effect's live speed, size and spread end at a stop, as the entry of
+  2026-11-24 says (the code follows the sentence).
+- **License: all rights kept.** Their words: "The repository will be private for sure. And I prefer licence where
+  no one can copy it or make change to it or sell it etc." Built: `LICENSE` (no license granted; the parts of
+  others keep theirs) and its line on the About tab. Decided here: no name in it while the repo is public (rule 3
+  of CLAUDE.md); the owner may add theirs once it is private. A private repo also means an update cannot find
+  the releases without a login: where the releases go is theirs to decide before the repo turns private.
 
 ## Waiting for the owner
 

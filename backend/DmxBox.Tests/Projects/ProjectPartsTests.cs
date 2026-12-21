@@ -81,6 +81,82 @@ public sealed class ProjectPartsTests
         Assert.Equal("the stack and the notes", ProjectParts.Words(["notes", "stack"]));
     }
 
+    [Fact]
+    public void EveryPartExportedAloneComesBackAloneAsItWas()
+    {
+        // Each part alone was refused until the memories came with it ("The file has no list of memories"), and a
+        // part that came alone named the lights by their places in the file as if they were the open patch's
+        // numbers, which have a gap once a light was taken out.
+        Desk desk = RigWithAGap();
+        ProjectContent open = desk.GetProject().Content;
+        JsonObject project = Parsed(open);
+        string written = ProjectFormat.WriteText(open);
+        foreach (string part in ProjectParts.Names)
+        {
+            List<(string File, JsonObject Json)> files = ProjectParts.Split(project, [part]);
+            if (files.Count == 0)
+                continue;   // the project has nothing of it
+
+            string text = ProjectParts.Join(files.Select(file => file.Json)).ToJsonString();
+            var said = new List<string>();
+            ProjectContent taken = ProjectParts.Take(open, ProjectFormat.ReadText(text, parts: true), [part], said);
+
+            Assert.Equal(written, ProjectFormat.WriteText(taken));   // the same project, every light where it was
+            Assert.Empty(said);
+        }
+
+        Assert.Throws<InvalidDataException>(() => ProjectFormat.ReadText("""{ "format": "lumenet-project", "version": 25, "notes": "x" }"""));
+    }
+
+    [Fact]
+    public void ThePatchTakenAloneKeepsWhatTheProjectNamesAtItsPlaces()
+    {
+        // The new patch numbers its lights 1, 2 and 3 by their places; what the project keeps named lights 1, 3 and 4.
+        ProjectContent open = RigWithAGap().GetProject().Content;
+        var other = new Desk();
+        other.SetStage(new StagePlan(16, 10, [Light(1, "A", 1), Light(2, "B", 2)]));
+        string twoLights = ProjectFormat.WriteText(other.GetProject().Content);
+
+        var said = new List<string>();
+        ProjectContent taken = ProjectParts.Take(open, ProjectFormat.ReadText(twoLights, parts: true), ["stage"], said);
+
+        // light 4 was the third of the patch: the new one has two, so it is gone; light 3 was the second
+        Assert.Equal([2], taken.Effects[0]!.Lights);
+        Assert.Equal([0, 0], taken.Stack.Select(step => step.Step.Number));   // light 4, and the group the new patch has not
+        Assert.Equal([0, 0], taken.Console!.Pages[0].Controls.Select(control => control.Targets[0].Number));
+        Assert.Equal(
+            [
+                "The stack named 2 lights or groups the patch does not have: those steps play nothing.",
+                "The console named 2 lights or groups the patch does not have: those buttons play nothing.",
+                "The effects named 1 light or group the patch does not have: they are left out.",
+            ],
+            said);
+    }
+
+    // A patch whose light 2 was taken out since the project was loaded: its numbers 1, 3 and 4 have a gap. A button
+    // of the console, an effect and the cues name light 4, the third of the patch, and group 2 of lights 3 and 4.
+    private static Desk RigWithAGap()
+    {
+        var desk = new Desk();
+        desk.SetStage(new StagePlan(16, 10, [Light(1, "Left", 1), Light(3, "Middle", 2), Light(4, "Right", 3)])
+        {
+            Groups = [new LightGroup(2, "Back", [3, 4])],
+        });
+        desk.SetConsole(new ConsolePlan([new ConsolePage("Show",
+        [
+            new ConsoleControl(1, ConsoleControl.ButtonKind, 1, 1, 1, 1) { Targets = [new ConsoleTarget(ConsoleTarget.FixtureKind, 4)] },
+            new ConsoleControl(2, ConsoleControl.ButtonKind, 2, 1, 1, 1) { Targets = [new ConsoleTarget(ConsoleTarget.GroupKind, 2)] },
+        ])]));
+        desk.SetEffect(new Effect(1, "Chase", Effect.IntensityKind, "sine") { Lights = [3, 4] });
+        desk.AddStackStep(new Step(Step.Fixture, 4, 255, 0, 0, 0));
+        desk.AddStackStep(new Step(Step.Group, 2, 255, 0, 0, 0));
+        desk.SetNotes("For the show");
+        desk.SetChannelNote(1, "Left");
+        return desk;
+    }
+
+    private static StageLight Light(int id, string name, int address) => new(id, name, address, "D", null, 2 * id, 2, 0);
+
     private static JsonObject Parsed(ProjectContent content)
     {
         return JsonNode.Parse(ProjectFormat.WriteText(content))!.AsObject();

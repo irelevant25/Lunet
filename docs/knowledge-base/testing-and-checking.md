@@ -2,11 +2,11 @@
 
 ## The tests
 
-- **The desk program:** `dotnet test backend/DmxBox.sln` (xUnit, about 2.5 minutes, 1,210 tests on 2026-12-12).
+- **The desk program:** `dotnet test backend/DmxBox.sln` (xUnit, about 2.5 minutes, 1,256 tests on 2026-12-21).
   Tests set the time by hand (`ManualTime`) and call `Desk.Tick()` to let the clock move fades, the stack and
   sequences. `Support/` has the test server, a client of the hub and a recording client. The counts are kept in
   DEV.md, "Tests".
-- **The page:** in `frontend/`, `npx ng test --watch=false` (vitest in jsdom, 51 files). Specs drive the real
+- **The page:** in `frontend/`, `npx ng test --watch=false` (vitest in jsdom, 55 files, 487 tests on 2026-12-21). Specs drive the real
   views against a fake connection (`src/app/testing/desk-page.testing.ts`): `connection.emit(event, ...)` plays the
   desk program, `connection.last(method)` shows what the page asked it. One file:
   `--include src/app/console/console-page.spec.ts`. Then `npx ng lint`.
@@ -63,7 +63,14 @@ memories or levels above zero mean someone is using that desk.
   end while other messages keep coming; a deadline there would turn such a hang into a failure with a name. Both
   times a run with `--blame-hang --blame-hang-timeout 90s --blame-hang-dump-type none` passed and named nothing.
   `OutputHubTests.SearchFindsTheNodesThatAnswerAndTellsADmxbox` is known to be flaky; a thread that throws after
-  shutdown crashes the test host.
+  shutdown crashes the test host. Later on 2026-12-21 it hung every time in
+  `HubTests.BlackoutButtonOnTheBoxReachesTheUis` (on the commit before too): the press could come between the
+  box's report and the link giving it the desk's state, which undid it, and `HubClient.NextMessageAsync` waited for
+  ever because its patience started anew with every keep-alive. Found with a hang dump read by `dotnet-dump`
+  (installed with `--tool-path` into the scratch folder): `dumpasync` named the waiting test, the pretend box's
+  `_calls` the order of what it got. The test waits for that state now, and the patience counts in all, so a
+  message that never comes fails its test. Hang dumps are about 240 MB each in `TestResults` (git-ignored): delete
+  them afterwards.
 - Browsers of check scripts can outlive them (a script that exits right after `close()`, the guide pictures' cleanup
   failing on a busy file): on 2026-12-21 over 200 Edge processes of `lunet-guide-*` profiles were found. After a round
   of checks, close those whose command line names the script's profile (`edge-profile-*`, `lunet-guide-*`) and

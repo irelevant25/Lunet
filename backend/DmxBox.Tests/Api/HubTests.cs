@@ -774,6 +774,9 @@ public sealed class HubTests
         server.Box.PlugIn();
         await NextAsync(ui, "BoxesChanged");
 
+        // The link reports the box, then gives it the desk's state, its own blackout off with it: a press before
+        // that would be undone, as connecting overrules a blackout the box was left in.
+        await Wait.UntilAsync(() => server.Box.Calls.Contains("blackout off"), "The link did not give the box the desk's state.");
         server.Box.PressBlackoutButton();
 
         await AssertNextAsync(ui, "BlackoutChanged", "[true]");
@@ -973,8 +976,9 @@ public sealed class HubTests
                 { "name": "Wash right", "address": 4, "channels": "RGB", "x": 10, "y": 2 } ],
               "groups": [ { "name": "Washes", "lights": [ 1, 2 ] } ] }
             """;
-        await ui.InvokeAsync("ImportStage", stage);
-        JsonElement plan = Assert.Single((await NextAsync(other, "StageChanged")).Arguments);
+        Assert.Equal("[]", (await ui.InvokeAsync("ImportStage", stage)).GetRawText());   // nothing named a light it lacks
+        await NextAsync(other, "DeskChanged");   // the page takes the whole desk anew, the plan with it
+        JsonElement plan = await other.InvokeAsync("GetStage");
         Assert.Equal(12, plan.GetProperty("width").GetInt32());
         Assert.Equal(["Wash left", "Wash right"], plan.GetProperty("lights").EnumerateArray().Select(light => light.GetProperty("name").GetString()));
         Assert.Equal("[1,2]", plan.GetProperty("groups")[0].GetProperty("lights").GetRawText());

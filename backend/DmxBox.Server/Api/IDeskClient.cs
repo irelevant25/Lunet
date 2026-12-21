@@ -279,4 +279,11 @@ public interface IDeskClient
     /// <summary>Look for newer lists brought newer lists of lights (or found them up to date): the Patch page reads them again.</summary>
     /// <param name="info">How the lists stand now.</param>
     Task LightsChanged(LightsInfo info);
+
+    /// <summary>
+    /// Work of the desk program in the background failed (the autosave, an output, the sound): it goes on, and the
+    /// page says so in its top bar. The log file says more. The same text comes once a minute at most.
+    /// </summary>
+    /// <param name="text">What failed, in a sentence.</param>
+    Task Fault(string text);
 }

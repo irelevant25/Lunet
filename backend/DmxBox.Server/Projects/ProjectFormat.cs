@@ -150,7 +150,8 @@ namespace DmxBox.Server.Projects;
 /// </remarks>
 internal static partial class ProjectFormat
 {
-    private const string FormatName = "lumenet-project";
+    /// <summary>What a project file says it is, in its "format".</summary>
+    public const string FormatName = "lumenet-project";
 
     // The newest version this program reads, and the one it writes for a project with the rig in 3D (see the remarks).
     // Version 24 has a head that rests at a home of its own; version 23 has a muted step of a sequence; version 22 has a kind of light with a channel that gives light only up to a value of its own; version 21 has a light whose pan or tilt is
@@ -195,6 +196,9 @@ internal static partial class ProjectFormat
         // Notes go into the file as they were typed, so that it stays readable. Without this
         // every letter beyond ASCII would be written as a six-character code instead.
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+
+        // "1e999" is no number a project may hold: the file counts as damaged.
+        Converters = { new FiniteNumbers() },
     };
 
     /// <summary>Writes a project file: UTF-8 without a byte order mark, indented.</summary>
@@ -314,16 +318,23 @@ internal static partial class ProjectFormat
 
     /// <summary>Reads a project file.</summary>
     /// <param name="stream">The file.</param>
+    /// <param name="parts">
+    /// True for a file that may hold only some parts of a project (Import of parts, see <see cref="ProjectParts"/>):
+    /// what it does not hold is empty, the list of memories too. A whole project file must have that list.
+    /// </param>
     /// <returns>The looks, the notes and the independents, with an entry for every memory, fader and key.</returns>
     /// <exception cref="InvalidDataException">
     /// This is not a project file the program can use. The message says why.
     /// </exception>
-    public static ProjectContent Read(Stream stream)
+    public static ProjectContent Read(Stream stream, bool parts = false)
     {
         ProjectFile file = Parse(stream);
         int version = RequireFormat(file);
         int universes = UniversesOf(file);
         int channels = universes * Desk.UniverseSize;
+
+        if (parts)
+            file.Memories ??= [];
 
         byte[]?[] looks = LooksOf(file, channels);
         (StagePlan? stage, string? picture) = StageOf(file.Stage);
@@ -365,11 +376,12 @@ internal static partial class ProjectFormat
 
     /// <summary>Reads a project file from its text, as Import hands it over.</summary>
     /// <param name="text">The project file.</param>
+    /// <param name="parts">True for a file that may hold only some parts of a project, see <see cref="Read"/>.</param>
     /// <exception cref="InvalidDataException">This is not a project file the program can use. The message says why.</exception>
-    public static ProjectContent ReadText(string text)
+    public static ProjectContent ReadText(string text, bool parts = false)
     {
         using var stream = new MemoryStream(System.Text.Encoding.UTF8.GetBytes(text));
-        return Read(stream);
+        return Read(stream, parts);
     }
 
     // The same rules as for notes written on the UI.

@@ -48,6 +48,12 @@ describe('the desk page', () => {
     expect(universes.filter((key) => !left(key))).toEqual([]);
   });
 
+  it('work of the desk program that failed in the background is said in the top bar', async () => {
+    connection.emit('Fault', 'The unsaved work could not be kept in autosave.json: disk full');
+    await fixture.whenStable();
+    expect(page.querySelector('p.notice')?.textContent).toBe('The unsaved work could not be kept in autosave.json: disk full');
+  });
+
   it('moving a fader changes the level at once and tells the backend', async () => {
     const fader = page.querySelector<HTMLElement>('lm-fader[aria-label="Channel 3 (U1)"]');
     fader?.dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));

@@ -266,6 +266,22 @@ public sealed class SoundDeskTests : IDisposable
     }
 
     [Fact]
+    public void ANumberTooLargeToBeOneIsRefusedWhereAProjectIsRead()
+    {
+        // JSON has no infinity, but 1e999 reads as one. Taken by Import, it once ended the desk program at the next
+        // autosave, which could not write it.
+        _desk.SetSound(Tone() with { Seconds = 12 });
+        string text = ProjectFormat.WriteText(_desk.GetProject().Content);
+        Assert.Contains("\"seconds\": 12", text, StringComparison.Ordinal);
+
+        string big = text.Replace("\"seconds\": 12", "\"seconds\": 1e999", StringComparison.Ordinal);
+        InvalidDataException refused = Assert.Throws<InvalidDataException>(() => ProjectFormat.ReadText(big));
+        Assert.StartsWith("The file is damaged: A number in it is too large.", refused.Message, StringComparison.Ordinal);
+
+        Assert.Throws<DeskException>(() => _desk.SetSound(Tone() with { Seconds = double.PositiveInfinity }));
+    }
+
+    [Fact]
     public void AProjectWithSoundsIsVersion9AndItsFilesGoIntoItsZip()
     {
         var store = new SoundStore(Path.Combine(_folder.FullName, "store"));
@@ -561,6 +577,33 @@ public sealed class SoundDeskTests : IDisposable
         using var again = new SoundEngine(store, setupFile, devices: false, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
         Assert.Equal((true, "headphones"), (again.View().Listen, again.View().ListenDevice));
         Assert.Contains("\"listen\": true", File.ReadAllText(setupFile), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task TheEngineStartsASoundAtThePlaceItIsGiven()
+    {
+        // Go to cue and a show that continues start a sound where it was. The place goes with the start: the file
+        // is still being opened then, and a place sent after the start found no voice yet and was lost.
+        var store = new SoundStore(Path.Combine(_folder.FullName, "store"));
+        SoundFileInfo info;
+        using (FileStream file = File.OpenRead(Wave("long.wav", seconds: 6)))
+            info = store.Add(file, "long.wav");
+
+        string setupFile = Path.Combine(_folder.FullName, SoundEngine.SetupFileName);
+        using var engine = new SoundEngine(store, setupFile, devices: false, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+        await engine.StartAsync(CancellationToken.None);
+        engine.SetLevel(1, 1);
+        engine.Start(new Sound(1, "Long", "long.wav", info.Hash) { Seconds = info.Seconds }, from: 4);
+
+        // the mixer is read in time: a moment later it plays on from 4 s
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (engine.StateOf(1).Position < 4.05 && waited.Elapsed < TimeSpan.FromSeconds(5))
+            await Task.Delay(20);
+
+        Assert.True(engine.StateOf(1).Playing);
+        Assert.InRange(engine.StateOf(1).Position, 4.05, 5.5);
+        await engine.StopAsync(CancellationToken.None);
+        engine.Mixer.Clear();   // the voice holds its file open; the output that read it has stopped
     }
 
     // A file of Export whose project has sound 1 and 2 on one file, and sound 3 on a file no store has.

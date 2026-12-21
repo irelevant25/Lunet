@@ -196,10 +196,11 @@ internal sealed class OutputNetwork : BackgroundService
     {
         try
         {
-            Refresh();
+            string? lastFault = null;
+            RefreshGuarded(ref lastFault);
             using var timer = new PeriodicTimer(RefreshInterval);
             while (await timer.WaitForNextTickAsync(stoppingToken))
-                Refresh();
+                RefreshGuarded(ref lastFault);
         }
         catch (OperationCanceledException)
         {
@@ -208,6 +209,24 @@ internal sealed class OutputNetwork : BackgroundService
         finally
         {
             StopAll();
+        }
+    }
+
+    // A refresh that fails is a fault in this program: the outputs go on, the next refresh tries again, and the
+    // log and the pages hear of each new fault once. Left alone, it would end the whole program.
+    private void RefreshGuarded(ref string? lastFault)
+    {
+        try
+        {
+            Refresh();
+            lastFault = null;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            if (e.Message != lastFault)
+                _logger.LogError(e, "The outputs could not be put in place; it tries again.");
+
+            lastFault = e.Message;
         }
     }
 

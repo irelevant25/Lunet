@@ -326,6 +326,29 @@ public sealed class DeskSequenceTests
         Assert.False(_desk.Animating);
     }
 
+    [Fact]
+    public void TheFirstTickAfterASequenceCameToRestCountsOneChangeMore()
+    {
+        // An output read the desk just before the step came all the way in, between two ticks. Without one
+        // change more it would keep that level, a step short of 200, until something else moved.
+        _desk.SetSequence(2, loop: false, [new Step("channel", 5, 200, Up: 1, Wait: 0, Down: 0)]);
+        _desk.SetMemoryLevel(2, 255);
+        _time.Pass(0.98);
+        _desk.Tick();
+        long read = _desk.OutputChanges;
+        Assert.True(_desk.GetOutput()[4] < 200);
+
+        _time.Pass(0.033);                           // the step came in between this tick and the one before
+        _desk.Tick();
+        Assert.True(_desk.OutputChanges > read);     // the outputs read again
+        Assert.Equal(200, _desk.GetOutput()[4]);
+
+        long rested = _desk.OutputChanges;
+        _time.Pass(0.033);
+        _desk.Tick();
+        Assert.Equal(rested, _desk.OutputChanges);   // and then it rests
+    }
+
     private void AssertSpeedRefused(double speed)
     {
         var error = Assert.Throws<DeskException>(() => _desk.SetSequenceSpeed(2, speed));

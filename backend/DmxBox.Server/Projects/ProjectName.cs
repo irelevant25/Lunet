@@ -42,6 +42,11 @@ internal static class ProjectName
 
         if (IsDeviceName(name))
             throw new DeskException($"\"{name}\" cannot be a project name: Windows keeps that name for itself.");
+
+        // Such a file would never be listed, and where the backups go into the projects folder it would be deleted
+        // as an old backup.
+        if (name.StartsWith(Backups.Prefix, StringComparison.OrdinalIgnoreCase) || name.StartsWith(Backups.OldPrefix, StringComparison.OrdinalIgnoreCase))
+            throw new DeskException($"A project name cannot begin with \"{Backups.Prefix.TrimEnd()}\": the backups are named so.");
     }
 
     /// <summary>
@@ -53,6 +58,8 @@ internal static class ProjectName
     /// <param name="fallback">The name to use instead; it must be a good one.</param>
     public static string Suggest(string text, string fallback)
     {
+        // A backup's file: the name of its project.
+        text = Backups.ProjectOf(text + ProjectZip.Ending) ?? text;
         var name = new System.Text.StringBuilder(text.Length);
         foreach (char character in text)
             name.Append(ForbiddenCharacters.Contains(character) || char.IsControl(character) ? ' ' : character);

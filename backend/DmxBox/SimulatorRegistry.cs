@@ -215,8 +215,10 @@ public static class SimulatorRegistry
             using Process process = Process.GetProcessById(processId);
             return !process.HasExited;
         }
-        catch (Exception e) when (e is ArgumentException or InvalidOperationException)
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception)
         {
+            // Gone, or a process the desk may not ask about (of the system, or of another user) took the number of
+            // a simulator that ended: a simulator of sim.cmd runs as the same user as the desk, so this is none.
             return false;
         }
     }

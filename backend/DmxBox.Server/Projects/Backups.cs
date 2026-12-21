@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.RegularExpressions;
 
 namespace DmxBox.Server.Projects;
 
@@ -33,7 +34,7 @@ public sealed record BackupSetup(string Folder, bool OnSave, int Keep)
         if (folder.Length > 0 && (!Path.IsPathFullyQualified(folder) || folder.IndexOfAny(Path.GetInvalidPathChars()) >= 0))
             throw new DeskException($"The folder of the backups has to be a whole path, like {WholePathExample}.");
         if (Keep is < 1 or > MaxKeep)
-            throw new DeskException($"A folder keeps 1 to {MaxKeep} backups.");
+            throw new DeskException($"A folder keeps 1 to {MaxKeep} backups of each project.");
         return this with { Folder = folder };
     }
 }
@@ -41,7 +42,7 @@ public sealed record BackupSetup(string Folder, bool OnSave, int Keep)
 /// <summary>The backups as the Backup tab of Settings shows them.</summary>
 /// <param name="Folder">The folder; empty while none is chosen.</param>
 /// <param name="OnSave">True: every save makes a backup.</param>
-/// <param name="Keep">How many the folder keeps.</param>
+/// <param name="Keep">How many backups of each project the folder keeps.</param>
 /// <param name="Last">The newest backup in the folder, its file name; null for none.</param>
 /// <param name="LastAt">When it was made, in milliseconds since 1970 (UTC); null for none.</param>
 /// <param name="Count">How many backups the folder has.</param>
@@ -63,11 +64,11 @@ public sealed record BackupMade(string File, string[] Missing, BackupView Backup
 /// keyboard of the PC, the MIDI), one ZIP each time (<see cref="SoundPack"/>), into a folder of the PC.
 /// A folder that Google Drive for desktop syncs, in "My Drive", goes up to Google Drive by itself; so
 /// does one of OneDrive or Dropbox. The page on the PC asks for a backup (Back up now, and after a save);
-/// the desk program writes it, keeps the newest <see cref="BackupSetup.Keep"/> and deletes older ones of
-/// its own (their names begin with <see cref="Prefix"/>), never another file. Import brings one back.
+/// the desk program writes it, keeps the newest <see cref="BackupSetup.Keep"/> of each project and deletes older
+/// ones of its own (their names begin with <see cref="Prefix"/>), never another file. Import brings one back.
 /// </summary>
 /// <remarks>Thread-safe.</remarks>
-internal sealed class Backups
+internal sealed partial class Backups
 {
     /// <summary>How the name of every backup begins; only such files are ever deleted.</summary>
     public const string Prefix = "Lunet backup - ";
@@ -128,14 +129,18 @@ internal sealed class Backups
     /// <summary>
     /// Makes a backup of a text of Export: a ZIP in the folder, named after the project and the time,
     /// "Lunet backup - Concert - 2026-11-26 14.05.33.zip". It is written beside under another name and
-    /// takes its own one when it is whole, so that a sync never takes half a file. Older backups beyond
-    /// the number to keep go.
+    /// takes its own one when it is whole, so that a sync never takes half a file. Older backups of the same
+    /// project beyond the number to keep go; those of other projects stay.
     /// </summary>
     /// <param name="json">The text of Export with every part.</param>
     /// <param name="project">The name of the project.</param>
-    /// <exception cref="DeskException">No folder is chosen, it cannot be reached, or the text is no Export.</exception>
+    /// <exception cref="DeskException">No folder is chosen, it cannot be reached, or the text is no Export of a project.</exception>
     public BackupMade Write(string json, string project)
     {
+        // Only a project is backed up: anything else writes nothing, and never deletes a real backup to make room.
+        if (!SoundPack.HoldsProject(json))
+            throw new DeskException("A backup needs a project: the text holds none.");
+
         lock (_lock)
         {
             string folder = _setup.Folder;
@@ -164,7 +169,7 @@ internal sealed class Backups
                 throw;
             }
 
-            Prune(folder, _setup.Keep);
+            Prune(folder, SoundPack.SafeName(project), _setup.Keep);
             return new BackupMade(name, missing, ViewLocked());
         }
     }
@@ -230,12 +235,31 @@ internal sealed class Backups
             .OrderByDescending(file => file.LastWriteTimeUtc).ThenByDescending(file => file.Name, StringComparer.Ordinal)];
     }
 
-    // The backups beyond the newest "keep" go; one that cannot be deleted now stays until the next time.
-    private static void Prune(string folder, int keep)
+    /// <summary>
+    /// The project a backup's file is of, by its name: "Concert" for "Lunet backup - Concert - 2026-11-26
+    /// 14.05.33.zip" (or the same of Lumenet before the rename); null for a name that is no backup's.
+    /// </summary>
+    /// <param name="fileName">The name of the file.</param>
+    internal static string? ProjectOf(string fileName)
+    {
+        string? rest = fileName.StartsWith(Prefix, StringComparison.Ordinal) ? fileName[Prefix.Length..]
+            : fileName.StartsWith(OldPrefix, StringComparison.Ordinal) ? fileName[OldPrefix.Length..]
+            : null;
+        Match time = rest is null ? Match.Empty : BackupTime().Match(rest);
+        return time.Success ? rest![..time.Index] : null;
+    }
+
+    // " - 2026-11-26 14.05.33.zip" at the end of a backup's name.
+    [GeneratedRegex(@" - \d{4}-\d{2}-\d{2} \d{2}\.\d{2}\.\d{2}\.zip$", RegexOptions.CultureInvariant)]
+    private static partial Regex BackupTime();
+
+    // The backups of one project beyond the newest "keep" go: thirty saves of one show in an evening leave those of
+    // another alone. One that cannot be deleted now stays until the next time.
+    private static void Prune(string folder, string project, int keep)
     {
         try
         {
-            foreach (FileInfo old in BackupsIn(new DirectoryInfo(folder)).Skip(keep))
+            foreach (FileInfo old in BackupsIn(new DirectoryInfo(folder)).Where(file => ProjectOf(file.Name) == project).Skip(keep))
                 TryDelete(old.FullName);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)

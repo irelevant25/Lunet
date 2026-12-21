@@ -279,17 +279,21 @@ export abstract class DeskStoreProject extends DeskStoreStack {
     this.project.set(await this.connection.invoke('ImportProjectFile', name, text));
   }
 
-  /** Puts a stage from a file of this device (Import) in place of the project's: its lights, groups and picture. */
-  async importStage(text: string): Promise<void> {
-    await this.connection.invoke('ImportStage', text);
+  /**
+   * Puts a stage from a file of this device (Import) in place of the project's: its lights, groups and picture.
+   * Resolves with a sentence for each part that names lights or groups the new plan does not have.
+   */
+  async importStage(text: string): Promise<readonly string[]> {
+    return (await this.connection.invoke('ImportStage', text)) ?? [];
   }
 
   /**
    * Takes parts of a project from a file of this device (Import) into the open project, in place of its own: one
-   * step of undo; the faders, the name and the file of the project stay.
+   * step of undo; the faders, the name and the file of the project stay. Resolves with a sentence for each part
+   * that names lights or groups the patch does not have.
    */
-  async importProjectParts(text: string, parts: readonly string[]): Promise<void> {
-    await this.connection.invoke('ImportProjectParts', text, [...parts]);
+  async importProjectParts(text: string, parts: readonly string[]): Promise<readonly string[]> {
+    return (await this.connection.invoke('ImportProjectParts', text, [...parts])) ?? [];
   }
 
   /**

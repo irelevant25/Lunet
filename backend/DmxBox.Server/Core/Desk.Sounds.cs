@@ -488,19 +488,16 @@ internal sealed partial class Desk
         }
         else if (!run.Voice && !run.Ended)
         {
-            _player.Start(sound);
+            // Go to cue or a show that continues: it starts where it was, not at its start. The place goes with
+            // the start itself: the file is still being opened then, and a place sent after it would be lost.
+            double? place = run.StartAt;
+            run.StartAt = null;
+            _player.Start(sound, place);
             run.Voice = true;
             run.Paused = false;   // a start ends a pause
             run.HandPaused = false;
             run.StartOrder = ++_soundStarts;
             run.Missing = false;
-
-            // Go to cue or a show that continues: it starts where it was, not at its start
-            if (run.StartAt is { } place)
-            {
-                run.StartAt = null;
-                _player.Seek(index + 1, place);
-            }
 
             // a show that continues: a sound the stack or the hand had paused stays paused where it is
             if (run.StartPaused || run.StartHandPaused)

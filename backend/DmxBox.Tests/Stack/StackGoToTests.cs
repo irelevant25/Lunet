@@ -127,7 +127,7 @@ public sealed class StackGoToTests
         _player.Calls.Clear();
         _desk.StackGoTo(IdOf("3.0"));
         _desk.Tick();
-        Assert.Equal(["start 1", "seek 1 40.25"], _player.Calls);
+        Assert.Equal(["start 1 at 40.25"], _player.Calls);
         Assert.Equal([1, 2, 3], OnCues());   // the music plays on (Continue) under cue 2, and 3 adds
     }
 
@@ -137,7 +137,7 @@ public sealed class StackGoToTests
         MusicThroughThreeCues(atCue3: new SoundTime(1, 83));
         _desk.StackGoTo(IdOf("3.0"));
         _desk.Tick();
-        Assert.Equal(["start 1", "seek 1 83"], _player.Calls);
+        Assert.Equal(["start 1 at 83"], _player.Calls);
 
         _desk.SetStackLive(false);
         _desk.Tick();

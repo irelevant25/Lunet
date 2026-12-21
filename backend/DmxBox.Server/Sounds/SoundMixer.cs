@@ -48,6 +48,12 @@ internal sealed class SoundMixer : ISampleProvider
 
     public WaveFormat WaveFormat { get; private set; }
 
+    /// <summary>
+    /// Told on the output's thread of a fault the mixer dealt with: a sound whose file could not be read further
+    /// (it stopped and is marked missing; the others play on), or a change that failed. Set it before the first read.
+    /// </summary>
+    public Action<string, Exception>? Faulted { get; set; }
+
     /// <summary>Hands a change to the output's thread, which makes it before its next read.</summary>
     public void Post(Action change)
     {
@@ -110,11 +116,13 @@ internal sealed class SoundMixer : ISampleProvider
     }
 
     /// <summary>Marks a sound as on its way: started, its file still being opened.</summary>
-    public void MarkStarting(int number)
+    /// <param name="number">The sound.</param>
+    /// <param name="position">Where in its file it starts, in seconds.</param>
+    public void MarkStarting(int number, double position = 0)
     {
         lock (_statesLock)
         {
-            _states[number - 1] = new SoundVoiceState(Playing: true, Position: 0, Missing: false);
+            _states[number - 1] = new SoundVoiceState(Playing: true, Position: position, Missing: false);
         }
     }
 
@@ -180,7 +188,7 @@ internal sealed class SoundMixer : ISampleProvider
     public void Clear()
     {
         foreach (SoundVoice voice in _voices.Values.Concat(_leaving))
-            voice.Dispose();
+            DisposeQuietly(voice);
 
         _voices.Clear();
         _leaving.Clear();
@@ -200,7 +208,16 @@ internal sealed class SoundMixer : ISampleProvider
     public int Read(Span<float> buffer)
     {
         while (_posted.TryDequeue(out Action? change))
-            change();
+        {
+            try
+            {
+                change();
+            }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                Faulted?.Invoke("A change of the sounds failed.", e);
+            }
+        }
 
         int channels = WaveFormat.Channels;
         int frames = buffer.Length / channels;
@@ -218,6 +235,7 @@ internal sealed class SoundMixer : ISampleProvider
         bus.Clear();
 
         float leaveStep = (float)(1 / (LeaveSeconds * WaveFormat.SampleRate));
+        List<(int Number, Exception Error)>? failed = null;
         foreach ((int number, SoundVoice voice) in _voices)
         {
             // a paused voice fades out over this read, and then holds where it is
@@ -226,16 +244,34 @@ internal sealed class SoundMixer : ISampleProvider
                 continue;
 
             float target = paused ? 0 : (float)(Volatile.Read(ref _levels[number - 1]) * Sound.GainOf(voice.Sound.Decibels));
-            MixVoice(voice, bus, frames, target, 0);
+            try
+            {
+                MixVoice(voice, bus, frames, target, 0);
+            }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                (failed ??= []).Add((number, e));
+            }
         }
+
+        if (failed is not null)
+            DropFailed(failed);
 
         for (int index = _leaving.Count - 1; index >= 0; index--)
         {
             SoundVoice voice = _leaving[index];
-            MixVoice(voice, bus, frames, 0, leaveStep);
+            try
+            {
+                MixVoice(voice, bus, frames, 0, leaveStep);
+            }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                voice.Gain = 0;   // it was on its way out: it goes at once
+            }
+
             if (voice.Gain <= 0)
             {
-                voice.Dispose();
+                DisposeQuietly(voice);
                 _leaving.RemoveAt(index);
             }
         }
@@ -278,6 +314,32 @@ internal sealed class SoundMixer : ISampleProvider
         return buffer.Length;
     }
 
+    // On the output's thread. A voice whose file failed to read goes at once, and its sound is marked missing: one
+    // bad file must not take the other sounds with it, nor the desk program.
+    private void DropFailed(List<(int Number, Exception Error)> failed)
+    {
+        foreach ((int number, Exception error) in failed)
+        {
+            if (_voices.Remove(number, out SoundVoice? voice))
+                DisposeQuietly(voice);
+
+            MarkMissing(number);
+            Faulted?.Invoke($"Sound {number} could not be read further, and stopped.", error);
+        }
+    }
+
+    private static void DisposeQuietly(SoundVoice voice)
+    {
+        try
+        {
+            voice.Dispose();
+        }
+        catch (Exception e) when (e is IOException or ObjectDisposedException or InvalidOperationException)
+        {
+            // its file is gone already
+        }
+    }
+
     // Renders one voice into its bus at its gain, moving the gain towards "target" over the frames
     // (or down by "fall" each frame while it leaves), panned.
     private void MixVoice(SoundVoice voice, Span<float> bus, int frames, float target, float fall)
@@ -314,8 +376,8 @@ internal sealed class SoundMixer : ISampleProvider
 
         foreach (int number in ended)
         {
-            _voices.Remove(number, out SoundVoice? voice);
-            voice?.Dispose();
+            if (_voices.Remove(number, out SoundVoice? voice))
+                DisposeQuietly(voice);
         }
     }
 }

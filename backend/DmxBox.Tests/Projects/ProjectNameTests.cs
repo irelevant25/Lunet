@@ -101,6 +101,15 @@ public sealed class ProjectNameTests
         AssertMessage("A project name cannot contain the character \"/\".", "a/b");
         AssertMessage("A project name cannot contain a tab, a line break or the like.", "a\tb");
         AssertMessage("\"NUL\" cannot be a project name: Windows keeps that name for itself.", "NUL");
+        AssertMessage("A project name cannot begin with \"Lunet backup -\": the backups are named so.", "Lunet backup - Concert");
+        AssertMessage("A project name cannot begin with \"Lunet backup -\": the backups are named so.", "lumenet BACKUP - Concert");
+    }
+
+    [Fact]
+    public void ABackupsFileSuggestsTheNameOfItsProject()
+    {
+        Assert.Equal("Concert", ProjectName.Suggest("Lunet backup - Concert - 2026-11-26 14.05.33", "Untitled"));
+        Assert.Equal("Lunet backup of mine", ProjectName.Suggest("Lunet backup of mine", "Untitled"));
     }
 
     private static void AssertRejected(string? name)

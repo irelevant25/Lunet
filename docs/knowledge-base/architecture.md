@@ -31,6 +31,14 @@ library.
   sequences, fades) and returns the faders that moved; the clock sends them to every page, and while anything
   moves (`Desk.Animating`) it sends the playback, with the levels the effects give, so the pages show effects as
   they run.
+- **The outputs** (box links, network outputs, USB interfaces) read `GetOutput` when `Desk.OutputChanges` moved.
+  `Tick` counts a change on every tick something moves and on the first tick after (the last change of a fade
+  lands between two ticks), and every output reads the desk anew after `Desk.OutputReadAgain` (1 s) whatever the
+  count says: until 2026-12-21 the last frame of a once-sequence often stayed at DMX 1-5 where 0 was due.
+- **Nothing in the background ends the program** (since 2026-12-21): `HostOptions` ignores a background service
+  that fails, every loop and thread catches its own rounds and logs each new fault once, the mixer drops one
+  voice that fails. Errors the desk program logs about its own work go to every page (`Fault`, top bar) and
+  into the log files (`Logging/`, `logs/` beside the autosave, a week).
 - **The output** (`Desk.GetOutput`), in this order: the faders (channels, memories, the stack's crossfade,
   sequences; highest wins), the effects' light, each light held to its limit, the master and blackout, a channel
   that gives light only up to a value spread over it (`FixtureChannel.Top`: a dimmer with programs above 136),
@@ -55,7 +63,7 @@ library.
 - **Projects** (`Projects/`): `ProjectFile` and `ProjectFormat*.cs` read and write the project file. Save writes it
   as one ZIP (`ProjectZip.cs`), the same kind of file as Export and a backup (`Sounds/SoundPack.cs`, version 3): a
   JSON per part, each a project file of that part alone (`ProjectParts.cs`: split, joined, and taken one by one
-  into the open project by Import), and the sound files. A "Show.json" of before (sounds in "Show sounds" beside it)
+  into the open project by Import, lights and groups translated by their places), and the sound files. A "Show.json" of before (sounds in "Show sounds" beside it)
   still loads, and so do the examples, which stay JSON. A file is written in the lowest version that holds it; an
   older desk refuses a newer file. What raises it: 9 sounds, 10 cues at
   moments of sounds, 11 muted cues, 12 a console, 13 a console's Sound to light, a beat button, Open DMX,

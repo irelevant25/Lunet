@@ -76,6 +76,25 @@ button.go {
   font-weight: 600;
 }
 
+/* Save a report: a link that downloads, dressed as the buttons */
+a.report {
+  display: inline-flex;
+  box-sizing: border-box;
+  align-items: center;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--panel);
+  color: var(--legend);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+a.report:hover {
+  border-color: var(--legend-dim);
+}
+
 /* the notes of the release: the messages of its commits, as written */
 .notes {
   margin: 0 0 10px;

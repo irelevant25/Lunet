@@ -61,9 +61,9 @@ export interface DeskHubMethods {
   HoldSolo(up: boolean, target: string, number: number, held: boolean): void;
   ImportProject(fileName: string, text: string): ImportAnswer;
   ImportProjectFile(name: string, text: string): ProjectInfo;
-  ImportProjectParts(text: string, parts: readonly string[]): void;
+  ImportProjectParts(text: string, parts: readonly string[]): string[];
   ImportQlcWorkspace(fileName: string, text: string, kinds: readonly QlcKindSent[]): ImportAnswer;
-  ImportStage(text: string): void;
+  ImportStage(text: string): string[];
   KeepEffect(number: number): void;
   LearnMidi(target: string | null): MidiState;
   LearnSequence(memory: number, on: boolean): void;
@@ -186,6 +186,7 @@ export interface DeskClientEvents {
   EffectIndependentChanged(index: number, effect: number): void;
   EffectPlaybackChanged(playback: EffectPlayback): void;
   EffectsChanged(effects: Effect[]): void;
+  Fault(text: string): void;
   HistoryChanged(history: HistoryState): void;
   IndependentChanged(index: number, channel: number): void;
   LanAccessChanged(lan: LanState): void;

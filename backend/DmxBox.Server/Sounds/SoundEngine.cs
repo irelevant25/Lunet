@@ -8,8 +8,14 @@ namespace DmxBox.Server.Sounds;
 /// <summary>The desk's way to the sound: it starts, levels and stops each sound, and sets the master.</summary>
 internal interface ISoundPlayer
 {
-    /// <summary>Plays a sound from its start, in place of the sound playing under its number. Its gain follows <see cref="SetLevel"/>.</summary>
-    void Start(Sound sound);
+    /// <summary>
+    /// Plays a sound in place of the sound playing under its number: from its start, or from a place of its file
+    /// (Go to cue, a show that continues), which the file is set to before any of it is heard. Its gain follows
+    /// <see cref="SetLevel"/>.
+    /// </summary>
+    /// <param name="sound">The sound.</param>
+    /// <param name="from">Where in its file it starts, in seconds; null for its start.</param>
+    void Start(Sound sound, double? from = null);
 
     /// <summary>A sound that plays changes, as far as it can while it plays (its speed, pitch, echo, reverb, end, loop, volume, pan).</summary>
     void Change(Sound sound);
@@ -41,7 +47,7 @@ internal sealed class NoSoundPlayer : ISoundPlayer
 {
     private readonly bool[] _playing = new bool[Sound.MaxSounds];
 
-    public void Start(Sound sound) => _playing[sound.Number - 1] = true;
+    public void Start(Sound sound, double? from = null) => _playing[sound.Number - 1] = true;
 
     public void Change(Sound sound)
     {
@@ -121,6 +127,7 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
         _log = log;
         _setup = ReadSetup();
         _mixer.Route(_setup.Outputs - 1);
+        _mixer.Faulted = (text, error) => _log.LogError(error, "{Text}", text);
     }
 
     /// <summary>Tells when the device or its state changed, for the pages on the PC.</summary>
@@ -155,7 +162,7 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
         StopAsync(CancellationToken.None).GetAwaiter().GetResult();
     }
 
-    public void Start(Sound sound)
+    public void Start(Sound sound, double? from = null)
     {
         int number = sound.Number;
         _mixer.Pause(number, false);
@@ -167,16 +174,19 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
             return;
         }
 
-        _mixer.MarkStarting(number);
+        _mixer.MarkStarting(number, from ?? sound.Start);
         int rate = _mixer.WaveFormat.SampleRate;
 
-        // Opening a file takes a moment: not on the desk's thread, nor on the output's.
+        // Opening a file takes a moment: not on the desk's thread, nor on the output's. The file is set to its
+        // place before the voice joins the mix: a place sent after the start found no voice yet, and was lost.
         _ = Task.Run(() =>
         {
             SoundVoice voice;
             try
             {
                 voice = new SoundVoice(sound, path, rate);
+                if (from is { } place)
+                    voice.Seek(place);
             }
             catch (Exception e)
             {
@@ -754,7 +764,16 @@ internal sealed class TimedSoundOutput : ISoundOutput
                 int samples = frames * format.Channels;
                 if (buffer.Length < samples)
                     buffer = new float[samples];
-                mixer.Read(buffer.AsSpan(0, samples));
+                try
+                {
+                    mixer.Read(buffer.AsSpan(0, samples));
+                }
+                catch (Exception e) when (e is not OutOfMemoryException)
+                {
+                    // The mixer deals with a sound that fails by itself. Anything else that left this thread would
+                    // end the whole desk program: the time goes on, and the next read tries again.
+                }
+
                 framesDone += frames;
             }
 

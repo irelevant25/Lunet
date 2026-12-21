@@ -67,7 +67,9 @@ desk sends over USB to the DMX512 cable of the lights.
 * **Projects** in one file each, a ZIP with a JSON for every part and the show's sounds, with notes for the show,
   undo and redo, an autosave, and backups into a folder that Google Drive, OneDrive or Dropbox syncs.
 * **A show that stops** (a crash, the PC switched off) starts again by itself, and continues where it stood:
-  the stack at its cue, the faders, the effects and the sounds; the lights keep their look meanwhile.
+  the stack at its cue, the faders, the effects and the sounds; the lights keep their look meanwhile. Work in
+  the background that fails never stops the desk: every page says what failed, a log of the last week is kept,
+  and Settings packs it into a report to send.
 * **Import and export:** Lunet's own files: Export puts the project with its sounds, or some of its parts (the
   console, the effects, the patch and stage ...), the settings, the shortcuts and the MIDI into one ZIP, and
   Import takes them back, here or on another device, also from a backup or a saved project: a part of another
@@ -102,7 +104,8 @@ lighting software such as QLC+ can use it.
   OSC (QLab, TouchOSC)
 * **Timecode:** cues at times of MIDI timecode or Art-Net timecode
 * **Sound:** music and sound files, also as cues
-* **After a crash:** starts again by itself, and the show continues where it stood
+* **After a crash:** starts again by itself, and the show continues where it stood; a log of the last week
+  and a report to send
 * **Stage:** a plan from above and a 3D view with trusses, the lights at their heights and their beams, live
 * **Busking:** presets of colors, positions and effects for the lights chosen on the console; PULSE flashes on
   the hits of the music; pan and tilt held between limits of each head, which rests at a home of its own
@@ -347,3 +350,4 @@ and works with the desk.
 * [MANUAL.md](MANUAL.md): every view, key and setting of the desk.
 * [DEV.md](DEV.md): the box's hardware and firmware, the PC side, how the desk is built and tested, the DX
   protocol, and what has been tried so far.
+* [LICENSE](LICENSE): all rights are kept; Lunet is not free to copy, change, pass on or sell.

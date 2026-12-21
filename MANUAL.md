@@ -50,6 +50,7 @@ is and how to get it; [DEV.md](DEV.md) is for building the box and changing the 
 - [Settings](#settings)
   - [Backup](#backup)
   - [Updates](#updates)
+  - [A report, when something goes wrong](#a-report-when-something-goes-wrong)
 - [Keyboard](#keyboard)
 - [MIDI controllers](#midi-controllers)
   - [Ready-made mappings](#ready-made-mappings)
@@ -178,8 +179,12 @@ should be (Exit in the tray), it keeps nothing.
   without DMX. The music stops.
 * **Lunet.exe starts again by itself** within seconds, without a new tab: the page that was open finds it
   again. Its guard (a second Lunet.exe in the Task Manager) does that, at most 3 times within 2 minutes, so
-  that a program that stops as it starts is not started for ever (`guard.log` beside the autosave says why).
-  On a Raspberry Pi systemd starts it again.
+  that a program that stops as it starts is not started for ever (`guard.log` beside the autosave says when,
+  and the log in `logs` beside it why: the error that ended it is written there first). On a Raspberry Pi
+  systemd starts it again.
+* **Work in the background that fails** (the autosave, the look for boxes, an output, a sound file that
+  cannot be read further) never ends the desk program: that part goes on as best it can, and the top bar of
+  every page says what failed (see [A report](#a-report-when-something-goes-wrong)).
 * **As it starts** it opens the show's project (the autosave brings unsaved work back first) and sends
   nothing to the lights. Every page asks: **The show stopped**, with the project, the time it was kept and the
   cue the stack stood at. **Continue the show** brings everything back as it stood: every fader, the master
@@ -847,9 +852,14 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   one, as with Load, called after the file and not saved until Save. The parts of a project (Memories to
   Outputs) come into the open project in place of its own, all of them as one step of Undo: the project keeps
   its name and its file, the faders stay where they are, and where a part reaches into universes the project
-  does not have, it gets them. The console of another show comes this way, or its effects, or its patch and
-  stage; a step that played light 3 of the old stage plays light 3 of the new one. A stage alone, from a file
-  of Export of before 2026-12-16, comes in place of the patch and the stage the same way. Settings and
+  does not have, it gets them. Any part comes alone, the memories need not come with it. The console of
+  another show comes this way, or its effects, or its patch and stage. A file names the lights by their
+  places in the patch: a part that comes without the patch names the lights at those places of the open
+  patch, and when the patch and the stage come, what the project keeps names the lights at their places in
+  the new patch (the third light stays the third). What names a light or a group the patch does not have
+  names none (a step or a button plays nothing, an effect leaves it out), and the window says so. A stage
+  alone, from a file of Export of before 2026-12-16, comes in place of the patch and the stage the same way.
+  Settings and
   shortcuts become this device's, and the MIDI the PC's. The window then says what came in. The show of a theatre console is a file
   of its own, taken whole: a file in the USITT ASCII format (`.asc` or `.txt`, up to 8 MB), the plain text in
   which consoles such as ETC Eos, Ion and Express, the ETC (AVAB) SmartFade or the Strand consoles hand a show
@@ -2188,8 +2198,10 @@ keyboard of the PC, and the MIDI. The Backup tab sets where they go and when:
   `My Drive\Lunet backups`.
 * **Back up when the project is saved:** On (at first) makes one with every Save on the PC; the line at the
   top says "saved and backed up", or why it was not.
-* **Backups to keep:** 30 at first, 1 to 1000; older ones go. A backup is named after the project and the
-  time ("Lunet backup - Concert - 2026-11-26 14.05.33.zip"), and only files named so are ever deleted.
+* **Backups to keep:** 30 of each project at first, 1 to 1000; older ones of that project go, those of other
+  projects stay. A backup is named after the project and the time ("Lunet backup - Concert - 2026-11-26
+  14.05.33.zip"), and only files named so are ever deleted. A project cannot be named so itself, and a text
+  that holds no project is no backup: it is refused and deletes nothing.
 * **Back up now** makes one at once. Under it the tab says how many the folder holds and when the newest
   was made.
 
@@ -2209,8 +2221,21 @@ project saved. The file of the old version stays beside it as `Lunet.exe.old` un
 * A Lunet.exe made on a PC (publish.cmd) does not know where its releases are, and says so.
 * A Lunet.exe in a folder it may not write (Program Files) says so; the new file then goes there by hand.
 
-On the PC only. The tab also lists what Lunet is made with and their licenses; the license of Lunet
-itself is not chosen yet.
+On the PC only. The tab also lists what Lunet is made with and their licenses. Lunet itself keeps all rights
+(the file LICENSE): it is not free to copy, change, pass on or sell.
+
+### A report, when something goes wrong
+
+The desk program writes its log into files as well, one for each day, in the folder `logs` beside its
+autosave file (`%LOCALAPPDATA%\Lunet\logs` on Windows, `~/.local/share/Lunet/logs` on Linux), and keeps the
+last 7 days. An error that ends it is
+written there first. **Save a report** on the About tab downloads one ZIP with that log, the notes of the
+guard (when it started the desk program again, and why), the versions of Lunet and of the system, and the open
+project without its sound files: send it with a question. It goes nowhere by itself.
+
+When work of the desk program in the background fails (the autosave, an output, a sound file that cannot be
+read further), the desk goes on and the top bar of every page says what failed, for 15 seconds; the log says
+more.
 
 ## Keyboard
 

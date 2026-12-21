@@ -98,7 +98,7 @@ by the desk at 192.168.7.1; see [boxes/](boxes/README.md). Until 2026-11-29 boxe
 | `firmware/test/` | The firmware's tests on a PC: the network code and the whole main program on pretend hardware, RDM and MIDI, and box 1's DMX line. |
 | `firmware/archive/` | The first firmware of the box with the Pico (`pico/`, box 0 on its perfboard) and of the PIC32 box, box 1 (`pic32/`, its perfboard design, then called dmxbox 2). The Pico's is 192.168.7.1, or with pins GP4 to GP11 wired to ground (a number, as SW1 gives it on the later boxes) 10.1.n.1, so that a second Pico on a breadboard works beside the first (2026-12-15; the pins and their addresses: [its README](firmware/archive/pico/README.md)). Its `build/` folder may hold a CMake cache from before the move into `archive/`: build in a fresh folder, or delete it. |
 | `backend/` | .NET: the `DmxBox` library, the `dmxbox` command-line tool, the server of the Lunet desk, `Lunet.exe` (`backend/Lunet`), the simulated devices of `sim.cmd` (`backend/DmxBox.Sim`), and the tests. |
-| `backend/DmxBox.Server/` | The desk program, a folder for each part, each folder a namespace of its own: `Core/` (the desk itself: `Desk.cs` and its parts `Desk.Stack.cs`, `Desk.Sounds.cs` ..., its clock and its undo), `Api/` (the hub the page talks to, and its answers), `Stack/`, `Sequences/`, `Effects/`, `Stage/` (the stage plan and the fixtures on it), `VirtualConsole/` (the console of the Console view: its pages and controls), `Sounds/` (the PC's player and Sound to light), `Midi/`, `Boxes/` (the dmxboxes), `Rdm/` (the lights with RDM through the boxes), `Outputs/` (Art-Net, sACN and the DMX USB interfaces), `Lan/` (who may use the desk), `Projects/` (the project files and the autosave) and `Import/` (show files of theatre consoles and workspaces of QLC+). `Program.cs` starts it, and `GlobalUsings.cs` makes the namespace of every folder known in every file. |
+| `backend/DmxBox.Server/` | The desk program, a folder for each part, each folder a namespace of its own: `Core/` (the desk itself: `Desk.cs` and its parts `Desk.Stack.cs`, `Desk.Sounds.cs` ..., its clock and its undo), `Api/` (the hub the page talks to, and its answers), `Stack/`, `Sequences/`, `Effects/`, `Stage/` (the stage plan and the fixtures on it), `VirtualConsole/` (the console of the Console view: its pages and controls), `Sounds/` (the PC's player and Sound to light), `Midi/`, `Boxes/` (the dmxboxes), `Rdm/` (the lights with RDM through the boxes), `Outputs/` (Art-Net, sACN and the DMX USB interfaces), `Lan/` (who may use the desk), `Projects/` (the project files and the autosave), `Logging/` (the log in files, the faults told to the pages, the report) and `Import/` (show files of theatre consoles and workspaces of QLC+). `Program.cs` starts it, and `GlobalUsings.cs` makes the namespace of every folder known in every file. |
 | `backend/DmxBox.Tests/` | The tests, in the folders of what they test; `Support/` holds what many tests share (the test server, the client of the hub, a clock set by hand), and `Client/` the tests of the `DmxBox` library against the simulated box. |
 | `frontend/` | Angular: the page of the Lunet fader desk. `src/app` has a folder for each view and each part of the desk, see [its README](frontend/README.md#where-things-are). |
 | `run.cmd` | Starts the Lunet desk: backend and frontend together. |
@@ -1000,13 +1000,24 @@ state as soon as a box answers.
   (`projectPartsIn`) and those of the device; the whole project opens in place of the open one
   (`ImportProjectFile`), parts go into the open project in place of its own (`ImportProjectParts`,
   `ProjectParts.Take`: one step of undo by `RestoreProject`, the faders stay, the project keeps its name and
-  file, and gets the universes a part reaches into). A ZIP of version 2 (the whole project file as
+  file, and gets the universes a part reaches into). The file of parts is read with `ProjectFormat.ReadText(text,
+  parts: true)`, which takes a missing list of memories as empty (each part alone was refused until 2026-12-21).
+  A file names lights and groups by their places in its lists, the open project by numbers that have gaps once a
+  light was taken out, so `Take` translates by place: parts that come without the stage name the lights at those
+  places of the open plan; with the stage, the parts the project keeps name the lights at their places in the new
+  plan (steps of the stack and the sequences, the console's targets, the effects' lights and groups). What
+  names a light or group the plan lacks becomes 0 (a step, a target) or leaves the list (an effect), and the
+  answer (`string[]`) says so per part; the import window shows it. A ZIP of version 2 (the whole project file as
   `project.json`, the stage alone as `stage.json`), one of before 2026-11-26 (the text at its top and "<Name>
-  sounds/") and a text of Export as a file of its own are still read; a stage alone goes to `ImportStage`. A ZIP
+  sounds/") and a text of Export as a file of its own are still read; a stage alone goes to `ImportStage`, which
+  takes it the same way as the part. A ZIP
   goes to the desk program as soon as it is chosen. A backup is the same ZIP with every part: `Backups.cs` writes it into the folder that `backup.json` names (beside the LAN password;
   `GetBackup`, `SetBackup`) as "Lunet backup - <Project> - yyyy-MM-dd HH.mm.ss.zip", first under ".partial"
-  so that a sync never takes half a file, and deletes the oldest files of that name beyond the number to keep,
-  never another file. The page on the PC asks for it (`POST /api/backup?name=`, from the PC only), with Back up
+  so that a sync never takes half a file, and deletes the oldest files of that name and that project beyond the
+  number to keep (`Backups.ProjectOf` reads the project from the name), never another file. A text that holds no
+  project file is refused before anything is written or deleted (`SoundPack.HoldsProject`), and a project
+  cannot be named as a backup (`ProjectName.Require`); Save as refuses a name whose ZIP is there and holds no
+  project. The page on the PC asks for it (`POST /api/backup?name=`, from the PC only), with Back up
   now and after a Save (`DeskBackups.afterSave`). Google Drive for desktop is found as `<drive>:\My Drive`, or
   `My Drive` or `Google Drive` in the user's folder.
 * **Workspaces of QLC+** (`Import/QlcWorkspace.cs`, `QlcImport.cs`, `QlcImport.Console.cs`): the file has no
@@ -1075,9 +1086,25 @@ state as soon as a box answers.
 * The backend listens on every network card (`Urls` is `http://*:5080`), but serves another device only while
   LAN is on and only with the password; while LAN is off it closes such a connection before reading it. Two
   more rules keep other websites that are open in a browser from operating the desk: the backend answers only
-  to the names of this PC (`AllowedHosts`, plus this PC's own addresses and computer name), and the hub only
-  to the pages listed in `Server:AllowedOrigins`, plus the page the backend hands out itself. With `Urls` set
-  to `http://localhost:5080` the desk stays on this PC for good.
+  to the names of this PC (`AllowedHosts`, plus this PC's own addresses and computer name), and the hub and
+  every request but GET and HEAD only to the pages listed in `Server:AllowedOrigins`, plus the page the backend
+  hands out itself (`RefuseOtherPages`, 403): a stranger's page in a browser on the desk's PC once posted empty
+  backups to `/api/backup` until the real ones were deleted to make room. A request without an Origin is no
+  web page's and goes through. With `Urls` set to `http://localhost:5080` the desk stays on this PC for good.
+* Work in the background never ends the desk program: the host is told to go on when a background service
+  fails (`HostOptions.BackgroundServiceExceptionBehavior = Ignore`, in `AddLogs`), and every loop catches its own
+  rounds and logs each new fault once (the autosave, the look for boxes, the outputs, MIDI, the timecode, the
+  sound's threads and each voice of the mixer, which is dropped and marked missing alone). By default .NET stops
+  the whole host when one background service throws: a project with a sound length of 1e999 once ended it at
+  the next autosave, and a WAV with a cut last frame at its end. The project reader refuses numbers that are
+  not finite (`FiniteNumbers`).
+* The log goes into files as well (`Logging/LogFile.cs`): `logs/lunet-<day>.log` beside the autosave file, a
+  week of them, every line written through; `WatchCrashes` writes an error nothing caught before it ends the
+  program. `Logging/PageFaults.cs` sends each error the desk program logs about its own work (category
+  `DmxBox.*` but the hub's failed calls, which their page hears of, and the host's "BackgroundService failed")
+  to every page as `Fault`, the same text once a minute at most; the page shows it in the top bar for 15 s.
+  `GET /api/report` (`Logging/LogReport.cs`, Settings > About > Save a report) is a ZIP of the log files,
+  `guard.log`, the versions and the open project without its sounds.
 
 ### The console
 
@@ -1763,6 +1790,10 @@ of the project list where a test desk shares one folder).
   sounds that play on even when their sound does not play; `PlaceSoundsAt` gives those a `StartAt`: the place
   `NoteCuePlaces` noted when the stack last came to that cue, else the cue's own `At` of that sound. The
   places are kept per project name in `cue-places.json` (`CuePlaces`, following `ProjectStore.Opened`).
+  The place goes with the start (`ISoundPlayer.Start(sound, from)`): the engine opens the file on a task and
+  seeks it before its voice joins the mix. A `Seek` sent after the start found no voice yet and was dropped,
+  so a show that continued started its sounds from the beginning (until 2026-12-21; the tests' pretend
+  player could not see it, `TheEngineStartsASoundAtThePlaceItIsGiven` goes through the real engine).
 * **The guard** (`DeskGuard`, `GuardWatch`): the same program file started with `--guard` (Lunet.exe starts
   it after the desk; the Pi's service with `--Guard:On=true`, a test desk also with `--Guard:RestartsDesk=true`).
   It holds the desk's process handle from the start (or its exit code cannot be read later), asks
@@ -1925,7 +1956,7 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1238 tests; the rig in 3D (trusses, heights, how a light hangs, the file of version 25,
+`dotnet test backend/DmxBox.sln` (1256 tests; nothing in the background ends the program (a voice of the mixer that fails, a WAV with a cut last frame, the host told to go on), the log in files and the report, the last frame of a sequence counted, a box sent its output again after a second, a start of a sound at its place through the real engine, each part of a project imported alone with its lights by their places, backups per project and none without a project, requests of other pages refused but GET; the rig in 3D (trusses, heights, how a light hangs, the file of version 25,
 example 3 in 3D); how phones and tablets reach the PC as Windows has it, with a pretend
 Windows: the network's profile, and Windows Firewall's rules for the program or for its port, a block rule winning
 and the default where no rule speaks; projects from anywhere through a pretend Open window: the file kept, Save
@@ -2019,7 +2050,7 @@ download checked by size and SHA-256, the stream of its steps, a GitHub that doe
 run.cmd; Pause of the stack's sounds (a paused voice of the mixer), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (486 tests of the page; the stage in 3D (the plan in meters, frames, beams, trusses, the
+`npm test -- --watch=false` (487 tests of the page; the top bar says what failed in the background; the stage in 3D (the plan in meters, frames, beams, trusses, the
 scene, the rules of editing it, a light beside its truss on an arm, in `three-d.spec.ts`; the keys 2D and 3D, the slider
 Handles, the panel's 3D with its sliders and truss keys and trusses, a light on a truss moved on the plan); the marks of what each channel does over the Patch view's
 faders (`channel-roles.spec.ts`: letters, the names and ranges of a library's channels, fine channels), a press on one for its
@@ -2331,6 +2362,19 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **The review's first batch (2026-12-21):** the backend's 1256 tests pass, the page's 487 with lint. On a test copy
+  (port 5081), the review's reproductions again: a sequence played once 12 times rested in the sACN stream at
+  exactly 0 and 255 every time (before: 7 of 12 at DMX 1-5 or 250-254); five backups posted by a page of another
+  site got 403 and both real backups stayed (before: both deleted); the console, the effects, the memories and the
+  stage of example 9, each exported alone, were each taken by Import alone (before: refused); a project with a
+  sound length of 1e999 was refused at Import and the desk answered 40 s later (before: it ended 2 s later); a WAV
+  with a cut last frame played to its end and the desk still answered (before: it ended); sound 1 of example 6,
+  playing at 8 s when the desk was ended as a crash ends it, went on at 14 s after Continue the show (before: from
+  0.5 s). Settings, About at 1366, 1600 and 1920 wide and on a phone: Save a report downloads "Lunet report
+  <time>.zip" (about.txt, project.json, the log), the license line, nothing scrolls sideways. A test of the box's
+  button (`BlackoutButtonOnTheBoxReachesTheUis`) hung the whole run on this PC, also on the commit before: its
+  press could come before the link gave the box the desk's state, which undoes it, and the test client's patience
+  started anew with every keep-alive. The test now waits for that state, and the client's patience counts in all.
 * **The marks' choices and three keys over the Patch view's faders (2026-12-21):** the page's 486 tests pass, with lint.
   On a test copy (port 5081) in Edge with example 3, by script, at 1366, 1600 and 1920 wide and on a phone: a press on
   the mark of Par 1's red opened its choices next to it, inside the window (the color picker of the light), Esc closed
