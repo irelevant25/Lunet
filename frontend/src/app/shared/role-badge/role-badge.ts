@@ -66,7 +66,8 @@ const TONES: Readonly<Record<ChannelGlyph, string>> = {
 
 /**
  * The marker of what a channel does, over its fader on the Patch view (see channel-roles.ts): a circle in
- * the color of light it gives, or a square with a picture. It only shows: the fader's note says the same in words.
+ * the color of light it gives, or a square with a picture. The strip puts it in a button that opens the channel's choices;
+ * the marker itself is hidden from screen readers: the button and the fader's note say it in words.
  */
 @Component({
   host: {

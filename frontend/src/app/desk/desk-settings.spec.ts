@@ -38,6 +38,9 @@ describe('the settings this browser keeps', () => {
       stageHandles: 1.5,
       guideKey: true,
       panTiltFromMiddle: false,
+      patchChosenOnly: false,
+      patchColorsAsOne: false,
+      patchLightNumbers: false,
     });
     // a device that chose its views keeps them, Notes among them; one that never did has those of the start
     expect(parseSettings(JSON.stringify({ hiddenViews: [] })).hiddenViews).toEqual([]);
@@ -236,6 +239,9 @@ describe('the settings this browser keeps', () => {
       stageHandles: 1.5,
       guideKey: true,
       panTiltFromMiddle: false,
+      patchChosenOnly: false,
+      patchColorsAsOne: false,
+      patchLightNumbers: false,
     });
     expect(parseSettings(JSON.stringify({ channelSize: 12 })).channelSize).toBe('auto');
     expect(parseSettings(JSON.stringify({ stagePanel: false })).stagePanel).toBe(false);
@@ -248,6 +254,12 @@ describe('the settings this browser keeps', () => {
     // pan and tilt from the edge of their range, unless this device writes them from the middle
     expect(parseSettings(JSON.stringify({ panTiltFromMiddle: true })).panTiltFromMiddle).toBe(true);
     expect(parseSettings(JSON.stringify({ panTiltFromMiddle: 'yes' })).panTiltFromMiddle).toBe(false);
+    // the faders of the Patch view: all of the universe, each color on its own, numbered by their address, unless this
+    // device chose otherwise with the keys over them
+    const patch = parseSettings(JSON.stringify({ patchChosenOnly: true, patchColorsAsOne: true, patchLightNumbers: true }));
+    expect([patch.patchChosenOnly, patch.patchColorsAsOne, patch.patchLightNumbers]).toEqual([true, true, true]);
+    const odd = parseSettings(JSON.stringify({ patchChosenOnly: 'yes', patchColorsAsOne: 1, patchLightNumbers: null }));
+    expect([odd.patchChosenOnly, odd.patchColorsAsOne, odd.patchLightNumbers]).toEqual([false, false, false]);
     // the handles of the 3D view's Edit: half again as big as they were made, unless this device chose a size in the range
     expect(parseSettings(JSON.stringify({ stageHandles: 2 })).stageHandles).toBe(2);
     expect(parseSettings(JSON.stringify({ stageHandles: 9 })).stageHandles).toBe(2.5);

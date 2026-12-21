@@ -393,6 +393,33 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   to 2.5 times the first size, 1.5 at first, only in Edit, kept per device, a double click back to 1.5, and the
   handles keep one size on the screen at any distance.
 
+## 2026-12-21
+
+- **A press on a mark of the Patch view's faders gives its choices** (the owner: "the icons above the assigned
+  faders are not usable, they are just there. If clicked something should popup with options or something").
+  Decided here: a small window next to the mark (above it, else under it), with what the channel can be set to, as
+  the Fixtures view offers it for a whole light (and as myDMX's marks do): the color picker of the light's cell for
+  a red, green, blue, white or amber (it mixes the cell, its UV stays, a dark light comes up with it), the colors of
+  a wheel, the pad for pan and tilt (and their fine channels), the list of what a library's channel does at its
+  values as keys (the first value of each, the one it stands in lit), and for every channel its Level, typed or
+  Zero, Half and Full; each choice moves the faders at once; Esc, ✕ or a press outside closes it, the focus back on
+  the mark.
+- **Three keys over the Patch view's faders** (the owner: "on top right above the strip big-scrollbar, I would like
+  to put 3 settings buttons or checkboxes or something where user can turn on/off these 3 options: show/display
+  only addresses/faders of a selected lights/fixtures/devices; merge colors (like red, green and blue into a single
+  one similar to fader on Fixtures page where user can select color directly from a color picker); renumbering the
+  fader's buttons to a lights channels (if a light has 13 channels then there will be 13 faders numbers from 1 to
+  13)"). Built: Only the chosen light, Colors as one, Numbers in the light, at the right of the strip's title line.
+  Decided here: keys that light while on (as Beams in 3D), kept per device; the strip's hint shorter, so that title,
+  hint and keys stay one line at 1366; only the faders change, never the map; with none chosen, none and a line
+  saying to choose one; the colors of each cell of a light on one fader (a bar of four cells: four), its red, green,
+  blue, white and amber, UV apart (no picked color gives it); its fader moves them keeping their mix, from dark in
+  the color they had last or white (as a fixture's fader without a dimmer), its key to full and back, its mark a
+  circle of their color that opens the picker, its key's numbers first-last; a cell another light covers first
+  stays apart; while a sequence is recorded the colors stand apart again, so that each channel's key can go into
+  it; a free channel keeps its number in the universe; no shortcut or MIDI control finds a fader of colors as its
+  first channel.
+
 ## Waiting for the owner
 
 Offered or half done, each waiting for their word; ask before building.

@@ -725,7 +725,24 @@ state as soon as a box answers.
   a fine channel takes the mark of the one it refines, smaller. `lm-role-badge` (`shared/role-badge`) draws it: a
   circle filled with its color, or a square with an SVG picture in the color of its kind. The strip has the row
   only where it is asked to (`badged`), on every strip of the Patch view, so that the faders stand level; Main has
-  none. Of its 512 strips only those in sight
+  none. The mark is a button (`markPress`, 2026-12-21): `lm-channel-choices` (`patch/channel-choices`) opens a
+  `<dialog>` with showModal next to it (above it, else under it, kept in the window; `pageZoom` taken out) with
+  what the channel can be set to, worked out live from the plan and `shownChannels`: the color picker of the
+  channel's cell for its red, green, blue, white and amber (`store.setCellColor`), the slots of a wheel
+  (`wheelColors` of that channel), the pad for pan and tilt and their fine channels (`setFixturePosition`), the
+  ranges of a library's channel as keys (`range.from`, as the Fixtures panel's Settings), and a Level field with
+  Zero, Half and Full; Esc, ✕ and a press outside (`lmDialog`) close it and the focus goes back to the mark. Three
+  keys over the strip (`.ways`), kept per device in `DeskSettings` (`patchChosenOnly`, `patchColorsAsOne`,
+  `patchLightNumbers`): the strip is a list of items (`items`), a channel each, or with Colors as one the red, green,
+  blue, white and amber of a cell (`mixCells` in fixtures.ts: UV left out, as no picked color gives it; a cell of
+  one color left out) on one `lm-fader-strip` at its first channel, its band from the first channel's to the last's,
+  its key `first-last` (`captionLast`, as the range keys of a page), no `data-fader` or `data-action` (`learnable`
+  false: no shortcut or MIDI control takes it for its first channel), its fader `store.setCellLevel` (the mix kept;
+  from dark the cell's last color, `lastCellColors` by its first channel, or white), its mark a circle of
+  `cellColor`. While a sequence is recorded (`channelKeysArmed`) the cells stand apart again. Numbers in the light:
+  the caption is the channel's place in its light (`channelOwners` in patch.ts: the first light on a channel wins,
+  as for its mark), a free channel's its number in the universe. Only the chosen light: the light's channels alone,
+  none while none is chosen. Of its 512 strips only those in sight
   are drawn, and 8 more on each side (`BEYOND`): room as wide as the others stands in for them (`drawn`, from the
   width of a drawn strip and the gap, measured again when the strip changes its size), and a scroll draws the next
   ones once a frame. All 512 made the view about 7,900 elements and four times as slow to open as the others;
@@ -1998,10 +2015,12 @@ download checked by size and SHA-256, the stream of its steps, a GitHub that doe
 run.cmd; Pause of the stack's sounds (a paused voice of the mixer), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (483 tests of the page; the stage in 3D (the plan in meters, frames, beams, trusses, the
+`npm test -- --watch=false` (486 tests of the page; the stage in 3D (the plan in meters, frames, beams, trusses, the
 scene, the rules of editing it, a light beside its truss on an arm, in `three-d.spec.ts`; the keys 2D and 3D, the slider
 Handles, the panel's 3D with its sliders and truss keys and trusses, a light on a truss moved on the plan); the marks of what each channel does over the Patch view's
-faders (`channel-roles.spec.ts`: letters, the names and ranges of a library's channels, fine channels); the guides: a ? on every view, H opens and closes them, a
+faders (`channel-roles.spec.ts`: letters, the names and ranges of a library's channels, fine channels), a press on one for its
+choices (a cell's color, a wheel, the pad, the ranges, the level) and the three keys over them (only the chosen light, a
+cell's colors on one fader, numbers in the light; the cells' math in `fixtures.spec.ts`); the guides: a ? on every view, H opens and closes them, a
 guide for each tab of Settings, the ? hidden by Settings; Settings, LAN: the network and the firewall with Allow and
 Network settings, Check again with "Checking…" and when it checked, or what went wrong; Load's tabs Recent, Lunet
 folder and Examples, Open file only on the PC and nothing more on the page while Windows' Open window is open, Save
@@ -2308,6 +2327,15 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **The marks' choices and three keys over the Patch view's faders (2026-12-21):** the page's 486 tests pass, with lint.
+  On a test copy (port 5081) in Edge with example 3, by script, at 1366, 1600 and 1920 wide and on a phone: a press on
+  the mark of Par 1's red opened its choices next to it, inside the window (the color picker of the light), Esc closed
+  it with the focus back on the mark; the gobo and shutter of Head left showed their lists, the one they stand in lit,
+  its pan the pad; a press outside closed each. Colors as one put Par 1's red, green, blue, white and amber on one
+  fader (key 23-27, 3-7 in the light with Numbers in the light), Magenta from its mark mixed them; Only the chosen
+  light showed none with none chosen, and Par 2's four faders with it chosen. Nothing scrolls sideways; the title, the
+  hint and the keys stand on one line at 1366 (the faders keep their room). The Patch guide's picture and the README's
+  screenshot were made again.
 * **Every arrow on a truss, sliders, Handles (2026-12-20):** the page's 483 tests pass, with lint. On a test copy (port
   5081) in Edge with example 3, by script: Par 2 on the back truss moved by its blue arrow toward the audience (y 0.5
   to 1.9 squares), its green arrow down (5 to 4.25 m) and its red one across (x 6 to 8), on the truss all the while,

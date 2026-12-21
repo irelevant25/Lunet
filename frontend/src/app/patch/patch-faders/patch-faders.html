@@ -1,9 +1,36 @@
 <div class="head">
   <h3>Channels of U{{ state.universe() }}</h3>
   <span class="hint"
-    >The channel faders of Main, each under the color of its light and a mark of what it does: a light
-    chosen on the map comes into sight here. They scroll sideways.</span
+    >The channel faders of Main, under their light's color and a mark of what each does: press a mark for its
+    choices.</span
   >
+  <!-- how the faders show, kept by this device -->
+  <div class="ways" role="group" aria-label="How the faders show">
+    <button
+      type="button"
+      title="Only the faders of the light chosen on the map"
+      [attr.aria-pressed]="settings.patchChosenOnly()"
+      (click)="toggleChosenOnly()"
+    >
+      Only the chosen light
+    </button>
+    <button
+      type="button"
+      title="The red, green, blue, white and amber of each light on one fader, under a mark of its color that gives a color picker"
+      [attr.aria-pressed]="settings.patchColorsAsOne()"
+      (click)="toggleColorsAsOne()"
+    >
+      Colors as one
+    </button>
+    <button
+      type="button"
+      title="The keys under the faders numbered in their light: 1 to its last channel"
+      [attr.aria-pressed]="settings.patchLightNumbers()"
+      (click)="toggleLightNumbers()"
+    >
+      Numbers in the light
+    </button>
+  </div>
 </div>
 
 <!-- only the strips in sight are drawn: room as wide as the others stands in for them -->
@@ -18,32 +45,64 @@
   @if (drawn().before > 0) {
     <span class="room" aria-hidden="true" [style.width.px]="drawn().before"></span>
   }
-  @for (channel of drawn().channels; track channel) {
-    <lm-fader-strip
-      kind="channel"
-      [attr.data-channel]="channel"
-      [class.chosen]="isChosen(channel)"
-      [blink]="armed()"
-      [steps]="steps(channel)"
-      [number]="channel"
-      [caption]="caption(channel)"
-      [called]="called(channel)"
-      [value]="store.shownChannels()[channel - 1]"
-      [ownLevel]="store.channels()[channel - 1]"
-      [lampLevel]="lamp(channel)"
-      [note]="store.channelNotes()[channel - 1]"
-      [fixture]="store.fixtureLabels()[channel - 1]"
-      [mark]="store.channelMarks()[channel - 1]"
-      [badged]="true"
-      [role]="roles()[channel - 1]"
-      [locked]="store.live()"
-      (valueChange)="store.setChannel(channel, $event)"
-      (noteChange)="store.setChannelNote(channel, $event)"
-      (keyPress)="store.pressChannel(channel)"
-      (keyHold)="store.holdKey('channel', channel, $event)"
-    />
+  @for (item of drawn().items; track item.key) {
+    @if (item.kind === 'channel') {
+      <lm-fader-strip
+        kind="channel"
+        [attr.data-channel]="item.channel"
+        [class.chosen]="isChosen(item.channel)"
+        [blink]="armed()"
+        [steps]="steps(item.channel)"
+        [number]="item.channel"
+        [caption]="caption(item.channel)"
+        [called]="called(item.channel)"
+        [value]="store.shownChannels()[item.channel - 1]"
+        [ownLevel]="store.channels()[item.channel - 1]"
+        [lampLevel]="lamp(item.channel)"
+        [note]="store.channelNotes()[item.channel - 1]"
+        [fixture]="store.fixtureLabels()[item.channel - 1]"
+        [mark]="store.channelMarks()[item.channel - 1]"
+        [badged]="true"
+        [role]="roles()[item.channel - 1]"
+        [locked]="store.live()"
+        (valueChange)="store.setChannel(item.channel, $event)"
+        (noteChange)="store.setChannelNote(item.channel, $event)"
+        (keyPress)="store.pressChannel(item.channel)"
+        (keyHold)="store.holdKey('channel', item.channel, $event)"
+        (markPress)="openChoices({ kind: 'channel', channel: item.channel }, $event)"
+      />
+    } @else {
+      <!-- the colors of a cell of a light on one fader: it moves them keeping their mix; its mark gives the color picker -->
+      <lm-fader-strip
+        kind="channel"
+        class="colors"
+        [attr.data-channel]="item.channel"
+        [attr.data-colors]="item.channel + '-' + item.last"
+        [class.chosen]="isChosen(item.channel)"
+        [number]="item.channel"
+        [caption]="colorsCaption(item, 'first')"
+        [captionLast]="colorsCaption(item, 'last')"
+        [called]="colorsCalled(item)"
+        [learnable]="false"
+        [value]="cellLevel(item.cell)"
+        [ownLevel]="cellOwnLevel(item.cell)"
+        [lampLevel]="cellLamp(item.cell)"
+        [fixture]="colorsNote(item)"
+        [mark]="colorsMark(item)"
+        [badged]="true"
+        [role]="colorsRole(item)"
+        [locked]="true"
+        (valueChange)="store.setCellLevel(item.cell, $event)"
+        (keyPress)="toggleCell(item.cell)"
+        (markPress)="openChoices({ kind: 'colors', lightId: item.light.id, cell: item.cell }, $event)"
+      />
+    }
+  } @empty {
+    <p class="empty">Only the chosen light shows here: a click on one in the map chooses it.</p>
   }
   @if (drawn().after > 0) {
     <span class="room" aria-hidden="true" [style.width.px]="drawn().after"></span>
   }
 </div>
+
+<lm-channel-choices />

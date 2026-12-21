@@ -346,12 +346,18 @@ export function fixtureLabels(plan: StagePlan): string[] {
 /** Channel levels to set: channel number (from 1) and level. */
 export type LevelChanges = ReadonlyMap<number, number>;
 
+/** A color channel of a cell: its letter (R, G, B, W, A or U) and its channel number (from 1). */
+export interface CellPart {
+  readonly letter: string;
+  readonly channel: number;
+}
+
 /** What a fixture is made of, for playing it. */
 interface FixtureParts {
   /** Channels (numbers from 1) of its dimmers. */
   readonly dimmers: readonly number[];
   /** For each cell: its color channels with their letters. */
-  readonly cells: readonly { readonly letter: string; readonly channel: number }[][];
+  readonly cells: readonly (readonly CellPart[])[];
   readonly device: boolean;
 }
 
@@ -423,55 +429,118 @@ export function intensityChanges(
  */
 export function colorChanges(light: StageLight, color: readonly [number, number, number], intensity: number): LevelChanges {
   const changes = new Map<number, number>();
-  for (const cell of fixtureParts(light).cells) {
-    const has = (letter: string) => cell.some((part) => part.letter === letter);
-    let [red, green, blue] = color;
-    let white = 0;
-    let amber = 0;
-    if (has('W')) {
-      white = Math.min(red, green, blue);
-      red -= white;
-      green -= white;
-      blue -= white;
-    }
-    if (has('A') && red > 0 && green > 0 && blue === 0) {
-      // amber is red with about a third of green: the part of the color that is amber goes to it
-      amber = Math.min(red, green / 0.35);
-      red -= amber;
-      green -= amber * 0.35;
-    }
-    const wanted: Record<string, number> = { R: red, G: green, B: blue, W: white, A: amber, U: 0 };
-    const strongest = Math.max(...cell.map((part) => wanted[part.letter] ?? 0));
-    const scale = strongest > 0 ? intensity / strongest : 0;
-    for (const part of cell) changes.set(part.channel, Math.round(Math.max(0, wanted[part.letter] ?? 0) * scale));
-  }
+  for (const cell of fixtureParts(light).cells) mixInto(cell, color, intensity, changes);
   return changes;
+}
+
+// The levels of one cell's color channels for a color at an intensity, put into `changes` (see colorChanges).
+function mixInto(
+  cell: readonly CellPart[],
+  color: readonly [number, number, number],
+  intensity: number,
+  changes: Map<number, number>,
+): void {
+  const has = (letter: string) => cell.some((part) => part.letter === letter);
+  let [red, green, blue] = color;
+  let white = 0;
+  let amber = 0;
+  if (has('W')) {
+    white = Math.min(red, green, blue);
+    red -= white;
+    green -= white;
+    blue -= white;
+  }
+  if (has('A') && red > 0 && green > 0 && blue === 0) {
+    // amber is red with about a third of green: the part of the color that is amber goes to it
+    amber = Math.min(red, green / 0.35);
+    red -= amber;
+    green -= amber * 0.35;
+  }
+  const wanted: Record<string, number> = { R: red, G: green, B: blue, W: white, A: amber, U: 0 };
+  const strongest = Math.max(...cell.map((part) => wanted[part.letter] ?? 0));
+  const scale = strongest > 0 ? intensity / strongest : 0;
+  for (const part of cell) changes.set(part.channel, Math.round(Math.max(0, wanted[part.letter] ?? 0) * scale));
 }
 
 /** The color a fixture mixes now, as red, green and blue at full; null for one without color channels or one that is dark. */
 export function mixedColor(light: StageLight, levels: readonly number[]): [number, number, number] | null {
   const cell = fixtureParts(light).cells[0];
-  if (!cell) return null;
+  return cell ? mixOf(cell, levels) : null;
+}
+
+/** What each color of light adds to a mix, as red, green and blue. */
+const LETTER_RGB: Readonly<Record<string, readonly [number, number, number]>> = {
+  R: [1, 0, 0],
+  G: [0, 1, 0],
+  B: [0, 0, 1],
+  W: [1, 1, 1],
+  A: [1, 0.35, 0],
+  U: [0.35, 0, 1],
+};
+
+// The color one cell's channels mix at these levels, as red, green and blue at full; null while it is dark.
+function mixOf(cell: readonly CellPart[], levels: readonly number[]): [number, number, number] | null {
   let red = 0;
   let green = 0;
   let blue = 0;
-  const add = (part: readonly [number, number, number], level: number) => {
-    red += part[0] * level;
-    green += part[1] * level;
-    blue += part[2] * level;
-  };
-  const LETTER_RGB: Record<string, readonly [number, number, number]> = {
-    R: [1, 0, 0],
-    G: [0, 1, 0],
-    B: [0, 0, 1],
-    W: [1, 1, 1],
-    A: [1, 0.35, 0],
-    U: [0.35, 0, 1],
-  };
-  for (const part of cell) add(LETTER_RGB[part.letter] ?? [0, 0, 0], levels[part.channel - 1] ?? 0);
+  for (const part of cell) {
+    const [r, g, b] = LETTER_RGB[part.letter] ?? [0, 0, 0];
+    const level = levels[part.channel - 1] ?? 0;
+    red += r * level;
+    green += g * level;
+    blue += b * level;
+  }
   const strongest = Math.max(red, green, blue);
   if (strongest <= 0) return null;
   return [Math.round((red / strongest) * 255), Math.round((green / strongest) * 255), Math.round((blue / strongest) * 255)];
+}
+
+// ---------------------------------------------------------------- the colors of one cell, as one
+
+/** The colors of one cell that one color mixes: its red, green, blue, white and amber, each with its channel. */
+export type MixCell = readonly CellPart[];
+
+/**
+ * The cells of a fixture whose colors one color mixes, each as the channels of its red, green, blue, white and amber:
+ * its UV is left out (no color of a picker gives it), and so is a cell of one such channel (there is nothing to mix).
+ * The Patch view's "Colors as one" puts each on one fader.
+ */
+export function mixCells(light: StageLight): MixCell[] {
+  return fixtureParts(light)
+    .cells.map((cell) => cell.filter((part) => part.letter !== 'U'))
+    .filter((cell) => cell.length > 1);
+}
+
+/** The level of a cell's colors: its strongest channel, 0 to 255. */
+export function cellLevel(cell: MixCell, levels: readonly number[]): number {
+  return Math.max(0, ...cell.map((part) => levels[part.channel - 1] ?? 0));
+}
+
+/** The color a cell's colors mix now, as red, green and blue at full; null while it is dark. */
+export function cellColor(cell: MixCell, levels: readonly number[]): [number, number, number] | null {
+  return mixOf(cell, levels);
+}
+
+/** A cell's colors for a color (red, green and blue, 0 to 255), its strongest channel at `intensity`, as colorChanges mixes it. */
+export function cellColorChanges(cell: MixCell, color: readonly [number, number, number], intensity: number): LevelChanges {
+  const changes = new Map<number, number>();
+  mixInto(cell, color, intensity, changes);
+  return changes;
+}
+
+/**
+ * A cell's colors at another level, keeping their mix; from dark, in the color it had last (white when it had none),
+ * as the fader of a fixture without a dimmer moves its colors.
+ */
+export function cellLevelChanges(
+  cell: MixCell,
+  level: number,
+  levels: readonly number[],
+  lastColor: readonly [number, number, number] | null,
+): LevelChanges {
+  const strongest = cellLevel(cell, levels);
+  if (strongest <= 0) return cellColorChanges(cell, lastColor ?? [255, 255, 255], level);
+  return new Map(cell.map((part) => [part.channel, Math.round(((levels[part.channel - 1] ?? 0) * level) / strongest)]));
 }
 
 /** True for a fixture that mixes its color from color channels. */

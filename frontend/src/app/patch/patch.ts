@@ -177,3 +177,24 @@ export function channelMarks(plan: StagePlan): (ChannelMark | null)[] {
   }
   return marks;
 }
+
+/** A channel's light: the light of the plan that covers it, and the channel's place in it (0 for its address). */
+export interface ChannelOwner {
+  readonly light: StageLight;
+  readonly offset: number;
+}
+
+/**
+ * For each channel of the most universes (channel 1 at 0): its light and its place in it; null for a free channel.
+ * The first light on a channel wins, as for its mark and its note.
+ */
+export function channelOwners(plan: StagePlan): (ChannelOwner | null)[] {
+  const owners = new Array<ChannelOwner | null>(MAX_CHANNELS).fill(null);
+  for (const light of plan.lights) {
+    for (let offset = 0; offset < light.channels.length; offset++) {
+      const index = light.address - 1 + offset;
+      if (index >= 0 && index < MAX_CHANNELS && owners[index] === null) owners[index] = { light, offset };
+    }
+  }
+  return owners;
+}

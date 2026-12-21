@@ -442,6 +442,8 @@ export abstract class DeskStoreState {
   protected claimCount = 0;
   // The color each fixture that mixes its color had last: brought up from dark, it comes back in it.
   protected readonly lastColors = new Map<number, [number, number, number]>();
+  // The same for one cell of a fixture, the fader of "Colors as one" on the Patch view: by the channel of its first color.
+  protected readonly lastCellColors = new Map<number, [number, number, number]>();
 
   /**
    * True while the stack is live. Then the desk plays a show and nothing that is stored can be

@@ -129,6 +129,15 @@ export interface DeskSettingsData {
    * edge, 0 to 100 per cent (at first); true from the middle, -50 to +50 per cent, the middle of the range 0.
    */
   readonly panTiltFromMiddle: boolean;
+  /** The faders of the Patch view: only those of the light chosen on the map (all of the universe, at first). */
+  readonly patchChosenOnly: boolean;
+  /**
+   * The faders of the Patch view: the red, green, blue, white and amber of each cell of a light on one fader, with a
+   * mark of its color that opens a color picker (each on its own, at first).
+   */
+  readonly patchColorsAsOne: boolean;
+  /** The keys under the faders of the Patch view: numbered in their light, 1 to its last channel (by their address, at first). */
+  readonly patchLightNumbers: boolean;
 }
 
 /**
@@ -162,6 +171,9 @@ export const DEFAULT_SETTINGS: DeskSettingsData = {
   stageHandles: 1.5,
   guideKey: true,
   panTiltFromMiddle: false,
+  patchChosenOnly: false,
+  patchColorsAsOne: false,
+  patchLightNumbers: false,
 };
 
 /** The settings of the Settings view, as Export writes them: all but the shortcuts, which Keyboard has. */
@@ -193,6 +205,9 @@ export function settingsPart(settings: DeskSettingsData): SettingsPart {
     stageHandles: settings.stageHandles,
     guideKey: settings.guideKey,
     panTiltFromMiddle: settings.panTiltFromMiddle,
+    patchChosenOnly: settings.patchChosenOnly,
+    patchColorsAsOne: settings.patchColorsAsOne,
+    patchLightNumbers: settings.patchLightNumbers,
   };
 }
 
@@ -277,6 +292,9 @@ export function settingsOf(raw: unknown): DeskSettingsData {
       typeof kept['panTiltFromMiddle'] === 'boolean'
         ? kept['panTiltFromMiddle']
         : DEFAULT_SETTINGS.panTiltFromMiddle,
+    patchChosenOnly: kept['patchChosenOnly'] === true,
+    patchColorsAsOne: kept['patchColorsAsOne'] === true,
+    patchLightNumbers: kept['patchLightNumbers'] === true,
   };
 }
 
@@ -375,6 +393,9 @@ export class DeskSettings {
   readonly stageHandles = computed(() => this.data().stageHandles);
   readonly guideKey = computed(() => this.data().guideKey);
   readonly panTiltFromMiddle = computed(() => this.data().panTiltFromMiddle);
+  readonly patchChosenOnly = computed(() => this.data().patchChosenOnly);
+  readonly patchColorsAsOne = computed(() => this.data().patchColorsAsOne);
+  readonly patchLightNumbers = computed(() => this.data().patchLightNumbers);
   /** The settings of the Settings view, without the shortcuts: what Export writes as "settings". */
   readonly settingsPart = computed(() => settingsPart(this.data()));
 
@@ -553,6 +574,21 @@ export class DeskSettings {
   /** Pan and tilt shown from the middle of their range (-50 to +50 per cent), or from its edge (0 to 100). */
   setPanTiltFromMiddle(fromMiddle: boolean): void {
     this.change({ panTiltFromMiddle: fromMiddle });
+  }
+
+  /** The faders of the Patch view: only those of the light chosen, or all of the universe. */
+  setPatchChosenOnly(only: boolean): void {
+    this.change({ patchChosenOnly: only });
+  }
+
+  /** The faders of the Patch view: each cell's colors on one fader with a color, or each on its own. */
+  setPatchColorsAsOne(asOne: boolean): void {
+    this.change({ patchColorsAsOne: asOne });
+  }
+
+  /** The keys under the faders of the Patch view: numbered in their light, or by their address. */
+  setPatchLightNumbers(inLight: boolean): void {
+    this.change({ patchLightNumbers: inLight });
   }
 
   setSoundRows(rows: RowCount): void {

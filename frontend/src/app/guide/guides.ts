@@ -1259,10 +1259,16 @@ export const GUIDES: readonly Guide[] = [
         text: 'How often it stands on the plan; a press shows it there, chosen.',
       },
       {
+        target: 'lm-patch-faders .ways',
+        frame: true,
+        title: 'How the faders show',
+        text: "Only the chosen light's; each light's colors on one fader, with a color picker; keys numbered in their light. The device keeps them.",
+      },
+      {
         target: 'lm-patch-faders .strip',
         frame: true,
         title: 'Faders',
-        text: 'The channel faders of Main, under the colors of their lights; a mark says what each does: a circle of its color, a square with a picture.',
+        text: 'The channel faders of Main, under the colors of their lights; a mark says what each does (a circle of its color, a square with a picture), and a press on it gives its choices.',
       },
     ],
   },

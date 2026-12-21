@@ -58,7 +58,10 @@ memories or levels above zero mean someone is using that desk.
   exists, it answers 404 for the page: start it again after building.
 - A few page tests can run out of time while the machine is busy (pictures made at the same time); run them again
   alone before suspecting the code.
-- One full backend run hung once with the test host idle; a run with `--blame-hang` passed and named nothing.
+- Full backend runs hung twice with the test host idle, the second time (2026-12-21) after 25 tests, with one test
+  server and one hub connection to it open: a hub test waited. `HubClient`'s calls wait for their answer with no
+  end while other messages keep coming; a deadline there would turn such a hang into a failure with a name. Both
+  times a run with `--blame-hang --blame-hang-timeout 90s --blame-hang-dump-type none` passed and named nothing.
   `OutputHubTests.SearchFindsTheNodesThatAnswerAndTellsADmxbox` is known to be flaky; a thread that throws after
   shutdown crashes the test host.
 - On Linux the runners are slower: tests wait for a condition, never a fixed time.

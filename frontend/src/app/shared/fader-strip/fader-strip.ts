@@ -56,10 +56,19 @@ export class FaderStrip {
    */
   readonly badged = input(false);
   readonly role = input<ChannelRole | null>(null);
+  /** The marker was pressed: the Patch view opens the channel's choices next to it (the marker's button, to stand by). */
+  readonly markPress = output<HTMLElement>();
   /** What a screen reader says for the level, when it says more than the number: "32, Open"; null for the number. */
   readonly valueText = input<string | null>(null);
   /** What the key prints in place of the number: a channel's number in its universe, 113 for channel 625. */
   readonly caption = input<number | null>(null);
+  /** For a fader that stands for several channels (the colors of a cell, on the Patch view): the last, after the caption. */
+  readonly captionLast = input<number | null>(null);
+  /**
+   * False for a fader that is no one channel's (the colors of a cell, on the Patch view): then no shortcut and no MIDI
+   * control find it by the channel's name.
+   */
+  readonly learnable = input(true);
   /** What screen readers and the note's field call the fader in place of "Channel 625": "Channel 113 (U2)". */
   readonly called = input<string | null>(null);
   /** The level the fader shows, 0 to 255. */
@@ -200,6 +209,10 @@ export class FaderStrip {
     if (event.button !== 0) return;
     (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
     this.keyHold.emit(true);
+  }
+
+  protected onMark(event: MouseEvent): void {
+    this.markPress.emit(event.currentTarget as HTMLElement);
   }
 
   protected onKey(event: KeyboardEvent, down: boolean): void {

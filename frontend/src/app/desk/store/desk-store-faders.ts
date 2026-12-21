@@ -1,11 +1,16 @@
 import { LightGroup, MAX_LEVEL, MEMORY_COUNT, StageLight } from '../desk-types';
 import { IDLE, MemoryContent } from '../function-mode';
 import {
+  cellColor,
+  cellColorChanges,
+  cellLevel,
+  cellLevelChanges,
   colorChanges,
   hasDimmer,
   intensityChanges,
   intensityOf,
   LevelChanges,
+  MixCell,
   mixedColor,
   mixesColor,
   panTiltOf,
@@ -179,6 +184,38 @@ export abstract class DeskStoreFaders extends DeskStoreState {
   fixturePositionChanges(light: StageLight, x: number, y: number): Map<number, number> {
     const axes = panTiltOf(light, typeOf(this.stage(), light));
     return axes ? new Map(positionChanges(axes, x, y)) : new Map();
+  }
+
+  /**
+   * One cell of a fixture in a color (the Patch view's "Colors as one" and the choices of a color channel): its red,
+   * green, blue, white and amber mix it at the level the cell has, full when it is dark; its UV stays as it is. A
+   * fixture that is dark comes up with it, so that the color shows, as with setFixtureColor.
+   */
+  setCellColor(light: StageLight, cell: MixCell, color: [number, number, number]): void {
+    if (cell.length === 0) return;
+    const shown = this.shownChannels();
+    const type = typeOf(this.stage(), light);
+    this.lastCellColors.set(cell[0].channel, color);
+    const changes = new Map(cellColorChanges(cell, color, cellLevel(cell, shown) || MAX_LEVEL));
+    if (!hasDimmer(light)) {
+      for (const [channel, level] of shutterOpening(light, type, shown)) changes.set(channel, level);
+    } else if (intensityOf(light, shown) === 0) {
+      for (const [channel, level] of intensityChanges(light, type, MAX_LEVEL, shown, color)) changes.set(channel, level);
+    }
+    this.setChannels(changes);
+  }
+
+  /**
+   * One cell's colors to a level (the fader of "Colors as one" on the Patch view): they keep their mix, and from dark
+   * come up in the color the cell had last, or white. Its UV, its dimmer and its shutter stay as they are, as with
+   * the faders of its channels.
+   */
+  setCellLevel(cell: MixCell, level: number): void {
+    if (cell.length === 0) return;
+    const shown = this.shownChannels();
+    const now = cellColor(cell, shown);
+    if (now) this.lastCellColors.set(cell[0].channel, now);
+    this.setChannels(cellLevelChanges(cell, level, shown, this.lastCellColors.get(cell[0].channel) ?? null));
   }
 
   /** The lights of a group, as the plan has them now. */

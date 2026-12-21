@@ -27,8 +27,43 @@ h3 {
 }
 
 .hint {
+  flex: 1 1 auto;
+  min-width: 0;
   color: var(--legend-dim);
   font-size: 12px;
+}
+
+/* how the faders show: three keys at the right, lit while their way is on (kept by the device) */
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-self: center;
+  margin-left: auto;
+}
+
+.ways button {
+  height: 26px;
+  padding: 0 9px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--legend);
+  font: inherit;
+  font-size: 12px;
+  font-stretch: 87.5%;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ways button:hover {
+  border-color: var(--legend-dim);
+}
+
+.ways button[aria-pressed='true'] {
+  border-color: #ffb020;
+  color: #ffb020;
 }
 
 .strip {
@@ -44,6 +79,14 @@ h3 {
   border: 1px solid var(--edge);
   border-radius: 6px;
   background: var(--well);
+}
+
+/* Only the chosen light, and none chosen */
+.empty {
+  align-self: center;
+  margin: 0 auto;
+  color: var(--legend-dim);
+  font-size: 13px;
 }
 
 /* what stands in for the strips not drawn, out of sight */

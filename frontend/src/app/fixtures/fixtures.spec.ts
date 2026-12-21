@@ -1,6 +1,10 @@
 import { UNIVERSE_SIZE, EMPTY_STAGE, FixtureType, StageLight, StagePlan, recordedStep, stepAfter } from '../desk/desk-types';
 import {
   applyLimits,
+  cellColor,
+  cellColorChanges,
+  cellLevel,
+  cellLevelChanges,
   channelName,
   colorChanges,
   fixtureLabels,
@@ -8,6 +12,7 @@ import {
   hsvOf,
   intensityChanges,
   intensityOf,
+  mixCells,
   panTiltOf,
   positionChanges,
   positionOf,
@@ -177,6 +182,30 @@ describe('the lights of the plan as fixtures', () => {
   it('mix a color, a white channel taking the white of it', () => {
     expect([...colorChanges(light('RGBW'), [255, 128, 128], 255)]).toEqual([[1, 253], [2, 0], [3, 0], [4, 255]]);
     expect([...colorChanges(light('RGBRGB'), [0, 0, 255], 128)]).toEqual([[1, 0], [2, 0], [3, 128], [4, 0], [5, 0], [6, 128]]);
+  });
+
+  it('mix the colors of one cell as one: its red, green, blue, white and amber, its UV left as it is', () => {
+    // a cell's colors that one color mixes: UV is no color of a picker, and one color alone has nothing to mix
+    const [front, back] = mixCells(light('DRGBWURGBU'));
+    expect(front.map((part) => `${part.letter}${part.channel}`)).toEqual(['R2', 'G3', 'B4', 'W5']);
+    expect(back.map((part) => `${part.letter}${part.channel}`)).toEqual(['R7', 'G8', 'B9']);
+    expect(mixCells(light('DW'))).toEqual([]);
+    expect(mixCells(light('PTD'))).toEqual([]);
+
+    // its level is its strongest color, its color what they mix at full
+    expect(cellLevel(front, levels(255, 128, 64, 0, 0))).toBe(128);
+    expect(cellColor(front, levels(255, 128, 64, 0, 0))).toEqual([255, 128, 0]);
+    expect(cellColor(front, levels(255))).toBeNull();
+
+    // a color: the cell mixes it as the whole light would, at the level asked; another cell and the UV stay
+    expect([...cellColorChanges(back, [255, 0, 255], 200)]).toEqual([[7, 200], [8, 0], [9, 200]]);
+    expect([...cellColorChanges(front, [255, 128, 128], 255)]).toEqual([...colorChanges(light('RGBW', { address: 2 }), [255, 128, 128], 255)]);
+
+    // a level: the colors keep their mix; from dark they come in the color the cell had last, or white
+    expect([...cellLevelChanges(front, 64, levels(0, 128, 64, 0, 0), null)]).toEqual([[2, 64], [3, 32], [4, 0], [5, 0]]);
+    expect([...cellLevelChanges(front, 0, levels(0, 128, 64, 0, 0), null)]).toEqual([[2, 0], [3, 0], [4, 0], [5, 0]]);
+    expect([...cellLevelChanges(back, 255, levels(), [0, 0, 255])]).toEqual([[7, 0], [8, 0], [9, 255]]);
+    expect([...cellLevelChanges(front, 100, levels(), null)]).toEqual([[2, 0], [3, 0], [4, 0], [5, 100]]);
   });
 
   it('point a moving head in 16 bits with its fine channel', () => {

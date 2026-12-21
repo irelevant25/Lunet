@@ -24,6 +24,24 @@
   height: 20px;
 }
 
+/* the marker of what the channel does: a press on it opens its choices */
+.mark {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  cursor: pointer;
+}
+
+.mark:hover lm-role-badge {
+  filter: brightness(1.35);
+  outline: 1px solid rgb(255 255 255 / 55%);
+  outline-offset: 1px;
+}
+
 lm-fader {
   justify-self: stretch;
 }

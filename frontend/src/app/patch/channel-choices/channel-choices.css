@@ -1,0 +1,149 @@
+/* The element takes no room in the view: only the window it opens is ever seen. */
+:host {
+  display: contents;
+}
+
+/* A small window next to the marker that opened it (its place is set when it opens), the faders still in sight
+   behind it. */
+dialog {
+  position: fixed;
+  inset: 0 auto auto 0;
+  box-sizing: border-box;
+  width: min(340px, calc(100vw / var(--zoom) - 16px));
+  max-height: calc(100dvh / var(--zoom) - 16px);
+  margin: 0;
+  padding: 12px 14px 14px;
+  overflow: auto;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  background: var(--panel-raised);
+  color: var(--legend);
+  font-size: 14px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 55%);
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 25%);
+}
+
+.head {
+  min-height: 30px;
+  padding-right: 40px; /* the ✕ stands there */
+}
+
+h2 {
+  margin: 0;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 30px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.facts {
+  margin: 0 0 12px;
+  color: var(--legend-dim);
+  font-size: 13px;
+}
+
+h3 {
+  margin: 14px 0 8px;
+  color: var(--legend-dim);
+  font-size: 12px;
+  font-stretch: 75%;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.facts + h3 {
+  margin-top: 0;
+}
+
+/* what the channel does at its values: a key for each, the one it stands in now lit */
+.ranges {
+  display: grid;
+  gap: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+}
+
+.ranges button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--well);
+  color: var(--legend);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ranges button:hover {
+  border-color: var(--legend-dim);
+}
+
+.ranges button[aria-pressed='true'] {
+  border-color: #ffb020;
+  background: color-mix(in srgb, #ffb020 16%, var(--well));
+  color: #fff;
+}
+
+.ranges .values {
+  flex: none;
+  color: var(--legend-dim);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the level: typed, or 0, Half and Full */
+.level {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.level label {
+  color: var(--legend-dim);
+  font-size: 13px;
+}
+
+.level input {
+  box-sizing: border-box;
+  width: 72px;
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--well);
+  color: var(--legend);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.level button {
+  min-width: 44px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--legend);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.level button:hover {
+  border-color: var(--legend-dim);
+  color: #fff;
+}

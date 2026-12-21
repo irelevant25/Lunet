@@ -454,6 +454,22 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     mark of the channel it refines, smaller; the pointer on a mark shows the channel's name. A light chosen on
     the map comes into sight there, in its color. The list and the map, and the faders, share the height of
     the window; a window lower than they need scrolls.
+  * **A press on a mark** opens the channel's choices in a small window next to it, as the Fixtures view offers
+    them for a whole light: a color of light (red, green, blue, white, amber) has the color picker of its light,
+    which mixes its colors (its UV stays as it is; a light that is dark comes up with it); a color wheel the colors
+    of the wheel; pan and tilt the pad of where the head points; a channel that does several things (a gobo, a
+    shutter, a mode) the list of them from the light's list, each a key that puts the channel at the first value
+    of it, the one it stands in now lit. Every one has its **Level**, typed or with **Zero**, **Half** and
+    **Full**. Each choice moves the faders at once; Esc, ✕ or a press outside closes the window.
+  * **Three keys** over the faders at the right, lit while they are on; the device keeps them:
+    * **Only the chosen light**: only the faders of the light chosen on the map (with none chosen, none).
+    * **Colors as one**: the red, green, blue, white and amber of each light on one fader (of each cell of a bar),
+      under a circle of the color they mix. Its fader moves them keeping their mix, and from dark brings them up in
+      the color they had last, or white; its key puts them to full and back to zero; its mark opens the color
+      picker. UV keeps its own fader, as the picker gives none. While a sequence is recorded the colors stand
+      apart again, so that each channel's key can go into it.
+    * **Numbers in the light**: the keys under the faders numbered in their light, 1 to its last channel (13
+      faders of a light of 13 channels: 1 to 13); a free channel keeps its number in the universe.
   * Lights that share channels (a project from before the patch could have them) are red on the map, and the
     line under the title says how many. Lights of the same kind on the same channels with the same color
     and limit were copies of one light: an older project brings them as one light at all their places.

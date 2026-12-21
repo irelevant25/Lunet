@@ -260,7 +260,10 @@ each plays, its value, its times and the moment of a sound it may wait for.
 The lights of the rig on their channels: dragged from the built-in lists onto a map of the universe, each a block
 in its color over the channels it covers, and never over another light. Under it are the channel faders of the
 universe, as on Main, each under the color of its light with a mark of what it does (a circle of its color, a
-square with a picture of a pan, a tilt, a dimmer, a strobe ...), and Clear as on Main. The list, the map and the faders grow
+square with a picture of a pan, a tilt, a dimmer, a strobe ...), and Clear as on Main. A press on a mark gives the
+channel's choices next to it: a color picker, the colors of a wheel, a pad for pan and tilt, or what the channel does
+at its values. Three keys show only the chosen light's faders, each light's colors on one fader with a color picker,
+or the keys numbered in their light. The list, the map and the faders grow
 with the window. A moving head can have limits of its pan and tilt, which nothing moves it past: its beam stays out
 of the eyes of the audience.
 

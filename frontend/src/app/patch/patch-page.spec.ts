@@ -2,7 +2,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { App } from '../app';
 import { DeskStore } from '../desk/desk-store';
-import { EMPTY_STAGE, StageLight, StagePlan } from '../desk/desk-types';
+import { EMPTY_STAGE, FixtureType, StageLight, StagePlan } from '../desk/desk-types';
 import { deskPageHelpers, FakeConnection, LIVE, startDeskPage } from '../testing/desk-page.testing';
 
 /** The desk program's lists of lights, as a pretend one answers: one moving head of two modes. */
@@ -57,7 +57,7 @@ describe('the desk page: the Patch view', () => {
   let fixture: ComponentFixture<App>;
   let page: HTMLElement;
   let store: DeskStore;
-  const { show, button, press, stackStands, until, textOf, stageLight } = deskPageHelpers(() => ({
+  const { show, button, buttonIn, press, stackStands, until, textOf, stageLight } = deskPageHelpers(() => ({
     connection,
     fixture,
     page,
@@ -522,6 +522,190 @@ describe('the desk page: the Patch view', () => {
     // beyond 100: 100
     await type(field('Pan at rest'), '150');
     expect(page.querySelector<HTMLInputElement>(field('Pan at rest'))!.value).toBe('100');
+  });
+
+/** A moving head of a list, with a color wheel and a shutter: what its channels do at their values. */
+  const HEAD: FixtureType = {
+    id: 1,
+    maker: 'Maker',
+    model: 'Head',
+    mode: '5-channel',
+    source: 'maker/head',
+    channels: [
+      { name: 'Pan', code: 'P', fine: null, ranges: [] },
+      { name: 'Tilt', code: 'T', fine: null, ranges: [] },
+      {
+        name: 'Color Wheel',
+        code: 'X',
+        fine: null,
+        ranges: [
+          { from: 0, to: 15, label: 'White', color: '#ffffff' },
+          { from: 16, to: 31, label: 'Red', color: '#ff0000' },
+          { from: 32, to: 255, label: 'Turns, slow to fast', color: null },
+        ],
+      },
+      {
+        name: 'Shutter',
+        code: 'S',
+        fine: null,
+        ranges: [
+          { from: 0, to: 31, label: 'Closed', color: null },
+          { from: 32, to: 63, label: 'Open', color: null },
+          { from: 64, to: 255, label: 'Strobe, slow to fast', color: null },
+        ],
+      },
+      { name: 'Dimmer', code: 'D', fine: null, ranges: [] },
+    ],
+  };
+
+  /** The head at 1 and a par of a dimmer, red, green, blue, white and UV at 10. */
+  async function headAndPar(): Promise<void> {
+    connection.emit('StageChanged', {
+      ...EMPTY_STAGE,
+      lights: [{ ...stageLight(1, 'Head', 1, 'PTXSD', null, 2, 2), type: 1 }, stageLight(2, 'Par', 10, 'DRGBWU', null, 4, 2)],
+      types: [HEAD],
+    } satisfies StagePlan);
+    await fixture.whenStable();
+  }
+
+  const choices = () => page.querySelector<HTMLDialogElement>('lm-channel-choices dialog')!;
+  const inChoices = (selector: string) => choices().querySelector<HTMLElement>(selector);
+  const mark = (channel: number) =>
+    page.querySelector<HTMLButtonElement>(`lm-patch-faders [data-channel="${channel}"] button.mark`)!;
+  const keyOf = (channel: number) =>
+    page.querySelector(`lm-patch-faders [data-channel="${channel}"] button.number`)?.textContent?.replace(/\s+/g, '');
+  const levels = (from: number, to: number) => store.channels().slice(from - 1, to);
+
+  it('a press on the mark of a fader gives its choices next to it: a color, the wheel, where it points, what it does, its level', async () => {
+    await headAndPar();
+    await show('/patch');
+
+    // the red of the par: the color picker of the light, which mixes its colors (the UV stays) and brings its dimmer up
+    expect(mark(11).getAttribute('aria-label')).toBe('Channel 11 (U1), Red: choices');
+    await press(mark(11));
+    expect(choices().open).toBe(true);
+    expect(inChoices('h2')?.textContent?.trim()).toBe('Red');
+    expect(inChoices('.facts')?.textContent?.trim()).toBe('Par, channel 11 (U1)');
+    expect([...choices().querySelectorAll('h3')].map((title) => title.textContent?.trim())).toEqual(['Color of the light']);
+    store.setChannel(15, 77);
+    await press(inChoices('button[aria-label="Blue"]') as HTMLButtonElement);
+    expect(levels(10, 15)).toEqual([255, 0, 0, 255, 0, 77]);
+
+    // its level: typed, or Zero, Half and Full
+    const level = inChoices('#channel-choices-level') as HTMLInputElement;
+    expect(level.value).toBe('0');
+    level.value = '300';
+    level.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(store.channels()[10]).toBe(255);
+    await press(buttonIn('lm-channel-choices', 'Half'));
+    expect(store.channels()[10]).toBe(128);
+
+    // ✕ closes it, and the focus is back on the mark
+    await press(buttonIn('lm-channel-choices', 'Close the window'));
+    expect(choices().open).toBe(false);
+    expect(document.activeElement).toBe(mark(11));
+
+    // the wheel of the head: its colors, and what it does at its values, the one it stands in lit
+    await press(mark(3));
+    expect(inChoices('h2')?.textContent?.trim()).toBe('Color Wheel');
+    expect([...choices().querySelectorAll('h3')].map((title) => title.textContent?.trim())).toEqual([
+      'Colors of the wheel',
+      'What it does',
+    ]);
+    await press(inChoices('[aria-label="Color wheel"] button[aria-label="Red"]') as HTMLButtonElement);
+    expect(store.channels()[2]).toBe(16);
+    const ranges = () =>
+      [...choices().querySelectorAll('.ranges button')].map(
+        (key) =>
+          `${key.querySelector('.label')?.textContent?.trim()} ${key.querySelector('.values')?.textContent?.trim()}${key.getAttribute('aria-pressed') === 'true' ? '*' : ''}`,
+      );
+    expect(ranges()).toEqual(['White 0 to 15', 'Red 16 to 31*', 'Turns, slow to fast 32 to 255']);
+    await press(choices().querySelectorAll<HTMLButtonElement>('.ranges button')[2]);
+    expect(store.channels()[2]).toBe(32);
+    expect(ranges()[2]).toBe('Turns, slow to fast 32 to 255*');
+
+    // the shutter: what it does; the pan: where the head points
+    await press(mark(4));
+    expect(ranges()).toEqual(['Closed 0 to 31*', 'Open 32 to 63', 'Strobe, slow to fast 64 to 255']);
+    await press(choices().querySelectorAll<HTMLButtonElement>('.ranges button')[1]);
+    expect(store.channels()[3]).toBe(32);
+    await press(mark(1));
+    expect(inChoices('lm-position-pad')).toBeTruthy();
+    expect(inChoices('lm-color-picker')).toBeNull();
+    await press(buttonIn('lm-channel-choices', 'Full'));
+    expect(store.channels()[0]).toBe(255);
+  });
+
+  it('three keys over the faders: only the chosen light, colors as one, numbers in the light; the device keeps them', async () => {
+    await headAndPar();
+    await show('/patch');
+    const way = (name: string) => button(name);
+    expect(['Only the chosen light', 'Colors as one', 'Numbers in the light'].map((name) => way(name).getAttribute('aria-pressed'))).toEqual([
+      'false',
+      'false',
+      'false',
+    ]);
+    const drawn = () =>
+      [...page.querySelectorAll<HTMLElement>('lm-patch-faders lm-fader-strip')].map(
+        (strip) => strip.dataset['colors'] ?? strip.dataset['channel'],
+      );
+    expect(drawn().slice(0, 16)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13', '14', '15', '16']);
+
+    // Colors as one: the red, green, blue and white of the par on one fader; its UV keeps its own
+    await press(way('Colors as one'));
+    expect(way('Colors as one').getAttribute('aria-pressed')).toBe('true');
+    expect(JSON.parse(localStorage.getItem('lumenet-settings') ?? '{}').patchColorsAsOne).toBe(true);
+    expect(drawn().slice(8, 13)).toEqual(['9', '10', '11-14', '15', '16']);
+    expect(keyOf(11)).toBe('11-14');
+    const colors = page.querySelector<HTMLElement>('lm-patch-faders [data-colors="11-14"]')!;
+    expect(colors.querySelector('lm-fader')?.getAttribute('aria-label')).toBe('Color of Par, channels 11 to 14 (U1)');
+    expect(colors.querySelector('lm-fader')?.hasAttribute('data-fader')).toBe(false); // no shortcut or MIDI finds it as channel 11
+    expect([...colors.querySelectorAll<HTMLInputElement>('.note input')].map((field) => field.placeholder)).toEqual(['Par', 'Color']);
+    expect(colors.querySelector<HTMLElement>('lm-role-badge')?.style.getPropertyValue('--fill')).toBe('transparent');
+
+    // its fader moves them keeping their mix: from dark, white (the white channel); its mark shows the color
+    colors.querySelector('lm-fader')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }));
+    await fixture.whenStable();
+    expect(levels(11, 15)).toEqual([0, 0, 0, 255, 0]);
+    expect(colors.querySelector<HTMLElement>('lm-role-badge')?.style.getPropertyValue('--fill')).toBe('#ffffff');
+
+    // its mark: the color picker of the cell; its key: to zero, and back in the color it had
+    await press(colors.querySelector<HTMLButtonElement>('button.mark')!);
+    expect(inChoices('h2')?.textContent?.trim()).toBe('Color');
+    expect(inChoices('.facts')?.textContent?.trim()).toBe('Par, channels 11 to 14 (U1)');
+    expect(choices().querySelectorAll('h3').length).toBe(0); // the title says "Color" already
+    await press(inChoices('button[aria-label="Magenta"]') as HTMLButtonElement);
+    expect(levels(11, 14)).toEqual([255, 0, 255, 0]);
+    await press(buttonIn('lm-channel-choices', 'Close the window'));
+    await press(colors.querySelector<HTMLButtonElement>('button.number')!);
+    expect(levels(11, 14)).toEqual([0, 0, 0, 0]);
+    await press(colors.querySelector<HTMLButtonElement>('button.number')!);
+    expect(levels(11, 14)).toEqual([255, 0, 255, 0]);
+
+    // while a sequence is recorded, the colors stand apart, so that each channel's key can go into it
+    store.mode.set({ kind: 'recording', memory: 9 });
+    await fixture.whenStable();
+    expect(drawn().slice(9, 15)).toEqual(['10', '11', '12', '13', '14', '15']);
+    store.mode.set({ kind: 'idle' });
+    await fixture.whenStable();
+
+    // Numbers in the light: each light's keys from 1; a free channel keeps its number
+    await press(way('Numbers in the light'));
+    expect([1, 5, 6, 9, 10, 11, 15].map(keyOf)).toEqual(['1', '5', '6', '9', '1', '2-5', '6']);
+
+    // Only the chosen light: none chosen, none shown; the par chosen, its faders alone
+    await press(way('Only the chosen light'));
+    expect(drawn()).toEqual([]);
+    expect(textOf('lm-patch-faders .empty')).toBe('Only the chosen light shows here: a click on one in the map chooses it.');
+    await press(page.querySelector<HTMLButtonElement>('lm-patch-map .light[data-light="2"]'));
+    expect(drawn()).toEqual(['10', '11-14', '15']);
+
+    // the device keeps all three
+    const kept = JSON.parse(localStorage.getItem('lumenet-settings') ?? '{}');
+    expect([kept.patchChosenOnly, kept.patchColorsAsOne, kept.patchLightNumbers]).toEqual([true, true, true]);
+    await press(way('Colors as one'));
+    expect(drawn()).toEqual(['10', '11', '12', '13', '14', '15']);
   });
 
   it('the patch cannot be changed while the stack is live', async () => {

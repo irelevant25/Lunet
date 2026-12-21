@@ -9,10 +9,13 @@
     [style.--mark]="mark()?.color ?? 'transparent'"
   ></span>
   @if (badged()) {
-    <!-- the Patch view: what the channel does, a circle in its color of light or a square with a picture -->
+    <!-- the Patch view: what the channel does, a circle in its color of light or a square with a picture; a press on it
+         opens its choices -->
     <span class="role">
       @if (role(); as role) {
-        <lm-role-badge [role]="role" />
+        <button type="button" class="mark" [attr.aria-label]="name() + ', ' + role.title + ': choices'" (click)="onMark($event)">
+          <lm-role-badge [role]="role" />
+        </button>
       }
     </span>
   }
@@ -21,7 +24,7 @@
 
 <!-- data-fader: its name for MIDI ("fader.channel.12"), for Listen of the MIDI panel -->
 <lm-fader
-  [attr.data-fader]="'fader.' + kind() + '.' + number()"
+  [attr.data-fader]="learnable() ? 'fader.' + kind() + '.' + number() : null"
   [value]="value()"
   [ownLevel]="ownLevel()"
   [label]="name()"
@@ -35,12 +38,13 @@
   type="button"
   translate="no"
   class="number notranslate"
+  [class.range]="captionLast() !== null"
   [class.marked]="steps().length > 0"
   [tone]="keyTone()"
   [level]="lampLevel()"
   [blink]="blink()"
   [attr.aria-label]="keyName()"
-  [attr.data-action]="kind() + '.' + number()"
+  [attr.data-action]="learnable() ? kind() + '.' + number() : null"
   (click)="keyPress.emit()"
   (pointerdown)="onPointerDown($event)"
   (pointerup)="keyHold.emit(false)"
@@ -53,7 +57,12 @@
     <!-- the steps of the sequence being recorded that use this key -->
     <span class="steps" aria-hidden="true">{{ steps().join(',') }}</span>
   }
-  {{ caption() ?? number() }}
+  @if (captionLast() !== null) {
+    <!-- a fader that stands for several channels: the first and the last, as the keys of a page of them -->
+    {{ caption() ?? number() }}-<wbr />{{ captionLast() }}
+  } @else {
+    {{ caption() ?? number() }}
+  }
   @if (kind() === 'effect') {
     <!-- where the effect is in its cycle while it runs: a bar along the bottom of its key -->
     <span class="cycle" [lmCycle]="cycle()"></span>

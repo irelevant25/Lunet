@@ -1,0 +1,55 @@
+<dialog #dialog lmDialog aria-labelledby="channel-choices-title" (dismiss)="close()" (close)="onClosed()">
+  @if (view(); as view) {
+    <div class="head">
+      <h2 id="channel-choices-title">{{ view.title }}</h2>
+      <button type="button" class="dialog-close" aria-label="Close the window" title="Close" (click)="close()">✕</button>
+    </div>
+    <p class="facts">{{ view.facts }}</p>
+
+    @if (view.cell) {
+      @if (view.cellTitle) {
+        <h3>{{ view.cellTitle }}</h3>
+      }
+      <lm-color-picker [mixes]="true" [color]="view.cellHex" (pick)="pick($event)" />
+    }
+
+    @if (view.slots.length > 0) {
+      <h3>Colors of the wheel</h3>
+      <lm-color-picker [slots]="view.slots" [color]="view.slotHex" (pick)="pick($event)" />
+    }
+
+    @if (view.pad; as pad) {
+      <h3>Where it points</h3>
+      <lm-position-pad [x]="pad.x" [y]="pad.y" [bounds]="view.bounds" (move)="point($event)" />
+    }
+
+    @if (view.ranges.length > 0) {
+      <h3 id="channel-choices-ranges">What it does</h3>
+      <div class="ranges" role="group" aria-labelledby="channel-choices-ranges">
+        @for (range of view.ranges; track $index) {
+          <button type="button" [attr.aria-pressed]="$index === view.current" (click)="setLevel(range.from)">
+            <span class="label">{{ range.label }}</span>
+            <span class="values">{{ valuesOf(range) }}</span>
+          </button>
+        }
+      </div>
+    }
+
+    <div class="level">
+      <label for="channel-choices-level">Level</label>
+      <input
+        id="channel-choices-level"
+        type="number"
+        inputmode="numeric"
+        min="0"
+        [max]="maxLevel"
+        step="1"
+        [value]="view.level"
+        (change)="typeLevel($event)"
+      />
+      <button type="button" (click)="setLevel(0)">Zero</button>
+      <button type="button" (click)="setLevel(128)">Half</button>
+      <button type="button" (click)="setLevel(maxLevel)">Full</button>
+    </div>
+  }
+</dialog>
