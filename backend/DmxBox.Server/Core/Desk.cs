@@ -382,6 +382,13 @@ internal sealed partial class Desk
             // channel stays at its level, whatever the rest did
             foreach (AxisLimit limit in _roles.AxisLimits)
                 limit.Apply(output);
+
+            // then a head's pan and tilt as its own channels take them (turned round, swapped), and the curves of the
+            // channels: what the desk gives stays the desk's own until here, so movements start from where heads point
+            foreach (AxisTurn turn in _roles.AxisTurns)
+                turn.Apply(output);
+            foreach (CurveRule curve in _roles.Curves)
+                curve.Apply(output);
             foreach ((int channel, byte level) in _parked)
             {
                 if (channel < output.Length)

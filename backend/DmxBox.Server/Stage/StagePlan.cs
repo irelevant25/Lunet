@@ -652,6 +652,41 @@ public sealed record StageLight(int Id, string Name, int Address, string Channel
     public bool HasHome => HomePan > 0 || HomeTilt > 0;
 
     /// <summary>
+    /// True for a moving head whose own pan channel turns the other way round: what the desk gives its pan goes out as
+    /// the whole range less it (65535 less it in 16 bits), as one of the last steps before the light, after the limits.
+    /// Heads that hang facing each other, or one upside down among standing ones, then move alike: a circle turns the
+    /// same way on all of them (the review's X5). Effects, presets, the pad, the home and the limits keep to the desk's
+    /// own pan; the plan and the 3D view show the head as it really points.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool PanInvert { get; init; }
+
+    /// <summary>True for a moving head whose own tilt channel turns the other way round, see <see cref="PanInvert"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool TiltInvert { get; init; }
+
+    /// <summary>
+    /// True for a moving head whose pan channel gets what the desk gives its tilt and the other way round (before the
+    /// inversions, which are of the head's own channels), see <see cref="PanInvert"/>.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SwapPanTilt { get; init; }
+
+    /// <summary>True when the head's pan or tilt is turned round or the two swapped on the way out.</summary>
+    [JsonIgnore]
+    public bool HasAxisTurns => PanInvert || TiltInvert || SwapPanTilt;
+
+    /// <summary>
+    /// How some of its channels give their level, one of the last steps before the light (the review's X6): a channel
+    /// that only switches (a relay, a fan, a motor: off below half, full from half on), or a floor that a filament lamp
+    /// keeps warm at (also at 0, also in Black out). Empty: every channel as it is.
+    /// </summary>
+    public ChannelCurve[] Curves { get; init; } = [];
+
+    /// <summary>The highest floor a channel can keep, in per cent.</summary>
+    public const int MaxFloor = 50;
+
+    /// <summary>
     /// How wide its beam opens, in degrees (1 to <see cref="MaxBeam"/>), as the 3D view draws it; 0 for as wide as a
     /// light of its kind usually is there (a moving head 15°, a PAR 25° ...).
     /// </summary>
@@ -706,6 +741,8 @@ public sealed record StageLight(int Id, string Name, int Address, string Channel
             && Type == other.Type && Limit == other.Limit && Note == other.Note && Mark == other.Mark
             && PanLow == other.PanLow && PanHigh == other.PanHigh && TiltLow == other.TiltLow && TiltHigh == other.TiltHigh
             && HomePan == other.HomePan && HomeTilt == other.HomeTilt
+            && PanInvert == other.PanInvert && TiltInvert == other.TiltInvert && SwapPanTilt == other.SwapPanTilt
+            && (Curves ?? []).SequenceEqual(other.Curves ?? [])
             && Beam == other.Beam && PanRange == other.PanRange && TiltRange == other.TiltRange
             && (Places ?? []).SequenceEqual(other.Places ?? []);
     }
@@ -780,6 +817,23 @@ public sealed record StageLight(int Id, string Name, int Address, string Channel
             keptPlaces[index] = place.Checked(plan, places.Length == 1 ? where : $"{where}, at place {index + 1},");
         }
 
+        // a curve for a channel the light has, one for each channel; a floor of 1 to MaxFloor per cent
+        ChannelCurve[] curves = Curves ?? [];
+        foreach (ChannelCurve curve in curves)
+        {
+            if (curve is null || curve.Channel < 1 || curve.Channel > channels.Length)
+                throw new DeskException($"{where} has {channels.Length} channels: a curve is for one of them.");
+            if (curve.Kind is not (ChannelCurve.Switch or ChannelCurve.Floor))
+                throw new DeskException($"{where}: a channel's curve is \"{ChannelCurve.Switch}\" or \"{ChannelCurve.Floor}\", not \"{curve.Kind}\".");
+            if (curve.Kind == ChannelCurve.Floor && (curve.Percent < 1 || curve.Percent > MaxFloor))
+                throw new DeskException($"{where} can keep a channel at a floor of 1 to {MaxFloor} per cent, not {curve.Percent}.");
+        }
+
+        if (curves.Select(curve => curve.Channel).Distinct().Count() != curves.Length)
+            throw new DeskException($"{where} has two curves for one channel.");
+
+        // a turn needs the axis it turns, a swap both
+        bool pan = channels.Contains('P'), tilt = channels.Contains('T');
         return this with
         {
             Name = name,
@@ -787,6 +841,10 @@ public sealed record StageLight(int Id, string Name, int Address, string Channel
             Channels = channels,
             Color = color,
             Places = keptPlaces,
+            PanInvert = PanInvert && pan,
+            TiltInvert = TiltInvert && tilt,
+            SwapPanTilt = SwapPanTilt && pan && tilt,
+            Curves = [.. curves.Select(curve => curve.Kind == ChannelCurve.Switch ? curve with { Percent = 0 } : curve).OrderBy(curve => curve.Channel)],
         };
     }
 }
@@ -972,4 +1030,18 @@ public sealed record Truss(int Id, double X, double Y, int Angle)
             Height = Math.Round(Height, 2),
         };
     }
+}
+
+/// <summary>How one channel of a light gives its level, see <see cref="StageLight.Curves"/>.</summary>
+/// <param name="Channel">The channel of the light, from 1.</param>
+/// <param name="Kind"><see cref="Switch"/> or <see cref="Floor"/>.</param>
+/// <param name="Percent">For a floor, how high it keeps the channel at least, 1 to <see cref="StageLight.MaxFloor"/> per cent; 0 for a switch.</param>
+/// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
+public sealed record ChannelCurve(int Channel, string Kind, int Percent = 0)
+{
+    /// <summary>The channel only switches: 0 below half (128), full from half on.</summary>
+    public const string Switch = "switch";
+
+    /// <summary>The channel keeps at least its floor, also at 0: a filament lamp kept warm.</summary>
+    public const string Floor = "floor";
 }

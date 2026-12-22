@@ -104,11 +104,41 @@ h3 {
 }
 
 /* the level: typed, or 0, Half and Full */
-.level {
+.level,
+.curve {
   display: flex;
   align-items: center;
   gap: 6px;
   margin-top: 14px;
+}
+
+/* the curve of the channel: a list, and the floor's per cent beside it */
+.curve {
+  flex-wrap: wrap;
+}
+
+.curve label,
+.curve .unit {
+  color: var(--legend-dim);
+  font-size: 13px;
+}
+
+.curve select,
+.curve input {
+  box-sizing: border-box;
+  height: 30px;
+  padding: 0 6px;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--panel);
+  color: var(--legend);
+  font: inherit;
+  font-size: 14px;
+}
+
+.curve input {
+  width: 64px;
+  text-align: right;
 }
 
 .level label {

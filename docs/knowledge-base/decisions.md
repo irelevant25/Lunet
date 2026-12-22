@@ -608,6 +608,12 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   at a time, under its lines: for each port the universe, how often it sent (or how long ago) and a grid of its 512
   levels; for a dmxbox, what the desk sent it (the box frames the DMX itself). The page asks four times a second
   while it is open.
+- **Invert and Swap of a head (X5), decided here:** three ticks under the Home on Patch; applied on the way out, after
+  the limits, so the faders, effects, presets, pad, Home and limits keep the desk's own pan and tilt; Swap comes
+  before the inversions, which are of the head's own channels. The plan and 3D show the head as it really points.
+- **A curve for a channel (X6), decided here:** in a channel's choices on Patch, "On the way out": As it is, Switch
+  (off below half, full from half), or Floor (5 % at first, 1 to 50 %), which stays at 0 and in Black out (a filament
+  lamp kept warm). After the turns, before parked channels. Both are file version 29.
 - **Earlier versions (F13), decided here:** the last three versions of each project, in "Earlier versions" beside its
   file (the review's own suggestion), set aside as the new file takes their place; the Earlier tab of Load brings one
   back as its project, not saved, so that Save makes it the project again.

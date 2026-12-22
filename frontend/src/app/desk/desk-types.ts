@@ -226,6 +226,34 @@ export interface StageLight {
   /** How far a moving head's pan and tilt turn from end to end, in degrees; 0 or missing for 540 and 270, as most heads do. */
   panRange?: number;
   tiltRange?: number;
+  /**
+   * True for a moving head whose own pan channel turns the other way round on the way out, after the limits: heads
+   * that hang facing each other, or one upside down, then move alike. The desk's own pan (the faders, effects, presets,
+   * the pad, the home, the limits) stays as it is; the plan and 3D show the head as it really points. Missing: false.
+   */
+  panInvert?: boolean;
+  /** True for a moving head whose own tilt channel turns the other way round, see panInvert. Missing: false. */
+  tiltInvert?: boolean;
+  /** True for a moving head whose pan gets the desk's tilt and the other way round, before the inversions. Missing: false. */
+  swapPanTilt?: boolean;
+  /** How some of its channels give their level: a switch, or a floor a filament lamp keeps; missing or empty for none. */
+  curves?: ChannelCurve[];
+}
+
+/** The highest floor a channel can keep, in per cent (StageLight.MaxFloor of the desk program). */
+export const MAX_FLOOR = 50;
+
+/**
+ * How a channel of a light gives its level on the way out: "switch" (0 below half, full from half on: a relay, a fan, a
+ * motor), or "floor" (at least `percent`, also at 0 and in Black out: a filament lamp kept warm).
+ */
+export interface ChannelCurve {
+  /** The channel of the light, from 1. */
+  channel: number;
+  /** "switch" or "floor". */
+  kind: string;
+  /** For a floor, 1 to MAX_FLOOR per cent; 0 or missing for a switch. */
+  percent?: number;
 }
 
 /** A place of a light on the stage plan: where one of its lamps hangs, and how it is drawn there. */

@@ -488,7 +488,10 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     of the wheel; pan and tilt the pad of where the head points; a channel that does several things (a gobo, a
     shutter, a mode) the list of them from the light's list, each a key that puts the channel at the first value
     of it, the one it stands in now lit. Every one has its **Level**, typed or with **Zero**, **Half** and
-    **Full**. Each choice moves the faders at once; Esc, ✕ or a press outside closes the window.
+    **Full**. Each choice moves the faders at once; Esc, ✕ or a press outside closes the window. **On the way out**
+    gives a channel a curve: **As it is**; **Switch**, for a relay, a fan or a motor: off below half, full from half
+    on; or **Floor**, a per cent (5 at first, up to 50) it keeps at least, also at 0 and in Black out, to keep a
+    filament lamp warm. Saved as file version 29.
   * **Three keys** over the faders at the right, lit while they are on; the device keeps them:
     * **Only the chosen light**: only the faders of the light chosen on the map (with none chosen, none).
     * **Colors as one**: the red, green, blue, white and amber of each light on one fader (of each cell of a bar),
@@ -734,6 +737,12 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     of an older project keeps resting there until its Home is set). A pan or a tilt at 0 from a fader or a memory
     (and its fine channel at 0) is the home; the limits still hold it. A project with a head that has a home is
     saved as file version 24, which Lunet 0.1.83 and older cannot open.
+  * **Invert pan**, **Invert tilt** and **Swap** (a moving head, on the Patch view, under its Home): the head's own
+    pan or tilt channel turns the other way round, and Swap gives its pan what the desk gives its tilt and the other
+    way round (first, before the inversions). Heads that hang facing each other, or one upside down among standing
+    ones, then move alike: a circle turns the same way on all of them, a fan opens on both sides. It happens on the
+    way out, after the limits: the faders, the effects, the presets, the pad, the Home and the limits keep the desk's
+    own pan and tilt; the plan and 3D show where the head really points. Saved as file version 29.
   * On Main the note fields of a fixture's channels show, dimmed, what the plan says each channel is
     ("Spot 1", "Pan") where no note was typed; the lists of steps name the channels so too. A band in the
     light's color stands over the channel faders of each light of the patch, from its first channel to its

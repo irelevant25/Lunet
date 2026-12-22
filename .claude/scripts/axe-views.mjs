@@ -6,6 +6,8 @@
 //   SIZES=1366,phone VIEWS=/,/stack node ...                some of them
 //   EXAMPLE="5 Effects" node ...                            another example on the desk first (else "9 A concert")
 //
+// In Git Bash put MSYS_NO_PATHCONV=1 before VIEWS: it turns "/patch" into a path of Windows otherwise.
+//
 // It prints each rule that fails with where and a few of its places, writes them all to <scratch>/axe-views.json,
 // and ends with exit code 1 while anything fails. The page must be built into the test desk's page folder first.
 import { readFileSync, writeFileSync } from 'node:fs';

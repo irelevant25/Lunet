@@ -291,6 +291,18 @@ export interface BoxView {
   readonly model: number | null;
 }
 
+export interface ChannelCurve {
+  readonly channel: number;
+  readonly kind: string;
+  readonly percent: number;
+}
+
+export interface ChannelCurveSent {
+  readonly channel: number;
+  readonly kind: string;
+  readonly percent?: number;
+}
+
 export interface ChannelLevels {
   readonly channels: number[];
   readonly levels: number[];
@@ -1211,6 +1223,10 @@ export interface StageLight {
   readonly tiltHigh: number;
   readonly homePan: number;
   readonly homeTilt: number;
+  readonly panInvert?: boolean;
+  readonly tiltInvert?: boolean;
+  readonly swapPanTilt?: boolean;
+  readonly curves: ChannelCurve[];
   readonly beam: number;
   readonly panRange: number;
   readonly tiltRange: number;
@@ -1233,6 +1249,10 @@ export interface StageLightSent {
   readonly tiltHigh?: number;
   readonly homePan?: number;
   readonly homeTilt?: number;
+  readonly panInvert?: boolean;
+  readonly tiltInvert?: boolean;
+  readonly swapPanTilt?: boolean;
+  readonly curves?: readonly ChannelCurveSent[];
   readonly beam?: number;
   readonly panRange?: number;
   readonly tiltRange?: number;

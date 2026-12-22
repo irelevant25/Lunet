@@ -49,6 +49,8 @@ import { FunctionMode, IDLE } from '../function-mode';
 import {
   applyAxisHomes,
   applyAxisLimits,
+  applyAxisTurns,
+  applyCurves,
   applyLimits,
   AttributePart,
   ColorMix,
@@ -438,6 +440,10 @@ export abstract class DeskStoreState {
     }
     // last of all, as the desk program does: a pan or a tilt stays between the limits of its light
     applyAxisLimits(levels, roles.axisLimits);
+    // then a head's pan and tilt as its own channels take them, and the curves of channels: the page's own levels
+    // (the pads, where a movement starts) stay those of the desk
+    applyAxisTurns(levels, roles.axisTurns);
+    applyCurves(levels, roles.curves);
     return levels;
   }
 

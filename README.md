@@ -270,7 +270,8 @@ channel's choices next to it: a color picker, the colors of a wheel, a pad for p
 at its values. Three keys show only the chosen light's faders, each light's colors on one fader with a color picker,
 or the keys numbered in their light. The list, the map and the faders grow
 with the window. A moving head can have limits of its pan and tilt, which nothing moves it past: its beam stays out
-of the eyes of the audience.
+of the eyes of the audience; its pan or tilt can be turned round, or the two swapped, so that heads hanging facing
+each other move alike. A channel can switch (a fan, a relay) or keep a filament lamp warm.
 
 ### Stage
 

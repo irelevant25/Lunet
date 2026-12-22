@@ -230,6 +230,48 @@
         }
         <span class="unit" aria-hidden="true">%</span>
       </span>
+
+      <!-- how the head's own channels take its pan and tilt: for heads that hang facing each other, or one upside down -->
+      <span
+        class="axes turns"
+        role="group"
+        aria-label="How the head's own channels take its pan and tilt"
+        title="Turns the head's pan or tilt the other way round, or swaps them, on the way out, after the limits: heads that hang facing each other, or one upside down, then move alike. The faders, effects, presets and the pad keep the desk's own."
+      >
+        @if (axes.pan) {
+          <label class="turn">
+            <input
+              type="checkbox"
+              [checked]="!!light.panInvert"
+              [disabled]="state.locked()"
+              (change)="setTurn(light, 'panInvert', $event)"
+            />
+            Invert pan
+          </label>
+        }
+        @if (axes.tilt) {
+          <label class="turn">
+            <input
+              type="checkbox"
+              [checked]="!!light.tiltInvert"
+              [disabled]="state.locked()"
+              (change)="setTurn(light, 'tiltInvert', $event)"
+            />
+            Invert tilt
+          </label>
+        }
+        @if (axes.pan && axes.tilt) {
+          <label class="turn">
+            <input
+              type="checkbox"
+              [checked]="!!light.swapPanTilt"
+              [disabled]="state.locked()"
+              (change)="setTurn(light, 'swapPanTilt', $event)"
+            />
+            Swap
+          </label>
+        }
+      </span>
     }
 
     <div class="marks" role="group" aria-label="Its color on the map and the faders">

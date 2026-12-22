@@ -57,6 +57,83 @@ export interface PlanRoles {
   readonly axisLimits: readonly AxisLimit[];
   /** The pans and tilts that rest at a home of their lights (see AxisHome). */
   readonly axisHomes: readonly AxisHome[];
+  /** The heads whose pan or tilt turns round, or whose two swap, on the way out (see AxisTurn). */
+  readonly axisTurns: readonly AxisTurn[];
+  /** The channels that switch or keep a floor, on the way out (see CurveRule). */
+  readonly curves: readonly CurveRule[];
+}
+
+/**
+ * How a head's pan and tilt go out, as the desk program turns them (PlanRoles.cs, AxisTurn): swapped first, then each of
+ * the head's own channels turned the other way round, in 16 bits where it has a fine channel. Channels from 0; -1: none.
+ */
+export interface AxisTurn {
+  readonly pan: number;
+  readonly panFine: number;
+  readonly tilt: number;
+  readonly tiltFine: number;
+  readonly swap: boolean;
+  readonly invertPan: boolean;
+  readonly invertTilt: boolean;
+}
+
+/** The turn of a light's pan and tilt; null for a light without them, or with nothing turned. */
+export function axisTurnOf(light: StageLight, type: FixtureType | undefined): AxisTurn | null {
+  const first = light.address - 1;
+  const pan = light.channels.indexOf('P');
+  const tilt = light.channels.indexOf('T');
+  const fineOf = (coarse: number) =>
+    coarse < 0 || !type ? -1 : type.channels.findIndex((channel) => channel.code === 'F' && channel.fine === coarse);
+  const at = (offset: number) => (offset < 0 ? -1 : first + offset);
+  const invertPan = !!light.panInvert && pan >= 0;
+  const invertTilt = !!light.tiltInvert && tilt >= 0;
+  const swap = !!light.swapPanTilt && pan >= 0 && tilt >= 0;
+  return invertPan || invertTilt || swap
+    ? { pan: at(pan), panFine: at(fineOf(pan)), tilt: at(tilt), tiltFine: at(fineOf(tilt)), swap, invertPan, invertTilt }
+    : null;
+}
+
+/** Turns the pans and tilts in `levels` (changed in place) as their heads take them, as the desk program does. */
+export function applyAxisTurns(levels: number[], turns: readonly AxisTurn[]): void {
+  const read = (coarse: number, fine: number) =>
+    coarse < 0 ? -1 : fine >= 0 ? levels[coarse] * 256 + levels[fine] : levels[coarse] * 257;
+  const write = (coarse: number, fine: number, value: number) => {
+    if (coarse < 0 || value < 0) return;
+    if (fine >= 0) {
+      levels[coarse] = Math.floor(value / 256);
+      levels[fine] = value % 256;
+    } else {
+      levels[coarse] = Math.round(value / 257);
+    }
+  };
+  for (const turn of turns) {
+    let pan = read(turn.pan, turn.panFine);
+    let tilt = read(turn.tilt, turn.tiltFine);
+    if (turn.swap) [pan, tilt] = [tilt, pan];
+    if (turn.invertPan && pan >= 0) pan = 65535 - pan;
+    if (turn.invertTilt && tilt >= 0) tilt = 65535 - tilt;
+    write(turn.pan, turn.panFine, pan);
+    write(turn.tilt, turn.tiltFine, tilt);
+  }
+}
+
+/** A channel with a curve (PlanRoles.cs, CurveRule): channel 1 at 0; a switch, else the floor it keeps, 0 to 255. */
+export interface CurveRule {
+  readonly channel: number;
+  readonly switches: boolean;
+  readonly floor: number;
+}
+
+/** Gives the channels in `levels` (changed in place) their curves, as the desk program does. */
+export function applyCurves(levels: number[], curves: readonly CurveRule[]): void {
+  for (const curve of curves) {
+    if (curve.channel < 0 || curve.channel >= levels.length) continue;
+    levels[curve.channel] = curve.switches
+      ? levels[curve.channel] >= 128
+        ? MAX_LEVEL
+        : 0
+      : Math.max(levels[curve.channel], curve.floor);
+  }
 }
 
 /**
@@ -168,6 +245,8 @@ export function rolesOf(plan: StagePlan): PlanRoles {
   const limits: LimitRule[] = [];
   const axisLimits: AxisLimit[] = [];
   const axisHomes: AxisHome[] = [];
+  const axisTurns: AxisTurn[] = [];
+  const curves: CurveRule[] = [];
   for (const light of plan.lights) {
     const first = light.address - 1;
     const letters = light.channels;
@@ -184,8 +263,17 @@ export function rolesOf(plan: StagePlan): PlanRoles {
     if ((light.limit ?? NO_LIMIT) < NO_LIMIT) limits.push(limitRule(light, device));
     if (hasAxisLimits(light)) axisLimits.push(...axisLimitsOf(light, typeOf(plan, light)));
     if (hasHome(light)) axisHomes.push(...axisHomesOf(light, typeOf(plan, light)));
+    const turn = axisTurnOf(light, typeOf(plan, light));
+    if (turn) axisTurns.push(turn);
+    for (const curve of light.curves ?? []) {
+      curves.push({
+        channel: first + curve.channel - 1,
+        switches: curve.kind === 'switch',
+        floor: Math.round(((curve.percent ?? 0) * MAX_LEVEL) / 100),
+      });
+    }
   }
-  return { attribute, attributeParts, stepAttributes, limits, axisLimits, axisHomes };
+  return { attribute, attributeParts, stepAttributes, limits, axisLimits, axisHomes, axisTurns, curves };
 }
 
 /**

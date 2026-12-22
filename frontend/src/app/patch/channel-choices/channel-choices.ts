@@ -11,7 +11,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
-import { FixtureRange, MAX_LEVEL, NO_LIMIT, StageLight } from '../../desk/desk-types';
+import {
+  FixtureRange,
+  MAX_LEVEL,
+  NO_LIMIT,
+  StageLight,
+  ChannelCurve,
+  MAX_FLOOR,
+} from '../../desk/desk-types';
 import { channelLabel, channelSpan } from '../../desk/universes';
 import {
   MixCell,
@@ -65,6 +72,12 @@ interface ChoicesView {
   readonly current: number;
   /** The light, for the picker and the pad. */
   readonly light: StageLight;
+  /** How the channel gives its level on the way out (its channel of the light, from 1); null for the colors of a cell. */
+  readonly curve: {
+    readonly channel: number;
+    readonly kind: 'none' | 'switch' | 'floor';
+    readonly percent: number;
+  } | null;
 }
 
 /** Room left between the window and the marker, and the edge of the window of the browser, in pixels. */
@@ -143,6 +156,7 @@ export class ChannelChoices {
         cellHex: color ? hexOf(color) : null,
         cellTitle: null,
         light,
+        curve: null,
       };
     }
 
@@ -162,7 +176,8 @@ export class ChannelChoices {
     const range = rangeAt(ranges, level);
 
     const axes = panTiltOf(light, type);
-    const moves = axes !== null && [axes.pan, axes.panFine, axes.tilt, axes.tiltFine].includes(of.channel);
+    const moves =
+      axes !== null && [axes.pan, axes.panFine, axes.tilt, axes.tiltFine].includes(of.channel);
 
     return {
       title: channelName(light, offset, type),
@@ -170,7 +185,11 @@ export class ChannelChoices {
       level,
       cell,
       cellHex: color ? hexOf(color) : null,
-      cellTitle: cell ? (cells.length > 1 ? `Color of cell ${cellIndex + 1}` : 'Color of the light') : null,
+      cellTitle: cell
+        ? cells.length > 1
+          ? `Color of cell ${cellIndex + 1}`
+          : 'Color of the light'
+        : null,
       slots,
       slotHex: range?.color ?? null,
       pad: moves && axes ? positionOf(axes, shown) : null,
@@ -178,11 +197,66 @@ export class ChannelChoices {
       ranges: ranges.length > 1 ? ranges : [],
       current: range ? ranges.indexOf(range) : -1,
       light,
+      curve: curveOf(light, offset + 1),
     };
   });
 
   protected readonly valuesOf = valuesOf;
   protected readonly maxLevel = MAX_LEVEL;
+  protected readonly maxFloor = MAX_FLOOR;
+  /** While the stack is live nothing of the plan changes. */
+  protected readonly locked = this.store.live;
+
+  /** The curve chosen for the channel: as it is, a switch, or a floor (5 % at first). */
+  protected setCurve(event: Event): void {
+    const view = this.view();
+    if (!view?.curve) return;
+    const kind = (event.target as HTMLSelectElement).value;
+    const curve: ChannelCurve | null =
+      kind === 'switch'
+        ? { channel: view.curve.channel, kind: 'switch' }
+        : kind === 'floor'
+          ? {
+              channel: view.curve.channel,
+              kind: 'floor',
+              percent: view.curve.percent || FIRST_FLOOR,
+            }
+          : null;
+    this.putCurve(view.light, view.curve.channel, curve);
+  }
+
+  /** The floor typed, 1 to MAX_FLOOR per cent; text that is no number puts the field back. */
+  protected setFloor(event: Event): void {
+    const view = this.view();
+    const field = event.target as HTMLInputElement;
+    if (!view?.curve) return;
+    const typed = Math.round(Number(field.value));
+    if (!Number.isFinite(typed) || field.value.trim() === '') {
+      field.value = String(view.curve.percent);
+      return;
+    }
+    const percent = Math.min(MAX_FLOOR, Math.max(1, typed));
+    field.value = String(percent);
+    this.putCurve(view.light, view.curve.channel, {
+      channel: view.curve.channel,
+      kind: 'floor',
+      percent,
+    });
+  }
+
+  // The light with the channel's curve in place of the one it had (none: as it is).
+  private putCurve(light: StageLight, channel: number, curve: ChannelCurve | null): void {
+    if (this.store.live()) return;
+    const curves = [
+      ...(light.curves ?? []).filter((other) => other.channel !== channel),
+      ...(curve ? [curve] : []),
+    ].sort((a, b) => a.channel - b.channel);
+    const plan = this.store.stage();
+    this.store.setStage({
+      ...plan,
+      lights: plan.lights.map((other) => (other.id === light.id ? { ...other, curves } : other)),
+    });
+  }
 
   constructor() {
     // The light it was open for is gone (taken out, another project): the window closes rather than stand empty.
@@ -194,7 +268,8 @@ export class ChannelChoices {
     effect(() => {
       const field = this.levelField()?.nativeElement;
       const level = this.view()?.level;
-      if (field && level !== undefined && document.activeElement !== field) field.value = String(level);
+      if (field && level !== undefined && document.activeElement !== field)
+        field.value = String(level);
     });
   }
 
@@ -291,9 +366,22 @@ export class ChannelChoices {
     let top = mark.top - box.height - GAP;
     if (top < GAP) top = mark.bottom + GAP;
     top = Math.max(GAP, Math.min(top, window.innerHeight - box.height - GAP));
-    const left = Math.max(GAP, Math.min(mark.left + mark.width / 2 - box.width / 2, window.innerWidth - box.width - GAP));
+    const left = Math.max(
+      GAP,
+      Math.min(mark.left + mark.width / 2 - box.width / 2, window.innerWidth - box.width - GAP),
+    );
     const zoom = pageZoom();
     dialog.style.top = `${top / zoom}px`;
     dialog.style.left = `${left / zoom}px`;
   }
+}
+
+/** The floor a channel gets when Floor is chosen, in per cent: a filament lamp kept warm, not lit. */
+const FIRST_FLOOR = 5;
+
+// The curve of a channel of a light, from 1, as the choices show it.
+function curveOf(light: StageLight, channel: number): NonNullable<ChoicesView['curve']> {
+  const curve = (light.curves ?? []).find((item) => item.channel === channel);
+  const kind = curve?.kind === 'switch' ? 'switch' : curve?.kind === 'floor' ? 'floor' : 'none';
+  return { channel, kind, percent: kind === 'floor' ? (curve?.percent ?? FIRST_FLOOR) : 0 };
 }

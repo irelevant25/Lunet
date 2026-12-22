@@ -35,6 +35,8 @@ internal sealed class PlanRoles
         var limits = new List<LimitRule>();
         var axisLimits = new List<AxisLimit>();
         var axisHomes = new List<AxisHome>();
+        var axisTurns = new List<AxisTurn>();
+        var curves = new List<CurveRule>();
         var tops = new List<TopRule>();
         var shutters = new List<ShutterRule>();
         foreach (StageLight light in plan.Lights)
@@ -105,12 +107,24 @@ internal sealed class PlanRoles
                 FixtureType? type = light.Type is int id ? plan.Types.FirstOrDefault(kind => kind.Id == id) : null;
                 axisHomes.AddRange(AxisHome.For(light, type));
             }
+
+            if (light.HasAxisTurns)
+            {
+                FixtureType? type = light.Type is int id ? plan.Types.FirstOrDefault(kind => kind.Id == id) : null;
+                if (AxisTurn.For(light, type) is { } turn)
+                    axisTurns.Add(turn);
+            }
+
+            foreach (ChannelCurve curve in light.Curves ?? [])
+                curves.Add(new CurveRule(light.Address - 1 + curve.Channel - 1, curve.Kind == ChannelCurve.Switch, (int)Math.Round(curve.Percent * 255 / 100.0)));
         }
 
         AttributeParts = [.. attributeParts];
         Limits = [.. limits];
         AxisLimits = [.. axisLimits];
         AxisHomes = [.. axisHomes];
+        AxisTurns = [.. axisTurns];
+        Curves = [.. curves];
         Tops = [.. tops];
         Shutters = [.. shutters];
     }
@@ -129,6 +143,12 @@ internal sealed class PlanRoles
 
     /// <summary>The pans and tilts that rest at a home of their lights while nothing gives them anything.</summary>
     public AxisHome[] AxisHomes { get; }
+
+    /// <summary>The heads whose pan or tilt turns the other way round, or whose two swap: applied on the way out, after the limits.</summary>
+    public AxisTurn[] AxisTurns { get; }
+
+    /// <summary>The channels that switch or keep a floor: applied on the way out, after the turns.</summary>
+    public CurveRule[] Curves { get; }
 
     /// <summary>For each channel (channel 1 at index 0): true for an attribute of a light, false for a channel that gives light.</summary>
     public bool[] Attribute { get; } = new bool[Desk.MaxChannels];
@@ -450,5 +470,89 @@ internal sealed record AxisLimit(int Coarse, int Fine, int Low, int High)
         int low = (Low + 255) / 257;
         int high = High / 257;
         levels[Coarse] = (byte)Math.Clamp((int)levels[Coarse], low, Math.Max(low, high));
+    }
+}
+
+/// <summary>
+/// How a head's pan and tilt go out (<see cref="StageLight.PanInvert"/>, <see cref="StageLight.TiltInvert"/>,
+/// <see cref="StageLight.SwapPanTilt"/>): swapped first, then each of the head's own channels turned the other way round,
+/// in 16 bits where it has a fine channel.
+/// </summary>
+/// <param name="Pan">The pan's channel (channel 1 at 0).</param>
+/// <param name="PanFine">Its fine channel; -1 for none.</param>
+/// <param name="Tilt">The tilt's channel.</param>
+/// <param name="TiltFine">Its fine channel; -1 for none.</param>
+/// <param name="Swap">True: the pan gets the tilt and the other way round.</param>
+/// <param name="InvertPan">True: the head's pan channel turns the other way round.</param>
+/// <param name="InvertTilt">True: the head's tilt channel turns the other way round.</param>
+internal sealed record AxisTurn(int Pan, int PanFine, int Tilt, int TiltFine, bool Swap, bool InvertPan, bool InvertTilt)
+{
+    /// <summary>The turn of a light's pan and tilt; null for a light without them, or with nothing turned.</summary>
+    /// <param name="light">The light.</param>
+    /// <param name="type">Its kind of the library, for its fine channels; null for a light of letters.</param>
+    public static AxisTurn? For(StageLight light, FixtureType? type)
+    {
+        int first = light.Address - 1;
+        int pan = light.Channels.IndexOf('P'), tilt = light.Channels.IndexOf('T');
+        int FineOf(int coarse) => coarse < 0 || type is null ? -1 : Array.FindIndex(type.Channels, channel => channel.Code == "F" && channel.Fine == coarse);
+        int At(int offset) => offset < 0 ? -1 : first + offset;
+        bool invertPan = light.PanInvert && pan >= 0, invertTilt = light.TiltInvert && tilt >= 0, swap = light.SwapPanTilt && pan >= 0 && tilt >= 0;
+        return invertPan || invertTilt || swap
+            ? new AxisTurn(At(pan), At(FineOf(pan)), At(tilt), At(FineOf(tilt)), swap, invertPan, invertTilt)
+            : null;
+    }
+
+    /// <summary>Turns the head's pan and tilt in "levels".</summary>
+    public void Apply(byte[] levels)
+    {
+        int pan = Read(levels, Pan, PanFine), tilt = Read(levels, Tilt, TiltFine);
+        if (Swap)
+            (pan, tilt) = (tilt, pan);
+        if (InvertPan && pan >= 0)
+            pan = 65535 - pan;
+        if (InvertTilt && tilt >= 0)
+            tilt = 65535 - tilt;
+        Write(levels, Pan, PanFine, pan);
+        Write(levels, Tilt, TiltFine, tilt);
+    }
+
+    // An axis as a 16-bit value: with its fine channel, else its level as the whole range has it (255 is 65535); -1 for none.
+    private static int Read(byte[] levels, int coarse, int fine)
+    {
+        if (coarse < 0 || coarse >= levels.Length)
+            return -1;
+        return fine >= 0 && fine < levels.Length ? (levels[coarse] << 8) | levels[fine] : levels[coarse] * 257;
+    }
+
+    private static void Write(byte[] levels, int coarse, int fine, int value)
+    {
+        if (coarse < 0 || coarse >= levels.Length || value < 0)
+            return;
+        if (fine >= 0 && fine < levels.Length)
+        {
+            levels[coarse] = (byte)(value >> 8);
+            levels[fine] = (byte)(value & 0xff);
+        }
+        else
+        {
+            levels[coarse] = (byte)Math.Round(value / 257.0, MidpointRounding.AwayFromZero);
+        }
+    }
+}
+
+/// <summary>How a channel with a curve goes out (<see cref="StageLight.Curves"/>).</summary>
+/// <param name="Channel">The channel (channel 1 at 0).</param>
+/// <param name="Switches">True: 0 below half, full from half on.</param>
+/// <param name="Floor">Else the level it keeps at least, 0-255.</param>
+internal sealed record CurveRule(int Channel, bool Switches, int Floor)
+{
+    /// <summary>Gives the channel in "levels" its curve.</summary>
+    public void Apply(byte[] levels)
+    {
+        if (Channel < 0 || Channel >= levels.Length)
+            return;
+        levels[Channel] = Switches
+            ? (byte)(levels[Channel] >= 128 ? 255 : 0)
+            : (byte)Math.Max(levels[Channel], Floor);
     }
 }

@@ -515,6 +515,61 @@ describe('the desk page: the Patch view', () => {
     ]);
   });
 
+  it('Invert pan, Invert tilt and Swap turn what a head\'s own channels take; the desk\'s own pan stays, and a channel can switch or keep a floor', async () => {
+    await patchWith(stageLight(1, 'Spot', 1, 'PTD', null, 2, 2));
+    await show('/patch');
+    await press(page.querySelector<HTMLButtonElement>('lm-patch-map .light[data-light="1"]'));
+    const tick = (name: string) =>
+      [...page.querySelectorAll<HTMLLabelElement>('lm-patch-light label.turn')].find((label) => label.textContent?.trim() === name)!
+        .querySelector('input')!;
+    expect([...page.querySelectorAll('lm-patch-light label.turn')].map((label) => label.textContent?.trim())).toEqual([
+      'Invert pan',
+      'Invert tilt',
+      'Swap',
+    ]);
+    store.setChannel(1, 200);
+    store.setChannel(2, 60);
+    await fixture.whenStable();
+    expect(store.output().slice(0, 2)).toEqual([200, 60]);
+
+    await press(tick('Invert pan'));
+    expect((connection.last('SetStage')?.[0] as StagePlan).lights[0]).toMatchObject({ panInvert: true });
+    await fixture.whenStable();
+    expect(store.output().slice(0, 2)).toEqual([55, 60]); // the head's own pan the other way round
+    expect(store.channels().slice(0, 2)).toEqual([200, 60]); // the desk's own stays
+    await press(tick('Swap'));
+    await fixture.whenStable();
+    expect(store.output().slice(0, 2)).toEqual([195, 200]); // swapped first, then the head's own pan turned
+
+    // a channel's curve: the dimmer as a switch, then a floor of 10 %, which stays at 0 too
+    store.setChannel(3, 100);
+    await fixture.whenStable();
+    await press(mark(3));
+    const curve = inChoices('#channel-choices-curve') as HTMLSelectElement;
+    expect(curve.value).toBe('none');
+    const choose = async (value: string) => {
+      curve.value = value;
+      curve.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+    const sentCurves = () => (connection.last('SetStage')?.[0] as StagePlan).lights[0].curves;
+    await choose('switch');
+    expect(sentCurves()).toEqual([{ channel: 3, kind: 'switch' }]);
+    expect(store.output()[2]).toBe(0); // 100 is under half: off
+    await choose('floor');
+    expect(sentCurves()).toEqual([{ channel: 3, kind: 'floor', percent: 5 }]);
+    const floor = inChoices('input[aria-label="Floor, in per cent"]') as HTMLInputElement;
+    floor.value = '10';
+    floor.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(sentCurves()).toEqual([{ channel: 3, kind: 'floor', percent: 10 }]);
+    store.setChannel(3, 0);
+    await fixture.whenStable();
+    expect(store.output()[2]).toBe(26); // 10 % of 255, at 0 too
+    await choose('none');
+    expect(sentCurves()).toEqual([]);
+  });
+
   it('a moving head rests at a home of its own: the Home fields set it, and a fader that gives the pan something takes it', async () => {
     await patchWith(stageLight(1, 'Spot', 1, 'PTD', null, 2, 2));
     await show('/patch');

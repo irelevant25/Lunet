@@ -244,6 +244,11 @@ export class PatchLight {
     this.state.change(light, { [key]: value });
   }
 
+  /** A tick of how the head's own channels take its pan and tilt: Invert pan, Invert tilt, Swap. */
+  protected setTurn(light: StageLight, key: 'panInvert' | 'tiltInvert' | 'swapPanTilt', event: Event): void {
+    this.state.change(light, { [key]: (event.target as HTMLInputElement).checked || undefined });
+  }
+
   protected setMark(light: StageLight, mark: number): void {
     this.state.change(light, { mark });
   }

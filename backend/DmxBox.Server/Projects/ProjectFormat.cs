@@ -155,21 +155,25 @@ namespace DmxBox.Server.Projects;
 /// would let them jump at GO, so a project with such a cue says version 27.
 /// Version 28 has a cue of the stack with a text of its own ("text", what it is called on). An older program would
 /// lose it at the next save, so a project with such a cue says version 28.
+/// Version 29 has a moving head whose pan or tilt turns the other way round, or whose two swap ("panInvert",
+/// "tiltInvert", "swapPanTilt"), or a channel of a light with a curve ("curves": a switch or a floor). An older program
+/// would send them as they are, so a project with any of it says version 29.
 /// </remarks>
 internal static partial class ProjectFormat
 {
     /// <summary>What a project file says it is, in its "format".</summary>
     public const string FormatName = "lumenet-project";
 
-    // The newest version this program reads, and the one it writes for a project with a cue that has a text of its own
-    // (see the remarks). Version 27 has a cue whose heads glide; version 26 has an effect that begins on the next beat or cycle; version 25 has the rig in 3D; version 24 has a head that rests at a home of its own; version 23 has a muted step of a sequence; version 22 has a kind of light with a channel that gives light only up to a value of its own; version 21 has a light whose pan or tilt is
+    // The newest version this program reads, and the one it writes for a project with a head turned round or a channel
+    // with a curve (see the remarks). Version 28 has a cue with a text of its own; version 27 has a cue whose heads glide; version 26 has an effect that begins on the next beat or cycle; version 25 has the rig in 3D; version 24 has a head that rests at a home of its own; version 23 has a muted step of a sequence; version 22 has a kind of light with a channel that gives light only up to a value of its own; version 21 has a light whose pan or tilt is
     // held between limits, or presets on the console. Version 20 has a console page of its own size; version 19 has a light at no place or at several of the plan; version 18 has an effect on the beat; version 17 has a sound louder than its file; version 16 has a layer of an effect that is switched off; version 15 an effect of Effects 2; version 14 more than 8 universes
     // or a memory, an effect or a sound numbered beyond 128, 64 and 64; version 13 an Open DMX USB, a console's
     // Sound to light, a button of the beat or a clock without its click or hold; version 12 a console; version 11
     // muted cues; version 10 cues at moments of sounds; version 9 sounds; version 8 sequences that add, release
     // or play effects; version 7 effects; version 6 a stack with steps that add or release; version 5 the
     // universes and the boxes.
-    private const int CurrentVersion = 28;
+    private const int CurrentVersion = 29;
+    private const int VersionWithTexts = 28;
     private const int VersionWithMoves = 27;
     private const int VersionWithBegins = 26;
     private const int VersionWith3D = 25;
@@ -249,7 +253,9 @@ internal static partial class ProjectFormat
             || project.Console?.HasVersion26Parts == true;
         bool moves = project.Stack.Any(step => step.Step.Move is not null);
         bool texts = project.Stack.Any(step => step.Step.Text is not null);
-        int version = texts ? CurrentVersion
+        bool turns = project.Stage?.Lights.Any(light => light.HasAxisTurns || light.Curves.Length > 0) == true;
+        int version = turns ? CurrentVersion
+            : texts ? VersionWithTexts
             : moves ? VersionWithMoves
             : version26 ? VersionWithBegins
             : threeD ? VersionWith3D

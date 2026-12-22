@@ -391,6 +391,36 @@ internal sealed class ProjectFileLight
     /// <summary>How far a moving head's tilt turns, in degrees (version 25). Written only for a head that has its own.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? TiltRange { get; set; }
+
+    /// <summary>True for a head whose own pan channel turns the other way round (version 29). Written only then.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? PanInvert { get; set; }
+
+    /// <summary>True for a head whose own tilt channel turns the other way round (version 29). Written only then.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? TiltInvert { get; set; }
+
+    /// <summary>True for a head whose pan and tilt swap (version 29). Written only then.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? SwapPanTilt { get; set; }
+
+    /// <summary>The curves of its channels (version 29). Written only for a light with one.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<ProjectFileCurve?>? Curves { get; set; }
+}
+
+/// <summary>How a channel of a light gives its level, as a project file of version 29 has it.</summary>
+internal sealed class ProjectFileCurve
+{
+    /// <summary>The channel of the light, from 1.</summary>
+    public int? Channel { get; set; }
+
+    /// <summary>"switch" or "floor".</summary>
+    public string? Kind { get; set; }
+
+    /// <summary>For a floor, its per cent.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Percent { get; set; }
 }
 
 /// <summary>A place of a light on the stage plan, as it stands in a project file of version 19.</summary>

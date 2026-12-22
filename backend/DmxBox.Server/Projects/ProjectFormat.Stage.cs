@@ -83,6 +83,12 @@ internal static partial class ProjectFormat
                 Beam = light.Beam ?? 0,
                 PanRange = light.PanRange ?? 0,
                 TiltRange = light.TiltRange ?? 0,
+                PanInvert = light.PanInvert == true,
+                TiltInvert = light.TiltInvert == true,
+                SwapPanTilt = light.SwapPanTilt == true,
+                Curves = [.. (light.Curves ?? []).Select((curve, at) => curve is null
+                    ? throw Bad($"Curve {at + 1} of light {index + 1} of the stage plan in the file is empty.")
+                    : new ChannelCurve(curve.Channel ?? 0, curve.Kind ?? "", curve.Percent ?? 0))],
             };
         }
 
@@ -197,6 +203,17 @@ internal static partial class ProjectFormat
                 Beam = light.Beam > 0 ? light.Beam : null,
                 PanRange = light.PanRange > 0 ? light.PanRange : null,
                 TiltRange = light.TiltRange > 0 ? light.TiltRange : null,
+                PanInvert = light.PanInvert ? true : null,
+                TiltInvert = light.TiltInvert ? true : null,
+                SwapPanTilt = light.SwapPanTilt ? true : null,
+                Curves = light.Curves.Length > 0
+                    ? [.. light.Curves.Select(curve => new ProjectFileCurve
+                    {
+                        Channel = curve.Channel,
+                        Kind = curve.Kind,
+                        Percent = curve.Kind == ChannelCurve.Floor ? curve.Percent : null,
+                    })]
+                    : null,
             }).ToList<ProjectFileLight?>(),
             // the picture and how it shows only for a plan that has one
             Picture = picture,

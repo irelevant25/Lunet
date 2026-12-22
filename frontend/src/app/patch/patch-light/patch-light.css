@@ -111,8 +111,18 @@ input[type='color'] {
 }
 
 .axes {
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 8px 12px;
   color: var(--legend-dim);
+}
+
+/* Invert pan, Invert tilt, Swap: ticks with their words */
+.turn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--legend);
+  cursor: pointer;
 }
 
 .marks {

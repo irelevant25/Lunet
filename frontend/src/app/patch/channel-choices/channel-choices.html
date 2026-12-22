@@ -35,6 +35,31 @@
       </div>
     }
 
+    @if (view.curve; as curve) {
+      <!-- how the channel gives its level on the way out: a relay or a fan switches, a filament lamp keeps a floor -->
+      <div class="curve">
+        <label for="channel-choices-curve">On the way out</label>
+        <select id="channel-choices-curve" [disabled]="locked()" (change)="setCurve($event)">
+          <option value="none" [selected]="curve.kind === 'none'">As it is</option>
+          <option value="switch" [selected]="curve.kind === 'switch'">Switch: off below half, full from half</option>
+          <option value="floor" [selected]="curve.kind === 'floor'">Floor: at least, also at 0</option>
+        </select>
+        @if (curve.kind === 'floor') {
+          <input
+            type="number"
+            min="1"
+            [max]="maxFloor"
+            step="1"
+            aria-label="Floor, in per cent"
+            [value]="curve.percent"
+            [disabled]="locked()"
+            (change)="setFloor($event)"
+          />
+          <span class="unit" aria-hidden="true">%</span>
+        }
+      </div>
+    }
+
     <div class="level">
       <label for="channel-choices-level">Level</label>
       <input
