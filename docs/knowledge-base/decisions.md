@@ -693,6 +693,11 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   the file says version 30. A new input takes the first free address of its kind and the first universe no input goes
   into; its address and universe change on its line; on a phone each input is a block of four lines.
 
+- **The page's tools (T3; the owner's word 2026-12-23: "You may update angular to 22.3 and fix the security warnings and
+  critical concerns"):** Angular 22.3.4 (`ng update @angular/core`, its build tool 22.3.2 with Vite 8.3.8),
+  angular-eslint 22.9.0 and typescript-eslint 8.77.0 (still an exact pin); `npm audit` finds nothing. Before, `npm
+  audit fix` had taken 14 advisories to 10: the 2 critical ones of Vite's development server needed Angular 22.3 for
+  every `@angular` package together, the 8 of minimatch the newer typescript-eslint.
 - **A guide of the Stage in 3D (the owner's word, 2026-12-22: "Guide gets a 3D picture too"):** the guide window shows it
   while the Stage shows 3D (a light chosen on the plan first, its name over it in 3D, its faders at the right); the
   plan's guide stays as it was. The README's screenshots made again in this round: the Stage in 3D, the Stack, Main on
@@ -717,8 +722,5 @@ Offered or half done, each waiting for their word; ask before building.
 - A hint for memories hidden above the number a device shows (after the import of a big show).
 - Renaming the SETTINGS heading of a light's panel (it is not the Settings view), for example "Modes and presets".
 - Each device remembering its chosen universe across a reload of the page.
-- The page's tools (T3, 2026-12-22): `npm audit fix` took 14 advisories to 10. The 2 critical ones are of Vite's
-  development server (`ng serve`, which listens on this PC only); they go with Angular 22.3 for every `@angular`
-  package together, which npm refuses one by one: an update of the framework, for the owner's word.
 - Open on 2026-12-03 and not looked at since: whether SAVE stores what the faders show; a crossfade that holds;
   black in color effects; names of lights cut at the edge of the plan.

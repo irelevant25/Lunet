@@ -2834,6 +2834,10 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **Angular 22.3 (2026-12-23, the owner's word):** `ng update @angular/core angular-eslint`, then `@angular/build`
+  22.3.2 and typescript-eslint 8.77.0: `npm audit` finds nothing, `npm ci` installs from the lock, the page's 560
+  tests and lint pass, the build has no warning, and axe finds nothing on every view at 1366 and on a phone of a test
+  copy.
 * **The review's batch 11, the last (2026-12-22):** the backend's 1434 tests pass, the page's 560 with lint, `npm ci`
   installs from the new lock (`npm audit fix`: 14 advisories to 10, see decisions.md). The guide pictures were all
   made again on a test copy (23, the Stage in 3D new, at the owner's word), each looked at: the MIDI tab with two
