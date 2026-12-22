@@ -111,6 +111,21 @@ internal partial class DeskHub
     }
 
     /// <summary>
+    /// Update: the channel faders the hand put up go into the memory of the cue that is on, and back to zero, also while
+    /// the stack is live, see <see cref="Desk.UpdateCueMemory"/>.
+    /// </summary>
+    /// <returns>The memory, and how many channels it took.</returns>
+    public async Task<CueUpdated> UpdateCueMemory()
+    {
+        (int memory, int channels) = (0, 0);
+        using (_history.Change("an update of the memory of the cue that is on"))
+            (memory, channels) = _desk.UpdateCueMemory();
+
+        await TellDeskAsync();
+        return new CueUpdated(memory, channels);
+    }
+
+    /// <summary>
     /// The text of a cue (what it is called on), or none, also while the stack is live, see
     /// <see cref="Desk.SetStackStepText"/>.
     /// </summary>
@@ -262,3 +277,9 @@ internal partial class DeskHub
         return Clients.All.PlaybackChanged(_desk.GetPlayback());
     }
 }
+
+/// <summary>What Update stored: the memory, and how many channels it took.</summary>
+/// <param name="Memory">The memory of the cue that was on.</param>
+/// <param name="Channels">How many channel faders went into it.</param>
+/// <remarks>Public only because the hub's answers are.</remarks>
+public sealed record CueUpdated(int Memory, int Channels);

@@ -172,6 +172,9 @@ export const DESK_ACTIONS: readonly DeskAction[] = [
   { id: 'stack.add', group: 'Stack', label: 'Add cue (Stack view)', run: ({ store }) => store.addStackStepAtEnd() },
   // in a rehearsal with the music: GO stores the moment of the sound that plays into the cue it goes to
   { id: 'stack.learn', group: 'Stack', label: 'Learn (Stack view)', run: ({ store }) => store.toggleStackLearning() },
+  // in a run-through: what the hand changed on stage goes into the memory of the cue that is on
+  liveOnly('stack.update', 'Update (Stack view)', (store) => store.updateCueMemory()),
+  { id: 'stack.goto', group: 'Stack', label: 'Go to cue… (by its number)', run: ({ store }) => store.askGoToCue() },
 
   ...RECORD_KEYS.map(
     (key): DeskAction => ({

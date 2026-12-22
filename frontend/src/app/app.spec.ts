@@ -225,6 +225,8 @@ describe('the desk page', () => {
     await press(memoryKey(2));
     expect(connection.calls).toContainEqual({ method: 'DeleteMemory', args: [2] });
     expect(store.memoryStored()[1]).toBe(false);
+    // cue 2.0 of the stack plays memory 2: the page says so, with the way back
+    expect(store.notice()).toBe('Memory 2 is empty now, and cue 2.0 plays nothing of it. Undo brings it back.');
   });
 
   it('copy and delete work on a memory that holds a sequence too, and edit does not', async () => {

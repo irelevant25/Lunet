@@ -811,6 +811,10 @@ internal sealed class ProjectFileStep
     /// <summary>Only for a cue of the stack with a text of its own (what it is called on). Written only then (since version 28).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Text { get; set; }
+
+    /// <summary>Only for a cue of the stack that goes with the cue before it: true. Written only then (since version 29).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public bool? With { get; set; }
 }
 
 /// <summary>

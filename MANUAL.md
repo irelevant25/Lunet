@@ -414,7 +414,9 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   (a project from before the patch) are framed in red, dashed.
   * **Record** under the page keys has **Copy** and **Del** for looks: Copy, the memory to copy, then the memory
     for the copy (one with a look, or an empty one), which the view then shows; Del, then the memory to
-    empty. A memory that holds a sequence belongs to the Sequences view: its key says so here.
+    empty. A memory that holds a sequence belongs to the Sequences view: its key says so here. A memory that cues
+    of the stack or sequences play is emptied all the same, and the notice says which ("Memory 5 is empty now,
+    and cues 3.0, 7.0 play nothing of it"); Undo brings it back.
   * **A double click changes it.** On the name under a memory key: a field for the name, as under a fader on
     Main. On a cell of the table: fields over the cell for the level
     the memory gives that channel (0 to 255) and, under it, the two lines of the channel's note; the one
@@ -1361,6 +1363,15 @@ stopped during the cue's fade, it stays stopped).
   starts where it was the last time the stack came to that cue (the desk remembers that for every cue, on
   this PC, also after a restart), else at the cue's own moment of that sound (At), else from its start. A
   double click on a cue of the wheel on Main does the same. A skipped cue (Disabled) cannot be gone to.
+  **Go to cue…** (at the right of the view's title, and a shortcut of its own in the Keyboard tab, on any view)
+  takes the number of a cue from the keyboard (5 is 5.0) and goes there the same way.
+* **With** (the box after Go, on every cue but the first): the cue goes with the cue before it, on the same GO,
+  on top of what is on (as Add), for light and a sound together. Several in a row go together. Back goes to
+  before the cue they go with; such a cue has no moment of a sound of its own (At). Saved as file version 29.
+* **⧉** (among the keys at the end of a row): a copy of the cue right after it, the same but its number, its
+  moment of a sound and With.
+* **One time for several cues:** a press on the grip (⠿) of a cue chooses it (the grip turns amber); a press
+  again takes it out. An up, wait, down or pan/tilt time typed in a chosen cue goes to every chosen cue.
 * **Stack** is the switch of the stack. Pressed, it is fully lit and the stack is **live**: every channel
   fader and memory fader goes to zero, and the first cue starts. Pressed again, the stack stops and the
   faders stay where they are. While the stack is live, the link to the Stack view in the top bar carries a
@@ -1457,6 +1468,10 @@ stopped during the cue's fade, it stays stopped).
   and goes on also while a fade or a wait runs, so GO can be pressed on the beat. Press Learn again to
   stop; Stack off stops it too. A GO while no sound plays and no timecode comes in leaves the cue's moment as
   it was, and Undo takes a learned moment back.
+* **Update** (after Learn, while the stack is live): in a run-through, the channel faders the hand put up over
+  the cue that is on go into the look of its memory (the latest cue on that plays a memory's look), and back to
+  zero, so that the stage stays as it is and the memory has it from now on. The notice says which memory took
+  how many faders; Undo brings it all back. Its shortcut is in the Keyboard tab.
 * **Disabled** (the box at the end of a row) skips a cue without taking it out: the stack passes over it
   with GO, Next, Back and when it goes on by itself, and going live starts at the first cue that is not
   skipped. It can be switched while the stack is live too, as a way out when something goes wrong, but not

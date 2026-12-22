@@ -164,6 +164,7 @@ export interface DeskHubMethods {
   StopLiveEffects(lights: readonly number[]): void;
   TapTempo(bpm: number | null, first: boolean): void;
   Undo(): string;
+  UpdateCueMemory(): CueUpdated;
   UpdateSequenceStep(memory: number, cue: string, step: StepSent): void;
   UpdateStackStep(id: number, step: StepSent): void;
   UseBuiltInLights(): LightsInfo;
@@ -435,6 +436,11 @@ export interface ConsoleTargetSent {
   readonly number: number;
   readonly key?: string;
   readonly value?: number;
+}
+
+export interface CueUpdated {
+  readonly memory: number;
+  readonly channels: number;
 }
 
 export interface DeskState {
@@ -1205,6 +1211,7 @@ export interface StackStep {
   readonly muted?: boolean;
   readonly at?: SoundTime | null;
   readonly move?: number | null;
+  readonly with?: boolean;
   readonly text?: string | null;
 }
 
@@ -1350,6 +1357,7 @@ export interface Step {
   readonly at?: SoundTime | null;
   readonly move?: number | null;
   readonly text?: string | null;
+  readonly with?: boolean;
 }
 
 export interface StepSent {
@@ -1368,6 +1376,7 @@ export interface StepSent {
   readonly at?: SoundTime | null;
   readonly move?: number | null;
   readonly text?: string | null;
+  readonly with?: boolean;
 }
 
 export interface TimecodeView {

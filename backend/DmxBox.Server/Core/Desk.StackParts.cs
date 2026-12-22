@@ -94,6 +94,7 @@ internal partial class Desk
                 At = Step.At,
                 Move = Step.Move,
                 Text = Step.Text,
+                With = Step.With,
             };
         }
     }

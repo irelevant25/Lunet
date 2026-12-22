@@ -1,0 +1,22 @@
+<dialog #dialog lmDialog aria-labelledby="go-to-cue-title" (dismiss)="close()">
+  <form class="body" (submit)="go($event)">
+    <h2 id="go-to-cue-title">Go to cue</h2>
+    <label class="line">
+      Cue
+      <input
+        #field
+        type="text"
+        inputmode="decimal"
+        maxlength="6"
+        autocomplete="off"
+        aria-describedby="go-to-cue-problem"
+      />
+    </label>
+    <p id="go-to-cue-problem" class="problem" role="alert">{{ problem() }}</p>
+    <div class="actions">
+      <button type="button" (click)="close()">Cancel</button>
+      <button type="submit" class="go">Go</button>
+    </div>
+  </form>
+  <button type="button" class="dialog-close" aria-label="Close the window" title="Close" (click)="close()">✕</button>
+</dialog>

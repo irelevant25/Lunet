@@ -182,7 +182,7 @@ describe('the desk page: MIDI controllers', () => {
         (found) => found.querySelector('.name')?.textContent === name,
       )!;
     const row = (id: string) => panel.querySelector<HTMLElement>(`tr[data-row="${id}"]`)!;
-    expect(head('Stack').getAttribute('aria-label')).toBe('Stack: 7 targets, 1 with a control');
+    expect(head('Stack').getAttribute('aria-label')).toBe('Stack: 9 targets, 1 with a control'); // Update and Go to cue… too, since 2026-12-22
     await press(head('Stack'));
     expect(row('stack.play').textContent).toContain('APC mini mk2: Note 56, channel 1');
     await press(row('stack.pause').querySelector<HTMLButtonElement>('button.learn'));

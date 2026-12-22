@@ -56,11 +56,30 @@ h2 {
 }
 
 /* Cue sheet, at the right of the head */
-.sheet {
+/* Go to cue…, then Cue sheet, at the right of the title */
+.goto {
   flex: none;
   margin-left: auto;
+  padding: 2px 8px;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--well);
+  color: var(--legend);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.sheet {
+  flex: none;
   color: var(--legend-dim);
   font-size: 13px;
+}
+
+/* the cues chosen by a press on their grip: a time typed in one goes to all of them */
+table.steps tr.chosen td.grip {
+  background: color-mix(in srgb, var(--system) 30%, transparent);
+  color: var(--system);
 }
 
 /* the keys at the left (lm-stack-keys, then Learn), the three cards share the rest (lm-stack-cards) */

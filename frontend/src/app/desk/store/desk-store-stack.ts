@@ -280,6 +280,57 @@ export abstract class DeskStoreStack extends DeskStoreSolo {
    * gives it a number that fits between `row` and the step behind it: after 2.0, with 3.0
    * behind it, 2.1.
    */
+  /** A copy of a cue right after it: the same in every field but its number, its moment of a sound and With. */
+  copyStackStep(row: StackStep): void {
+    if (this.live()) return;
+    const { target, number, value, up, wait, down, color, add, move, text } = row;
+    const copy: TimedStep = { target, number, value, up, wait, down };
+    if (color !== undefined) copy.color = color;
+    if (add) copy.add = true;
+    if (row.continue) copy.continue = true;
+    if (row.muted) copy.muted = true;
+    if (move) copy.move = move;
+    if (text) copy.text = text;
+    this.run('AddStackStepAfter', row.id, copy);
+  }
+
+  /**
+   * Update: the channel faders the hand put up go into the memory of the cue that is on, and back to zero, so the
+   * stage stays as it is. Also while the stack is live, which is what it is for.
+   */
+  updateCueMemory(): void {
+    this.connection
+      .invoke('UpdateCueMemory')
+      .then((updated) =>
+        this.say(
+          `Memory ${updated.memory} took ${updated.channels} channel ${updated.channels === 1 ? 'fader' : 'faders'}, which are at zero again: the stage stays as it was. Undo brings them back.`,
+        ),
+      )
+      .catch((error: Error) => this.say(error.message));
+  }
+
+  /** Go to cue…: asks the window that takes the number of a cue (GoToCue) to open. */
+  askGoToCue(): void {
+    this.goToCueAsked.update((times) => times + 1);
+  }
+
+  /**
+   * Where a memory is used, as Del empties it: the cues of the stack and the sequences that play it. (The independent
+   * keys play memories 1 to 10 at first on every device: naming them would warn of nearly every memory.)
+   */
+  usesOfMemory(memory: number): string[] {
+    const cues = this.stack()
+      .steps.filter((step) => step.target === 'memory' && step.number === memory)
+      .map((step) => step.cue);
+    const sequences = Object.entries(this.sequences())
+      .filter(([, sequence]) => sequence.steps.some((step) => step.target === 'memory' && step.number === memory))
+      .map(([number]) => `the sequence of memory ${number}`);
+    const uses: string[] = [];
+    if (cues.length) uses.push(`${cues.length === 1 ? 'cue' : 'cues'} ${cues.join(', ')}`);
+    uses.push(...sequences);
+    return uses;
+  }
+
   addStackStepAfter(row: StackStep): void {
     if (this.live()) return; // a live stack keeps its steps
     const steps = this.stack().steps;
@@ -531,10 +582,16 @@ export abstract class DeskStoreStack extends DeskStoreSolo {
         this.markStored(command.to, this.memoryContent(command.from));
         this.run('CopyMemory', command.from, command.to);
         break;
-      case 'deleteMemory':
+      case 'deleteMemory': {
+        const uses = this.usesOfMemory(command.memory);
         this.markStored(command.memory, 'nothing');
         this.run('DeleteMemory', command.memory);
+        if (uses.length)
+          this.say(
+            `Memory ${command.memory} is empty now, and ${uses.join(' and ')} ${uses.length === 1 && !uses[0].startsWith('cues') ? 'plays' : 'play'} nothing of it. Undo brings it back.`,
+          );
         break;
+      }
       case 'copyItem':
         if (command.of === 'effect') this.copyEffect(command.from, command.to);
         else this.copySound(command.from, command.to);

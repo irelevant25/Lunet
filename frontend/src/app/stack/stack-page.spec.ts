@@ -3,7 +3,7 @@ import { App } from '../app';
 import { actionLamp } from '../desk/action-lamps';
 import { actionWithId } from '../desk/desk-actions';
 import { DeskStore } from '../desk/desk-store';
-import { UNIVERSE_SIZE } from '../desk/desk-types';
+import { TimedStep, UNIVERSE_SIZE } from '../desk/desk-types';
 import { IDLE } from '../desk/function-mode';
 import { quietPlayback } from '../sounds/sounds';
 import {
@@ -159,7 +159,8 @@ describe('the desk page: the stack', () => {
     // and the four that still work: Go to cue, its text (what it is called on), At (the moments are set in a
     // rehearsal) and its box Disabled (a step can be skipped during a show, not the one that is on); and Add cue, the
     // last row
-    expect(fields('lm-stack-view').length).toBe(2 * 17 + 1);
+    // (since 2026-12-22 a copy key on every row, and a With box on every row but the first)
+    expect(fields('lm-stack-view').length).toBe(2 * 18 + 1 + 1);
     expect(
       fields('lm-stack-view')
         .filter((field) => !field.closest('td.skips, td.moment, td.go') && !field.classList.contains('cue-text'))
@@ -653,7 +654,7 @@ describe('the desk page: the stack', () => {
     connection.emit('SoundsChanged', [aSound(2, { name: 'Rain' }), aSound(4, { name: 'Bell' })]);
     await show('/stack');
     const heads = [...page.querySelectorAll('lm-stack-view table.steps thead th')];
-    expect(heads.map((head) => head.textContent?.trim()).indexOf('At')).toBe(14); // right after Down (s) and Pan/tilt (s)
+    expect(heads.map((head) => head.textContent?.trim()).indexOf('At')).toBe(15); // right after Down (s) and Pan/tilt (s)
     const key = (cue: string) =>
       page.querySelector<HTMLButtonElement>(`lm-stack-view td.moment button[aria-label^="Cue ${cue} comes"]`)!;
     expect(key('2.0').textContent?.trim()).toBe('—');
@@ -875,6 +876,58 @@ describe('the desk page: the stack', () => {
     await show('/cue-sheet');
     const calledOn = [...page.querySelectorAll('lm-cue-sheet tbody tr td.write')].map((cell) => cell.textContent?.trim());
     expect(calledOn).toEqual(['When the door closes', '']);
+  });
+
+  it('With, a copy of a cue, one time for the chosen cues, Update and Go to cue', async () => {
+    await show('/stack');
+    // With: a box on every cue but the first, sent with the cue
+    expect(page.querySelector('input[aria-label="Cue 1.0 goes with the cue before it"]')).toBeNull();
+    const withBox = page.querySelector<HTMLInputElement>('input[aria-label="Cue 2.0 goes with the cue before it"]')!;
+    await press(withBox);
+    expect(connection.last('UpdateStackStep')).toEqual([12, { ...step(2, 128, { target: 'memory', wait: 3 }), with: true }]);
+
+    // ⧉: a copy right after it, the same but its number
+    await press(button('Copy cue 1.0 right after it'));
+    expect(connection.last('AddStackStepAfter')).toEqual([11, step(7, 255, { wait: 0 })]);
+
+    // a press on two grips chooses the cues: an up time typed in one goes to both
+    const grips = [...page.querySelectorAll<HTMLElement>('lm-stack-view td.grip')];
+    grips[0].click();
+    grips[1].click();
+    await fixture.whenStable();
+    expect([...page.querySelectorAll('lm-stack-view tr.chosen')].length).toBe(2);
+    const up = page.querySelector<HTMLInputElement>('input[aria-label="Cue 1.0, up time in seconds"]')!;
+    up.value = '4';
+    up.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    const sent = connection.calls.filter((call) => call.method === 'UpdateStackStep').slice(-2);
+    expect(sent.map((call) => [call.args[0], (call.args[1] as TimedStep).up])).toEqual([
+      [11, 4],
+      [12, 4],
+    ]);
+
+    // Update: only while live; it says what went where
+    const update = button('Update: the channel faders go into the memory of the cue that is on');
+    expect(update.disabled).toBe(true);
+    await stackStands(LIVE);
+    expect(update.disabled).toBe(false);
+    await press(update);
+    expect(connection.methods()).toContain('UpdateCueMemory');
+
+    // Go to cue…: a window that takes the number of a cue; a number the stack does not have is said
+    await press(button('Go to cue…'));
+    const dialog = page.querySelector<HTMLDialogElement>('lm-go-to-cue dialog')!;
+    expect(dialog.open).toBe(true);
+    const field = dialog.querySelector('input')!;
+    field.value = '7';
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+    expect(dialog.querySelector('.problem')?.textContent).toBe('There is no cue 7.');
+    field.value = '2';
+    dialog.querySelector('form')!.dispatchEvent(new Event('submit', { cancelable: true }));
+    await fixture.whenStable();
+    expect(dialog.open).toBe(false);
+    expect(connection.last('StackGoTo')).toEqual([12]);
   });
 
   it('the cue sheet shows every cue with its times and room to write, and Print prints it', async () => {

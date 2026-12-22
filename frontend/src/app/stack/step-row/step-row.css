@@ -6,6 +6,18 @@ td {
   min-width: 64px;
 }
 
+/* 1366 wide: the times a little narrower, so that the Stack view's table keeps to its box with With and ⧉ */
+@media (width < 1500px) {
+  td {
+    width: 62px;
+    min-width: 56px;
+  }
+
+  td.note {
+    min-width: 100px;
+  }
+}
+
 /* the kind: wide enough for "Channel (U8)" */
 .kind {
   width: 136px;

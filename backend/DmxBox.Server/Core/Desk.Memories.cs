@@ -24,6 +24,50 @@ internal partial class Desk
     }
 
     /// <summary>
+    /// Update (the review's V9): the channel faders the hand put above zero go into the look of the memory of the cue
+    /// that is on (the latest cue on that plays a memory's look), and back to zero, so that the stage stays as it is and
+    /// the memory has it from now on; the memory takes its parts of the lights again (latest takes precedence). Also
+    /// while the stack is live, which is what it is for: a run-through. Undo brings the memory and the faders back.
+    /// </summary>
+    /// <returns>The memory, and how many channels it took.</returns>
+    /// <exception cref="DeskException">The stack is not live, no cue that plays a look is on, or no channel fader is up.</exception>
+    public (int Memory, int Channels) UpdateCueMemory()
+    {
+        lock (_lock)
+        {
+            if (!_live)
+                throw new DeskException("Update needs a cue that is on: take the stack live first.");
+
+            StackEntry? cue = _on.Select(id => _stack.Find(entry => entry.Id == id))
+                .LastOrDefault(entry => entry is { Step.IsMemory: true } && _sequences[entry.Step.Number - 1] is null);
+            if (cue is null)
+                throw new DeskException("No cue that plays a memory's look is on: Update has nothing to store into.");
+
+            int memory = cue.Step.Number;
+            byte[] look = Copy(StoredLook(memory));
+            int taken = 0;
+            for (int channel = 0; channel < Channels && channel < look.Length; channel++)
+            {
+                if (_channels[channel] == 0)
+                    continue;
+
+                look[channel] = _channels[channel];
+                _channels[channel] = 0;
+                taken++;
+            }
+
+            if (taken == 0)
+                throw new DeskException($"No channel fader is up: memory {memory} stays as it is.");
+
+            _memories[memory - 1] = look;
+            _memoryClaims[memory - 1] = ++_claims;   // the memory gives its parts of the lights again
+            CountLookChange();
+            _outputChanges++;
+            return (memory, taken);
+        }
+    }
+
+    /// <summary>
     /// Sets the channel faders to the look stored in a memory. That is the first half of
     /// editing a memory, so it is refused while the stack is live, like the storing.
     /// </summary>

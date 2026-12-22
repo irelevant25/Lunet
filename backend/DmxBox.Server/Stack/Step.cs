@@ -144,6 +144,15 @@ public sealed record Step(string Target, int Number, int Value, double Up, doubl
     /// <summary>The most characters the text of a cue can have.</summary>
     public const int MaxTextLength = 200;
 
+    /// <summary>
+    /// Only for a cue of the stack: true for one that goes with the cue before it, on the same GO (light and a sound
+    /// together, which needed a wait of 0.1 s or a sequence; the review's V9). It comes on top of what is on, as Add
+    /// does; Back goes to before the cue it goes with. It has no moment of a sound of its own. The UIs get the field
+    /// only when it is true.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool With { get; init; }
+
     /// <summary>True for a step that stands for a memory.</summary>
     internal bool IsMemory => Target == Memory;
 
@@ -213,7 +222,7 @@ public sealed record Step(string Target, int Number, int Value, double Up, doubl
         return this with
         {
             Up = Seconds(Up, "up"), Wait = Seconds(Wait, "wait"), Down = Seconds(Down, "down"), Color = color, Add = Add && !IsRelease,
-            Continue = Continue && IsSound, Muted = Muted && IsSound, At = At?.Checked(), Move = MoveSeconds(),
+            Continue = Continue && IsSound, Muted = Muted && IsSound, At = With ? null : At?.Checked(), Move = MoveSeconds(),
             Text = CheckedText(Text),
         };
     }

@@ -729,6 +729,8 @@ export abstract class DeskStoreState {
   >();
   protected readonly effectsUnanswered = new Map<number, number>();
   protected readonly effectTouched = new Map<string, number>();
+  /** Counts the asks for the window of Go to cue (a shortcut, the key Go to… of the Stack view): it opens on each. */
+  readonly goToCueAsked = signal(0);
   // Sounds: by number, the one that went to the desk program a moment ago (until SOUND_SEND_MS is
   // over) with the change that waits for its turn; how many times this page changed each; and when
   // this page last moved a fader of one.

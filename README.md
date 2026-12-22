@@ -256,7 +256,9 @@ each change times the steps by hand), and its steps, numbered, moved and played 
 
 The cues of a show, played with GO: the previous, current and next cue over the table of all of them, with what
 each plays, its value, its times, the moment of a sound it may wait for, and what it is called on (a text of its
-own, which a cue sheet prints for whoever calls the cues).
+own, which a cue sheet prints for whoever calls the cues). A cue can go with the cue before on one GO, be copied,
+share a time with other chosen cues, and Update stores what the hand changed on stage into its memory in a
+run-through; Go to cue takes a number from the keyboard.
 
 ### Patch
 

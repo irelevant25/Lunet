@@ -414,6 +414,7 @@ export class FakeConnection {
     if (method === 'WatchMidi') return args[0] ? this.midiLines : undefined;
     if (method === 'GetBackup') return this.backup;
     if (method === 'GetBackupList') return this.backupList;
+    if (method === 'UpdateCueMemory') return { memory: 2, channels: 1 };
     if (method === 'WatchOutput') return this.outputWatch;
     if (method === 'DeleteBackup') {
       const file = args[0] as string;

@@ -49,6 +49,10 @@ public sealed record StackStep(int Id, string Cue, string Target, int Number, in
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public double? Move { get; init; }
 
+    /// <summary>True for a cue that goes with the cue before, see <see cref="Step.With"/>. Sent only when it is true.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool With { get; init; }
+
     /// <summary>The cue's own text, what it is called on, see <see cref="Step.Text"/>. Sent only when it has one.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public string? Text { get; init; }

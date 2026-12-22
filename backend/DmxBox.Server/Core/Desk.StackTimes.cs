@@ -61,6 +61,8 @@ internal partial class Desk
             StackEntry entry = EntryWithId(id);
             if (entry.Step.At == kept)
                 return false;
+            if (kept is not null && entry.Step.With)
+                throw new DeskException($"Cue {entry.Cue} goes with the cue before it: it has no moment of a sound of its own.");
 
             entry.Step = entry.Step with { At = kept };
             _projectChanges++;
@@ -101,6 +103,8 @@ internal partial class Desk
             throw new DeskException("A step of a sequence has no time for pan and tilt: only a cue of the stack has one.");
         if (step.Text is not null)
             throw new DeskException("A step of a sequence has no text of its own: only a cue of the stack has one.");
+        if (step.With)
+            throw new DeskException("A step of a sequence follows the one before in its time: only a cue of the stack goes with the cue before.");
         return step;
     }
 

@@ -151,7 +151,38 @@ export class StackView {
    * them (the desk takes the step as it is sent: without them, they would be gone). A cue of an effect or a
    * sound points no heads.
    */
+  /** The cues chosen by a press on their grip: a time typed in one of them goes to every one. */
+  protected readonly chosen = signal<ReadonlySet<number>>(new Set());
+
+  /** A press on a cue's grip chooses it, or takes it out of those chosen. */
+  protected toggleChosen(id: number): void {
+    this.chosen.update((chosen) => {
+      const next = new Set(chosen);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }
+
+  /** The With box of a cue: checked, it goes with the cue before it on the same GO. */
+  protected setWith(step: StackStep, event: Event): void {
+    this.changeStep(step.id, { ...step, with: (event.target as HTMLInputElement).checked });
+  }
+
   protected changeStep(id: number, step: TimedStep): void {
+    const old = this.store.stack().steps.find((item) => item.id === id);
+    this.sendStep(id, step);
+    // a time typed in a chosen cue goes to every chosen cue
+    const chosen = this.chosen();
+    if (!old || !chosen.has(id) || chosen.size < 2) return;
+    for (const field of ['up', 'wait', 'down', 'move'] as const) {
+      if ((old[field] ?? null) === (step[field] ?? null)) continue;
+      for (const other of this.store.stack().steps) {
+        if (other.id !== id && chosen.has(other.id)) this.sendStep(other.id, { ...other, [field]: step[field] });
+      }
+    }
+  }
+
+  private sendStep(id: number, step: TimedStep): void {
     const { target, number, value, up, wait, down, color, add, at, move } = step;
     const sent: TimedStep = color === undefined ? { target, number, value, up, wait, down } : { target, number, value, up, wait, down, color };
     const adds = add && target !== 'release' ? { ...sent, add: true } : sent;
@@ -160,7 +191,8 @@ export class StackView {
     const timed = at ? { ...heard, at } : heard;
     const glides = move && pointsHeads(step) ? { ...timed, move } : timed;
     const texted = step.text ? { ...glides, text: step.text } : glides;
-    this.store.updateStackStep(id, step.disabled ? { ...texted, disabled: true } : texted);
+    const going = step.with ? { ...texted, with: true } : texted;
+    this.store.updateStackStep(id, step.disabled ? { ...going, disabled: true } : going);
   }
 
   /** The text of a cue as typed in its Notes cell: stored, also while the stack is live; empty for none. */

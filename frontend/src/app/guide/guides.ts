@@ -1131,6 +1131,16 @@ export const GUIDES: readonly Guide[] = [
         text: 'With the music: each GO stores the moment of the sound in its cue.',
       },
       {
+        target: 'lm-stack-view [data-action="stack.update"]',
+        title: 'Update',
+        text: 'Live: the channel faders go into the memory of the cue that is on.',
+      },
+      {
+        target: 'lm-stack-view [data-action="stack.goto"]',
+        title: 'Go to cue…',
+        text: 'A cue by its number, from the keyboard.',
+      },
+      {
         target: 'lm-stack-view lm-stack-cards',
         frame: true,
         title: 'Where it stands',
@@ -1167,6 +1177,11 @@ export const GUIDES: readonly Guide[] = [
         target: `${CUE_ROW} > td:nth-child(3)`,
         title: 'Go to',
         text: 'Straight to this cue.',
+      },
+      {
+        target: `${CUE_ROW} td.withs`,
+        title: 'With',
+        text: 'Goes with the cue before, on the same GO.',
       },
       {
         target: [`${CUE_ROW} td.adds`, `${CUE_ROW} td.mutes`],

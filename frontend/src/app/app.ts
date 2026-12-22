@@ -12,10 +12,11 @@ import { RecoveryDialog } from './recovery/recovery-dialog/recovery-dialog';
 import { NotAnswering } from './alive/not-answering/not-answering';
 import { DeskAlive } from './desk/desk-alive';
 import { GuideKey } from './guide/guide-key/guide-key';
+import { GoToCue } from './stack/go-to-cue/go-to-cue';
 
 /** The frame of the desk: the top bar, and under it the view that is chosen there. */
 @Component({
-  imports: [GuideKey, NotAnswering, RecoveryDialog, RouterOutlet, TopBar, WelcomeDialog],
+  imports: [GoToCue, GuideKey, NotAnswering, RecoveryDialog, RouterOutlet, TopBar, WelcomeDialog],
   selector: 'lm-root',
   styleUrl: './app.css',
   templateUrl: './app.html',

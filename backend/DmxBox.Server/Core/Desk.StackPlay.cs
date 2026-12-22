@@ -32,7 +32,7 @@ internal partial class Desk
             StackEntry? next = EntryBeside(+1);
             _lastGoAt = now;
             GoOn(now);
-            if (_learning && next is not null && next.Id == _currentId)
+            if (_learning && next is not null && (next.Id == _currentId || _on.Contains(next.Id)))
                 LearnMoment(next);
         }
     }
@@ -146,7 +146,7 @@ internal partial class Desk
             Resume(now);
             AdvanceStack(now);
             EndMoves();
-            GoTo(EntryBeside(-1), now, rebuild: true, atOnce: true);
+            GoTo(BackTarget(), now, rebuild: true, atOnce: true);
             if (_phase == Waiting)
                 _phase = Holding;
             SettleSounds(now);
@@ -213,7 +213,7 @@ internal partial class Desk
     {
         if (target.Step.IsRelease)
             return [.. before.Where(id => id != target.Step.Number)];
-        if (target.Step.Add)
+        if (target.Step.Add || target.Step.With)
             return [.. before.Where(id => id != target.Id), target.Id];
 
         return [.. before.Where(id => id != target.Id && Continues(id)), target.Id];
@@ -413,6 +413,44 @@ internal partial class Desk
         NoteCuePlaces(target);
         if (pointing is not null)
             StartCueGlide(at, move, pointing, gliding);
+
+        // the cues that go with this one (Step.With): on the same GO, at once, each on top of what is on
+        if (CueAfter(target) is { Step.With: true } with)
+            Enter(with, at, rebuild: false, atOnce);
+    }
+
+    // Call with the lock held. The cue right after "target" in the stack that is not skipped; null at the end (a cue goes
+    // with the one before it, never round from the last to the first).
+    private StackEntry? CueAfter(StackEntry target)
+    {
+        for (int index = _stack.IndexOf(target) + 1; index < _stack.Count; index++)
+        {
+            if (!_stack[index].Step.Disabled)
+                return _stack[index];
+        }
+
+        return null;
+    }
+
+    // Call with the lock held. Where Back goes: the cue before the one the current cue goes with (the first of its group),
+    // so that Back never lands on a cue that takes the stack straight on to where it was.
+    private StackEntry? BackTarget()
+    {
+        int at = _stack.FindIndex(entry => entry.Id == _currentId);
+        if (at < 0)
+            return null;
+
+        while (at > 0 && _stack[at].Step.With)
+            at--;
+
+        for (int step = 1; step < _stack.Count; step++)
+        {
+            StackEntry other = _stack[(((at - step) % _stack.Count) + _stack.Count) % _stack.Count];
+            if (!other.Step.Disabled)
+                return other.Id == _currentId ? null : other;
+        }
+
+        return null;
     }
 
     // Call with the lock held, right after the faders of a new step started to move. "leaving":

@@ -1,6 +1,8 @@
 <header>
   <h2>Stack</h2>
   <p class="summary" role="status">{{ summary() }}</p>
+  <!-- the number of a cue from the keyboard, as its shortcut does on any view -->
+  <button type="button" class="goto" data-action="stack.goto" (click)="store.askGoToCue()">Go to cue…</button>
   <!-- the stack on paper: every cue with its times, to print -->
   <a class="sheet" routerLink="/cue-sheet">Cue sheet</a>
 </header>
@@ -22,6 +24,21 @@
     (click)="store.toggleStackLearning()"
   >
     Learn
+  </button>
+
+  <!-- Update: in a run-through, what the hand changed on stage goes into the memory of the cue that is on -->
+  <button
+    lmLamp
+    type="button"
+    tone="update"
+    aria-label="Update: the channel faders go into the memory of the cue that is on"
+    title="The channel faders the hand put up go into the memory of the cue that is on, and back to zero: the stage stays as it is"
+    data-action="stack.update"
+    [level]="1"
+    [disabled]="!live()"
+    (click)="store.updateCueMemory()"
+  >
+    Update
   </button>
 
   <!-- where the stack stands: the cue before the one that is on, that one, and the one GO goes to -->
@@ -49,6 +66,7 @@
         <th scope="col"><span class="for-readers">Drag to move</span></th>
         <th scope="col">Cue</th>
         <th scope="col" title="Go straight to the cue; while the stack is off, it goes live there">Go</th>
+        <th scope="col" title="Goes with the cue before it, on the same GO, on top of what is on">With</th>
         <th scope="col" title="On top of what is on, taking nothing down">Add</th>
         <th scope="col" title="A sound plays on through the cues after it, until its end or a release">Continue</th>
         <th scope="col" title="The sound plays, but nothing of it is heard; it can be switched while the stack is live">Mute</th>
@@ -83,6 +101,7 @@
           [attr.data-step]="step.id"
           [class.skipped]="step.disabled === true"
           [attr.title]="step.disabled ? 'Disabled: the stack passes over this cue' : null"
+          [class.chosen]="chosen().has(step.id)"
           [class.drop-before]="dropMark()?.id === step.id && !dropMark()?.after"
           [class.drop-after]="dropMark()?.id === step.id && dropMark()?.after"
           (stepChange)="changeStep(step.id, $event)"
@@ -97,9 +116,10 @@
             class="grip"
             aria-hidden="true"
             [attr.draggable]="live() ? null : 'true'"
-            [attr.title]="live() ? null : 'Drag to move this cue'"
+            [attr.title]="live() ? null : 'Drag to move this cue; a press chooses it, to give several cues one time'"
             (dragstart)="onDragStart($event, step)"
             (dragend)="onDragEnd()"
+            (click)="toggleChosen(step.id)"
           >
             ⠿
           </td>
@@ -127,6 +147,18 @@
             >
               ▶
             </button>
+          </td>
+          <!-- With: on the same GO as the cue before, on top of what is on. The first cue has none. -->
+          <td before class="withs">
+            @if (!$first) {
+              <input
+                type="checkbox"
+                [checked]="step.with === true"
+                [disabled]="live()"
+                [attr.aria-label]="'Cue ' + step.cue + ' goes with the cue before it'"
+                (change)="setWith(step, $event)"
+              />
+            }
           </td>
           <!-- Add: on top of what is on. A release has none: it takes down only the step it names. -->
           <td before class="adds">
@@ -222,6 +254,16 @@
               (click)="store.addStackStepAfter(step)"
             >
               +
+            </button>
+            <button
+              type="button"
+              class="copy"
+              [attr.aria-label]="'Copy cue ' + step.cue + ' right after it'"
+              title="A copy right after it"
+              [disabled]="live()"
+              (click)="store.copyStackStep(step)"
+            >
+              ⧉
             </button>
             <button
               type="button"

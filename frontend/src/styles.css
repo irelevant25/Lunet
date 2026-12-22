@@ -510,7 +510,8 @@ table.steps tr.drop-after > * {
   box-shadow: inset 0 -3px 0 var(--focus);
 }
 
-/* Add, Continue, Mute and Disabled: a box in the middle of its narrow cell, not a field as wide as the cell */
+/* With, Add, Continue, Mute and Disabled: a box in the middle of its narrow cell, not a field as wide as the cell */
+table.steps td.withs,
 table.steps td.adds,
 table.steps td.continues,
 table.steps td.mutes,
@@ -520,6 +521,7 @@ table.steps td.skips {
   text-align: center;
 }
 
+table.steps td.withs input,
 table.steps td.adds input,
 table.steps td.continues input,
 table.steps td.mutes input,
@@ -533,6 +535,7 @@ table.steps td.skips input {
   cursor: pointer;
 }
 
+table.steps td.withs input:disabled,
 table.steps td.adds input:disabled,
 table.steps td.continues input:disabled,
 table.steps td.mutes input:disabled,
@@ -631,6 +634,13 @@ table.steps .row-keys button {
   font-size: 13px;
   line-height: 1;
   cursor: pointer;
+}
+
+/* 1366 wide: smaller keys, so that the Stack view's table keeps to its box */
+@media (width < 1500px) {
+  table.steps .row-keys button {
+    width: 25px;
+  }
 }
 
 table.steps .row-keys button:hover:not(:disabled) {

@@ -61,6 +61,7 @@ export const KEY_COLORS: readonly KeyColor[] = [
   key('next', 'Stack', 'Next, and the cue GO goes to', AMBER),
   key('add-step', 'Stack', 'Add cue (Stack view)', AMBER),
   key('learn', 'Stack', 'Learn (Stack view)', AMBER),
+  key('update', 'Stack', 'Update (Stack view)', AMBER),
 
   key('save', 'Record', 'Save mem', AMBER),
   key('edit', 'Record', 'Edit mem', AMBER),

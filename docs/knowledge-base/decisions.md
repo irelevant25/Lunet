@@ -614,6 +614,13 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
 - **A curve for a channel (X6), decided here:** in a channel's choices on Patch, "On the way out": As it is, Switch
   (off below half, full from half), or Floor (5 % at first, 1 to 50 %), which stays at 0 and in Black out (a filament
   lamp kept warm). After the turns, before parked channels. Both are file version 29.
+- **A programmer's comforts (V9), decided here:** With (a box after Go) acts as Add and brings the cue on the GO of
+  the cue before; Back goes to before the group; no At with it. Update works while the stack is live (an exception
+  to the lock, as Disabled, At and the cue text are: it is a tool of the run-through) and takes the channel faders
+  above zero into the memory of the latest memory cue on, then puts them at zero. ⧉ copies a cue right after it.
+  A press on a cue's grip chooses it: a time typed in a chosen cue goes to all chosen. Go to cue… is a window with
+  its own shortcut, on any view. Del of a memory empties it as ever and then says which cues and sequences play it
+  (a notice with Undo, not a question first); the independent keys are left out of it.
 - **Earlier versions (F13), decided here:** the last three versions of each project, in "Earlier versions" beside its
   file (the review's own suggestion), set aside as the new file takes their place; the Earlier tab of Load brings one
   back as its project, not saved, so that Save makes it the project again.

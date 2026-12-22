@@ -528,6 +528,11 @@ export interface TimedStep {
    * none.
    */
   text?: string | null;
+  /**
+   * Only for a cue of the stack: true for one that goes with the cue before it, on the same GO, on top of what is on
+   * (as Add); Back goes to before the cue it goes with. Missing means false. A step of a sequence has none.
+   */
+  with?: boolean;
 }
 
 /** The most characters the text of a cue can have. */

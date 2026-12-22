@@ -34,6 +34,8 @@ internal static partial class ProjectFormat
                     throw Bad($"Step {index + 1} {where} in the file has a time for pan and tilt: only a cue of the stack has one.");
                 if (read[index].Text is not null)
                     throw Bad($"Step {index + 1} {where} in the file has a text of its own: only a cue of the stack has one.");
+                if (read[index].With)
+                    throw Bad($"Step {index + 1} {where} in the file goes with the step before: only a cue of the stack can.");
                 if (read[index].IsRelease && (read[index].Number > read.Length || read[index].Number == index + 1))
                     read[index] = read[index] with { Number = 0 };
             }
@@ -130,6 +132,7 @@ internal static partial class ProjectFormat
                 At = entry.At is { } at ? MomentOf(at) : null,
                 Move = entry.Move,
                 Text = entry.Text,
+                With = entry.With == true,
             };
             return step.Checked();
         }
@@ -180,6 +183,7 @@ internal static partial class ProjectFormat
             At = step.At is { } at ? FileMoment(at) : null,
             Move = step.Move,
             Text = step.Text,
+            With = step.With ? true : null,
         };
     }
 

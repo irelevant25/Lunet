@@ -156,8 +156,9 @@ namespace DmxBox.Server.Projects;
 /// Version 28 has a cue of the stack with a text of its own ("text", what it is called on). An older program would
 /// lose it at the next save, so a project with such a cue says version 28.
 /// Version 29 has a moving head whose pan or tilt turns the other way round, or whose two swap ("panInvert",
-/// "tiltInvert", "swapPanTilt"), or a channel of a light with a curve ("curves": a switch or a floor). An older program
-/// would send them as they are, so a project with any of it says version 29.
+/// "tiltInvert", "swapPanTilt"), a channel of a light with a curve ("curves": a switch or a floor), or a cue of the stack
+/// that goes with the cue before ("with"). An older program would send them as they are, or play such a cue on a GO of
+/// its own, so a project with any of it says version 29.
 /// </remarks>
 internal static partial class ProjectFormat
 {
@@ -253,7 +254,8 @@ internal static partial class ProjectFormat
             || project.Console?.HasVersion26Parts == true;
         bool moves = project.Stack.Any(step => step.Step.Move is not null);
         bool texts = project.Stack.Any(step => step.Step.Text is not null);
-        bool turns = project.Stage?.Lights.Any(light => light.HasAxisTurns || light.Curves.Length > 0) == true;
+        bool turns = project.Stage?.Lights.Any(light => light.HasAxisTurns || light.Curves.Length > 0) == true
+            || project.Stack.Any(step => step.Step.With);
         int version = turns ? CurrentVersion
             : texts ? VersionWithTexts
             : moves ? VersionWithMoves
