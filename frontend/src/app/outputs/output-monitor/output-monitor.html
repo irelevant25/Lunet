@@ -1,6 +1,9 @@
 @if (problem()) {
   <p class="problem" role="alert">{{ problem() }}</p>
 } @else if (ports(); as list) {
+  @if (answer()) {
+    <p class="said" role="status">{{ answer() }}</p>
+  }
   @if (list.length === 0) {
     <p class="hint" role="status">It has sent nothing yet.</p>
   }

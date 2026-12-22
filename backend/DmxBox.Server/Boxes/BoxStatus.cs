@@ -20,6 +20,9 @@ public sealed record BoxStatus(bool Connected, string Host, string? Firmware)
 
     /// <summary>Its settings of its own, as it last said; null for a box without them (firmware before 3.3).</summary>
     public BoxSettingsView? Settings { get; init; }
+
+    /// <summary>Why it does not answer, as the last try said ("no answer from 10.1.3.1:7000"); null while it answers.</summary>
+    public string? Failure { get; init; }
 }
 
 /// <summary>
@@ -69,11 +72,15 @@ public sealed record BoxView(string Address, bool Connected, string? Firmware, i
     /// <summary>Its settings of its own while it answers and has them (firmware 3.3 and later); null otherwise.</summary>
     public BoxSettingsView? Settings { get; init; }
 
+    /// <summary>Why it does not answer, as the last try said; null while it answers or before a try.</summary>
+    public string? Failure { get; init; }
+
     /// <summary>The same as another view in every field, the universes included.</summary>
     public bool SameAs(BoxView other)
     {
         return Address == other.Address && Connected == other.Connected && Firmware == other.Firmware
             && Outputs == other.Outputs && Kind == other.Kind && Model == other.Model && Settings == other.Settings
+            && Failure == other.Failure
             && Universes.AsSpan().SequenceEqual(other.Universes);
     }
 }

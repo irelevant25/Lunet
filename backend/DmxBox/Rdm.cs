@@ -101,6 +101,15 @@ public sealed record RdmLightList(bool Searching, IReadOnlyList<RdmUid> Lights);
 /// <summary>The parameters (PIDs) of E1.20 the desk uses.</summary>
 public static class RdmParameter
 {
+    /// <summary>
+    /// The answer a device kept back after it said "wait" (ACK_TIMER): GET with the status type asked for (1 byte); it
+    /// answers with the parameter of the request it kept, or STATUS_MESSAGES while it has none ready.
+    /// </summary>
+    public const ushort QueuedMessage = 0x0020;
+
+    /// <summary>What a device answers to <see cref="QueuedMessage"/> when it keeps nothing back.</summary>
+    public const ushort StatusMessages = 0x0030;
+
     /// <summary>Which optional parameters the device has: a list of PIDs.</summary>
     public const ushort SupportedParameters = 0x0050;
 

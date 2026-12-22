@@ -169,6 +169,60 @@ public sealed class SacnSender
     }
 
     // A layer begins with 0x7 in its top four bits and its length, from there to the packet's end.
+    /// <summary>Where the universe discovery of E1.31 goes: the multicast group of universe 64214.</summary>
+    public static IPAddress DiscoveryAddress { get; } = IPAddress.Parse("239.255.250.214");
+
+    /// <summary>How often a source tells which universes it sends (E131_UNIVERSE_DISCOVERY_INTERVAL).</summary>
+    public static TimeSpan DiscoveryInterval { get; } = TimeSpan.FromSeconds(10);
+
+    // The universes of one discovery packet at most (E1.31-2016, 8.5).
+    private const int DiscoveryPageSize = 512;
+
+    /// <summary>
+    /// The universe discovery packets of E1.31-2016 (section 8): the universes this source sends, in order, 512 to a
+    /// page, so that receivers and test programs list the desk and what it sends.
+    /// </summary>
+    /// <param name="universes">The universes it sends, each once, in any order.</param>
+    /// <returns>One packet a page; none for no universe.</returns>
+    public IReadOnlyList<byte[]> DiscoveryPackets(IEnumerable<int> universes)
+    {
+        int[] all = [.. universes.Distinct().Order()];
+        if (all.Length == 0)
+            return [];
+        int pages = (all.Length + DiscoveryPageSize - 1) / DiscoveryPageSize;
+        var packets = new List<byte[]>(pages);
+        for (int page = 0; page < pages; page++)
+        {
+            int[] list = [.. all.Skip(page * DiscoveryPageSize).Take(DiscoveryPageSize)];
+            byte[] packet = new byte[120 + 2 * list.Length];
+            Span<byte> span = packet;
+            int Length(int offset) => 0x7000 | (packet.Length - offset);
+
+            // the root layer: as a data packet's, with the vector of extended packets
+            BinaryPrimitives.WriteUInt16BigEndian(span, 0x0010);
+            PacketIdentifier.CopyTo(span[4..]);
+            BinaryPrimitives.WriteUInt16BigEndian(span[RootFlagsOffset..], (ushort)Length(RootFlagsOffset));
+            BinaryPrimitives.WriteUInt32BigEndian(span[18..], 0x00000008);   // VECTOR_ROOT_E131_EXTENDED
+            _cid.CopyTo(span[CidOffset..]);
+
+            // the framing layer: who sends; four bytes kept for later
+            BinaryPrimitives.WriteUInt16BigEndian(span[FramingOffset..], (ushort)Length(FramingOffset));
+            BinaryPrimitives.WriteUInt32BigEndian(span[40..], 0x00000002);   // VECTOR_E131_EXTENDED_DISCOVERY
+            _name.CopyTo(span[NameOffset..]);
+
+            // the universe discovery layer: the page, the last page, the universes
+            BinaryPrimitives.WriteUInt16BigEndian(span[112..], (ushort)Length(112));
+            BinaryPrimitives.WriteUInt32BigEndian(span[114..], 0x00000001);  // VECTOR_UNIVERSE_DISCOVERY_UNIVERSE_LIST
+            packet[118] = (byte)page;
+            packet[119] = (byte)(pages - 1);
+            for (int index = 0; index < list.Length; index++)
+                BinaryPrimitives.WriteUInt16BigEndian(span[(120 + 2 * index)..], (ushort)list[index]);
+            packets.Add(packet);
+        }
+
+        return packets;
+    }
+
     private static void WriteFlagsAndLength(Span<byte> packet, int offset)
     {
         BinaryPrimitives.WriteUInt16BigEndian(packet[offset..], (ushort)(0x7000 | (PacketLength - offset)));

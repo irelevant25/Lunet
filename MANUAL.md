@@ -1057,6 +1057,12 @@ same levels on every kind of output, and so does a box: its own master stays at 
   last did) and its 512 levels as they went, in a grid of 32 by 16, each square as bright as its level (the pointer
   says the channel and the level). For a dmxbox it is what the desk sent the box, which makes the DMX itself. An
   output sends a change at once and the same frame again about once a second (Art-Net and sACN a few times more).
+  A box's Monitor also says how long it takes to answer ("Answers in 1.5 ms"), and a box that does not answer says
+  why under its state ("no answer from 10.1.3.1:7000"). Under the table, marked in amber: **two boxes set to the
+  same number** (only one of them can be reached: set another number on one's switch), and a box whose cable has
+  no address yet. Other programs and consoles see the desk: it answers their Art-Net poll as "Lunet" while it has
+  Art-Net to send or timecode to listen to, and tells the universes it multicasts by sACN every 10 seconds (sACN
+  universe discovery).
   **Box** beside it (a dmxbox that answers) opens the box's settings of its own, which it keeps (firmware 3.3 and
   later; an older one says that it has none): **When Lunet is quiet for** so many seconds (1 to 3600; 10 at first),
   the box **holds the look** (as ever: the stage stays lit while Lunet starts again), **fades to dark** (a strobe or a
@@ -1182,6 +1188,9 @@ so nobody has to climb to it. A dmxbox looks for the lights with RDM on its DMX 
   table fills in as the lights answer, one after the other.
 * Under the table, marked in amber: two lights that take the same channels, and a light that goes beyond
   channel 512.
+* A light that asks to wait (it is busy) is asked again for its answer a moment later, as RDM has it; a change it
+  never confirms is said under it, and does not count as done. A box that does not answer says so within about a
+  second.
 * A box without RDM (the box with the Pico) says so, and a box that does not answer too. Lights without RDM
   play as before; they only do not show here. The names are plain letters: RDM keeps no accents, so "Predný"
   goes to the light as "Predny". The project does not change: RDM settings live in the lights, and Undo does

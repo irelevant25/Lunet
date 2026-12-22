@@ -59,6 +59,41 @@ public sealed class OutputProtocolTests
     }
 
     [Fact]
+    public void TheDesksAnswerToAnArtPollIsAControllerThatOtherProgramsList()
+    {
+        byte[] reply = ArtNetController.PollReply(IPAddress.Parse("192.0.2.10"), "Lunet", "Lunet 1.2.3");
+        Assert.Equal(ArtNetController.ReplyLength, reply.Length);
+        Assert.True(ArtNetDiscovery.TryParseReply(reply, out ArtNetNode? node));
+        Assert.Equal(("192.0.2.10", "Lunet", "Lunet 1.2.3"), (node.Ip, node.ShortName, node.LongName));
+        Assert.Equal(0x01, reply[200]);   // a controller: no ports of its own
+        Assert.False(ArtNetController.IsPoll(reply));
+    }
+
+    [Fact]
+    public void SacnUniverseDiscoveryListsTheUniversesInOrderOnPagesOf512()
+    {
+        var sender = new SacnSender(Cid, "Lunet");
+        Assert.Empty(sender.DiscoveryPackets([]));
+
+        byte[] packet = Assert.Single(sender.DiscoveryPackets([7, 3, 3, 12]));
+        Assert.Equal(120 + 2 * 3, packet.Length);
+        Assert.Equal(0x00000008u, BinaryPrimitives.ReadUInt32BigEndian(packet.AsSpan(18)));    // VECTOR_ROOT_E131_EXTENDED
+        Assert.Equal(0x00000002u, BinaryPrimitives.ReadUInt32BigEndian(packet.AsSpan(40)));    // VECTOR_E131_EXTENDED_DISCOVERY
+        Assert.Equal(0x00000001u, BinaryPrimitives.ReadUInt32BigEndian(packet.AsSpan(114)));   // the universe list
+        Assert.Equal(0x7000 | (packet.Length - 16), BinaryPrimitives.ReadUInt16BigEndian(packet.AsSpan(16)));
+        Assert.Equal(0x7000 | (packet.Length - 112), BinaryPrimitives.ReadUInt16BigEndian(packet.AsSpan(112)));
+        Assert.Equal("Lunet", Encoding.UTF8.GetString(packet, 44, 64).TrimEnd('\0'));
+        Assert.Equal((0, 0), (packet[118], packet[119]));                                       // page 0 of 0
+        Assert.Equal([3, 7, 12], Enumerable.Range(0, 3).Select(index => (int)BinaryPrimitives.ReadUInt16BigEndian(packet.AsSpan(120 + 2 * index))));
+
+        IReadOnlyList<byte[]> pages = sender.DiscoveryPackets(Enumerable.Range(1, 600));
+        Assert.Equal(2, pages.Count);
+        Assert.Equal((1, 1), (pages[1][118], pages[1][119]));
+        Assert.Equal(120 + 2 * 88, pages[1].Length);
+        Assert.Equal("239.255.250.214", SacnSender.DiscoveryAddress.ToString());
+    }
+
+    [Fact]
     public void SacnSequenceGrowsForEachUniverseOnItsOwnAndWrapsAround()
     {
         var sender = new SacnSender(Cid, "Lunet");

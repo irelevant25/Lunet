@@ -82,6 +82,15 @@ internal partial class DeskHub
             throw new HubException($"No box is looked for at {address}.");
     }
 
+    /// <summary>
+    /// What the PC's network adapters say of the boxes (see <see cref="BoxNetwork.NotesOn"/>): two boxes at one number,
+    /// a box's cable without an address. The Outputs tab asks every few seconds while it is open.
+    /// </summary>
+    public string[] GetBoxNotes()
+    {
+        return _boxes.Notes();
+    }
+
     /// <summary>The outputs besides the boxes as the Outputs window shows them, see <see cref="OutputNetwork.Outputs"/>.</summary>
     public OutputView[] GetOutputs()
     {

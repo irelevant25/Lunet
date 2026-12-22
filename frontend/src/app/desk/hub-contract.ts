@@ -28,6 +28,7 @@ export interface DeskHubMethods {
   GetAutosave(): AutosaveOptions;
   GetBackup(): BackupView;
   GetBackupList(): BackupProjectView[];
+  GetBoxNotes(): string[];
   GetBoxes(): BoxView[];
   GetConsole(): ConsolePlan;
   GetConsoleBeats(): number[];
@@ -303,6 +304,7 @@ export interface BoxView {
   readonly kind: 'automatic' | 'listed' | 'new';
   readonly model: number | null;
   readonly settings: BoxSettingsView | null;
+  readonly failure: string | null;
 }
 
 export interface ChannelCurve {
@@ -938,6 +940,7 @@ export interface OutputView {
 
 export interface OutputWatch {
   readonly ports: OutputPortWatch[];
+  readonly answerMs: number | null;
 }
 
 export interface Playback {

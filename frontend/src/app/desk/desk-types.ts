@@ -799,6 +799,8 @@ export interface BoxView {
   model: number | null;
   /** Its settings of its own while it answers and has them (firmware 3.3 and later); missing or null otherwise. */
   settings?: BoxSettingsView | null;
+  /** Why it does not answer, as the last try said; missing or null while it answers. */
+  failure?: string | null;
 }
 
 /**

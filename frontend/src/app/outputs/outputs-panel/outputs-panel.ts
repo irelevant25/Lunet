@@ -228,9 +228,16 @@ export class OutputsPanel {
   protected readonly listedBoxes = computed(() =>
     this.store.boxes().some((box) => box.kind === 'listed'),
   );
-  protected readonly remarks = computed(() =>
-    outputRemarks(this.store.boxes(), this.store.outputs(), this.store.universes()),
-  );
+  protected readonly remarks = computed(() => [
+    ...outputRemarks(this.store.boxes(), this.store.outputs(), this.store.universes()),
+    ...this.boxNotes(),
+  ]);
+  /** What the PC's adapters say of the boxes: two at one number, a cable without an address (asked every few seconds). */
+  private readonly boxNotes = signal<readonly string[]>([], { equal: (a, b) => a.length === b.length && a.every((note, i) => note === b[i]) });
+
+  private async readBoxNotes(): Promise<void> {
+    this.boxNotes.set(await this.store.fetchBoxNotes());
+  }
   /** The serial ports no interface of the list has. */
   protected readonly freePorts = computed(() =>
     this.serialPorts().filter(
@@ -277,7 +284,8 @@ export class OutputsPanel {
               : box.connected
                 ? 'Connected'
                 : 'Not answering',
-          detail: '',
+          // why it does not answer (how long it takes to answer: its Monitor)
+          detail: box.connected ? '' : (box.failure ?? ''),
           first: part === 0,
           last: part === box.universes.length - 1,
           part,
@@ -330,11 +338,14 @@ export class OutputsPanel {
       untracked(() => {
         void this.readNetworks();
         void this.readSerialPorts();
+        void this.readBoxNotes();
         void this.search();
       });
     });
     const timer = setInterval(() => {
-      if (this.store.online()) void this.readSerialPorts();
+      if (!this.store.online()) return;
+      void this.readSerialPorts();
+      void this.readBoxNotes();
     }, PORTS_EVERY_MS);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
 

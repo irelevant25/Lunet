@@ -139,8 +139,31 @@ internal sealed class ArtNetSocket : IDisposable
 
             if (ArtNetDiscovery.TryParseReply(buffer.AsSpan(0, length), out ArtNetNode? node))
                 Keep(node, ((IPEndPoint)from).Address.ToString());
+            else if (ArtNetController.IsPoll(buffer.AsSpan(0, length)))
+                AnswerPoll(((IPEndPoint)from).Address);
             else if (Heard is { } heard)
                 Tell(heard, buffer.AsSpan(0, length).ToArray(), ((IPEndPoint)from).Address);
+        }
+    }
+
+    // An ArtPoll of another program: the desk answers as a controller, so that consoles and test programs list it. It
+    // answers from the address by which this PC reaches the asker, and not its own polls (Find nodes broadcasts one).
+    private void AnswerPoll(IPAddress asker)
+    {
+        try
+        {
+            using var probe = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+            probe.Connect(new IPEndPoint(asker, 6454));
+            if (probe.LocalEndPoint is not IPEndPoint own || own.Address.Equals(asker) || IPAddress.IsLoopback(asker))
+                return;
+
+            _socket.SendTo(
+                ArtNetController.PollReply(own.Address, "Lunet", $"Lunet {AppInfo.Version}"),
+                new IPEndPoint(asker, 6454));
+        }
+        catch (SocketException)
+        {
+            // no way back to it: it lists the desk at its next poll, or not
         }
     }
 

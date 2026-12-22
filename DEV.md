@@ -2537,6 +2537,19 @@ bit 4 = it went quiet (the desk was silent for the settings' time and the box we
 sends its levels at once).
 Its "can" byte: bit 0 = RDM, bit 1 = a USB MIDI port, bit 2 = a hub with OUT for the next box, bit 3 = DMX IN, bit 4 =
 settings of its own and a watchdog (3.3).
+**What the desk says of the boxes besides** (the review's O18 and H8): a box's link times its pings and notes the time
+in the output monitor (`OutputMonitor.Answered`, `OutputWatch.AnswerMs`: the Monitor of a box says it); a box that
+stops answering keeps why (`BoxStatus.Failure`, `BoxView.Failure`, under its state). `GetBoxNotes` reads the PC's
+adapters anew (`ThisPc.Cards`, `BoxNetwork.NotesOn`): two adapters up with an address in one 10.1.n.x (two boxes at
+one number) and an adapter called a dmxbox that is up without an IPv4 address; the Outputs tab asks with its serial
+ports, every few seconds. The desk answers an ArtPoll from another device with an ArtPollReply of a controller
+(`ArtNetController`, style StController, no ports; from the address that reaches the asker, not its own polls), only
+while its Art-Net socket is open (outputs or timecode); and multicasts sACN universe discovery (E1.31 section 8,
+239.255.250.214, every 10 s, `SacnSender.DiscoveryPackets`) on each network it multicasts to.
+**RDM of the tab** (the review's O12): its clients try three times (150, 300, 600 ms), not the box link's six (about
+4 s a light when a box was gone); a light's ACK_TIMER is followed, after the time it names, by GET QUEUED_MESSAGE
+(STATUS_ADVISORY) up to four times (`RdmService.Ask`), and a SET that ends without an ACK throws (it did not count as
+done).
 **Quiet** (3.3): a word from the desk is any DX message (it pings ten times a second) or Art-Net levels; an ArtPoll
 of another program is none. After the settings' seconds without one the box holds the look (the usual setting, so a
 stage stays lit while Lunet restarts), fades to dark in 3 s and lets go of Art-Net, or goes to its preset in 3 s

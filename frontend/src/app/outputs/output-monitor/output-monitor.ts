@@ -35,6 +35,8 @@ export class OutputMonitor {
   readonly target = input.required<string>();
 
   protected readonly ports = signal<readonly ShownPort[] | null>(null);
+  /** For a dmxbox: how long it takes to answer, "Answers in 1.5 ms"; empty for the other outputs. */
+  protected readonly answer = signal('');
   protected readonly problem = signal('');
 
   constructor() {
@@ -49,6 +51,7 @@ export class OutputMonitor {
           const watch = await this.connection.invoke('WatchOutput', kind, target);
           if (at === asked) {
             this.ports.set(watch.ports.map(shown));
+            this.answer.set(watch.answerMs != null ? `Answers in ${watch.answerMs} ms` : '');
             this.problem.set('');
           }
         } catch (error) {

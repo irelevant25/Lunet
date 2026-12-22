@@ -26,6 +26,14 @@ internal sealed class RdmService : IDisposable
     private static readonly TimeSpan RetryWait = TimeSpan.FromMilliseconds(50);
     private static readonly TimeSpan LongestTimerWait = TimeSpan.FromSeconds(1);
 
+    // The RDM tab waits for a box this long before it says that it does not answer: three tries, 150, 300 and 600 ms
+    // (the box link's own client tries six times, about 4 s, which held the tab that long for every light).
+    private static readonly TimeSpan FirstWait = TimeSpan.FromMilliseconds(150);
+    private const int Tries = 3;
+
+    // STATUS_ADVISORY: a queued message of any status, the answer a light kept back too.
+    private const byte AnyStatus = 0x02;
+
     private readonly BoxNetwork _boxes;
     private readonly ConcurrentDictionary<string, DmxBoxClient> _clients = new(StringComparer.Ordinal);
 
@@ -218,8 +226,8 @@ internal sealed class RdmService : IDisposable
         {
             int colon = key.IndexOf(':', StringComparison.Ordinal);
             return colon < 0
-                ? new DmxBoxClient(key)
-                : new DmxBoxClient(key[..colon], int.Parse(key[(colon + 1)..], CultureInfo.InvariantCulture));
+                ? new DmxBoxClient(key, timeout: FirstWait, attempts: Tries)
+                : new DmxBoxClient(key[..colon], int.Parse(key[(colon + 1)..], CultureInfo.InvariantCulture), FirstWait, Tries);
         });
     }
 
@@ -283,27 +291,62 @@ internal sealed class RdmService : IDisposable
         RdmResponse answer = Ask(client, uid, RdmCommandClass.Set, parameter, value);
         if (answer.Type == RdmResponseType.NackReason)
             throw new DeskException($"The light {uid} refused: {Refusal(answer.NackReason)}.");
+        if (answer.Type != RdmResponseType.Ack)
+            throw new DeskException($"The light {uid} did not say that it took the change: ask it again in a moment.");
     }
 
-    // One request, asked again when its answer came spoiled or the box was busy with another
-    // program's request, and after the wait a light asks for (ACK_TIMER).
     private static RdmResponse Ask(DmxBoxClient client, RdmUid uid, RdmCommandClass commandClass, ushort parameter, byte[]? value = null)
+    {
+        return Ask((cc, pid, data) => client.RdmRequest(uid, cc, pid, data), commandClass, parameter, value, Thread.Sleep);
+    }
+
+    /// <summary>
+    /// One request, asked again when its answer came spoiled or the box was busy with another program's request. A
+    /// light that says "wait" (ACK_TIMER) is asked for the answer it keeps back (GET QUEUED_MESSAGE) after the time it
+    /// names, as E1.20 has it, not asked the same again; one that still has none after a few tries gives its ACK_TIMER
+    /// back, which a change does not count as done.
+    /// </summary>
+    /// <param name="request">Sends one request to the light: its command class, parameter and data.</param>
+    /// <param name="commandClass">GET or SET.</param>
+    /// <param name="parameter">The parameter.</param>
+    /// <param name="value">The data, or null for none.</param>
+    /// <param name="sleep">Waits: <see cref="Thread.Sleep(TimeSpan)"/>, or nothing in the tests.</param>
+    internal static RdmResponse Ask(
+        Func<RdmCommandClass, ushort, byte[]?, RdmResponse> request,
+        RdmCommandClass commandClass,
+        ushort parameter,
+        byte[]? value,
+        Action<TimeSpan> sleep)
+    {
+        RdmResponse answer = Retried(() => request(commandClass, parameter, value), sleep);
+        for (int round = 1; answer.Type == RdmResponseType.AckTimer && round <= 4; round++)
+        {
+            int tenths = answer.Data.Length >= 2 ? BinaryPrimitives.ReadUInt16BigEndian(answer.Data) : 1;
+            TimeSpan wait = TimeSpan.FromMilliseconds(100 * Math.Max(1, tenths));
+            sleep(wait < LongestTimerWait ? wait : LongestTimerWait);
+
+            RdmResponse queued = Retried(() => request(RdmCommandClass.Get, RdmParameter.QueuedMessage, [AnyStatus]), sleep);
+            if (queued.Parameter == parameter || queued.Type == RdmResponseType.AckTimer)
+                answer = queued with { Type = queued.Type };   // the answer it kept back, or another "wait"
+            else if (queued.Type == RdmResponseType.NackReason)
+                break;                                          // a light without queued messages: its "wait" stays
+        }
+
+        return answer;
+    }
+
+    // A request asked again, up to three times, when its answer came spoiled (RDM_BAD) or the box was busy (BUSY).
+    private static RdmResponse Retried(Func<RdmResponse> ask, Action<TimeSpan> sleep)
     {
         for (int attempt = 1; ; attempt++)
         {
             try
             {
-                RdmResponse answer = client.RdmRequest(uid, commandClass, parameter, value);
-                if (answer.Type != RdmResponseType.AckTimer || attempt >= 3)
-                    return answer;
-
-                int tenths = answer.Data.Length >= 2 ? BinaryPrimitives.ReadUInt16BigEndian(answer.Data) : 1;
-                TimeSpan wait = TimeSpan.FromMilliseconds(100 * Math.Max(1, tenths));
-                Thread.Sleep(wait < LongestTimerWait ? wait : LongestTimerWait);
+                return ask();
             }
             catch (DmxBoxException e) when (e.StatusCode is 7 or 8 && attempt < 3)
             {
-                Thread.Sleep(RetryWait);
+                sleep(RetryWait);
             }
         }
     }

@@ -57,6 +57,7 @@ internal sealed class NetworkOutputs : IDisposable
     private Socket? _sacnSocket;
     private readonly Dictionary<string, Socket> _multicastSockets = new(StringComparer.Ordinal);
     private volatile bool _holdAtExit;
+    private TimeSpan? _discoveredAt;      // when the sACN universes were last told on the networks (universe discovery)
 
     /// <summary>Prepares the outputs. Nothing is sent until <see cref="Play"/> hands some over.</summary>
     /// <param name="desk">The desk whose output goes out.</param>
@@ -142,6 +143,43 @@ internal sealed class NetworkOutputs : IDisposable
 
         foreach (Link link in _links)
             Serve(link, now);
+
+        // every 10 seconds the universes sent by multicast are told on their networks, so that receivers and test
+        // programs list the desk (E1.31 universe discovery)
+        if (_discoveredAt is not { } told || now - told >= SacnSender.DiscoveryInterval)
+        {
+            _discoveredAt = now;
+            TellUniverses();
+        }
+    }
+
+    // E1.31 universe discovery: on each network the desk multicasts sACN to, the universes it sends there.
+    private void TellUniverses()
+    {
+        var byNetwork = new Dictionary<string, (PcNetwork Network, List<int> Universes)>(StringComparer.Ordinal);
+        foreach (Link link in _links)
+        {
+            if (link.Plan.Kind != OutputPlan.Sacn || link.Plan.Target != OutputPlan.Multicast || SharedNetwork(link.Plan) is not { } network)
+                continue;
+            string key = network.Address.ToString();
+            if (!byNetwork.TryGetValue(key, out var entry))
+                byNetwork[key] = entry = (network, []);
+            entry.Universes.AddRange(link.Ports.Select(port => port.Port.Address));
+        }
+
+        foreach ((PcNetwork network, List<int> universes) in byNetwork.Values)
+        {
+            try
+            {
+                Socket socket = MulticastSocket(network);
+                foreach (byte[] packet in Sacn.DiscoveryPackets(universes))
+                    socket.SendTo(packet, new IPEndPoint(SacnSender.DiscoveryAddress, _settings.SacnPort));
+            }
+            catch (SocketException)
+            {
+                // the frames of these universes say the same, each in its own row
+            }
+        }
     }
 
     /// <summary>

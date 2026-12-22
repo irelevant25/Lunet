@@ -76,6 +76,7 @@ describe('the desk page: universes and outputs', () => {
     ] satisfies BoxView[]);
     connection.outputWatch = {
       ports: [{ port: 1, universe: 1, framesPerSecond: 3.5, secondsSince: 0.2, lit: { channels: [1, 37], levels: [255, 128] } }],
+      answerMs: 1.5,
     };
     await show('/settings#outputs');
     const key = page.querySelector<HTMLButtonElement>('lm-outputs-panel button.monitor-key')!;
@@ -84,7 +85,8 @@ describe('the desk page: universes and outputs', () => {
     await press(key);
     await until(() => page.querySelector('lm-output-monitor .said') !== null);
     expect(connection.last('WatchOutput')).toEqual(['box', '198.51.100.7']);
-    expect(textOf('lm-output-monitor .said')).toBe('Port 1, U1: 3.5 times a second, 2 channels above zero');
+    const said = [...page.querySelectorAll('lm-output-monitor .said')].map((line) => line.textContent?.trim());
+    expect(said).toEqual(['Answers in 1.5 ms', 'Port 1, U1: 3.5 times a second, 2 channels above zero']);   // a box answers so fast
     const cells = [...page.querySelectorAll('lm-output-monitor .cell')];
     expect(cells.length).toBe(512);
     expect(cells.filter((cell) => cell.classList.contains('on')).map((cell) => cell.getAttribute('title'))).toEqual([
@@ -93,8 +95,8 @@ describe('the desk page: universes and outputs', () => {
     ]);
 
     // it stops: the line says how long ago it sent; Monitor again closes it
-    connection.outputWatch = { ports: [{ ...connection.outputWatch.ports[0], framesPerSecond: 0, secondsSince: 4 }] };
-    await until(() => textOf('lm-output-monitor .said')?.includes('nothing sent for 4 s') === true);
+    connection.outputWatch = { ports: [{ ...connection.outputWatch.ports[0], framesPerSecond: 0, secondsSince: 4 }], answerMs: null };
+    await until(() => [...page.querySelectorAll('lm-output-monitor .said')].some((line) => line.textContent?.includes('nothing sent for 4 s')));
     await press(key);
     expect(page.querySelector('lm-output-monitor')).toBeNull();
   });
@@ -140,6 +142,16 @@ describe('the desk page: universes and outputs', () => {
     connection.emit('BoxesChanged', [{ ...box, firmware: '3.2', settings: null }]);
     await fixture.whenStable();
     expect(textOf('lm-box-settings .hint')).toContain('keeps no settings of its own');
+  });
+
+  it('a box that does not answer says why under its state, and the adapters of the PC say when two boxes share a number', async () => {
+    connection.boxNotes = ['Two boxes are set to the number 3 (Ethernet 3 and Ethernet 4): only one of them is reached. Set another number on the switch of one.'];
+    connection.emit('BoxesChanged', [
+      { address: '10.1.3.1', connected: false, firmware: null, outputs: 1, universes: [1], kind: 'listed', model: 4, failure: 'no answer from 10.1.3.1:7000' },
+    ] satisfies BoxView[]);
+    await show('/settings#outputs');
+    await until(() => [...page.querySelectorAll('lm-outputs-panel .remark')].some((line) => line.textContent?.includes('number 3')));
+    expect(page.querySelector('lm-outputs-panel tbody tr small:not(:first-of-type), lm-outputs-panel tbody td small')?.textContent).toContain('no answer from 10.1.3.1:7000');
   });
 
   it('the top left counts the boxes, and the Outputs panel of Settings says which universe each output of a box plays', async () => {

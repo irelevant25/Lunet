@@ -84,6 +84,9 @@ internal static class BoxWiring
                         plays[output] = next <= universes ? next++ : 0;
                     return link is null
                         ? new BoxView(host, false, null, outputs, plays, Automatic, byAddress.GetValueOrDefault(host)?.Model)
+                        {
+                            Failure = byAddress.GetValueOrDefault(host)?.Failure,
+                        }
                         : new BoxView(host, true, link.Firmware, link.Outputs, plays, Automatic, link.Model) { Settings = link.Settings };
                 })];
         }
@@ -99,6 +102,7 @@ internal static class BoxWiring
             views.Add(new BoxView(plan.Address, connected, connected ? link!.Firmware : null, outputs, plays, Listed, link?.Model)
             {
                 Settings = connected ? link!.Settings : null,
+                Failure = connected ? null : link?.Failure,
             });
         }
 

@@ -99,6 +99,15 @@ export abstract class DeskStoreProject extends DeskStoreStack {
     this.run('SetBoxSettings', address, settings);
   }
 
+  /** What the PC's network adapters say of the boxes: two boxes at one number, a box's cable without an address. */
+  async fetchBoxNotes(): Promise<string[]> {
+    try {
+      return await this.connection.invoke('GetBoxNotes');
+    } catch {
+      return []; // a desk program of before them, or a page on the LAN that may not ask
+    }
+  }
+
   /** The look a box sends now goes into its preset 1, for its quiet setting to go to. */
   storeBoxLook(address: string): void {
     this.run('StoreBoxLook', address);

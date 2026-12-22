@@ -44,6 +44,16 @@ public sealed class OutputMonitorTests
     }
 
     [Fact]
+    public void ABoxsMonitorSaysHowLongItTakesToAnswer()
+    {
+        var monitor = new OutputMonitor(() => _now);
+        Assert.Null(monitor.Watch(OutputMonitor.KeyOf("box", "198.51.100.7")).AnswerMs);
+        monitor.Answered(OutputMonitor.KeyOf("box", "198.51.100.7"), 1.234);
+        Assert.Equal(1.2, monitor.Watch(OutputMonitor.KeyOf("box", "198.51.100.7")).AnswerMs);
+        Assert.Null(monitor.Watch(OutputMonitor.KeyOf("artnet", "192.0.2.50")).AnswerMs);   // other outputs have none
+    }
+
+    [Fact]
     public void AUsbInterfaceNotesTheFramesItSends()
     {
         var desk = new Desk();

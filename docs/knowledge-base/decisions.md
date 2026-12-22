@@ -659,6 +659,12 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   an ArtPoll. The watchdog: 4 s. The box's USB serial number and Ethernet addresses come from its chip; the PIC32 box
   keeps them from its switch, as its chip has no number of its own. The first box 0 keeps its old firmware on the
   box: its fixes are built, flashing them is the owner's.
+- **Being seen and found out (O12, O18, H8), decided here:** the desk answers ArtPoll only while its Art-Net socket is
+  open (it has Art-Net to send or listens to timecode), as "Lunet", a controller without ports; sACN universe
+  discovery only for the universes it multicasts. A box's answer time is in its Monitor, not on its line (it changes on
+  every ping); its last failure is on its line. The notes of the adapters (two boxes at one number, a box's cable
+  without an address) are asked every few seconds while the Outputs tab is open. The RDM tab gives a silent box about a
+  second; a light's "wait" is followed by its queued message, and a change it never confirms is an error.
 - **Earlier versions (F13), decided here:** the last three versions of each project, in "Earlier versions" beside its
   file (the review's own suggestion), set aside as the new file takes their place; the Earlier tab of Load brings one
   back as its project, not saved, so that Save makes it the project again.

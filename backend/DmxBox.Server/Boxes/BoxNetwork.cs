@@ -260,6 +260,39 @@ internal sealed class BoxNetwork : BackgroundService
         }
     }
 
+    /// <summary>What the PC's adapters say of the boxes now (see <see cref="NotesOn"/>).</summary>
+    public string[] Notes() => NotesOn(_pc.Cards());
+
+    /// <summary>
+    /// What the PC's adapters say of the boxes, for the Outputs tab: two boxes set to one number (each gives this PC an
+    /// address 10.1.n.x on its own cable, and only one of them is reached), and a box whose cable has no address yet
+    /// (its own hand-out of addresses did not reach the system).
+    /// </summary>
+    /// <param name="cards">The PC's adapters, as <see cref="ThisPc.Cards"/> reads them.</param>
+    public static string[] NotesOn(IReadOnlyList<PcCard> cards)
+    {
+        var notes = new List<string>();
+        foreach (var number in cards
+            .Where(card => card.Up)
+            .SelectMany(card => card.Addresses.Select(address => (card, box: BoxBeside(address))))
+            .Where(pair => pair.box is not null)
+            .GroupBy(pair => pair.box!, StringComparer.Ordinal)
+            .Where(group => group.Select(pair => pair.card.Name).Distinct(StringComparer.Ordinal).Count() > 1))
+        {
+            string n = number.Key.Split('.')[2];
+            string names = string.Join(" and ", number.Select(pair => pair.card.Name).Distinct(StringComparer.Ordinal));
+            notes.Add($"Two boxes are set to the number {n} ({names}): only one of them is reached. Set another number on the switch of one.");
+        }
+
+        foreach (PcCard card in cards.Where(card =>
+            card.Up && card.Addresses.Length == 0 && card.Description.Contains("dmxbox", StringComparison.OrdinalIgnoreCase)))
+        {
+            notes.Add($"The box on {card.Name} has no address on its cable yet. It gives one in a few seconds; if it stays so, plug it out and in again.");
+        }
+
+        return [.. notes];
+    }
+
     /// <summary>
     /// The box on a network of this PC: 10.1.n.1 for the PC's address 10.1.n.x. Null for any
     /// other address, and for 10.1.n.1 itself, which would be the box and not the PC.

@@ -33,6 +33,41 @@ internal class ThisPc : IDisposable
         _addresses = new Addresses([], [], []);
     }
 
+    /// <summary>
+    /// The network adapters of this PC as they are now, with their IPv4 addresses (not the link-local ones a system
+    /// gives itself without an answer), for what the boxes on them say: read anew at each call.
+    /// </summary>
+    public virtual IReadOnlyList<PcCard> Cards()
+    {
+        var cards = new List<PcCard>();
+        try
+        {
+            foreach (NetworkInterface card in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (card.NetworkInterfaceType is NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel)
+                    continue;
+                IPAddress[] addresses;
+                try
+                {
+                    addresses = [.. card.GetIPProperties().UnicastAddresses
+                        .Select(unicast => unicast.Address)
+                        .Where(address => address.AddressFamily == AddressFamily.InterNetwork && !IsLinkLocal(address))];
+                }
+                catch (NetworkInformationException)
+                {
+                    continue;
+                }
+                cards.Add(new PcCard(card.Name, card.Description, card.OperationalStatus == OperationalStatus.Up, addresses));
+            }
+        }
+        catch (NetworkInformationException)
+        {
+            // no network information at all: nothing to say of the boxes
+        }
+
+        return cards;
+    }
+
     /// <summary>Raised after the addresses of this PC changed. It may come on any thread.</summary>
     public event Action? Changed;
 
@@ -226,3 +261,10 @@ internal sealed record PcNetwork(IPAddress Address, int Prefix, string Adapter, 
         return OutputPlan.NetworkText(address, Prefix) == Network;
     }
 }
+
+/// <summary>A network adapter of this PC, as <see cref="ThisPc.Cards"/> reads it.</summary>
+/// <param name="Name">Its name in the system: "Ethernet 3".</param>
+/// <param name="Description">What its driver calls it: "dmxbox 4 network adapter".</param>
+/// <param name="Up">True while it is up.</param>
+/// <param name="Addresses">Its IPv4 addresses, without the link-local ones.</param>
+internal sealed record PcCard(string Name, string Description, bool Up, IPAddress[] Addresses);

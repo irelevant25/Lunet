@@ -71,6 +71,7 @@ internal sealed class BoxLink : IDisposable
     private TimeSpan _nextPing;     // when to ping next: to find the box, or to check on it
     private BoxSettings? _settingsToSend;   // settings the Outputs tab gave, for the next round (any thread sets it)
     private int _storeLook;                 // 1: the look the box sends now goes into its preset 1 in the next round
+    private double _answerMs;               // how long a ping takes, smoothed
     private TimeSpan _lastUptime;   // the box's uptime at the last ping
     private long _sentOutput;       // the desk's OutputChanges that belong to the last frame sent
     private TimeSpan _now;          // the time of the round that runs
@@ -245,7 +246,9 @@ internal sealed class BoxLink : IDisposable
 
     private void Connect(TimeSpan now)
     {
+        var took = Stopwatch.StartNew();
         PingInfo info = _box.Ping();
+        _answerMs = took.Elapsed.TotalMilliseconds;
         int outputs = OutputsOf(info);
 
         // Connected before the first frame goes out: the wiring gives a box its universes while
@@ -266,6 +269,7 @@ internal sealed class BoxLink : IDisposable
             Model = info.Model,
             Settings = info.Settings is { } settings ? BoxSettingsView.Of(settings) : null,
         });
+        _monitor?.Answered(OutputMonitor.KeyOf("box", _status.Host), _answerMs);
 
         // The desk holds its output (it stopped in a show and waits for the owner): the box keeps the
         // look it holds, and gets everything once the desk lets go.
@@ -331,7 +335,9 @@ internal sealed class BoxLink : IDisposable
 
     private void CheckBox()
     {
+        var took = Stopwatch.StartNew();
         PingInfo info = _box.Ping();
+        _answerMs = 0.8 * _answerMs + 0.2 * took.Elapsed.TotalMilliseconds;
 
         // An uptime that went backwards: the box started anew and forgot what it was told.
         bool restarted = info.Uptime < _lastUptime;
@@ -354,6 +360,9 @@ internal sealed class BoxLink : IDisposable
         // levels go to it again at once, not only at the next change.
         if (info.WentQuiet && !_desk.OutputHeld)
             SendOutput();
+
+        // how long it takes to answer, for the monitor of the Outputs tab
+        _monitor?.Answered(OutputMonitor.KeyOf("box", _status.Host), _answerMs);
 
         // Its settings, as it says them: the UIs hear of a change (from this desk or another program).
         BoxSettingsView? said = info.Settings is { } settings ? BoxSettingsView.Of(settings) : null;
@@ -453,7 +462,12 @@ internal sealed class BoxLink : IDisposable
             return;
 
         _connected = false;
-        Report(new BoxStatus(Connected: false, _status.Host, Firmware: null) { Outputs = _status.Outputs, Model = _status.Model });
+        Report(new BoxStatus(Connected: false, _status.Host, Firmware: null)
+        {
+            Outputs = _status.Outputs,
+            Model = _status.Model,
+            Failure = reason.Message,
+        });
     }
 
     // A missing box fails every second, each time for the same reason. The log gets a reason

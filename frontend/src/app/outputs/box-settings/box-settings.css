@@ -3,6 +3,10 @@
   display: grid;
   gap: 6px;
   padding: 8px 4px;
+  /* in a table wider than a phone, which scrolls sideways: it stays in sight, as wide as the screen at most */
+  position: sticky;
+  left: 0;
+  max-width: calc(100vw - 72px);
 }
 
 .row {
@@ -40,4 +44,11 @@ label {
   color: var(--legend-dim);
   font-size: 12px;
   line-height: 1.35;
+}
+
+/* Store the look now: as wide as its words, on one line */
+[lmLamp] {
+  --key-w: auto;
+  padding: 0 10px;
+  white-space: nowrap;
 }

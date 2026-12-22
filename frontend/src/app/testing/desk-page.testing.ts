@@ -256,7 +256,9 @@ export class FakeConnection {
     googleDrive: 'G:\\My Drive\\Lunet backups',
   };
   /** What an output sent, as the backend answers "WatchOutput" (the monitor of the Outputs tab). */
-  outputWatch: OutputWatch = { ports: [] };
+  outputWatch: OutputWatch = { ports: [], answerMs: null };
+  /** What the PC's adapters say of the boxes (GetBoxNotes). */
+  boxNotes: string[] = [];
   /** The backups in the folder by project, as the backend answers "GetBackupList"; "DeleteBackup" takes one out. */
   backupList: BackupProjectView[] = [];
   /** The versions, as the backend answers "CheckUpdate": this one is the newest. */
@@ -416,6 +418,7 @@ export class FakeConnection {
     if (method === 'GetBackupList') return this.backupList;
     if (method === 'UpdateCueMemory') return { memory: 2, channels: 1 };
     if (method === 'WatchOutput') return this.outputWatch;
+    if (method === 'GetBoxNotes') return this.boxNotes;
     if (method === 'DeleteBackup') {
       const file = args[0] as string;
       this.backupList = this.backupList

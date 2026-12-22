@@ -15,6 +15,7 @@ internal sealed class OutputMonitor
     private static readonly TimeSpan Window = TimeSpan.FromSeconds(2);
 
     private readonly ConcurrentDictionary<(string Output, int Port), PortRecord> _ports = new();
+    private readonly ConcurrentDictionary<string, double> _answers = new(StringComparer.Ordinal);
     private readonly Func<TimeSpan> _now;
 
     /// <summary>A monitor on the clock of the PC.</summary>
@@ -49,6 +50,14 @@ internal sealed class OutputMonitor
         }
     }
 
+    /// <summary>How long a box takes to answer, in milliseconds, smoothed: noted by its link at every ping.</summary>
+    /// <param name="output">The box, see <see cref="KeyOf"/>.</param>
+    /// <param name="milliseconds">The time.</param>
+    public void Answered(string output, double milliseconds)
+    {
+        _answers[output] = milliseconds;
+    }
+
     /// <summary>What an output sent, by its ports: nothing for one that sent nothing yet.</summary>
     /// <param name="output">The output, see <see cref="KeyOf"/>.</param>
     public OutputWatch Watch(string output)
@@ -70,7 +79,10 @@ internal sealed class OutputMonitor
             }
         }
 
-        return new OutputWatch([.. ports]);
+        return new OutputWatch([.. ports])
+        {
+            AnswerMs = _answers.TryGetValue(output, out double answer) ? Math.Round(answer, 1) : null,
+        };
     }
 
     private static void Trim(PortRecord record, TimeSpan now)
@@ -94,7 +106,11 @@ internal sealed class OutputMonitor
 /// <summary>What an output sent, for the monitor of the Outputs tab.</summary>
 /// <param name="Ports">Each of its ports that sent something, by its number.</param>
 /// <remarks>Public only because the hub's answers are.</remarks>
-public sealed record OutputWatch(OutputPortWatch[] Ports);
+public sealed record OutputWatch(OutputPortWatch[] Ports)
+{
+    /// <summary>For a dmxbox: how long it takes to answer, in milliseconds; null for the other outputs.</summary>
+    public double? AnswerMs { get; init; }
+}
 
 /// <summary>What one port of an output sent last.</summary>
 /// <param name="Port">The port, from 1.</param>

@@ -352,7 +352,8 @@ public sealed class BoxLinkTests
         _desk.SetChannel(1, 10);
         _link.Step(At(25));
 
-        var gone = new BoxStatus(Connected: false, Host, Firmware: null);
+        // gone, with why: the Outputs tab says it under the box
+        var gone = new BoxStatus(Connected: false, Host, Firmware: null) { Failure = "no answer from the pretend box" };
         Assert.Equal(gone, _link.Status);
         Assert.Equal(gone, Reports[^1]);
         Assert.Equal(2, Reports.Length);
