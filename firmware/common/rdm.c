@@ -66,6 +66,7 @@ bool rdm_parse(const uint8_t *p, int n, rdm_answer_t *a) {
     if (len < 24 || n < len + 2) return false;
     if (rdm_checksum(p, len) != (uint16_t)((p[len] << 8) | p[len + 1])) return false;
     if (p[23] != len - 24) return false;
+    a->tn = p[15];
     a->response_type = p[16];
     a->cc = p[20];
     a->pid = (uint16_t)((p[21] << 8) | p[22]);
@@ -77,10 +78,13 @@ bool rdm_parse(const uint8_t *p, int n, rdm_answer_t *a) {
 
 // The answer to DISC_UNIQUE_BRANCH has no break and no start code: up to seven
 // FE, then AA, then the ID and its checksum, every byte sent twice (b | AA, b | 55),
-// so that a collision of two answers spoils the pattern.
+// so that a collision of two answers spoils the pattern. The start mark AA is
+// looked for within the first nine bytes: a spoiled byte may come in front of the
+// FE (the turn of the line, a splitter), and the answer behind it is whole. That
+// two answers came at once is told by the pattern and the answer's own checksum.
 bool rdm_decode_disc(const uint8_t *p, int n, uint8_t uid[6]) {
     int i = 0;
-    while (i < n && i < 7 && p[i] == 0xFE) i++;
+    while (i < n && i < 9 && p[i] != 0xAA) i++;
     if (i >= n || p[i] != 0xAA) return false;
     i++;
     if (n - i < 16) return false;
@@ -145,6 +149,7 @@ static void send(rdm_t *r, uint8_t line_for, uint8_t expect, const uint8_t *pkt,
     r->line_for = line_for;
     r->line_expect = expect;
     r->line_started_ms = now;
+    r->line_tn = len > 15 ? pkt[15] : 0;
     plat_rdm_send(pkt, len, expect);
 }
 
@@ -189,13 +194,29 @@ static void split_top(rdm_t *r) {
     }
 }
 
-static void add_to_tod(rdm_t *r, uint64_t u) {
+static bool in_tod(const rdm_t *r, uint64_t u) {
     uint8_t uid[6];
     rdm_u64_to_uid(u, uid);
     for (int i = 0; i < r->tod_count; i++)
-        if (memcmp(r->tod[i], uid, 6) == 0) return;
-    if (r->tod_count < RDM_TOD_MAX) memcpy(r->tod[r->tod_count++], uid, 6);
-    else r->tod_overflow = true;
+        if (memcmp(r->tod[i], uid, 6) == 0) return true;
+    return false;
+}
+
+// The list of the lights found is kept in the order of their IDs, whatever order the
+// search met them in (two answers that overlap can bring a higher ID first).
+static void add_to_tod(rdm_t *r, uint64_t u) {
+    uint8_t uid[6];
+    rdm_u64_to_uid(u, uid);
+    int at = 0;
+    while (at < r->tod_count && rdm_uid_to_u64(r->tod[at]) < u) at++;
+    if (at < r->tod_count && memcmp(r->tod[at], uid, 6) == 0) return;
+    if (r->tod_count >= RDM_TOD_MAX) {
+        r->tod_overflow = true;
+        return;
+    }
+    memmove(r->tod[at + 1], r->tod[at], (size_t)(r->tod_count - at) * 6);
+    memcpy(r->tod[at], uid, 6);
+    r->tod_count++;
 }
 
 static void disc_result(rdm_t *r, const uint8_t *raw, int n, bool garbled) {
@@ -205,17 +226,29 @@ static void disc_result(rdm_t *r, const uint8_t *raw, int n, bool garbled) {
         if (r->sp == 0) return;
         if (n == 0) {                // nobody in this range
             r->sp--;
+            r->branch_tries = 0;
             return;
         }
+        // A byte the receiver found spoiled (garbled) may be one in front of the answer:
+        // the answer's own pattern and checksum decide, and the mute that follows asks
+        // the light by that ID, which only a whole answer gives.
+        (void)garbled;
         uint8_t uid[6];
-        if (!garbled && rdm_decode_disc(raw, n, uid)) {
+        if (rdm_decode_disc(raw, n, uid)) {
             uint64_t u = rdm_uid_to_u64(uid);
-            if (u >= r->stack_lo[r->sp - 1] && u <= r->stack_hi[r->sp - 1]) {
+            // A light found already answers though it was muted (it lost the mute, or
+            // never keeps it): it does not stop this range, which is split as if two
+            // had answered, down to that ID alone, which then ends.
+            if (u >= r->stack_lo[r->sp - 1] && u <= r->stack_hi[r->sp - 1] && !in_tod(r, u)) {
                 r->found = u;        // the range stays: once this one is quiet, others may answer
                 r->mute_tries = 0;
+                r->branch_tries = 0;
                 return;
             }
+        } else if (r->stack_lo[r->sp - 1] == r->stack_hi[r->sp - 1] && ++r->branch_tries < 3) {
+            return;                  // one ID alone, its answer spoiled: ask it again, it may come clean
         }
+        r->branch_tries = 0;
         r->disc_collisions++;        // several answered at once: search both halves
         split_top(r);
         return;
@@ -223,7 +256,7 @@ static void disc_result(rdm_t *r, const uint8_t *raw, int n, bool garbled) {
     // STEP_MUTE
     rdm_answer_t a;
     if (n > 0 && rdm_parse(raw, n, &a) && a.cc == RDM_CC_DISCOVERY_RESPONSE && a.pid == RDM_PID_DISC_MUTE &&
-        rdm_uid_to_u64(a.src) == r->found) {
+        a.tn == r->line_tn && rdm_uid_to_u64(a.src) == r->found) {
         add_to_tod(r, r->found);
         r->found = NOT_FOUND;
     } else if (++r->mute_tries >= 3) {
@@ -243,6 +276,11 @@ static void request_result(rdm_t *r, const uint8_t *raw, int n) {
     }
     if (!rdm_parse(raw, n, &r->answer)) {
         r->req_status = RDM_DONE_BAD;
+        return;
+    }
+    // an answer to another request (one that came late, to the request before) is no answer to this one
+    if (r->answer.tn != r->line_tn) {
+        r->req_status = RDM_DONE_TIMEOUT;
         return;
     }
     int i = 0;

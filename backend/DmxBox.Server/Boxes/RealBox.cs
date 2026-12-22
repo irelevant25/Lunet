@@ -52,6 +52,18 @@ internal sealed class RealBox : IBox
     }
 
     /// <inheritdoc />
+    public void SavePreset(int slot)
+    {
+        Client().PresetSave(slot);
+    }
+
+    /// <inheritdoc />
+    public void SetSettings(BoxSettings settings)
+    {
+        Client().SetSettings(settings);
+    }
+
+    /// <inheritdoc />
     public DmxInput GetInput(uint since)
     {
         return Client().GetInput(since);

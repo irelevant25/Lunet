@@ -26,6 +26,7 @@
 #include "engine.h"
 #include "fake_pico.h"
 #include "net.h"
+#include "identity.h"
 #include "platform.h"
 #include "tusb.h"
 #include "device/usbd_pvt.h"
@@ -38,13 +39,14 @@
 #define BOX_N 7
 static uint8_t BOX_MAC[6], PC_MAC[6], BOX_IP[4], PC_IP[4];   // the computer's end of the link: PC_
 
+// the chip's unique number, as fake_pico.c gives it: the Ethernet addresses come from it (identity.h)
+static const uint8_t FAKE_CHIP[8] = {0xE6, 0x61, 0x41, 0x04, 0x03, 0x12, 0x34, 0x56};
+
 static void use_box(uint8_t n) {
-    const uint8_t box_mac[6] = {0x02, 0x00, NET_FIRST, NET_SECOND, n, 0x01};
-    const uint8_t pc_mac[6]  = {0x02, 0x00, NET_FIRST, NET_SECOND, n, 0x02};
+    char serial[21];
+    identity_from_chip(FAKE_CHIP, serial, BOX_MAC, PC_MAC);
     const uint8_t box_ip[4]  = {NET_FIRST, NET_SECOND, n, 1};
     const uint8_t pc_ip[4]   = {NET_FIRST, NET_SECOND, n, 2};
-    memcpy(BOX_MAC, box_mac, 6);
-    memcpy(PC_MAC, pc_mac, 6);
     memcpy(BOX_IP, box_ip, 4);
     memcpy(PC_IP, pc_ip, 4);
 }
@@ -301,9 +303,11 @@ static const net_peer_t EVERYBODY = {{0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF}, {255,
 // The same hand-over as in main.c (section 5 runs the one in main.c itself).
 static void on_udp(uint16_t port, const net_peer_t *from, const uint8_t *data, int len) {
     const net_peer_t *to = from;
+    net_peer_t artnet_to = *from;
+    artnet_to.port = ARTNET_PORT;
     int reply_len, room = (int)sizeof t_reply;
     t_udp_seen++;
-    if (port == ARTNET_PORT)    reply_len = artnet_handle(&t_artnet, data, len, t_now, t_reply, room);
+    if (port == ARTNET_PORT)    { reply_len = artnet_handle(&t_artnet, data, len, t_now, t_reply, room); to = &artnet_to; }
     else if (port == CTRL_PORT) reply_len = ctrl_handle(&t_ctrl, data, len, t_now, t_reply, room);
     else if (port == DHCP_SERVER_PORT) { reply_len = dhcp_server_handle(data, len, t_reply, room); to = &EVERYBODY; }
     else return;
@@ -1095,7 +1099,7 @@ static void test_firmware(void) {
     fake_at(3030); fake_frame(pk, arp_request(BOX_IP));
     fake_at(3040); fake_frame(pk, ping_request(32));
     fake_at(3050); fake_frame(pk, dx_frame(0x01, 1, NULL, 0));
-    fake_at(3060); fake_frame(pk, udp(BCAST, ALL_IP, 6454, ARTNET_PORT, ARTPOLL, 14, true));
+    fake_at(3060); fake_frame(pk, udp(BCAST, ALL_IP, 50000, ARTNET_PORT, ARTPOLL, 14, true));   // polled from another port
     uint8_t set[7] = {0, 1, 0, 3, 255, 128, 7}, get[4] = {0, 1, 0, 4};
     fake_at(3070); fake_block_begin();                                  // two requests in one USB transfer
                    fake_frame(pk, dx_frame(0x10, 2, set, 7));
@@ -1106,7 +1110,9 @@ static void test_firmware(void) {
 
     CHECK(fake_usb_starts() == 1 && fake_board_ready() && fake_core1_flash_ready());
     CHECK(strstr(fake_log(), BOX_NAME " firmware") && strstr(fake_log(), "box 7  ip 10.1.7.1  artnet universe 7"));
-    CHECK(usb_string_is(3, "box-007") && usb_string_is(5, "02000A010702"));   // serial number, computer's address
+    // serial number and the computer's Ethernet address: from the chip, not the switch (two boxes at one number
+    // stay two USB devices)
+    CHECK(usb_string_is(3, "box-E661410403123456") && usb_string_is(5, "020403123457"));
     // Green: slow blink while nobody is there, steady once the computer has connected.
     CHECK(led_all(GREEN, 10, 490, false) && led_all(GREEN, 510, 990, true) && led_all(GREEN, 1010, 1490, false));
     CHECK(led_all(GREEN, 2010, 2490, false) && led_all(GREEN, 3000, 3299, true));
@@ -1124,12 +1130,15 @@ static void test_firmware(void) {
     CHECK(f && is_arp_reply(f, len));
     f = fake_host_count() > 3 ? fake_host_frame(3, &len) : NULL;
     CHECK(f && is_ping_reply(f, len, 32));
-    d = dx_answer(4, &dlen);                                             // PING: 4 more bytes since 3.0, 1 since 3.1
-    CHECK(d && dlen == 30 && d[3] == 0x80 && d[12] == 0 && d[13] == FW_VERSION_MAJOR && d[15] == 0 && d[16] == 255);
+    d = dx_answer(4, &dlen);                                             // PING: 4 more bytes since 3.0, 1 since 3.1, 5 since 3.3
+    CHECK(d && dlen == 35 && d[3] == 0x80 && d[12] == 0 && d[13] == FW_VERSION_MAJOR && d[15] == 0 && d[16] == 255);
     CHECK(d && d[25] == (5000 >> 8) && d[26] == (5000 & 0xFF) && d[28] == BOX_N && d[29] == BOX_MODEL &&
           d[27] == (CTRL_CAN_RDM | (BOX_MIDI ? CTRL_CAN_MIDI : 0) | (BOX_CHAIN ? CTRL_CAN_CHAIN : 0) |
-                       (BOX_DMX_IN ? CTRL_CAN_DMX_IN : 0)));
-    d = host_udp_reply(5, PC_MAC, PC_IP, ARTNET_PORT, 6454, &dlen);
+                       (BOX_DMX_IN ? CTRL_CAN_DMX_IN : 0) | CTRL_CAN_SETTINGS));
+    // its settings, the usual ones of a new box: hold the look when the desk is quiet for 10 s; search at power-up
+    CHECK(d && d[30] == QUIET_HOLD && d[31] == 0 && d[32] == 10 && d[33] == 0 && d[34] == 1);
+    CHECK(fake_watchdog_delay() == WATCHDOG_MS && fake_watchdog_feeds() > 100);   // the watchdog is on, and fed
+    d = host_udp_reply(5, PC_MAC, PC_IP, ARTNET_PORT, 6454, &dlen);          // answered to 6454 all the same
     CHECK(d && dlen == ARTNET_REPLY_LEN && memcmp(d + 10, BOX_IP, 4) == 0 && memcmp(d + 201, BOX_MAC, 6) == 0);
     CHECK(d && strcmp((const char *)d + 26, NODE_SHORT_NAME) == 0 && strcmp((const char *)d + 44, NODE_LONG_NAME) == 0);
     CHECK(d && d[18] == 0 && d[19] == 0 && d[190] == BOX_N && (d[23] & 0x02));   // universe 7; it can do RDM
@@ -1299,7 +1308,7 @@ static void test_firmware(void) {
     CHECK(d && dlen == 13 && d[12] == 9);                                // ST_NOT_SUPPORTED: no DMX IN
 #endif
 
-    TEST("firmware: box 200: its own addresses, serial number and universe");
+    TEST("firmware: box 200: its own addresses and universe; its serial number is its chip's, whatever the switch says");
     use_box(200);
     fake_reset(false);
     fake_box_number(200);
@@ -1316,8 +1325,8 @@ static void test_firmware(void) {
     d = host_udp_reply(1, PC_MAC, PC_IP, ARTNET_PORT, 6454, &dlen);
     CHECK(d && d[18] == 0 && d[19] == 200 / 16 && d[190] == 200 % 16);  // universe 200: sub-net 12, universe 8
     d = dx_answer(2, &dlen);
-    CHECK(d && dlen == 30 && d[28] == 200 && d[29] == BOX_MODEL);
-    CHECK(usb_string_is(3, "box-200") && strstr(fake_log(), "ip 10.1.200.1"));
+    CHECK(d && dlen == 35 && d[28] == 200 && d[29] == BOX_MODEL);
+    CHECK(usb_string_is(3, "box-E661410403123456") && strstr(fake_log(), "ip 10.1.200.1"));
     CHECK(fake_violations() == 0);
     use_box(BOX_N);
 

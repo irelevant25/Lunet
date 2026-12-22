@@ -28,6 +28,8 @@ enum {
     CT_BLACKOUT       = 0x31,  // on u8
     CT_RELEASE_ARTNET = 0x32,  // -
     CT_MERGE_MODE     = 0x33,  // mode u8 (0 = HTP, 1 = Art-Net override)
+    CT_SETTINGS       = 0x34,  // quiet u8, quiet_s u16, quiet_preset u8, rdm_at_start u8 (since 3.3: stored
+                               //   with the presets; PING tells them)
     CT_GET_OUTPUT     = 0x40,  // start u16, count u16 -> values
     CT_GET_PRESET     = 0x41,  // slot u8 -> values[DMX_CHANNELS]
     CT_GET_INPUT      = 0x42,  // since u32 -> live u8, frame u32, count u16, levels[count]
@@ -54,6 +56,11 @@ enum {
 #define CTRL_CAN_MIDI  0x02    // a USB MIDI port
 #define CTRL_CAN_CHAIN 0x04    // a USB hub with an OUT socket for the next box
 #define CTRL_CAN_DMX_IN 0x08   // a DMX input: a console's levels (CT_GET_INPUT)
+#define CTRL_CAN_SETTINGS 0x10 // settings of its own (CT_SETTINGS), and a watchdog (since 3.3)
+
+// PING's flags: bit 4 (0x10) says that the box went quiet since the last word and did what
+// its settings say (dark, a preset): the desk sends all its levels again.
+#define CTRL_FLAG_WENT_QUIET 0x10
 
 #define CTRL_SESSIONS 8
 
@@ -75,6 +82,8 @@ typedef struct {
     uint8_t        can;      // CTRL_CAN_...
     uint8_t        box_number;
     uint8_t        model;    // which dmxbox: 0 to 4 (BOX_MODEL of its box.h)
+    box_settings_t *settings; // NULL: none (a box of before 3.3, the tests' own)
+    bool           went_quiet; // the quiet action of the settings was done; cleared by the next word
     uint32_t       boot_ms;
     ctrl_session_t sess[CTRL_SESSIONS];
     uint32_t       rx_packets, executed, duplicates, stale;
@@ -99,4 +108,8 @@ int ctrl_handle(ctrl_t *c, const uint8_t *pkt, int len, uint32_t now,
 
 // Shared with the physical buttons.
 uint8_t ctrl_preset_go(ctrl_t *c, uint8_t slot, uint32_t dur_ms, uint32_t now);
+// Called in the main loop with when lighting data came last (DX or Art-Net): once that is
+// longer ago than the settings' quiet_s, the box does what they say (hold, dark, a preset),
+// once; the next lighting data ends it (the desk then sends its levels again).
+void    ctrl_quiet_poll(ctrl_t *c, uint32_t now, uint32_t last_word_ms);
 void    ctrl_toggle_blackout(ctrl_t *c);

@@ -22,7 +22,9 @@
 #pragma config OSCIOFNC = OFF
 #pragma config IESO = OFF
 #pragma config FCKSM = CSDCMD
-#pragma config FWDTEN = OFF         // no watchdog
+#pragma config FWDTEN = OFF         // the watchdog is switched on by the firmware (board_watchdog_start) ...
+#pragma config WDTPS = PS4096       // ... and restarts the chip 4 seconds after it was last fed (1 ms x 4096)
+#pragma config WINDIS = OFF         // it may be fed at any time
 #pragma config JTAGEN = OFF         // RB5, RB7, RB8 and RB9 are pins of the board (switch, LEDs), not JTAG
 #pragma config ICESEL = ICS_PGx1    // the programmer is on PGED1/PGEC1 (pins 4 and 5, J2)
 #pragma config PWP = OFF
@@ -139,4 +141,16 @@ void board_log(const char *fmt, ...) {
         if (line[i] == '\n') log_put('\r');      // as the RP2040 boxes: lines end in CR LF
         log_put(line[i]);
     }
+}
+
+// ---------------------------------------------------------------- the watchdog
+// Switched on after the start (a save of the presets takes some tenths of a second, well
+// inside its 4 seconds); the main loop feeds it on every round.
+void board_watchdog_start(void) {
+    WDTCONSET = _WDTCON_WDTCLR_MASK;
+    WDTCONSET = _WDTCON_ON_MASK;
+}
+
+void board_watchdog_feed(void) {
+    WDTCONSET = _WDTCON_WDTCLR_MASK;
 }

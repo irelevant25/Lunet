@@ -102,6 +102,7 @@ export interface DeskHubMethods {
   SetAutosave(on: boolean, seconds: number): AutosaveOptions;
   SetBackup(setup: BackupSetup): BackupView;
   SetBlackout(on: boolean): void;
+  SetBoxSettings(address: string, settings: BoxSettingsView): void;
   SetBoxes(boxes: readonly BoxPlan[]): void;
   SetChannel(channel: number, value: number): number;
   SetChannelNote(channel: number, text: string): void;
@@ -163,6 +164,7 @@ export interface DeskHubMethods {
   StartClean(): void;
   StartConsoleClocks(group: string): void;
   StopLiveEffects(lights: readonly number[]): void;
+  StoreBoxLook(address: string): void;
   StoreStageLook(memory: number, name: string, plan: ConsolePlanSent): void;
   TapTempo(bpm: number | null, first: boolean): void;
   Undo(): string;
@@ -285,6 +287,13 @@ export interface BoxPlan {
   readonly universes: number[];
 }
 
+export interface BoxSettingsView {
+  readonly quiet: string;
+  readonly seconds: number;
+  readonly preset: number;
+  readonly rdmAtStart: boolean;
+}
+
 export interface BoxView {
   readonly address: string;
   readonly connected: boolean;
@@ -293,6 +302,7 @@ export interface BoxView {
   readonly universes: number[];
   readonly kind: 'automatic' | 'listed' | 'new';
   readonly model: number | null;
+  readonly settings: BoxSettingsView | null;
 }
 
 export interface ChannelCurve {

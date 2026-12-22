@@ -60,4 +60,6 @@ bool engine_artnet_live(const engine_t *e, uint32_t now);
 
 // Render DMX_CHANNELS bytes. with_master=false gives the merged look before
 // master/blackout (used for storing presets).
-void engine_render(const engine_t *e, uint32_t now, uint8_t *out, bool with_master);
+// A fade that has run its time is marked as over here (so it never runs again,
+// however long the box stays on).
+void engine_render(engine_t *e, uint32_t now, uint8_t *out, bool with_master);

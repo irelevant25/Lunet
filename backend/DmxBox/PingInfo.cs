@@ -14,6 +14,9 @@ namespace DmxBox;
 /// <param name="Abilities">What it can do beyond DMX: RDM, MIDI, a chain of boxes (firmware 3.0 and later).</param>
 /// <param name="BoxNumber">The number on its switch, 0 to 255; null if it does not say.</param>
 /// <param name="Model">Which dmxbox it is, 0 to 4; null if it does not say (firmware before 3.1).</param>
+/// <param name="Settings">Its settings of its own; null if it has none (firmware before 3.3).</param>
+/// <param name="WentQuiet">True when the desk was quiet for the settings' time and the box did what they say (dark, a
+/// preset): the desk sends all its levels again.</param>
 public sealed record PingInfo(
     string Firmware,
     bool ArtNetLive,
@@ -27,4 +30,6 @@ public sealed record PingInfo(
     int? SupplyMillivolts = null,
     BoxAbilities Abilities = BoxAbilities.None,
     int? BoxNumber = null,
-    int? Model = null);
+    int? Model = null,
+    BoxSettings? Settings = null,
+    bool WentQuiet = false);

@@ -18,6 +18,25 @@ uint8_t ctrl_preset_go(ctrl_t *c, uint8_t slot, uint32_t dur_ms, uint32_t now) {
     return ST_OK;
 }
 
+void ctrl_quiet_poll(ctrl_t *c, uint32_t now, uint32_t last_word_ms) {
+    const box_settings_t *s = c->settings;
+    if (!s || s->quiet == QUIET_HOLD) return;
+    bool quiet = (uint32_t)(now - last_word_ms) >= (uint32_t)s->quiet_s * 1000u;
+    if (!quiet) {
+        c->went_quiet = false;
+        return;
+    }
+    if (c->went_quiet) return;
+    c->went_quiet = true;
+    if (s->quiet == QUIET_PRESET && ctrl_preset_go(c, s->quiet_preset, QUIET_FADE_MS, now) == ST_OK) return;
+    // dark (or a preset that is empty): every channel down, and what Art-Net gave let go
+    static const uint8_t dark[DMX_CHANNELS] = {0};
+    plat_lock();
+    engine_fade(c->eng, now, 0, DMX_CHANNELS, dark, QUIET_FADE_MS);
+    engine_release_artnet(c->eng);
+    plat_unlock();
+}
+
 void ctrl_toggle_blackout(ctrl_t *c) {
     plat_lock();
     c->eng->blackout = !c->eng->blackout;
@@ -41,7 +60,7 @@ static int execute(ctrl_t *c, uint8_t type, const uint8_t *p, uint16_t plen,
         plat_lock();
         uint8_t flags = (engine_artnet_live(e, now) ? 1 : 0) | (e->blackout ? 2 : 0) |
                         (e->merge_mode == MERGE_ARTNET_OVERRIDE ? 4 : 0) |
-                        (e->artnet_has_data ? 8 : 0);
+                        (e->artnet_has_data ? 8 : 0) | (c->went_quiet ? CTRL_FLAG_WENT_QUIET : 0);
         uint8_t master = e->master;
         plat_unlock();
         out[1] = FW_VERSION_MAJOR;
@@ -53,10 +72,32 @@ static int execute(ctrl_t *c, uint8_t type, const uint8_t *p, uint16_t plen,
         wr_be16(out + 11, DMX_CHANNELS);
         // since firmware 3.0: supply voltage, what the box can do, its number; since 3.1: which box
         wr_be16(out + 13, plat_supply_mv());
-        out[15] = c->can;
+        out[15] = c->can | (c->settings ? CTRL_CAN_SETTINGS : 0);
         out[16] = c->box_number;
         out[17] = c->model;
-        return 18;
+        if (!c->settings) return 18;
+        // since 3.3: its settings (CT_SETTINGS)
+        out[18] = c->settings->quiet;
+        wr_be16(out + 19, c->settings->quiet_s);
+        out[21] = c->settings->quiet_preset;
+        out[22] = c->settings->rdm_at_start;
+        return 23;
+    }
+    case CT_SETTINGS: {
+        if (!c->settings) { out[0] = ST_NOT_SUPPORTED; return 1; }
+        if (plen != 5) { out[0] = ST_BAD_LENGTH; return 1; }
+        box_settings_t s = *c->settings;
+        s.quiet = p[0];
+        s.quiet_s = rd_be16(p + 1);
+        s.quiet_preset = p[3];
+        s.rdm_at_start = p[4];
+        settings_seal(&s);
+        if (!settings_check(&s)) { out[0] = ST_BAD_ARG; return 1; }
+        if (memcmp(&s, c->settings, sizeof s) == 0) return 1;          // as it is: no write of the flash
+        *c->settings = s;
+        c->went_quiet = false;
+        if (!plat_save_presets(c->bank)) out[0] = ST_STORAGE_ERROR;   // the settings go with the presets
+        return 1;
     }
     case CT_SET:
     case CT_FADE: {

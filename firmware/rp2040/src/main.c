@@ -23,10 +23,12 @@
 #include "pico/flash.h"
 #include "pico/multicore.h"
 #include "pico/unique_id.h"
+#include "hardware/watchdog.h"
 
 #include "config.h"
 #include "platform.h"
 #include "engine.h"
+#include "identity.h"
 #include "artnet.h"
 #include "ctrl.h"
 #include "rdm.h"
@@ -41,6 +43,7 @@
 
 static engine_t           g_engine;
 static preset_bank_t      g_bank;
+static box_settings_t     g_settings;    // what the desk set of the box's own (CT_SETTINGS), stored with the presets
 static ctrl_t             g_ctrl;
 static artnet_node_t      g_artnet;
 static rdm_t              g_rdm;
@@ -52,7 +55,7 @@ static inline uint32_t now_ms(void) { return to_ms_since_boot(get_absolute_time(
 // ---------------------------------------------------------------- platform hooks
 void plat_lock(void)   { critical_section_enter_blocking(&g_cs); }
 void plat_unlock(void) { critical_section_exit(&g_cs); }
-bool plat_save_presets(const preset_bank_t *b) { return storage_save(b); }
+bool plat_save_presets(const preset_bank_t *b) { return storage_save(b, &g_settings); }
 uint16_t plat_supply_mv(void) { return board_supply_mv(); }
 
 // The USB boot loader, a moment after the answer has gone out (main loop).
@@ -60,7 +63,11 @@ static uint32_t g_bootloader_at;
 void plat_request_bootloader(void) { g_bootloader_at = now_ms() + 300; }
 
 // ---------------------------------------------------------------- core 1: DMX
+// Core 1 counts the frames it works out: the watchdog is fed (core 0) only while it does.
+static volatile uint32_t g_core1_frames;
+
 static void render(uint8_t *channels) {
+    g_core1_frames++;
     uint32_t now = now_ms();
     plat_lock();
     engine_render(&g_engine, now, channels, true);
@@ -75,6 +82,7 @@ static void core1_main(void) {
 // ---------------------------------------------------------------- network
 static uint8_t    g_reply[CTRL_MAX_PKT];
 static uint32_t   g_last_rx_ms;
+static uint32_t   g_last_dx_ms;       // when the desk last spoke (any DX message, a PING too)
 // Where an answer goes that comes later (an RDM request takes a few milliseconds)
 static net_peer_t g_ctrl_peer, g_artnet_peer;
 
@@ -91,12 +99,20 @@ static const net_peer_t DHCP_EVERYBODY = {
 static void on_udp(uint16_t port, const net_peer_t *from, const uint8_t *data, int len) {
     uint32_t now = now_ms();
     const net_peer_t *to = from;      // answers normally go back to where the request came from
+    net_peer_t artnet_to;
     int reply_len;
     int room = (int)sizeof g_reply;
     if (port == ARTNET_PORT) {
+        // Art-Net answers go to port 6454 at the sender's address, whatever port it sent
+        // from: the standard has one port both ways, and a program that polls from
+        // another port listens on 6454 all the same.
+        artnet_to = *from;
+        artnet_to.port = ARTNET_PORT;
+        to = &artnet_to;
         reply_len = artnet_handle(&g_artnet, data, len, now, g_reply, room);
-        if (g_artnet.deferred_new) { g_artnet.deferred_new = 0; g_artnet_peer = *from; }
+        if (g_artnet.deferred_new) { g_artnet.deferred_new = 0; g_artnet_peer = artnet_to; }
     } else if (port == CTRL_PORT) {
+        g_last_dx_ms = now;
         reply_len = ctrl_handle(&g_ctrl, data, len, now, g_reply, room);
         if (g_ctrl.deferred_new) { g_ctrl.deferred_new = 0; g_ctrl_peer = *from; }
     } else if (port == DHCP_SERVER_PORT) {
@@ -119,8 +135,9 @@ int main(void) {
     uint8_t number = board_box_number();
 
     engine_init(&g_engine);
-    storage_load(&g_bank);
+    storage_load(&g_bank, &g_settings);
     ctrl_init(&g_ctrl, &g_engine, &g_bank, now_ms());
+    g_ctrl.settings = &g_settings;
 
     // The box's own RDM ID: 7FF0, then four bytes of the flash chip's serial number.
     pico_unique_board_id_t uid;
@@ -136,22 +153,18 @@ int main(void) {
     g_ctrl.box_number = number;
     g_ctrl.model = BOX_MODEL;
 
-    // The addresses of box n: 10.1.n.1, the computer 10.1.n.2. Both Ethernet
-    // addresses carry the same numbers; the first byte 0x02 marks them as
-    // "made up locally".
+    // Who the box is comes from its chip (identity.h): the USB serial number, which
+    // computers tell boxes apart by, and both Ethernet addresses. Where it is comes from
+    // the switch: box n is 10.1.n.1, the computer 10.1.n.2.
+    static char serial[21];                            // static: the USB code keeps using it
+    static uint8_t computer_mac[6];
+    uint8_t box_mac[6];
+    identity_from_chip(uid.id, serial, box_mac, computer_mac);
     net_config_t cfg = {
-        .mac = {0x02, 0x00, NET_FIRST, NET_SECOND, number, 0x01},
         .ip = {NET_FIRST, NET_SECOND, number, 1},
         .netmask = NET_NETMASK,
     };
-    static uint8_t computer_mac[6] = {0x02, 0x00, NET_FIRST, NET_SECOND, 0, 0x02};
-    computer_mac[4] = number;
-
-    // The USB serial number: "box-007". Computers tell boxes apart by it.
-    static char serial[] = "box-000";                  // static: the USB code keeps using it
-    serial[4] = (char)('0' + number / 100);
-    serial[5] = (char)('0' + number / 10 % 10);
-    serial[6] = (char)('0' + number % 10);
+    memcpy(cfg.mac, box_mac, 6);
 
     g_artnet = (artnet_node_t){.eng = &g_engine, .universe = (uint16_t)(ARTNET_UNIVERSE + number), .rdm = &g_rdm};
     memcpy(g_artnet.ip, cfg.ip, 4);
@@ -173,16 +186,32 @@ int main(void) {
     usb_net_init(computer_mac, serial, net_input);
     midi_init();
     if (BOX_DMX_IN) dmx_in_rx_start(&g_dmx_in);   // a console on DMX IN: its frames for the desk
-    rdm_start_discovery(&g_rdm);          // the box looks for the lights on its line by itself
+    // the box looks for the lights on its line by itself, unless its settings say not to (the
+    // search slows the DMX frames down while it runs: from about 43 to 23 a second)
+    if (g_settings.rdm_at_start) rdm_start_discovery(&g_rdm);
 
     printf(BOX_NAME " firmware %d.%d  box %u  ip %d.%d.%d.%d  artnet universe %d  rdm id %02X%02X:%02X%02X%02X%02X\n",
            FW_VERSION_MAJOR, FW_VERSION_MINOR, number, cfg.ip[0], cfg.ip[1], cfg.ip[2], cfg.ip[3],
            ARTNET_UNIVERSE + number, rdm_uid[0], rdm_uid[1], rdm_uid[2], rdm_uid[3], rdm_uid[4], rdm_uid[5]);
 
-    bool connected = false, searching = true, out_powered = false, console = false;
+    if (watchdog_caused_reboot()) printf("restarted by the watchdog\n");
+    printf("when the desk is quiet for %u s: %s\n", g_settings.quiet_s,
+           g_settings.quiet == QUIET_DARK ? "dark" : g_settings.quiet == QUIET_PRESET ? "a preset" : "hold the look");
+
+    bool connected = false, searching = g_rdm.discovering, out_powered = false, console = false;
+    // The watchdog restarts a box whose processor hangs: core 0 feeds it on every round
+    // of this loop, as long as core 1 still works out frames. A save of the presets
+    // stops both for up to about a second, well inside its time.
+    watchdog_enable(WATCHDOG_MS, true);
+    uint32_t frames_seen = g_core1_frames, frames_at = now_ms();
 
     for (;;) {
         uint32_t now = now_ms();
+        if (g_core1_frames != frames_seen) {
+            frames_seen = g_core1_frames;
+            frames_at = now;
+        }
+        if ((uint32_t)(now - frames_at) < WATCHDOG_MS / 2) watchdog_update();
 
         usb_net_poll();               // USB housekeeping and all received packets
         midi_poll();
@@ -195,6 +224,16 @@ int main(void) {
         if (later > 0) net_udp_send(&g_artnet_peer, ARTNET_PORT, g_reply, later);
 
         board_poll(now);              // 5 V for the next box, when there is one
+
+        // The desk quiet for the settings' time: hold, dark or a preset. A word from it is a
+        // DX message (it sends ten a second) or Art-Net levels; a poll of another program is none.
+        uint32_t last_word = g_last_dx_ms;
+        if (g_engine.artnet_has_data && (int32_t)(g_engine.artnet_last_ms - last_word) > 0)
+            last_word = g_engine.artnet_last_ms;
+        bool went_quiet = g_ctrl.went_quiet;
+        ctrl_quiet_poll(&g_ctrl, now, last_word);
+        if (g_ctrl.went_quiet != went_quiet && g_ctrl.went_quiet) printf("the desk is quiet: %s\n",
+            g_settings.quiet == QUIET_DARK ? "dark" : "the preset");
 
         if (g_bootloader_at && (int32_t)(now - g_bootloader_at) >= 0) {
             printf("restarting into the USB boot loader\n");

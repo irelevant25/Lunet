@@ -69,6 +69,8 @@ internal sealed class BoxLink : IDisposable
     private bool _connected;
     private bool _pushHeld;         // the box was found or restarted while the desk held its output: it gets everything once it lets go
     private TimeSpan _nextPing;     // when to ping next: to find the box, or to check on it
+    private BoxSettings? _settingsToSend;   // settings the Outputs tab gave, for the next round (any thread sets it)
+    private int _storeLook;                 // 1: the look the box sends now goes into its preset 1 in the next round
     private TimeSpan _lastUptime;   // the box's uptime at the last ping
     private long _sentOutput;       // the desk's OutputChanges that belong to the last frame sent
     private TimeSpan _now;          // the time of the round that runs
@@ -139,6 +141,25 @@ internal sealed class BoxLink : IDisposable
     {
         if (_listener == listener)
             _listener = null;
+    }
+
+    /// <summary>
+    /// Settings of the box's own, from the Outputs tab: they go to the box in the next round, and its next ping says
+    /// them back. Any thread may call this.
+    /// </summary>
+    /// <param name="settings">The settings.</param>
+    public void SendSettings(BoxSettings settings)
+    {
+        Interlocked.Exchange(ref _settingsToSend, settings);
+    }
+
+    /// <summary>
+    /// The look the box sends now goes into its preset 1, in the next round: the look its settings can fall back on
+    /// when the desk is quiet. Any thread may call this.
+    /// </summary>
+    public void StoreLook()
+    {
+        Interlocked.Exchange(ref _storeLook, 1);
     }
 
     /// <summary>The wiring changed: the box gets its output again in the next round. Any thread may call this.</summary>
@@ -239,7 +260,12 @@ internal sealed class BoxLink : IDisposable
             : null;
         _logger.LogInformation(
             "The box at {Host} is connected, firmware {Firmware}, outputs: {Outputs}.", _status.Host, info.Firmware, outputs);
-        Report(new BoxStatus(Connected: true, _status.Host, info.Firmware) { Outputs = outputs, Model = info.Model });
+        Report(new BoxStatus(Connected: true, _status.Host, info.Firmware)
+        {
+            Outputs = outputs,
+            Model = info.Model,
+            Settings = info.Settings is { } settings ? BoxSettingsView.Of(settings) : null,
+        });
 
         // The desk holds its output (it stopped in a show and waits for the owner): the box keeps the
         // look it holds, and gets everything once the desk lets go.
@@ -274,10 +300,32 @@ internal sealed class BoxLink : IDisposable
         if (_inputName is not null && _listener is { Gone: false } listener)
             ReadInput(listener);
 
+        if (Interlocked.Exchange(ref _settingsToSend, null) is { } wanted)
+            SetSettings(wanted);
+        if (Interlocked.Exchange(ref _storeLook, 0) == 1)
+        {
+            _box.SavePreset(0);
+            _logger.LogInformation("The box at {Host} keeps the look it sends now as its preset 1.", _status.Host);
+        }
+
         if (now >= _nextPing)
         {
             _nextPing = now + PingInterval;
             CheckBox();
+        }
+    }
+
+    // Settings the box refuses (one of before 3.3) are said in the log; the box stays connected.
+    private void SetSettings(BoxSettings settings)
+    {
+        try
+        {
+            _box.SetSettings(settings);
+            _logger.LogInformation("The box at {Host} has new settings: {Settings}.", _status.Host, settings);
+        }
+        catch (DmxBoxException e) when (e is not DmxBoxTimeoutException)
+        {
+            _logger.LogWarning("The box at {Host} keeps its settings: {Reason}", _status.Host, e.Message);
         }
     }
 
@@ -301,6 +349,16 @@ internal sealed class BoxLink : IDisposable
         // The link keeps the box's own blackout off. If it is on, the button was pressed.
         if (info.Blackout)
             TakeButtonPress();
+
+        // The box went quiet (the desk was silent for its settings' time) and went dark or to a preset: the desk's
+        // levels go to it again at once, not only at the next change.
+        if (info.WentQuiet && !_desk.OutputHeld)
+            SendOutput();
+
+        // Its settings, as it says them: the UIs hear of a change (from this desk or another program).
+        BoxSettingsView? said = info.Settings is { } settings ? BoxSettingsView.Of(settings) : null;
+        if (said != _status.Settings)
+            Report(_status with { Settings = said });
     }
 
     // What a box needs after it was found, or after it restarted: it may hold anything, or nothing.

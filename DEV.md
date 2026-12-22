@@ -2513,7 +2513,7 @@ request's session and seq, and its payload is `status u8` followed by data.
 
 | Type | Name | Request payload | ACK data |
 |---|---|---|---|
-| 0x01 | PING | none | fw major, fw minor, flags, master, uptime_ms u32, preset mask u16, channels u16; since firmware 3.0 also supply mV u16 (0 = not measured), can u8, box number u8; since 3.1 the model u8 (which box: 1 to 4) |
+| 0x01 | PING | none | fw major, fw minor, flags, master, uptime_ms u32, preset mask u16, channels u16; since firmware 3.0 also supply mV u16 (0 = not measured), can u8, box number u8; since 3.1 the model u8 (which box: 1 to 4); since 3.3 its settings: quiet u8, quiet seconds u16, preset u8 (slot 0-15), RDM search at power-up u8 |
 | 0x10 | SET | start u16 (1-based), count u16, values[count] | none |
 | 0x11 | FADE | start u16, count u16, duration_ms u32, values[count] | none |
 | 0x20 | PRESET_SAVE | slot u8 | none |
@@ -2523,6 +2523,7 @@ request's session and seq, and its payload is `status u8` followed by data.
 | 0x31 | BLACKOUT | 0/1 | none |
 | 0x32 | RELEASE_ARTNET | none | none |
 | 0x33 | MERGE_MODE | 0 = HTP, 1 = override | none |
+| 0x34 | SETTINGS | quiet u8 (0 hold, 1 dark, 2 preset), quiet seconds u16 (1-3600), preset u8 (slot 0-15), RDM search at power-up u8 (since 3.3) | none: stored with the presets; a box that has them as they are writes nothing |
 | 0x40 | GET_OUTPUT | start u16, count u16 | values[count] |
 | 0x41 | GET_PRESET | slot u8 | values[channels]: 512 from one output, 1024 from two |
 | 0x42 | GET_INPUT | the number of the last frame the asker has, u32 (0: none) | live u8 (a frame within the last second), the last frame's number u32 (0 before the first), count u16, levels[count]: none when the asker has that frame (since 3.2, a box with DMX IN) |
@@ -2531,8 +2532,18 @@ request's session and seq, and its payload is `status u8` followed by data.
 | 0x52 | RDM_REQUEST | light's ID (6), sub-device u16, command class u8, PID u16, pdl u8, data[pdl] | response type u8, command class u8, PID u16, pdl u8, data[pdl]: what the light answered |
 | 0x60 | BOOTLOADER | none | none: the box restarts into its USB boot loader 0.3 s later |
 
-The PING flags byte: bit 0 = Art-Net live, bit 1 = blackout, bit 2 = override mode, bit 3 = Art-Net layer holding data.
-Its "can" byte: bit 0 = RDM, bit 1 = a USB MIDI port, bit 2 = a hub with OUT for the next box, bit 3 = DMX IN. A box with firmware
+The PING flags byte: bit 0 = Art-Net live, bit 1 = blackout, bit 2 = override mode, bit 3 = Art-Net layer holding data,
+bit 4 = it went quiet (the desk was silent for the settings' time and the box went dark or to its preset; the desk then
+sends its levels at once).
+Its "can" byte: bit 0 = RDM, bit 1 = a USB MIDI port, bit 2 = a hub with OUT for the next box, bit 3 = DMX IN, bit 4 =
+settings of its own and a watchdog (3.3).
+**Quiet** (3.3): a word from the desk is any DX message (it pings ten times a second) or Art-Net levels; an ArtPoll
+of another program is none. After the settings' seconds without one the box holds the look (the usual setting, so a
+stage stays lit while Lunet restarts), fades to dark in 3 s and lets go of Art-Net, or goes to its preset in 3 s
+(`ctrl_quiet_poll`), once; the next word ends it. Without a desk at power-up this plays the preset by itself. The
+settings live in each of the two copies of the presets (`preset_copy_t`), with a CRC of their own; a copy of before
+3.3 has none, and the box takes the usual ones. **The watchdog** (3.3) restarts a box whose processor hangs: 4 s on the
+RP2040, fed by core 0 only while core 1 still works out frames; 4.1 s on the PIC32, fed by its main loop. A box with firmware
 before 3.0 answers 13 bytes without the last four, and UNKNOWN_TYPE to the RDM messages; firmware 3.0 answers 17,
 without the model. The desk names a box by its model ("dmxbox 4"), and one that does not say by its firmware and
 its address.

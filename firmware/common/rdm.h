@@ -54,6 +54,7 @@ typedef struct {
     uint8_t  pdl;
     uint8_t  pd[RDM_MAX_PD];
     uint8_t  src[6];                    // who answered
+    uint8_t  tn;                        // the transaction number of the request it answers
 } rdm_answer_t;
 
 typedef struct {
@@ -72,6 +73,7 @@ typedef struct {
     uint64_t found;                     // ID being muted
     uint8_t  unmute_left;               // DISC_UN_MUTE broadcasts still to send
     uint8_t  mute_tries;
+    uint8_t  branch_tries;              // a range of one ID whose answer came spoiled: asked again
     uint32_t disc_transactions;         // statistics
     uint32_t disc_collisions;
     uint32_t discoveries;               // finished searches
@@ -81,6 +83,7 @@ typedef struct {
     uint8_t  line_for;                  // 0 = discovery, 1 = a request
     uint8_t  line_expect;
     uint32_t line_started_ms;
+    uint8_t  line_tn;                   // the transaction number of what went out: an answer must carry it
 
     // the request of the desk or of Art-Net
     uint8_t  req[RDM_MAX_PKT];

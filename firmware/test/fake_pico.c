@@ -161,18 +161,32 @@ void pico_get_unique_board_id_string(char *id_out, uint len) {
     snprintf(id_out, len, "E661410403123456");
 }
 
-void storage_load(preset_bank_t *b) {
+static box_settings_t flash_settings;
+
+void storage_load(preset_bank_t *b, box_settings_t *s) {
     if (flash_has_data) *b = flash_copy;
     else memset(b, 0xFF, sizeof *b);                    // empty flash reads as all ones
     presets_validate(b);
+    if (flash_has_data && settings_check(&flash_settings)) *s = flash_settings;
+    else settings_defaults(s);
 }
 
-bool storage_save(const preset_bank_t *b) {
+bool storage_save(const preset_bank_t *b, const box_settings_t *s) {
     flash_copy = *b;
+    flash_settings = *s;
     flash_has_data = true;
     saves++;
     return true;
 }
+
+// ---------------------------------------------------------------- the watchdog
+static int watchdog_feeds;
+static uint32_t watchdog_delay;
+void watchdog_enable(uint32_t delay_ms, bool pause_on_debug) { (void)pause_on_debug; watchdog_delay = delay_ms; }
+void watchdog_update(void) { watchdog_feeds++; }
+bool watchdog_caused_reboot(void) { return false; }
+int fake_watchdog_feeds(void) { return watchdog_feeds; }
+uint32_t fake_watchdog_delay(void) { return watchdog_delay; }
 
 // ---------------------------------------------------------------- core 1 and the DMX line (dmx_line.h)
 static void (*core1_entry)(void);

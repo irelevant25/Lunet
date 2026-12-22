@@ -21,6 +21,14 @@ internal interface IBox : IDisposable
     /// <param name="on">True for dark.</param>
     void Blackout(bool on);
 
+    /// <summary>Stores the look the box sends now (before its own master) in one of its presets.</summary>
+    /// <param name="slot">The preset, 0 to 15.</param>
+    void SavePreset(int slot);
+
+    /// <summary>Sets the box's settings of its own (a box with <see cref="BoxAbilities.Settings"/>), which it stores.</summary>
+    /// <param name="settings">The settings.</param>
+    void SetSettings(BoxSettings settings);
+
     /// <summary>What a console sends to the box's DMX IN (a box with <see cref="BoxAbilities.DmxIn"/>).</summary>
     /// <param name="since">The number of the frame the caller has; 0 for none.</param>
     DmxInput GetInput(uint since);

@@ -41,6 +41,13 @@ public static class MessageType
     /// <summary>Payload: 0 = HTP, 1 = override (u8).</summary>
     public const byte MergeMode = 0x33;
 
+    /// <summary>
+    /// The box's settings of its own (firmware 3.3 and later, <see cref="BoxAbilities.Settings"/>), stored with its
+    /// presets. Payload: what it does when the desk is quiet (u8, <see cref="QuietAction"/>), after how many seconds
+    /// (u16, 1-3600), the preset for that (u8, slot 0-15), and whether it looks for RDM lights at power-up (u8).
+    /// </summary>
+    public const byte Settings = 0x34;
+
     /// <summary>Payload: start (u16), count (u16). Answer: one value per channel.</summary>
     public const byte GetOutput = 0x40;
 

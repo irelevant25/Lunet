@@ -85,10 +85,13 @@ uint16_t plat_supply_mv(void) { return 5000; }
 
 void plat_request_bootloader(void) { printf("the desk asked for the USB boot loader (a real box restarts now)\n"); }
 
+// The box's settings of its own (as firmware 3.3 has them), kept after the presets in the same file.
+static box_settings_t g_settings;
+
 bool plat_save_presets(const preset_bank_t *b) {
     FILE *f = fopen(g_preset_file, "wb");
     if (!f) return false;
-    bool ok = fwrite(b, sizeof *b, 1, f) == 1;
+    bool ok = fwrite(b, sizeof *b, 1, f) == 1 && fwrite(&g_settings, sizeof g_settings, 1, f) == 1;
     return fclose(f) == 0 && ok;
 }
 
@@ -96,6 +99,9 @@ static void load_presets(void) {
     FILE *f = fopen(g_preset_file, "rb");
     if (!f || fread(&g_bank, sizeof g_bank, 1, f) != 1) presets_clear(&g_bank);
     else presets_validate(&g_bank);
+    // a file of before the settings has none: the usual ones
+    if (!f || fread(&g_settings, sizeof g_settings, 1, f) != 1 || !settings_check(&g_settings))
+        settings_defaults(&g_settings);
     if (f) fclose(f);
 }
 
@@ -207,10 +213,11 @@ int main(int argc, char **argv) {
     engine_init(&g_engine);
     load_presets();
     ctrl_init(&g_ctrl, &g_engine, &g_bank, now_ms());
+    g_ctrl.settings = &g_settings;
     lights_make(rdm_lights);
     static const uint8_t own_uid[6] = {0x7F, 0xF0, 0x00, 0x00, 0x00, 0x01};
     rdm_init(&g_rdm, own_uid);
-    rdm_start_discovery(&g_rdm);                       // a box searches its line when it starts
+    if (g_settings.rdm_at_start) rdm_start_discovery(&g_rdm);   // a box searches its line when it starts
     g_ctrl.rdm = &g_rdm;
     g_ctrl.can = CTRL_CAN_RDM | (BOX_MIDI ? CTRL_CAN_MIDI : 0) | (BOX_CHAIN ? CTRL_CAN_CHAIN : 0) |
                  (BOX_DMX_IN ? CTRL_CAN_DMX_IN : 0);
@@ -238,6 +245,7 @@ int main(int argc, char **argv) {
     // where the answers go that come later (RDM)
     struct sockaddr_in ctl_peer, art_peer;
     socklen_t ctl_peer_len = 0, art_peer_len = 0;
+    uint32_t last_dx = now_ms();                                  // when the desk last spoke
 
     for (;;) {
         uint32_t now = now_ms();
@@ -271,6 +279,7 @@ int main(int argc, char **argv) {
                 if (g_artnet.deferred_new) { g_artnet.deferred_new = 0; art_peer = from; art_peer_len = fl; }
             } else {
                 if (dropped()) continue;                         // lost on the way in
+                last_dx = now_ms();
                 r = ctrl_handle(&g_ctrl, buf, n, now_ms(), resp, sizeof resp);
                 if (g_ctrl.deferred_new) { g_ctrl.deferred_new = 0; ctl_peer = from; ctl_peer_len = fl; }
                 if (r > 0 && dropped()) r = 0;                   // ACK lost on the way back
@@ -287,6 +296,11 @@ int main(int argc, char **argv) {
         later = artnet_poll(&g_artnet, resp, sizeof resp);
         if (later > 0 && art_peer_len)
             sendto(s_art, (const char *)resp, later, 0, (struct sockaddr *)&art_peer, art_peer_len);
+
+        // the desk quiet for the settings' time: hold, dark or the preset, as a real box does
+        uint32_t last_word = last_dx;
+        if (g_engine.artnet_has_data && (int32_t)(g_engine.artnet_last_ms - last_word) > 0) last_word = g_engine.artnet_last_ms;
+        ctrl_quiet_poll(&g_ctrl, now_ms(), last_word);
 
         now = now_ms();
         if ((int32_t)(now - next_frame) >= 0) {                 // ~43 Hz, like the real box

@@ -9,6 +9,7 @@
 typedef struct {
     uint8_t  uid[6];
     bool     muted;
+    bool     ignores_mute;          // a light that answers the search though it was told to be quiet
     uint16_t start;                 // DMX start address, 1 to 512
     uint8_t  personality;           // the mode in use, 1 to personalities
     uint8_t  personalities;

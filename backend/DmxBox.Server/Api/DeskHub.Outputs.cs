@@ -54,6 +54,34 @@ internal partial class DeskHub
         await TellProjectAsync();
     }
 
+    /// <summary>
+    /// A box's settings of its own (firmware 3.3 and later): what it does when the desk is quiet, and the RDM search at
+    /// power-up. They go to the box, which stores them; its next ping says them back to every UI (BoxesChanged). They
+    /// are the box's, not the project's: no step of the history.
+    /// </summary>
+    /// <param name="address">The box's address, as <see cref="GetBoxes"/> gives it.</param>
+    /// <param name="settings">The settings.</param>
+    public void SetBoxSettings(string address, BoxSettingsView settings)
+    {
+        RequireLocal("A box's own settings change on the PC only.");
+        BoxSettings forBox = settings?.ForBox()
+            ?? throw new HubException("A box's quiet time is 1 to 3600 seconds, its preset 1 to 16, and it holds, goes dark or to a preset.");
+        if (!_boxes.SendSettings(address, forBox))
+            throw new HubException($"No box is looked for at {address}.");
+    }
+
+    /// <summary>
+    /// The look a box sends now goes into its preset 1, which its settings can go to when the desk is quiet. Stored in the
+    /// box: no step of the history.
+    /// </summary>
+    /// <param name="address">The box's address, as <see cref="GetBoxes"/> gives it.</param>
+    public void StoreBoxLook(string address)
+    {
+        RequireLocal("A box's own look is stored on the PC only.");
+        if (!_boxes.StoreLook(address))
+            throw new HubException($"No box is looked for at {address}.");
+    }
+
     /// <summary>The outputs besides the boxes as the Outputs window shows them, see <see cref="OutputNetwork.Outputs"/>.</summary>
     public OutputView[] GetOutputs()
     {

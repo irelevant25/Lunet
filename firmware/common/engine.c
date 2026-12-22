@@ -56,13 +56,20 @@ bool engine_artnet_live(const engine_t *e, uint32_t now) {
     return e->artnet_has_data && (uint32_t)(now - e->artnet_last_ms) < ARTNET_LIVE_MS;
 }
 
-void engine_render(const engine_t *e, uint32_t now, uint8_t *out, bool with_master) {
+void engine_render(engine_t *e, uint32_t now, uint8_t *out, bool with_master) {
     // HTP: Art-Net layer holds its last look until released (survives the
     // laptop going to sleep). OVERRIDE: Art-Net wins only while packets flow.
     bool override = e->merge_mode == MERGE_ARTNET_OVERRIDE && engine_artnet_live(e, now);
     bool htp_art  = e->merge_mode == MERGE_HTP && e->artnet_has_data;
 
     for (uint16_t ch = 0; ch < DMX_CHANNELS; ch++) {
+        // A fade that has run its time is over, for good: the time since it began
+        // is counted in 32 bits of milliseconds, which start over after 49.7 days,
+        // and a fade not marked as over would then run once more from its start.
+        if (e->dur[ch] != 0 && (uint32_t)(now - e->t0[ch]) >= e->dur[ch]) {
+            e->from[ch] = e->to[ch];
+            e->dur[ch] = 0;
+        }
         uint8_t v = to8(cue_value16(e, ch, now));
         if (override) v = e->artnet[ch];
         else if (htp_art && e->artnet[ch] > v) v = e->artnet[ch];

@@ -1,0 +1,43 @@
+/* Under a dmxbox's lines on the Outputs tab: its settings of its own, in a line or two */
+:host {
+  display: grid;
+  gap: 6px;
+  padding: 8px 4px;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.together {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+input[lmNumberField] {
+  width: 64px;
+}
+
+label {
+  color: var(--legend-dim);
+  font-size: 13px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--legend);
+}
+
+.hint {
+  margin: 0;
+  color: var(--legend-dim);
+  font-size: 12px;
+  line-height: 1.35;
+}

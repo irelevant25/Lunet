@@ -107,6 +107,35 @@ internal sealed class BoxNetwork : BackgroundService
     /// </summary>
     public BoxView[] Boxes => _views;
 
+    /// <summary>Settings of a box's own, from the Outputs tab, for the box at that address (see <see cref="BoxLink.SendSettings"/>).</summary>
+    /// <param name="address">The box's address, as the Outputs tab has it.</param>
+    /// <param name="settings">The settings.</param>
+    /// <returns>False when no box is looked for at that address.</returns>
+    public bool SendSettings(string address, BoxSettings settings)
+    {
+        lock (_lock)
+        {
+            if (!_links.TryGetValue(address, out Running? running))
+                return false;
+            running.Link.SendSettings(settings);
+            return true;
+        }
+    }
+
+    /// <summary>The look the box at that address sends now goes into its preset 1 (see <see cref="BoxLink.StoreLook"/>).</summary>
+    /// <param name="address">The box's address, as the Outputs tab has it.</param>
+    /// <returns>False when no box is looked for at that address.</returns>
+    public bool StoreLook(string address)
+    {
+        lock (_lock)
+        {
+            if (!_links.TryGetValue(address, out Running? running))
+                return false;
+            running.Link.StoreLook();
+            return true;
+        }
+    }
+
     /// <summary>How long each box that answers has had power: one that restarted since a show was kept went dark (see ShowRecovery).</summary>
     public TimeSpan[] Uptimes()
     {

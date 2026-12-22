@@ -84,7 +84,7 @@ internal static class BoxWiring
                         plays[output] = next <= universes ? next++ : 0;
                     return link is null
                         ? new BoxView(host, false, null, outputs, plays, Automatic, byAddress.GetValueOrDefault(host)?.Model)
-                        : new BoxView(host, true, link.Firmware, link.Outputs, plays, Automatic, link.Model);
+                        : new BoxView(host, true, link.Firmware, link.Outputs, plays, Automatic, link.Model) { Settings = link.Settings };
                 })];
         }
 
@@ -96,13 +96,16 @@ internal static class BoxWiring
             int outputs = connected ? link!.Outputs : plan.Universes.Length;
             int[] plays = new int[outputs];
             Array.Copy(plan.Universes, plays, Math.Min(outputs, plan.Universes.Length));
-            views.Add(new BoxView(plan.Address, connected, connected ? link!.Firmware : null, outputs, plays, Listed, link?.Model));
+            views.Add(new BoxView(plan.Address, connected, connected ? link!.Firmware : null, outputs, plays, Listed, link?.Model)
+            {
+                Settings = connected ? link!.Settings : null,
+            });
         }
 
         views.AddRange(links
             .Where(link => link.Connected && !listed.Any(plan => plan.Address == link.Host))
             .OrderBy(link => link.Host, Comparer<string>.Create(Compare))
-            .Select(link => new BoxView(link.Host, true, link.Firmware, link.Outputs, new int[link.Outputs], New, link.Model)));
+            .Select(link => new BoxView(link.Host, true, link.Firmware, link.Outputs, new int[link.Outputs], New, link.Model) { Settings = link.Settings }));
         return [.. views];
     }
 }

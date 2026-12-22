@@ -592,6 +592,56 @@ public sealed class BoxLinkTests
         Assert.True(_box.Disposed);
     }
 
+    // ---------------------------------------------------------------- settings of the box's own (firmware 3.3)
+
+    [Fact]
+    public void ABoxSaysItsSettingsAndTakesNewOnesFromTheOutputsTab()
+    {
+        _box.Settings = BoxSettings.Usual;
+        Connect();
+        Assert.Equal(new BoxSettingsView("hold", 10, 1, true), _link.Status.Settings);
+
+        // from the Outputs tab: to the box in the next round, and its next ping says them back
+        _link.SendSettings(new BoxSettings(QuietAction.Preset, 30, 2, RdmAtStart: false));
+        _box.ForgetCalls();
+        _link.Step(At(25));
+        Assert.Contains("settings Preset 30 2 False", _box.Calls);
+        _link.Step(At(200));
+        Assert.Equal(new BoxSettingsView("preset", 30, 3, false), _link.Status.Settings);
+        Assert.Equal(new BoxSettingsView("preset", 30, 3, false), Reports[^1].Settings);
+    }
+
+    [Fact]
+    public void TheLookTheBoxSendsGoesIntoItsPresetOneOnTheNextRound()
+    {
+        Connect();
+        _link.StoreLook();
+        _link.Step(At(25));
+        Assert.Contains("save preset 0", _box.Calls);
+    }
+
+    [Fact]
+    public void ABoxWithoutSettingsRefusesThemAndStaysConnected()
+    {
+        Connect();
+        Assert.Null(_link.Status.Settings);
+        _link.SendSettings(new BoxSettings(QuietAction.Dark, 5, 0, RdmAtStart: true));
+        _link.Step(At(25));
+        _link.Step(At(200));
+        Assert.True(_link.Status.Connected);
+    }
+
+    [Fact]
+    public void ABoxThatWentQuietGetsTheDesksLevelsAtOnce()
+    {
+        _box.Settings = BoxSettings.Usual with { Quiet = QuietAction.Dark };
+        Connect();
+        _box.GoQuiet();
+        _box.ForgetCalls();
+        _link.Step(At(200));   // the ping says it went dark: the levels follow it, though nothing changed
+        Assert.Equal(["ping", "levels"], _box.Calls);
+    }
+
     private static TimeSpan At(int milliseconds)
     {
         return TimeSpan.FromMilliseconds(milliseconds);

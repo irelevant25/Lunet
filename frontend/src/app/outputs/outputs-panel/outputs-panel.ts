@@ -51,6 +51,7 @@ import {
 import { bringToTop } from '../../shared/scroll';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { OutputMonitor } from '../output-monitor/output-monitor';
+import { BoxSettings } from '../box-settings/box-settings';
 import { NumberField } from '../../shared/number-field';
 
 /** How often the panel reads the serial ports of the PC while it is shown: an interface plugged in shows. */
@@ -155,7 +156,7 @@ interface Row {
  */
 @Component({
   host: { id: 'outputs', role: 'region', 'aria-labelledby': 'outputs-title' },
-  imports: [NumberField, LampButton, OutputMonitor],
+  imports: [NumberField, LampButton, OutputMonitor, BoxSettings],
   selector: 'lm-outputs-panel',
   styleUrl: './outputs-panel.css',
   templateUrl: './outputs-panel.html',
@@ -248,6 +249,15 @@ export class OutputsPanel {
   protected toggleMonitor(row: Row): void {
     const key = row.monitor?.key ?? null;
     this.monitored.update((open) => (open === key ? null : key));
+  }
+
+  /** The dmxbox whose settings of its own are open under its lines (by its address), one at a time; null for none. */
+  protected readonly boxOpen = signal<string | null>(null);
+
+  /** Box of a dmxbox that answers: opens its settings of its own under its lines, or closes them. */
+  protected toggleBox(row: Row): void {
+    const address = row.box?.address ?? null;
+    this.boxOpen.update((open) => (open === address ? null : address));
   }
 
   protected readonly rows = computed<readonly Row[]>(() => {

@@ -134,7 +134,9 @@ public sealed class DmxBoxClient : IDisposable
     {
         // Answer: firmware major, firmware minor, flags, master, uptime in ms (u32),
         // preset mask (u16), channel count (u16); since firmware 3.0 also supply voltage in mV (u16),
-        // what the box can do (u8) and its number (u8); since 3.1 which box it is (u8).
+        // what the box can do (u8) and its number (u8); since 3.1 which box it is (u8); since 3.3 its
+        // settings: what it does when the desk is quiet (u8), after how many seconds (u16), the preset
+        // (u8), and whether it searches for RDM lights at power-up (u8).
         byte[] data = Request(MessageType.Ping);
         if (data.Length < 12)
             throw new InvalidDataException($"The answer to PING has {data.Length} bytes instead of 12.");
@@ -155,9 +157,33 @@ public sealed class DmxBoxClient : IDisposable
             Presets: SlotsIn(presetMask),
             Channels: BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(10)),
             SupplyMillivolts: more && data[12] + data[13] > 0 ? BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(12)) : null,
-            Abilities: more ? (BoxAbilities)(data[14] & 0x0F) : BoxAbilities.None,
+            Abilities: more ? (BoxAbilities)(data[14] & 0x1F) : BoxAbilities.None,
             BoxNumber: more ? data[15] : null,
-            Model: data.Length >= 17 ? data[16] : null);
+            Model: data.Length >= 17 ? data[16] : null,
+            Settings: data.Length >= 22
+                ? new BoxSettings((QuietAction)data[17], BinaryPrimitives.ReadUInt16BigEndian(data.AsSpan(18)), data[20], data[21] != 0)
+                : null,
+            WentQuiet: (flags & 0x10) != 0);
+    }
+
+    /// <summary>
+    /// Sets the box's settings of its own, which it stores with its presets (firmware 3.3 and later); a box that has
+    /// them as they are writes nothing.
+    /// </summary>
+    /// <param name="settings">The settings; every field in its range.</param>
+    /// <exception cref="ArgumentException">A field is out of its range.</exception>
+    /// <exception cref="DmxBoxException">NOT_SUPPORTED: the box has none (firmware before 3.3).</exception>
+    public void SetSettings(BoxSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        if (!settings.IsValid)
+            throw new ArgumentException("A box's quiet time is 1 to 3600 seconds and its preset 1 to 16.", nameof(settings));
+        Span<byte> payload = stackalloc byte[5];
+        payload[0] = (byte)settings.Quiet;
+        BinaryPrimitives.WriteUInt16BigEndian(payload[1..], (ushort)settings.QuietSeconds);
+        payload[3] = (byte)settings.QuietPreset;
+        payload[4] = settings.RdmAtStart ? (byte)1 : (byte)0;
+        Request(MessageType.Settings, payload);
     }
 
     /// <summary>

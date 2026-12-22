@@ -1,0 +1,40 @@
+@if (settings(); as now) {
+  <div class="row">
+    <label [for]="id + '-quiet'">When Lunet is quiet for</label>
+    <span class="together">
+      <input
+        lmNumberField="whole"
+        min="1"
+        [max]="maxSeconds"
+        [value]="now.seconds"
+        [attr.aria-label]="'Seconds Lunet is quiet first, box ' + box().address"
+        (change)="onSeconds($event)"
+      />
+      s:
+    </span>
+    <select [id]="id + '-quiet'" (change)="onQuiet($event)">
+      <option value="hold" [selected]="now.quiet === 'hold'">hold the look</option>
+      <option value="dark" [selected]="now.quiet === 'dark'">fade to dark</option>
+      <option value="preset" [selected]="now.quiet === 'preset'">the look stored in the box</option>
+    </select>
+    <button
+      lmLamp
+      type="button"
+      tone="system"
+      title="The look the box sends now: what it goes to when Lunet is quiet, as set here"
+      (click)="storeLook()"
+    >
+      Store the look now
+    </button>
+  </div>
+  <label class="check">
+    <input type="checkbox" [checked]="now.rdmAtStart" (change)="onRdm($event)" />
+    Look for the lights with RDM at power-up
+  </label>
+  <p class="hint">
+    Kept in the box. Hold keeps the stage lit while Lunet starts again; dark or the stored look stop a strobe or a hazer
+    when the PC hangs. While it looks for RDM lights, the box sends its DMX more slowly.
+  </p>
+} @else {
+  <p class="hint">This box keeps no settings of its own: a firmware of 3.3 or later brings them.</p>
+}

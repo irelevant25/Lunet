@@ -1,5 +1,6 @@
 import {
   BoxPlan,
+  BoxSettingsView,
   DEFAULT_STAGE_HEIGHT,
   EMPTY_STAGE,
   FoundNode,
@@ -88,6 +89,19 @@ export abstract class DeskStoreProject extends DeskStoreStack {
    */
   async setBoxes(boxes: readonly BoxPlan[]): Promise<void> {
     await this.connection.invoke('SetBoxes', boxes);
+  }
+
+  /**
+   * A box's settings of its own, kept in the box: they go to it, and its next ping says them back to every page. Not
+   * a step of Undo: they are the box's, not the project's.
+   */
+  setBoxSettings(address: string, settings: BoxSettingsView): void {
+    this.run('SetBoxSettings', address, settings);
+  }
+
+  /** The look a box sends now goes into its preset 1, for its quiet setting to go to. */
+  storeBoxLook(address: string): void {
+    this.run('StoreBoxLook', address);
   }
 
   /**

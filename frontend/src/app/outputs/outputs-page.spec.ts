@@ -99,6 +99,49 @@ describe('the desk page: universes and outputs', () => {
     expect(page.querySelector('lm-output-monitor')).toBeNull();
   });
 
+  it('Box of a dmxbox that answers opens its settings of its own: what it does when Lunet is quiet, the RDM search', async () => {
+    const box: BoxView = {
+      address: '10.1.3.1',
+      connected: true,
+      firmware: '3.3',
+      outputs: 1,
+      universes: [1],
+      kind: 'automatic',
+      model: 4,
+      settings: { quiet: 'hold', seconds: 10, preset: 1, rdmAtStart: true },
+    };
+    connection.emit('BoxesChanged', [box]);
+    await show('/settings#outputs');
+    const key = page.querySelector<HTMLButtonElement>('lm-outputs-panel button[aria-label^="Box settings of"]')!;
+    expect(key.getAttribute('aria-pressed')).toBe('false');
+    await press(key);
+    const quiet = page.querySelector<HTMLSelectElement>('lm-box-settings select')!;
+    expect(quiet.value).toBe('hold');
+
+    // each change goes to the box at once, the rest as it is
+    quiet.value = 'dark';
+    quiet.dispatchEvent(new Event('change'));
+    expect(connection.last('SetBoxSettings')).toEqual(['10.1.3.1', { quiet: 'dark', seconds: 10, preset: 1, rdmAtStart: true }]);
+    const seconds = page.querySelector<HTMLInputElement>('lm-box-settings input[lmnumberfield]')!;
+    seconds.value = '4000';                                                   // more than an hour: put back
+    seconds.dispatchEvent(new Event('change'));
+    expect(seconds.value).toBe('10');
+    seconds.value = '30';
+    seconds.dispatchEvent(new Event('change'));
+    expect(connection.last('SetBoxSettings')).toEqual(['10.1.3.1', { quiet: 'hold', seconds: 30, preset: 1, rdmAtStart: true }]);
+    const search = page.querySelector<HTMLInputElement>('lm-box-settings input[type="checkbox"]')!;
+    search.checked = false;
+    search.dispatchEvent(new Event('change'));
+    expect(connection.last('SetBoxSettings')?.[1]).toMatchObject({ rdmAtStart: false });
+    await press(button('Store the look now'));
+    expect(connection.last('StoreBoxLook')).toEqual(['10.1.3.1']);
+
+    // a box of before 3.3 has none
+    connection.emit('BoxesChanged', [{ ...box, firmware: '3.2', settings: null }]);
+    await fixture.whenStable();
+    expect(textOf('lm-box-settings .hint')).toContain('keeps no settings of its own');
+  });
+
   it('the top left counts the boxes, and the Outputs panel of Settings says which universe each output of a box plays', async () => {
     const boxes: BoxView[] = [
       {

@@ -15,7 +15,8 @@ public frame_start:
 break_loop:
     jmp x-- break_loop        [7]     ; 22 x 8 us = 176 us
     nop                 side 1 [7]    ; MARK AFTER BREAK: 8 us ...
-    nop                        [3]    ; ... + 4 us = 12 us
+    nop                        [7]    ; ... + 8 us (+ 1 us for the pull) = 17 us: 13 us was at the
+                                      ; standard's floor (12 us), and some lights miss the start there
 public idle:
 .wrap_target
     pull block          side 1        ; idle high until the next byte arrives

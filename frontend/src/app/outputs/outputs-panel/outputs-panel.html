@@ -94,6 +94,19 @@
                     Monitor
                   </button>
                 }
+                @if (row.box?.connected && row.box?.kind !== 'new') {
+                  <!-- its settings of its own (firmware 3.3 and later), under its lines -->
+                  <button
+                    type="button"
+                    class="plain monitor-key"
+                    [attr.aria-pressed]="boxOpen() === row.box!.address"
+                    [attr.aria-label]="'Box settings of ' + row.name"
+                    title="What the box does when Lunet is quiet, and its RDM search at power-up"
+                    (click)="toggleBox(row)"
+                  >
+                    Box
+                  </button>
+                }
               }
             </td>
             <td>
@@ -227,6 +240,13 @@
               }
             </td>
           </tr>
+          @if (row.last && row.box && boxOpen() === row.box.address) {
+            <tr class="monitor">
+              <td colspan="6">
+                <lm-box-settings [box]="row.box" />
+              </td>
+            </tr>
+          }
           @if (row.last && row.monitor && monitored() === row.monitor.key) {
             <tr class="monitor">
               <td colspan="6">

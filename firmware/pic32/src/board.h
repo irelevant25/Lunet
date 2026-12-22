@@ -1,6 +1,10 @@
 // The board apart from the DMX line: the clock, the box number switch, the
 // three LEDs, the log and the time. The pins are in the box's box.h.
 #pragma once
+
+// The watchdog: on after the start, fed by the main loop (board.c).
+void board_watchdog_start(void);
+void board_watchdog_feed(void);
 #include <stdbool.h>
 #include <stdint.h>
 

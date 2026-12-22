@@ -29,6 +29,7 @@ static preset_bank_t g_bank;
 static ctrl_t        g_ctrl;
 static artnet_node_t g_artnet;
 static rdm_t         g_rdm;
+static box_settings_t g_settings;   // what the desk set of the box's own (CT_SETTINGS), stored with the presets
 static uint8_t       g_frames[2][1 + DMX_CHANNELS];   // start code + channels: one goes out while the next is worked out
 
 // ---------------------------------------------------------------- platform hooks
@@ -36,7 +37,7 @@ static uint8_t       g_frames[2][1 + DMX_CHANNELS];   // start code + channels: 
 // interrupt: there is nothing to lock.
 void plat_lock(void) {}
 void plat_unlock(void) {}
-bool plat_save_presets(const preset_bank_t *b) { return storage_save(b); }
+bool plat_save_presets(const preset_bank_t *b) { return storage_save(b, &g_settings); }
 uint16_t plat_supply_mv(void) { return 0; }   // box 1 does not measure its supply
 // The PIC has no USB boot loader: its firmware comes through J2 from a programmer.
 void plat_request_bootloader(void) {}
@@ -47,6 +48,7 @@ uint32_t tusb_time_millis_api(void) { return board_millis(); }
 // ---------------------------------------------------------------- network
 static uint8_t    g_reply[CTRL_MAX_PKT];
 static uint32_t   g_last_rx_ms;
+static uint32_t   g_last_dx_ms;       // when the desk last spoke (any DX message, a PING too)
 // Where an answer goes that comes later (an RDM request takes a few milliseconds)
 static net_peer_t g_ctrl_peer, g_artnet_peer;
 
@@ -63,12 +65,20 @@ static const net_peer_t DHCP_EVERYBODY = {
 static void on_udp(uint16_t port, const net_peer_t *from, const uint8_t *data, int len) {
     uint32_t now = board_millis();
     const net_peer_t *to = from;      // answers normally go back to where the request came from
+    net_peer_t artnet_to;
     int reply_len;
     int room = (int)sizeof g_reply;
     if (port == ARTNET_PORT) {
+        // Art-Net answers go to port 6454 at the sender's address, whatever port it sent
+        // from: the standard has one port both ways, and a program that polls from
+        // another port listens on 6454 all the same.
+        artnet_to = *from;
+        artnet_to.port = ARTNET_PORT;
+        to = &artnet_to;
         reply_len = artnet_handle(&g_artnet, data, len, now, g_reply, room);
-        if (g_artnet.deferred_new) { g_artnet.deferred_new = 0; g_artnet_peer = *from; }
+        if (g_artnet.deferred_new) { g_artnet.deferred_new = 0; g_artnet_peer = artnet_to; }
     } else if (port == CTRL_PORT) {
+        g_last_dx_ms = now;
         reply_len = ctrl_handle(&g_ctrl, data, len, now, g_reply, room);
         if (g_ctrl.deferred_new) { g_ctrl.deferred_new = 0; g_ctrl_peer = *from; }
     } else if (port == DHCP_SERVER_PORT) {
@@ -89,8 +99,9 @@ int main(void) {
     uint8_t number = board_box_number();
 
     engine_init(&g_engine);
-    storage_load(&g_bank);
+    storage_load(&g_bank, &g_settings);
     ctrl_init(&g_ctrl, &g_engine, &g_bank, board_millis());
+    g_ctrl.settings = &g_settings;
 
     // The box's own RDM ID: 7FF0, then 0001 and the box number (the PIC32 has
     // no serial number; the ID only has to differ from the lights' on its line).
@@ -134,17 +145,26 @@ int main(void) {
     // from the stack go out over USB (usb_net_send).
     net_init(&cfg, usb_net_send, on_udp);
     usb_net_init(computer_mac, serial, net_input);
-    rdm_start_discovery(&g_rdm);          // the box looks for the lights on its line by itself
+    // the box looks for the lights on its line by itself, unless its settings say not to
+    if (g_settings.rdm_at_start) rdm_start_discovery(&g_rdm);
 
     board_log(BOX_NAME " firmware %d.%d  box %u  ip %d.%d.%d.%d  artnet universe %d  rdm id %02X%02X:%02X%02X%02X%02X\n",
               FW_VERSION_MAJOR, FW_VERSION_MINOR, number, cfg.ip[0], cfg.ip[1], cfg.ip[2], cfg.ip[3],
               ARTNET_UNIVERSE + number, rdm_uid[0], rdm_uid[1], rdm_uid[2], rdm_uid[3], rdm_uid[4], rdm_uid[5]);
 
-    bool connected = false, searching = true, ready = false;
+    bool connected = false, searching = g_rdm.discovering, ready = false;
     int next = 0;                         // the half of g_frames the next frame is worked out in
+    board_watchdog_start();               // a processor that hangs restarts (board.c)
 
     for (;;) {
         uint32_t now = board_millis();
+        board_watchdog_feed();
+
+        // The desk quiet for the settings' time: hold, dark or a preset (as on the other boxes)
+        uint32_t last_word = g_last_dx_ms;
+        if (g_engine.artnet_has_data && (int32_t)(g_engine.artnet_last_ms - last_word) > 0)
+            last_word = g_engine.artnet_last_ms;
+        ctrl_quiet_poll(&g_ctrl, now, last_word);
 
         usb_net_poll();                   // USB housekeeping and all received packets
         rdm_poll(&g_rdm, now);

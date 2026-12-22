@@ -797,7 +797,24 @@ export interface BoxView {
   kind: 'automatic' | 'listed' | 'new';
   /** Which dmxbox it is, 0 to 4, as it said, also while it is gone; null if it never said (firmware before 3.1). */
   model: number | null;
+  /** Its settings of its own while it answers and has them (firmware 3.3 and later); missing or null otherwise. */
+  settings?: BoxSettingsView | null;
 }
+
+/**
+ * A box's settings of its own, kept in the box: what it does when the desk is quiet for so many seconds (a PC that
+ * hangs, Lunet stopped): "hold" the look (as ever), "dark", or its "preset" (1: the look stored in it from the Outputs
+ * tab); and whether it looks for RDM lights at power-up.
+ */
+export interface BoxSettingsView {
+  readonly quiet: 'hold' | 'dark' | 'preset' | string;
+  readonly seconds: number;
+  readonly preset: number;
+  readonly rdmAtStart: boolean;
+}
+
+/** The longest a box waits for the desk before its quiet setting acts, in seconds. */
+export const MAX_QUIET_SECONDS = 3600;
 
 /** A box of the project's list and what its outputs play, as SetBoxes takes it. */
 export interface BoxPlan {

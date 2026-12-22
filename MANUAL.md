@@ -1057,6 +1057,15 @@ same levels on every kind of output, and so does a box: its own master stays at 
   last did) and its 512 levels as they went, in a grid of 32 by 16, each square as bright as its level (the pointer
   says the channel and the level). For a dmxbox it is what the desk sent the box, which makes the DMX itself. An
   output sends a change at once and the same frame again about once a second (Art-Net and sACN a few times more).
+  **Box** beside it (a dmxbox that answers) opens the box's settings of its own, which it keeps (firmware 3.3 and
+  later; an older one says that it has none): **When Lunet is quiet for** so many seconds (1 to 3600; 10 at first),
+  the box **holds the look** (as ever: the stage stays lit while Lunet starts again), **fades to dark** (a strobe or a
+  hazer stops when the PC hangs or Lunet is stopped), or goes to **the look stored in the box**, which **Store the
+  look now** puts there from what it sends at that moment. A box without a PC at power-up also goes to that look
+  after those seconds. **Look for the lights with RDM at power-up** is on at first; off, the box searches only when
+  asked (the RDM tab), as it sends its DMX more slowly while it searches. Each change goes to the box at once; the
+  settings are the box's, not the project's, and Undo does not take them back. A box restarts by itself should its
+  processor hang (a watchdog).
 * **Found on the network (Art-Net poll):** the Art-Net nodes that answered the search, which starts when
   Settings opens; **Search again** asks once more. **Add** puts a node into the table with a port for each of
   its own.

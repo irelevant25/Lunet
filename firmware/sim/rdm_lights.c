@@ -199,7 +199,7 @@ int lights_hear(const uint8_t *pkt, int len, uint8_t *out, int cap, bool *garble
         memset(out, 0, RDM_DISC_RESPONSE);
         for (int i = 0; i < light_count; i++) {
             uint64_t u = rdm_uid_to_u64(lights[i].uid);
-            if (lights[i].muted || u < lo || u > hi) continue;
+            if ((lights[i].muted && !lights[i].ignores_mute) || u < lo || u > hi) continue;
             rdm_encode_disc(one, lights[i].uid);
             for (int k = 0; k < RDM_DISC_RESPONSE; k++) out[k] |= one[k];   // two answers at once overlap on the wire
             answers++;

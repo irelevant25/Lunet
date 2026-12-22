@@ -7,6 +7,7 @@
 //   4. RDM over Art-Net: ArtTodRequest, ArtTodControl, ArtRdm (artnet.c)
 //   5. MIDI bytes to USB-MIDI packets and back (midi_parse.c)
 //   6. DMX IN: frames from the receiver's bytes (dmx_in.c), and to the desk over the DX protocol
+//   7. fades on the box (engine.c): one that ended stays over
 //
 //   Windows:      build.cmd (also builds and runs test_net.c)
 //   Linux/macOS:  cc -std=c11 -Wall -Wextra -I../../boxes/box4/firmware -I../common -I../sim test_rdm.c \
@@ -36,6 +37,8 @@ static uint8_t line_answer[RDM_MAX_PKT], line_last[RDM_MAX_PKT];
 static int     line_len, line_last_len, line_sends;
 static uint8_t line_last_expect;
 static bool    line_garbled, line_waiting, line_dead;
+static int     line_junk;          // answers of the search still to come with a spoiled byte in front
+static bool    line_wrong_tn;      // the next answer to a request carries another transaction number
 static int     bootloader_requests;
 
 void plat_lock(void) {}
@@ -50,6 +53,21 @@ void plat_rdm_send(const uint8_t *pkt, int len, uint8_t expect) {
     line_last_expect = expect;
     line_sends++;
     line_len = line_dead ? 0 : lights_hear(pkt, len, line_answer, (int)sizeof line_answer, &line_garbled);
+    if (line_junk > 0 && expect == RDM_EXPECT_DISCOVERY && line_len > 0 && !line_garbled) {
+        memmove(line_answer + 1, line_answer, (size_t)line_len);   // the turn of the line: a byte in front
+        line_answer[0] = 0x00;
+        line_len++;
+        line_garbled = true;                                       // ... which the receiver found spoiled
+        line_junk--;
+    }
+    if (line_wrong_tn && expect == RDM_EXPECT_RESPONSE && line_len > 25 && line_answer[0] == 0xCC) {
+        int m = line_answer[2];                                    // an answer to the request before
+        line_answer[15] ^= 0x01;
+        uint16_t cs = rdm_checksum(line_answer, m);
+        line_answer[m] = (uint8_t)(cs >> 8);
+        line_answer[m + 1] = (uint8_t)cs;
+        line_wrong_tn = false;
+    }
     line_waiting = true;
 }
 
@@ -161,6 +179,25 @@ static void test_search(void) {
     rdm_start_discovery(&r);
     CHECK(settle(&r) == 3 && r.tod_count == 0);                          // two un-mutes, one question to everybody
 
+    TEST("RDM search: an answer with a spoiled byte in front still finds its light");
+    lights_make(5);
+    line_junk = 1000;                                                    // every answer of the search
+    rdm_init(&r, BOX_UID);
+    rdm_start_discovery(&r);
+    settle(&r);
+    CHECK(!r.discovering && tod_has_every_light(&r));
+    line_junk = 0;
+
+    TEST("RDM search: a light that answers though it was muted does not hold the search up");
+    lights_make(3);
+    lights[1].ignores_mute = true;
+    rdm_init(&r, BOX_UID);
+    rdm_start_discovery(&r);
+    int took = settle(&r);
+    CHECK(!r.discovering && r.discoveries == 1 && tod_has_every_light(&r));
+    CHECK(took < 20 + 100 * 4);
+    lights[1].ignores_mute = false;
+
     TEST("RDM request: an answer, a refusal (NACK), a light that is not there, a broadcast, and one at a time");
     lights_make(3);
     rdm_init(&r, BOX_UID);
@@ -204,6 +241,15 @@ static void test_search(void) {
     settle(&r);
     CHECK(rdm_take(&r, RDM_OWNER_CTRL, &status, &a, NULL, NULL) && status == RDM_DONE_OK && a->pdl == 2);
     CHECK(!r.discovering && tod_has_every_light(&r));
+
+    TEST("RDM request: an answer that carries another transaction number is no answer to it");
+    CHECK(rdm_submit(&r, RDM_OWNER_CTRL, lights[0].uid, 0, RDM_CC_GET, 0x0060, NULL, 0));
+    line_wrong_tn = true;
+    settle(&r);
+    CHECK(rdm_take(&r, RDM_OWNER_CTRL, &status, &a, NULL, NULL) && status == RDM_DONE_TIMEOUT);
+    CHECK(rdm_submit(&r, RDM_OWNER_CTRL, lights[0].uid, 0, RDM_CC_GET, 0x0060, NULL, 0));   // the next one is whole
+    settle(&r);
+    CHECK(rdm_take(&r, RDM_OWNER_CTRL, &status, &a, NULL, NULL) && status == RDM_DONE_OK);
 
     TEST("RDM line: one that never reports back is freed after a while");
     line_dead = true;
@@ -330,6 +376,47 @@ static void test_ctrl(void) {
     TEST("DX: the boot loader is asked for after the answer");
     n = ctrl_handle(&t_ctrl, req, dx(req, CT_BOOTLOADER, S, 14, NULL, 0), t_now, resp, sizeof resp);
     CHECK(n == 13 && resp[12] == ST_OK && bootloader_requests == 1);
+
+    TEST("DX: settings of the box's own (3.3): set, told by PING; quiet for their time, the box plays the preset once");
+    static box_settings_t t_settings;
+    settings_defaults(&t_settings);
+    t_ctrl.settings = &t_settings;
+    const uint8_t quiet_preset[5] = {QUIET_PRESET, 0, 5, 2, 0};          // preset 3 (slot 2) after 5 s; no search at start
+    n = ctrl_handle(&t_ctrl, req, dx(req, CT_SETTINGS, S, 15, quiet_preset, 5), t_now, resp, sizeof resp);
+    CHECK(n == 13 && resp[12] == ST_OK && t_settings.quiet == QUIET_PRESET && t_settings.quiet_s == 5 &&
+          t_settings.quiet_preset == 2 && t_settings.rdm_at_start == 0 && settings_check(&t_settings));
+    n = ctrl_handle(&t_ctrl, req, dx(req, CT_PING, S, 16, NULL, 0), t_now, resp, sizeof resp);
+    CHECK(n == 12 + 23 && (resp[27] & CTRL_CAN_SETTINGS) && resp[30] == QUIET_PRESET && resp[31] == 0 &&
+          resp[32] == 5 && resp[33] == 2 && resp[34] == 0);
+    const uint8_t wrong[5] = {7, 0, 5, 2, 0};
+    n = ctrl_handle(&t_ctrl, req, dx(req, CT_SETTINGS, S, 17, wrong, 5), t_now, resp, sizeof resp);
+    CHECK(n == 13 && resp[12] == ST_BAD_ARG && t_settings.quiet == QUIET_PRESET);
+    t_bank.valid |= 1u << 2;
+    t_bank.data[2][0] = 77;
+    presets_seal(&t_bank);
+    uint32_t word = t_now;
+    ctrl_quiet_poll(&t_ctrl, word + 4999, word);
+    CHECK(!t_ctrl.went_quiet);
+    ctrl_quiet_poll(&t_ctrl, word + 5000, word);
+    CHECK(t_ctrl.went_quiet);
+    static uint8_t frame[DMX_CHANNELS];
+    engine_render(&t_engine, word + 5000 + QUIET_FADE_MS, frame, false);
+    CHECK(frame[0] == 77);
+    n = ctrl_handle(&t_ctrl, req, dx(req, CT_PING, S, 18, NULL, 0), word + 9000, resp, sizeof resp);
+    CHECK(n == 12 + 23 && (resp[15] & CTRL_FLAG_WENT_QUIET));                 // the desk is told: it sends again
+    ctrl_quiet_poll(&t_ctrl, word + 9001, word + 9000);                      // that PING was a word
+    CHECK(!t_ctrl.went_quiet);
+
+    TEST("DX: the desk quiet with dark set: every channel down, and what Art-Net gave let go");
+    const uint8_t quiet_dark[5] = {QUIET_DARK, 0, 1, 0, 1};
+    n = ctrl_handle(&t_ctrl, req, dx(req, CT_SETTINGS, S, 19, quiet_dark, 5), t_now, resp, sizeof resp);
+    CHECK(n == 13 && resp[12] == ST_OK);
+    const uint8_t lit[1] = {200};
+    engine_artnet(&t_engine, word + 9500, 0, 1, lit);
+    ctrl_quiet_poll(&t_ctrl, word + 11000, word + 9500);
+    engine_render(&t_engine, word + 11000 + QUIET_FADE_MS, frame, false);
+    CHECK(t_ctrl.went_quiet && frame[0] == 0 && !t_engine.artnet_has_data);
+    t_ctrl.settings = NULL;
 }
 
 // ================================================================ 4. RDM over Art-Net
@@ -547,7 +634,52 @@ static void test_dmx_in(void) {
     CHECK(n == 13 && resp[12] == ST_BAD_LENGTH);
 }
 
+// ================================================================ 7. fades on the box
+static void test_engine(void) {
+    TEST("a fade that ended stays over, also when the milliseconds start over after 49.7 days");
+    static engine_t e;
+    static uint8_t out[DMX_CHANNELS];
+    engine_init(&e);
+    const uint8_t to[1] = {200};
+    const uint32_t t0 = 0xFFFFF000u;              // a little before the count of milliseconds starts over
+    engine_fade(&e, t0, 0, 1, to, 1000);
+    engine_render(&e, t0 + 500u, out, false);
+    CHECK(out[0] > 90 && out[0] < 110);           // half way
+    engine_render(&e, t0 + 1000u, out, false);
+    CHECK(out[0] == 200);
+    // 2^32 milliseconds on the time since the fade began reads small again: it must not run once more
+    engine_render(&e, t0 + 100u, out, false);
+    CHECK(out[0] == 200);
+    // a new fade starts from where the channel is
+    const uint8_t down[1] = {0};
+    engine_fade(&e, t0 + 200u, 0, 1, down, 0);
+    engine_render(&e, t0 + 201u, out, false);
+    CHECK(out[0] == 0);
+}
+
+static void test_presets(void) {
+    TEST("presets: of two copies the whole one of the later save is loaded; one of before the count is save 0");
+    static preset_copy_t a, b;
+    presets_clear(&a.bank);
+    presets_clear(&b.bank);
+    a.generation = 4; a.generation_check = ~4u;
+    b.generation = 5; b.generation_check = ~5u;
+    CHECK(presets_newest(&a, &b) == 1);
+    b.bank.data[0][0] ^= 1;                                   // a power cut while copy b was written
+    CHECK(presets_newest(&a, &b) == 0);
+    a.bank.magic = 0;
+    CHECK(presets_newest(&a, &b) == -1);                      // neither whole: an empty bank
+    presets_clear(&a.bank);
+    a.generation = 0xFFFFFFFFu; a.generation_check = 0xFFFFFFFFu;   // erased flash after a bank of before
+    CHECK(presets_generation(&a) == 0 && presets_newest(&a, &b) == 0);
+    presets_clear(&b.bank);
+    b.generation = 1; b.generation_check = ~1u;              // the first save after it
+    CHECK(presets_newest(&a, &b) == 1);
+}
+
 int main(void) {
+    test_engine();
+    test_presets();
     test_packets();
     test_search();
     test_ctrl();

@@ -55,13 +55,26 @@ public sealed class EndToEndTests
 
         PingInfo info = box.Ping();
 
-        Assert.Equal("3.2", info.Firmware);
+        Assert.Equal("3.3", info.Firmware);
         Assert.Equal(512, info.Channels);
         Assert.Equal(255, info.Master);
-        Assert.Equal(BoxAbilities.Rdm | BoxAbilities.Midi | BoxAbilities.Chain | BoxAbilities.DmxIn, info.Abilities);
+        Assert.Equal(BoxAbilities.Rdm | BoxAbilities.Midi | BoxAbilities.Chain | BoxAbilities.DmxIn | BoxAbilities.Settings, info.Abilities);
         Assert.Equal(0, info.BoxNumber);
         Assert.Equal(4, info.Model);
         Assert.Equal(5000, info.SupplyMillivolts);
+        Assert.Equal(BoxSettings.Usual, info.Settings);
+        Assert.False(info.WentQuiet);
+    }
+
+    [Fact]
+    public void TheBoxKeepsSettingsOfItsOwnAndPingSaysThem()
+    {
+        using var sim = Simulator.Start();
+        using var box = sim.CreateClient();
+
+        box.SetSettings(new BoxSettings(QuietAction.Preset, 30, 2, RdmAtStart: false));
+        Assert.Equal(new BoxSettings(QuietAction.Preset, 30, 2, RdmAtStart: false), box.Ping().Settings);
+        Assert.Throws<ArgumentException>(() => box.SetSettings(new BoxSettings(QuietAction.Dark, 0, 0, RdmAtStart: true)));
     }
 
     [Fact]

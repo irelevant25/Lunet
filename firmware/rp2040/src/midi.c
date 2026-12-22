@@ -37,6 +37,9 @@ void midi_init(void) {
     midi_parser_init(&g_parser);
     uart_init(uart1, MIDI_BAUD);
     gpio_set_function(PIN_MIDI_TX, GPIO_FUNC_UART);
+    // MIDI OUT drives a current loop of about 5 mA through the cable and the other
+    // device's opto-coupler: more than the pin's 4 mA at first.
+    gpio_set_drive_strength(PIN_MIDI_TX, GPIO_DRIVE_STRENGTH_12MA);
     gpio_set_function(PIN_MIDI_RX, GPIO_FUNC_UART);
     irq_set_exclusive_handler(UART1_IRQ, on_uart1);
     irq_set_enabled(UART1_IRQ, true);

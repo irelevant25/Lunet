@@ -13,6 +13,8 @@ internal sealed class FakeBox : IBox
     private byte[] _levels;
     private byte _masterLevel = 255;
     private bool _blackoutOn;
+    private BoxSettings? _settings;
+    private bool _wentQuiet;
     private TimeSpan _uptime = TimeSpan.FromSeconds(10);
     private Exception? _failure;
     private bool _disposed;
@@ -154,6 +156,35 @@ internal sealed class FakeBox : IBox
         }
     }
 
+    /// <summary>Settings of its own, as a box of firmware 3.3 has them; null for one of before (the first box).</summary>
+    public BoxSettings? Settings
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _settings;
+            }
+        }
+
+        set
+        {
+            lock (_lock)
+            {
+                _settings = value;
+            }
+        }
+    }
+
+    /// <summary>The desk was quiet for the settings' time: the next ping says that the box went dark or to its preset.</summary>
+    public void GoQuiet()
+    {
+        lock (_lock)
+        {
+            _wentQuiet = true;
+        }
+    }
+
     /// <summary>A power cycle: the box forgets everything, and its uptime starts again.</summary>
     public void Restart()
     {
@@ -172,6 +203,8 @@ internal sealed class FakeBox : IBox
         lock (_lock)
         {
             Record("ping");
+            bool wentQuiet = _wentQuiet;
+            _wentQuiet = false;   // a ping is a word of the desk: the box is no longer quiet
             return new PingInfo(
                 Firmware: _dmxInBox is null ? "1.0" : "3.2",
                 ArtNetLive: false,
@@ -184,7 +217,9 @@ internal sealed class FakeBox : IBox
                 Channels: _channels,
                 Abilities: _dmxInBox is null ? BoxAbilities.None : BoxAbilities.DmxIn,
                 BoxNumber: _dmxInBox,
-                Model: _dmxInBox is null ? null : 4);
+                Model: _dmxInBox is null ? null : 4,
+                Settings: _settings,
+                WentQuiet: wentQuiet);
         }
     }
 
@@ -205,6 +240,27 @@ internal sealed class FakeBox : IBox
         {
             Record($"master {level}");
             _masterLevel = level;
+        }
+    }
+
+    /// <inheritdoc />
+    public void SavePreset(int slot)
+    {
+        lock (_lock)
+        {
+            Record("save preset " + slot);
+        }
+    }
+
+    /// <inheritdoc />
+    public void SetSettings(BoxSettings settings)
+    {
+        lock (_lock)
+        {
+            Record("settings " + settings.Quiet + " " + settings.QuietSeconds + " " + settings.QuietPreset + " " + settings.RdmAtStart);
+            if (_settings is null)
+                throw new DmxBoxException(9);   // NOT_SUPPORTED: a box of before 3.3
+            _settings = settings;
         }
     }
 

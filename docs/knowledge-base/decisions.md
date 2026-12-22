@@ -652,6 +652,13 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   yet (its own move in the last 400 ms, or any fader, look, sequence or plan change since the last word, as the desk
   sends no playback while nothing moves). The rest of the page's copy of the desk's rules (solo, the output, limits,
   curves) stays as it is: they change nothing a memory holds.
+- **The boxes' own settings and their firmware 3.3 (H6 and batch 10, the owner's word: "Setting + watchdog"),
+  decided here:** the settings live in the box (Outputs tab, Box under a box's state), not in the project: hold
+  (at first), dark or the box's preset 1 after 10 s at first; the preset is filled by Store the look now; a box
+  without a PC at power-up plays it after those seconds. A word from the desk is any DX message or Art-Net levels, not
+  an ArtPoll. The watchdog: 4 s. The box's USB serial number and Ethernet addresses come from its chip; the PIC32 box
+  keeps them from its switch, as its chip has no number of its own. The first box 0 keeps its old firmware on the
+  box: its fixes are built, flashing them is the owner's.
 - **Earlier versions (F13), decided here:** the last three versions of each project, in "Earlier versions" beside its
   file (the review's own suggestion), set aside as the new file takes their place; the Earlier tab of Load brings one
   back as its project, not saved, so that Save makes it the project again.

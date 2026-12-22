@@ -65,7 +65,16 @@ only the DC-DC module, the piano switch, the panel sockets and the light pipes a
   plugging in (box 0: BOOTSEL).
 * **Box 1:** `firmware/pic32`, XC32 v6.00 with the Pico SDK's TinyUSB; no USB boot loader, so a programmer
   (MPLAB Snap, PICkit 4 or 5) writes `dmxbox1.hex` through J2.
-* `firmware/common/config.h` holds what all boxes share, `box.h` what one has; firmware 3.2.
+* `firmware/common/config.h` holds what all boxes share, `box.h` what one has; firmware 3.3.
+* **Since 3.3:** the presets in two copies written in turn with a save count (a power cut in a save leaves the
+  other copy), settings of the box's own (what it does when the desk is quiet, the RDM search at power-up; DX
+  SETTINGS, the Outputs tab's Box), a watchdog, the USB serial number and the Ethernet addresses from the chip (two
+  boxes at one number are two USB devices; the IP addresses still come from the switch; box 1, the PIC32, has no
+  number of its own in the chip and keeps them from the switch), Art-Net answered to port 6454, the RDM search finding
+  an answer behind a spoiled byte and keeping its list in the order of the IDs, RDM answers matched to their request,
+  fades that end marked as over (no repeat after 49.7 days), MIDI OUT driven at 12 mA. The first box 0's firmware
+  (`firmware/archive/pico`) gets the same fade fix and a mark after break of 17 µs, built only: flashing it is the
+  owner's.
 * `firmware\test\build.cmd` runs the PC tests, also in the release workflow; `sim.cmd dmxbox` gives the desk a
   simulated box 4 with RDM lights. The firmware is C, commented generously (the owner reads it with effort);
   everything that runs on the PC is .NET.

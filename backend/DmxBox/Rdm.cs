@@ -180,4 +180,10 @@ public enum BoxAbilities
 
     /// <summary>A DMX input: what a console sends to it, <see cref="DmxBoxClient.GetInput"/> (dmxbox 4, firmware 3.2 and later).</summary>
     DmxIn = 8,
+
+    /// <summary>
+    /// Settings of its own (<see cref="DmxBoxClient.SetSettings"/>: what it does when the desk is quiet, the RDM search
+    /// at power-up) and a watchdog (firmware 3.3 and later).
+    /// </summary>
+    Settings = 16,
 }

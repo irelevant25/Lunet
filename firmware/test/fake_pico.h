@@ -47,6 +47,8 @@ int            fake_usb_starts(void);            // how often tud_init() was cal
 bool           fake_board_ready(void);           // main() set up the board, the DMX line and MIDI
 bool           fake_dmx_in_started(void);        // main() started the receiver of DMX IN
 bool           fake_core1_flash_ready(void);     // core 1 called flash_safe_execute_core_init()
+int            fake_watchdog_feeds(void);         // how often the firmware fed the watchdog
+uint32_t       fake_watchdog_delay(void);         // the time it set (0: never switched on)
 int            fake_rdm_packets(void);           // RDM packets sent on the DMX line
 const uint8_t *fake_rdm_last(int *len);          // the last of them, from its start code on
 uint32_t       fake_bootloader_ms(void);         // when the firmware restarted into the USB boot loader (0 = never)
