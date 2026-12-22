@@ -1212,8 +1212,9 @@ faders show what it gives in red.
   key in two lines, in the same field as the name of an effect or a sound), then how its sequence is played,
   its speed, Template, the keys that go through it with its timeline, and its steps.
 * **+ Add step**, the last row of the table, puts in a step like the last one that is no release, on the
-  next channel or memory. Every change goes to the desk at once. Rec seq in the main view is the other way
-  to put in steps: by pressing keys.
+  next channel or memory. Every change goes to the desk at once, and only that step: a running sequence goes
+  on where it is (Learn too), and what another device changes in other steps meanwhile stays. Rec seq in the
+  main view is the other way to put in steps: by pressing keys.
 * **Record** has **Copy** and **Del** for sequences: Copy, the memory with the sequence, then
   the memory for the copy (one with a sequence, or an empty one), which the view then works on; Del, then
   the memory to empty. A memory that holds a look belongs to the Memories view: its key says so here.

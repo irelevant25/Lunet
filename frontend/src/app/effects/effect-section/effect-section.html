@@ -34,7 +34,7 @@
         tone="effect"
         [level]="item.lamp"
         [attr.aria-pressed]="item.shown"
-        [attr.aria-label]="'Effects ' + item.first + ' to ' + item.last"
+        [attr.aria-label]="'Effects ' + item.first + '-' + item.last"
         [attr.data-action]="'page.effect.' + ($index + 1)"
         (click)="store.showEffectPage(item.first)"
       >

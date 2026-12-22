@@ -92,6 +92,12 @@ h2 {
   scrollbar-width: thin;
 }
 
+/* it scrolls: the keyboard reaches it, and its arrows scroll it */
+.table-box:focus-visible {
+  outline: 2px solid var(--system);
+  outline-offset: -2px;
+}
+
 /* 512 cells (a universe) in columns of equal width. The rows share the height that is there. */
 .matrix {
   width: 100%;
@@ -131,7 +137,8 @@ caption {
 
 .matrix td.up {
   border-color: color-mix(in srgb, var(--channel) 70%, transparent);
-  background: color-mix(in srgb, var(--channel) calc(14% + var(--part) * 46%), var(--well));
+  /* at most 52 % green: white reads on it at 4.5 to 1 and more (WCAG AA) */
+  background: color-mix(in srgb, var(--channel) calc(14% + var(--part) * 38%), var(--well));
   color: #fff;
   font-weight: 600;
 }

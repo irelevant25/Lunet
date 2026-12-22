@@ -194,6 +194,35 @@ internal partial class DeskHub
     }
 
     /// <summary>
+    /// Changes one step of a sequence, named by its number, without starting the sequence again, see
+    /// <see cref="Desk.UpdateSequenceStep"/>.
+    /// </summary>
+    /// <param name="memory">Memory number, 1-128.</param>
+    /// <param name="cue">The number of the step, like "2.1".</param>
+    /// <param name="step">The step as it is to be.</param>
+    public Task UpdateSequenceStep(int memory, string cue, Step step)
+    {
+        using (_history.Change($"step {cue} of the sequence in memory {memory}", $"sequence {memory} step {cue}"))
+        {
+            if (!_desk.UpdateSequenceStep(memory, cue, step))
+                return Task.CompletedTask;
+        }
+
+        return TellDeskAsync();
+    }
+
+    /// <summary>Takes one step out of a sequence, named by its number, see <see cref="Desk.DeleteSequenceStep"/>.</summary>
+    /// <param name="memory">Memory number, 1-128.</param>
+    /// <param name="cue">The number of the step, like "2.1".</param>
+    public Task DeleteSequenceStep(int memory, string cue)
+    {
+        using (_history.Change($"taking step {cue} out of the sequence in memory {memory}"))
+            _desk.DeleteSequenceStep(memory, cue);
+
+        return TellDeskAsync();
+    }
+
+    /// <summary>
     /// Skips a step of a sequence or takes it back (Disabled), also while the stack is live, see
     /// <see cref="Desk.SetSequenceStepDisabled"/>.
     /// </summary>

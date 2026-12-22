@@ -416,6 +416,37 @@ export abstract class DeskStoreStack extends DeskStoreSolo {
    * Skips a step of the sequence of a memory or takes it back (Disabled); `index` counts from 0.
    * This works while the stack is live too; the desk refuses it for the step that plays just then.
    */
+  /**
+   * Changes one step of a sequence, named by its number ("2.1", which stays with the step while others come and go):
+   * the sequence goes on where it is, Learn goes on, and another device's change of another step stays.
+   */
+  updateSequenceStep(memory: number, cue: string, step: TimedStep): void {
+    const old = this.sequences()[memory];
+    if (!old?.steps.some((item) => item.cue === cue)) return;
+    const steps = old.steps.map((item) => (item.cue === cue ? { ...step, cue } : item));
+    this.sequences.update((all) => ({ ...all, [memory]: { ...old, steps } }));
+    // the step's own number is the desk's: it names the step, and stays as it is
+    const sent: TimedStep = { ...step, cue: undefined };
+    this.connection.invoke('UpdateSequenceStep', memory, cue, sent).catch((error: Error) => {
+      this.say(error.message);
+      void this.fetchSequencesAndStack();
+    });
+  }
+
+  /**
+   * Takes one step out of a sequence, named by its number; `left` is the sequence's steps as the page shows them
+   * meanwhile (the desk lets its releases follow as the page does).
+   */
+  deleteSequenceStep(memory: number, cue: string, left: readonly TimedStep[]): void {
+    const old = this.sequences()[memory];
+    if (!old) return;
+    this.sequences.update((all) => ({ ...all, [memory]: { ...old, steps: [...left] } }));
+    this.connection.invoke('DeleteSequenceStep', memory, cue).catch((error: Error) => {
+      this.say(error.message);
+      void this.fetchSequencesAndStack();
+    });
+  }
+
   setSequenceStepDisabled(memory: number, index: number, disabled: boolean): void {
     const old = this.sequences()[memory];
     if (!old?.steps[index]) return;

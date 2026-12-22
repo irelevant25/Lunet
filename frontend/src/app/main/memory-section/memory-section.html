@@ -38,7 +38,7 @@
         tone="memory"
         [level]="item.lamp"
         [attr.aria-pressed]="item.shown"
-        [attr.aria-label]="'Memories ' + item.first + ' to ' + item.last"
+        [attr.aria-label]="'Memories ' + item.first + '-' + item.last"
         [attr.data-action]="'page.memory.' + ($index + 1)"
         (click)="store.showMemoryPage(item.first)"
       >

@@ -363,7 +363,7 @@ describe('the desk page: Settings', () => {
     expect(page.querySelectorAll('lm-memory-section lm-fader-strip').length).toBe(4); // one row
     expect(page.querySelectorAll('nav[aria-label="Channel pages"] button').length).toBe(64);
     expect(page.querySelectorAll('nav[aria-label="Memory pages"] button').length).toBe(32);
-    await press(button('Channels 9 to 16 (U1)'));
+    await press(button('Channels 9-16 (U1)'));
     expect(page.querySelector('lm-fader[aria-label="Channel 9 (U1)"]')).toBeTruthy();
 
     // The Memories and Sequences views keep the row the window gives them.
@@ -403,8 +403,8 @@ describe('the desk page: Settings', () => {
     expect(page.querySelectorAll('lm-channel-section lm-fader-strip').length).toBe(32);
     expect(page.querySelectorAll('lm-memory-section .row').length).toBe(2);
     expect(page.querySelectorAll('lm-memory-section lm-fader-strip').length).toBe(64);
-    expect(button('Channels 33 to 64 (U1)')).toBeTruthy();
-    expect(button('Memories 65 to 128')).toBeTruthy();
+    expect(button('Channels 33-64 (U1)')).toBeTruthy();
+    expect(button('Memories 65-128')).toBeTruthy();
     // the sections share the height by their rows, each at least as high as its rows need
     const faders = page.querySelector<HTMLElement>('lm-main-view > .faders')!;
     expect(faders.style.getPropertyValue('--rows')).toBe('minmax(auto, 1fr) minmax(auto, 2fr)');
@@ -456,7 +456,7 @@ describe('the desk page: Settings', () => {
 
     // the main view's page keys of the memories reach memory 512; its effects stop at 8
     await show('/');
-    expect(button('Memories 481 to 512')).toBeTruthy();
+    expect(button('Memories 481-512')).toBeTruthy();
     expect(page.querySelectorAll('lm-memory-section nav button').length).toBe(16);
   });
 
@@ -955,18 +955,18 @@ describe('the desk page: Settings', () => {
     expect([...effects.querySelectorAll('.row')].map((row) => row.querySelectorAll('lm-fader-strip').length)).toEqual([
       32, 32, 32, 32,
     ]);
-    expect(button('Effects 1 to 128')).toBeTruthy();
-    expect(button('Effects 129 to 256')).toBeTruthy();
+    expect(button('Effects 1-128')).toBeTruthy();
+    expect(button('Effects 129-256')).toBeTruthy();
     expect(store.effectsPerPage()).toBe(128);
     // the 64 sounds shown fill two of their four rows, on one page
     const sounds = page.querySelector('lm-main-view lm-sound-section')!;
     expect([...sounds.querySelectorAll('.row')].map((row) => row.querySelectorAll('lm-fader-strip').length)).toEqual([
       32, 32, 0, 0,
     ]);
-    expect(button('Sounds 1 to 64')).toBeTruthy();
+    expect(button('Sounds 1-64')).toBeTruthy();
 
     // the next page of effects is the next four rows
-    await press(button('Effects 129 to 256'));
+    await press(button('Effects 129-256'));
     expect(store.firstEffect()).toBe(129);
     const keys = effects.querySelectorAll('lm-fader-strip .number');
     expect([keys[0], keys[32], keys[127]].map((key) => key.textContent?.trim())).toEqual(['129', '161', '256']);

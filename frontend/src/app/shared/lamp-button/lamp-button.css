@@ -13,7 +13,8 @@
   border: 1px solid color-mix(in srgb, var(--lamp) 50%, transparent);
   border-radius: 3px;
   background: color-mix(in srgb, var(--lamp) 11%, var(--well));
-  color: color-mix(in srgb, var(--lamp) 62%, white);
+  /* 55 %: the lettering of a pure blue key reads at 4.5 to 1 and more (WCAG AA) */
+  color: color-mix(in srgb, var(--lamp) 55%, white);
   font: inherit;
   font-size: var(--key-word);
   font-stretch: 87.5%;

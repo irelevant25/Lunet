@@ -277,8 +277,14 @@ export class SequencesView {
     this.store.addSequenceStepAfter(this.memory(), index + 1, withoutNumber(step));
   }
 
+  /**
+   * A row hands back its step with one field changed: that step alone goes to the desk, named by its number, so that
+   * a running sequence goes on where it is, Learn goes on, and what another device changed meanwhile stays.
+   */
   protected changeStep(index: number, step: TimedStep): void {
-    this.save(this.steps().map((old, at) => (at === index ? step : old)));
+    const cue = this.steps()[index]?.cue;
+    if (cue) this.store.updateSequenceStep(this.memory(), cue, plain(step));
+    else this.save(this.steps().map((old, at) => (at === index ? step : old))); // a desk program of before numbers none
   }
 
   /**
@@ -356,7 +362,10 @@ export class SequencesView {
   protected deleteStep(index: number): void {
     const gone = index + 1;
     const left = this.steps().filter((_, at) => at !== index);
-    this.save(releasesFollowing(left, (number) => (number === gone ? 0 : number > gone ? number - 1 : number)));
+    const following = releasesFollowing(left, (number) => (number === gone ? 0 : number > gone ? number - 1 : number));
+    const cue = this.steps()[index]?.cue;
+    if (cue) this.store.deleteSequenceStep(this.memory(), cue, following);
+    else this.save(following);
   }
 
   /** Sends the sequence to the desk, played as before unless another mode is given, at its speed. */

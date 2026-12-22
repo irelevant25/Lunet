@@ -88,12 +88,12 @@
     [attr.aria-label]="chooserName()"
     (click)="choose.emit()"
   >
-    <span>{{ nameLines()[0] || '—' }}</span>
+    <span>{{ nameLines()[0] || '—' }}</span>&ngsp;
     <span>{{ nameLines()[1] }}</span>
   </button>
 } @else if (named()) {
   <div class="note" [attr.title]="note() || null">
-    <span>{{ nameLines()[0] }}</span>
+    <span>{{ nameLines()[0] }}</span>&ngsp;
     <span>{{ nameLines()[1] }}</span>
   </div>
 } @else if (kind() === 'memory') {
@@ -120,7 +120,7 @@
         [attr.aria-label]="nameSaid()"
         (click)="startName()"
       >
-        <span>{{ nameLines()[0] }}</span>
+        <span>{{ nameLines()[0] }}</span>&ngsp;
         <span>{{ nameLines()[1] }}</span>
       </button>
     }

@@ -73,6 +73,82 @@ internal sealed partial class Desk
     }
 
     /// <summary>
+    /// Changes one step of a sequence, named by its number (like "2.1": it stays with the step while others come, go or
+    /// move, so that a change from a page never lands on another step), keeping that number. A sequence that runs goes
+    /// on: the step that plays keeps its place, and Learn goes on. (Storing the whole sequence for a change of one field
+    /// started it again from its first step, ended Learn, and wrote over what another page had changed meanwhile.)
+    /// </summary>
+    /// <param name="memory">Memory number, 1-128.</param>
+    /// <param name="cue">The number of the step, like "2.1".</param>
+    /// <param name="step">The step as it is to be; a number of its own is not used.</param>
+    /// <returns>True when the step changed.</returns>
+    /// <exception cref="DeskException">There is no such sequence or step, the step cannot be used, or the stack is live.</exception>
+    public bool UpdateSequenceStep(int memory, string? cue, Step? step)
+    {
+        RequireMemory(memory);
+        Step checkedStep = AsSequenceStep((step ?? throw new DeskException("A step is missing.")).Checked());
+        lock (_lock)
+        {
+            RequireUnlocked();
+            Sequence sequence = SequenceOf(memory);
+            int index = StepNumbered(sequence, memory, cue);
+            Step changed = checkedStep with { Cue = sequence.Steps[index].Cue };
+            if (changed == sequence.Steps[index])
+                return false;
+
+            RequireStepFits(changed);
+            Step[] steps = [.. sequence.Steps];
+            steps[index] = changed;
+            RequireReleasesFit(steps);
+            ChangeSequenceKeepingPlace(memory, sequence with { Steps = steps }, at => at);
+            CountLookChange();
+            return true;
+        }
+    }
+
+    /// <summary>
+    /// Takes one step out of a sequence, named by its number. A release of it releases nothing from then on; one of a
+    /// step after it goes on taking that step down. A sequence that runs goes on, the step that plays in its place;
+    /// when that step is the one taken out, the sequence starts again.
+    /// </summary>
+    /// <param name="memory">Memory number, 1-128.</param>
+    /// <param name="cue">The number of the step, like "2.1".</param>
+    /// <exception cref="DeskException">There is no such sequence or step, or the stack is live.</exception>
+    public void DeleteSequenceStep(int memory, string? cue)
+    {
+        RequireMemory(memory);
+        lock (_lock)
+        {
+            RequireUnlocked();
+            Sequence sequence = SequenceOf(memory);
+            int gone = StepNumbered(sequence, memory, cue);
+
+            // a release names a step by its place, from 1: 0 for the one gone, one less for those after it
+            int Renumbered(int number) => number == gone + 1 ? 0 : number > gone + 1 ? number - 1 : number;
+            Step[] steps = [.. sequence.Steps
+                .Where((_, at) => at != gone)
+                .Select(step => step.IsRelease ? step with { Number = Renumbered(step.Number) } : step)];
+            ChangeSequenceKeepingPlace(memory, sequence with { Steps = steps }, at => at == gone ? null : at > gone ? at - 1 : at);
+            CountLookChange();
+        }
+    }
+
+    // Call with the lock held. The place, from 0, of the step of a sequence with this number.
+    private static int StepNumbered(Sequence sequence, int memory, string? cue)
+    {
+        if (!CueNumber.TryParse(cue, out CueNumber wanted))
+            throw new DeskException($"\"{cue}\" is no number of a step.");
+
+        for (int index = 0; index < sequence.Steps.Length; index++)
+        {
+            if (CueNumber.TryParse(sequence.Steps[index].Cue, out CueNumber number) && number == wanted)
+                return index;
+        }
+
+        throw new DeskException($"The sequence of memory {memory} has no step {cue} (any more).");
+    }
+
+    /// <summary>
     /// Moves a step of a sequence right after another one, or to the top, as its grip and its arrows do: it gets the
     /// number of the step it now follows with the digit after the dot one higher, and the steps in its way give way.
     /// A release keeps the step it takes down. A sequence whose memory's fader is up starts from its first step.

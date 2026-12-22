@@ -57,7 +57,7 @@
          style sheet from data-channel) small in the corner, and the channel's note under the
          level (drawn from data-note). One element a cell, nothing more. A double click on a cell
          lays fields over it, to change the level and the note (lm-cell-editor). -->
-    <div #tableBox class="table-box">
+    <div #tableBox class="table-box" tabindex="0" role="region" aria-label="The levels of the memory">
       <table
         class="matrix"
         [class.with-notes]="withNotes()"
@@ -123,7 +123,7 @@
           tone="memory"
           [level]="item.lamp"
           [attr.aria-pressed]="item.shown"
-          [attr.aria-label]="'Memories ' + item.first + ' to ' + item.last"
+          [attr.aria-label]="'Memories ' + item.first + '-' + item.last"
           (click)="store.showMemoryPage(item.first)"
         >
           {{ item.first }}-<wbr />{{ item.last }}

@@ -30,8 +30,23 @@ describe('the desk page', () => {
     expect(page.querySelectorAll('lm-memory-section lm-fader-strip').length).toBe(32);
     expect(page.querySelectorAll('nav[aria-label="Channel pages"] button').length).toBe(8);
     expect(page.querySelectorAll('nav[aria-label="Memory pages"] button').length).toBe(4);
-    expect(button('Channels 1 to 64 (U1)')).toBeTruthy();
-    expect(button('Memories 97 to 128')).toBeTruthy();
+    expect(button('Channels 1-64 (U1)')).toBeTruthy();
+    expect(button('Memories 97-128')).toBeTruthy();
+  });
+
+  it('a playback message that changes nothing of the light keeps what the page shows as it was: nothing after it is worked out again', async () => {
+    const output = store.output();
+    const shown = store.shownChannels();
+    connection.emit('PlaybackChanged', { ...connection.playback });
+    await fixture.whenStable();
+    expect(store.output()).toBe(output);
+    expect(store.shownChannels()).toBe(shown);
+
+    // a sequence lights channel 3: then the lists are new
+    connection.emit('PlaybackChanged', { ...connection.playback, sequenceLevels: { channels: [3], levels: [100] } });
+    await fixture.whenStable();
+    expect(store.output()).not.toBe(output);
+    expect(store.output()[2]).toBe(100);
   });
 
   it('a view that cannot be fetched (weak Wi-Fi) is said at the foot of the page, and its link works again after', async () => {
@@ -138,7 +153,7 @@ describe('the desk page', () => {
   });
 
   it('switching the channel page shows the next 64 channels', async () => {
-    await press(button('Channels 65 to 128 (U1)'));
+    await press(button('Channels 65-128 (U1)'));
     expect(page.querySelector('lm-fader[aria-label="Channel 65 (U1)"]')).toBeTruthy();
     expect(page.querySelector('lm-fader[aria-label="Channel 1 (U1)"]')).toBeNull();
   });
@@ -167,36 +182,36 @@ describe('the desk page', () => {
     expect(connection.last('SetMemoryLevel')).toEqual([3, 0]);
 
     // While a record key waits for a memory, the memory keys are for that, not for their faders.
-    await press(button('Save memory'));
+    await press(button('Save mem: save memory'));
     await press(memoryKey(3));
     expect(memory(3)).toBe(0);
     expect(connection.calls).toContainEqual({ method: 'SaveMemory', args: [3] });
     // A channel key still works its fader: a look can be built with the keys before it is saved.
-    await press(button('Save memory'));
+    await press(button('Save mem: save memory'));
     await press(channelKey(7));
     expect(channel(7)).toBe(255);
     expect(store.mode()).toEqual({ kind: 'save' });
   });
 
   it('save: a press on a memory key stores the channel faders there', async () => {
-    await press(button('Save memory'));
-    expect(button('Save memory').getAttribute('aria-pressed')).toBe('true');
+    await press(button('Save mem: save memory'));
+    expect(button('Save mem: save memory').getAttribute('aria-pressed')).toBe('true');
 
     await press(memoryKey(5));
     expect(connection.calls).toContainEqual({ method: 'SaveMemory', args: [5] });
-    expect(button('Save memory').getAttribute('aria-pressed')).toBe('false');
+    expect(button('Save mem: save memory').getAttribute('aria-pressed')).toBe('false');
     expect(store.memoryStored()[4]).toBe(true);
   });
 
   it('edit: loads the memory, and Edit again stores it back', async () => {
-    await press(button('Edit memory'));
+    await press(button('Edit mem: edit memory'));
     await press(memoryKey(7)); // empty: nothing to edit
     expect(connection.methods()).toEqual([]);
 
     await press(memoryKey(2));
     expect(connection.calls).toContainEqual({ method: 'LoadMemory', args: [2] });
 
-    await press(button('Edit memory'));
+    await press(button('Edit mem: edit memory'));
     expect(connection.calls).toContainEqual({ method: 'SaveMemory', args: [2] });
   });
 
@@ -206,7 +221,7 @@ describe('the desk page', () => {
     await press(memoryKey(9));
     expect(connection.calls).toContainEqual({ method: 'CopyMemory', args: [2, 9] });
 
-    await press(button('Delete memory'));
+    await press(button('Del: delete memory'));
     await press(memoryKey(2));
     expect(connection.calls).toContainEqual({ method: 'DeleteMemory', args: [2] });
     expect(store.memoryStored()[1]).toBe(false);
@@ -219,13 +234,13 @@ describe('the desk page', () => {
     expect(connection.calls).toContainEqual({ method: 'CopyMemory', args: [3, 10] });
     expect(memoryKey(10).className).toContain('tone-sequence'); // at once, before the desk answers
 
-    await press(button('Edit memory'));
+    await press(button('Edit mem: edit memory'));
     await press(memoryKey(3)); // a sequence is not edited with the faders
     expect(connection.methods()).not.toContain('LoadMemory');
     expect(store.mode()).toEqual({ kind: 'edit-pick' });
     expect(store.notice()).toContain('Memory 3 holds a sequence');
 
-    await press(button('Delete memory'));
+    await press(button('Del: delete memory'));
     await press(memoryKey(3));
     expect(connection.calls).toContainEqual({ method: 'DeleteMemory', args: [3] });
     expect(memoryKey(3).className).toContain('tone-memory');
@@ -242,16 +257,16 @@ describe('the desk page', () => {
       'Del',
     ]);
     expect(keys.map((key) => key.getAttribute('aria-label'))).toEqual([
-      'Save memory',
-      'Edit memory',
-      'Record sequence',
+      'Save mem: save memory',
+      'Edit mem: edit memory',
+      'Rec seq: record sequence',
       'Copy memory',
-      'Delete memory',
+      'Del: delete memory',
     ]);
   });
 
   it('rec seq: after the memory, every pressed key becomes a step of its sequence', async () => {
-    await press(button('Record sequence'));
+    await press(button('Rec seq: record sequence'));
     await press(memoryKey(2)); // holds a look: no place for a sequence
     expect(store.mode()).toEqual({ kind: 'record-pick' });
     expect(store.notice()).toContain('Memory 2 holds a look');
@@ -260,7 +275,7 @@ describe('the desk page', () => {
     expect(store.mode()).toEqual({ kind: 'recording', memory: 9 });
     expect(memoryKey(9).className).toContain('tone-sequence');
     expect(memoryKey(9).className).toContain('level-3');
-    expect(button('Record sequence').getAttribute('aria-pressed')).toBe('true');
+    expect(button('Rec seq: record sequence').getAttribute('aria-pressed')).toBe('true');
 
     await press(channelKey(7));
     await press(memoryKey(2));
@@ -292,14 +307,14 @@ describe('the desk page', () => {
     expect(store.notice()).toContain('Memory 20 is empty');
     expect(connection.calls.filter((call) => call.method === 'AddSequenceStep').length).toBe(3);
 
-    await press(button('Record sequence')); // done
+    await press(button('Rec seq: record sequence')); // done
     expect(store.mode()).toEqual(IDLE);
     expect(page.querySelector('.steps')).toBeNull();
     expect(connection.methods()).not.toContain('SetSequence');
   });
 
   it('rec seq on a memory that holds a sequence goes on behind its last step', async () => {
-    await press(button('Record sequence'));
+    await press(button('Rec seq: record sequence'));
     await press(memoryKey(3)); // two steps already: channel 5, channel 6
 
     expect(channelKey(5)?.querySelector('.steps')?.textContent).toBe('1');
@@ -401,7 +416,7 @@ describe('the desk page', () => {
     expect(page.querySelectorAll('nav[aria-label="Channel pages"] button').length).toBe(16);
     expect(page.querySelectorAll('nav[aria-label="Memory pages"] button').length).toBe(8);
 
-    await press(button('Channels 33 to 64 (U1)'));
+    await press(button('Channels 33-64 (U1)'));
     expect(page.querySelector('lm-fader[aria-label="Channel 33 (U1)"]')).toBeTruthy();
     expect(page.querySelector('lm-fader[aria-label="Channel 1 (U1)"]')).toBeNull();
 
@@ -516,18 +531,18 @@ describe('the desk page', () => {
     expect(lit()).toEqual(['U2']);
     await show('/');
     expect(lit()).toEqual(['U2']);
-    expect(button('Channels 1 to 64 (U2)').getAttribute('aria-pressed')).toBe('true');
+    expect(button('Channels 1-64 (U2)').getAttribute('aria-pressed')).toBe('true');
     await show('/patch');
     expect(lit()).toEqual(['U2']);
     expect(page.querySelector('lm-patch-faders h3')?.textContent?.trim()).toBe('Channels of U2');
 
     // Main on a later page of U2: a press of U2 elsewhere keeps it there; U1 on Patch takes Main to U1
     await show('/');
-    await press(button('Channels 65 to 128 (U2)'));
+    await press(button('Channels 65-128 (U2)'));
     await show('/memories');
     await press(button('Universe 2'));
     await show('/');
-    expect(button('Channels 65 to 128 (U2)').getAttribute('aria-pressed')).toBe('true');
+    expect(button('Channels 65-128 (U2)').getAttribute('aria-pressed')).toBe('true');
     await show('/patch');
     await press(button('Universe 1'));
     await show('/');
@@ -547,9 +562,9 @@ describe('the desk page', () => {
     await press(button('Universe 2'));
     expect(page.querySelector('lm-fader[aria-label="Channel 1 (U2)"]')).toBeTruthy();
     expect(page.querySelector('button[data-action="channel.513"]')?.textContent?.trim()).toBe('1');
-    expect(button('Channels 1 to 64 (U2)').getAttribute('aria-pressed')).toBe('true');
+    expect(button('Channels 1-64 (U2)').getAttribute('aria-pressed')).toBe('true');
     expect(page.querySelectorAll('nav[aria-label="Channel pages"] button').length).toBe(8);
-    await press(button('Channels 65 to 128 (U2)'));
+    await press(button('Channels 65-128 (U2)'));
     expect(page.querySelector('lm-fader[aria-label="Channel 65 (U2)"]')).toBeTruthy();
 
     // a key of the independents takes a channel of U2 as "113 U2"
@@ -706,7 +721,7 @@ describe('the desk page', () => {
     ]);
 
     const keys = (section: string) => [...page.querySelectorAll(`${section} button`)];
-    expect(keys('lm-master-section').map((key) => key.getAttribute('aria-label'))).toEqual(['Blackout']);
+    expect(keys('lm-master-section').map((key) => key.getAttribute('aria-label'))).toEqual(['Black out']);
     expect(keys('lm-general-section').map((key) => key.getAttribute('aria-label') ?? key.textContent?.trim())).toEqual([
       'Clear',
       'Solo up',
@@ -961,11 +976,11 @@ describe('the desk page', () => {
   });
 
   it('blackout is switched on and off', async () => {
-    await press(button('Blackout'));
+    await press(button('Black out'));
     expect(connection.calls).toContainEqual({ method: 'SetBlackout', args: [true] });
-    expect(button('Blackout').getAttribute('aria-pressed')).toBe('true');
+    expect(button('Black out').getAttribute('aria-pressed')).toBe('true');
 
-    await press(button('Blackout'));
+    await press(button('Black out'));
     expect(connection.calls).toContainEqual({ method: 'SetBlackout', args: [false] });
   });
 
@@ -1008,7 +1023,7 @@ describe('the desk page', () => {
     expect(store.channels()[4]).toBe(0); // the channel's own level is untouched
     expect(page.querySelector('lm-fader[aria-label="Channel 6 (U1)"]')?.getAttribute('aria-valuenow')).toBe('0');
     // channel 70 is on another page: its page key is half lit now
-    expect(button('Channels 65 to 128 (U1)').className).toContain('level-2');
+    expect(button('Channels 65-128 (U1)').className).toContain('level-2');
 
     store.setMemoryLevel(2, 128); // half way: 200 x 128 / 255
     await fixture.whenStable();
@@ -1048,7 +1063,7 @@ describe('the desk page', () => {
   it('blackout and the master fader stand in the master section of the main view, clear in the general section', async () => {
     const inMaster = (selector: string) => page.querySelector(`lm-main-view lm-master-section ${selector}`);
     expect(inMaster('lm-fader[aria-label="Master"]')).toBeTruthy();
-    expect(inMaster('button[aria-label="Blackout"]')).toBeTruthy();
+    expect(inMaster('button[aria-label="Black out"]')).toBeTruthy();
     expect(button('Clear').closest('lm-general-section')).toBeTruthy();
     expect(page.querySelector('lm-top-bar lm-fader')).toBeNull();
 

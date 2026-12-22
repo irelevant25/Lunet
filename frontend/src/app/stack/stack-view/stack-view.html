@@ -259,12 +259,12 @@
             type="button"
             class="wide"
             tone="add-step"
-            aria-label="Add a cue"
+            aria-label="Add cue"
             data-action="stack.add"
             [disabled]="live()"
             (click)="addStep()"
           >
-            + Add cue
+            <span aria-hidden="true">+</span> Add cue
           </button>
         </td>
       </tr>

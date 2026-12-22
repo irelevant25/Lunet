@@ -890,7 +890,7 @@ describe('the desk page: effects', () => {
     await press(key(2));
     await press(key(4));
     expect(connection.last('CopyEffect')).toEqual([2, 4]);
-    await press(button('Delete memory'));
+    await press(button('Del: delete memory'));
     await press(key(2));
     expect(connection.last('DeleteEffect')).toEqual([2]);
     expect(connection.methods()).not.toContain('SetEffectControl');
@@ -903,7 +903,7 @@ describe('the desk page: effects', () => {
     const keys = [...page.querySelectorAll('lm-effects-view lm-record-section button')].map(
       (item) => item.getAttribute('aria-label'),
     );
-    expect(keys).toEqual(['Copy effect', 'Delete effect']);
+    expect(keys).toEqual(['Copy effect', 'Del: delete effect']);
     // General at the right, as on Main but without the solo keys: Clear, and Rate with its tempo, which the
     // effects run at; PULSE beside it
     expect(
@@ -925,7 +925,7 @@ describe('the desk page: effects', () => {
     await press(key(5));
     expect(connection.last('CopyEffect')).toEqual([2, 5]);
     expect(store.chosenEffect()).toBe(5);
-    await press(button('Delete effect'));
+    await press(button('Del: delete effect'));
     await press(key(2));
     expect(connection.last('DeleteEffect')).toEqual([2]);
     expect(connection.methods()).not.toContain('SetEffectControl');

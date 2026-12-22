@@ -27,7 +27,7 @@
   [tone]="group() ? 'system' : 'channel'"
   [level]="level() > 0 ? 3 : 1"
   [blink]="blink()"
-  [attr.aria-label]="name() + (blink() ? ': a step of it' : ': to full, or to zero') + (steps().length ? ', in steps ' + steps().join(', ') : '')"
+  [attr.aria-label]="name() + ' ' + keyText() + (blink() ? ': a step of it' : ': to full, or to zero') + (steps().length ? ', in steps ' + steps().join(', ') : '')"
   (click)="keyPress.emit()"
 >
   @if (steps().length) {

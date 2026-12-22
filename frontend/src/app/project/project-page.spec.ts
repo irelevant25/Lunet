@@ -521,7 +521,7 @@ describe('the desk page: the project', () => {
       'Bold',
       'Underline',
       'Bulleted list',
-      'Numbered list',
+      '1. List (numbered)',
       'Usual color',
       'Red',
     ])

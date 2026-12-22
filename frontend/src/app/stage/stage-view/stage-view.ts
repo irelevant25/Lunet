@@ -301,6 +301,7 @@ export class StageView {
     const dragged = this.dragged();
     const plan = this.store.stage();
     const flashing = this.effectFlashes();
+    this.followWhileFlashing(flashing);
     const now = performance.now();
     for (const id of this.heldLooks.keys()) if (!flashing.has(id)) this.heldLooks.delete(id);
     return plan.lights.flatMap((light) => {
@@ -373,6 +374,7 @@ export class StageView {
     const output = this.store.output();
     const plan = this.store.stage();
     const flashing = this.effectFlashes();
+    this.followWhileFlashing(flashing);
     const now = performance.now();
     const live = new Map<number, LiveLight>();
     for (const light of plan.lights) {
@@ -441,6 +443,12 @@ export class StageView {
   // The look a light shows: a new one at once, and then for `hold` milliseconds whatever comes in
   // between. The time starts when the look changes, not every `hold` milliseconds: a short flash
   // of an effect then always shows, as long as it comes `hold` after the one before.
+  // While a light flashes in an effect, the plan is worked out again at every playback message, also one that changes
+  // nothing of what goes out (the page keeps such a list as it was): its held look must end on time.
+  private followWhileFlashing(flashing: ReadonlyMap<number, number>): void {
+    if (flashing.size > 0) this.store.playback();
+  }
+
   private heldLook(id: number, now: number, hold: number, lookNow: () => ReturnType<typeof lookOf>): ReturnType<typeof lookOf> {
     const held = this.heldLooks.get(id);
     if (held && now - held.at < hold) return held.look;

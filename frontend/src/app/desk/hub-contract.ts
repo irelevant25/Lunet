@@ -20,6 +20,7 @@ export interface DeskHubMethods {
   CutLanDevice(id: string): LanDeviceView[];
   DeleteEffect(number: number): void;
   DeleteMemory(memory: number): void;
+  DeleteSequenceStep(memory: number, cue: string): void;
   DeleteSound(number: number): void;
   DeleteStackStep(id: number): void;
   ExportProject(): string;
@@ -161,6 +162,7 @@ export interface DeskHubMethods {
   StopLiveEffects(lights: readonly number[]): void;
   TapTempo(bpm: number | null, first: boolean): void;
   Undo(): string;
+  UpdateSequenceStep(memory: number, cue: string, step: StepSent): void;
   UpdateStackStep(id: number, step: StepSent): void;
   UseBuiltInLights(): LightsInfo;
   UseMidiPreset(preset: string, device: string): MidiState;
@@ -1130,7 +1132,7 @@ export interface SoundToLightView {
 export interface StackCrossfade {
   readonly channels: number[];
   readonly memories: number[];
-  readonly levels: number[];
+  readonly lit?: ChannelLevels | null;
 }
 
 export interface StackPlayback {

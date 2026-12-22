@@ -24,6 +24,11 @@ interface Segment {
   readonly color: string;
   readonly shared: boolean;
   readonly label: string;
+  /**
+   * What a screen reader says of the block and speech control answers to: what it prints first (the light's name on its
+   * first block, the letters of what its channels do), then the label.
+   */
+  readonly said: string;
 }
 
 /** Where a light dragged over the map would come, in parts like a light's, green where it fits and red where it does not. */
@@ -72,18 +77,23 @@ export class PatchMap {
           shortName(channelName(light, offset, type)),
         );
         const label = `${light.name || 'A light'}, ${light.channels.length === 1 ? 'channel' : 'channels'} ${channelRange(light)}: a click chooses it, a drag moves it`;
-        return rowsOf(light.address - start + 1, light.channels.length).map((part, index) => ({
-          key: `${light.id}.${index}`,
-          light,
-          row: part.row,
-          column: part.column,
-          span: part.span,
-          first: index === 0,
-          codes: codes.slice(part.offset, part.offset + part.span),
-          color: markColor(light),
-          shared: shared.has(light.id),
-          label,
-        }));
+        return rowsOf(light.address - start + 1, light.channels.length).map((part, index) => {
+          const own = codes.slice(part.offset, part.offset + part.span);
+          const printed = [...(index === 0 ? [light.name || 'A light'] : []), ...own].join(' ');
+          return {
+            key: `${light.id}.${index}`,
+            light,
+            row: part.row,
+            column: part.column,
+            span: part.span,
+            first: index === 0,
+            codes: own,
+            color: markColor(light),
+            shared: shared.has(light.id),
+            label,
+            said: index === 0 ? `${printed}; ${label}` : `${printed}, more of ${label}`,
+          };
+        });
       });
   });
 

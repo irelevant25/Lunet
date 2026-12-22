@@ -64,7 +64,8 @@ export class ChannelSection {
         first,
         from: channelNumber(first),
         to: channelNumber(last),
-        name: `Channels ${channelNumber(first)} to ${channelLabel(last)}`,
+        // the name holds what the key prints, "1-32", for speech control
+        name: `Channels ${channelNumber(first)}-${channelLabel(last)}`,
         shown: first === shown,
         lamp: channelPageLamp(levels, first, perPage, first === shown),
       };

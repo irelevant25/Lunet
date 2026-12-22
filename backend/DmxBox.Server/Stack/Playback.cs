@@ -102,9 +102,24 @@ public sealed record StackPlayback(int? CurrentId, int? NextId, string State, bo
 /// </summary>
 /// <param name="Channels">The channel faders that take part.</param>
 /// <param name="Memories">The memory faders that take part.</param>
-/// <param name="Levels">What the crossfade gives every channel of the project right now, 0 where it gives nothing.</param>
+/// <param name="Levels">
+/// What the crossfade gives every channel of the project right now, 0 where it gives nothing. The pages get only the
+/// channels lit (<see cref="Lit"/>).
+/// </param>
 /// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
-public sealed record StackCrossfade(int[] Channels, int[] Memories, int[] Levels);
+public sealed record StackCrossfade(
+    int[] Channels,
+    int[] Memories,
+    [property: System.Text.Json.Serialization.JsonIgnore] int[] Levels)
+{
+    /// <summary>
+    /// What the crossfade gives, as the pages get it: only the channels it gives more than 0, as the sequences' levels
+    /// go (<see cref="Playback.SequenceLevels"/>); left out while it gives nothing. A level for every channel went to
+    /// every page about 30 times a second while a cue faded.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public ChannelLevels? Lit => ChannelLevels.Lit(Levels);
+}
 
 /// <summary>The levels of some channels, for the pages: those that something lights.</summary>
 /// <param name="Channels">The channels, counted from 1 through the universes.</param>

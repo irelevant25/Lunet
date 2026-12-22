@@ -589,6 +589,18 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   what differs from the usual settings: a device whose choice equals the usual one now follows a later change of it.
 - **The effect editor (W7), decided here:** an effect goes out as a sound does, at once and then the newest every
   60 ms; the preview asks at once and then every 100 ms while it changes.
+- **A step of a sequence (V7), decided here:** named by its number ("2.1"), which stays with it while others come and
+  go, in place of an id of its own (the file and the releases go by places and numbers already); a field or ✕ sends
+  that step alone, and a running sequence goes on with the step that plays in its place; taking out the step that
+  plays starts the sequence again. Changing how it is played (once, round, random) still stores it whole.
+- **The page's work per message (PG9), decided here:** who holds what is worked out when the faders, looks,
+  sequences or the plan change; a list that comes out the same is kept; a crossfade sends its lit channels only.
+- **Accessibility (P1), decided here:** a key's name holds what it prints, first where it can ("Channels 1-32 (U1)",
+  "Black out", "Add cue", "Del: delete memory", "00:45:00 Countdown, ..."); the half-lit lettering is 55 % of the
+  key's color (was 62 %: a blue key read at 4.17 to 1), a full cell of the Memories table at most 52 % green (was
+  60 %), CLIP and "Audience" without their dimming; the Memories table can be reached by the keyboard. axe-core is a
+  package for development only (MPL-2.0, not in Lunet.exe); the page's test runs it in jsdom, the script on the test
+  desk runs all of it.
 - **Earlier versions (F13), decided here:** the last three versions of each project, in "Earlier versions" beside its
   file (the review's own suggestion), set aside as the new file takes their place; the Earlier tab of Load brings one
   back as its project, not saved, so that Save makes it the project again.

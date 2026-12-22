@@ -12,7 +12,7 @@
   <lm-pulse-section />
 </div>
 
-<section class="work" [class.empty]="!effect()" aria-labelledby="effect-title">
+<section class="work" [class.empty]="!effect()" [attr.aria-labelledby]="effect() ? null : 'effect-title'">
   @if (effect(); as current) {
     <!-- the editor in three columns: the effect and its layers, the preview on the plan with the live values of
          the effect's run under it (in its middle), and the fields of the layer chosen -->

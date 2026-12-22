@@ -134,7 +134,7 @@ describe('the desk page: the stack', () => {
     for (const key of ['GO', 'Pause', 'Next cue', 'Back to the cue before']) {
       expect(button(key).disabled).toBe(true);
     }
-    expect(button('Add a cue').disabled).toBe(false);
+    expect(button('Add cue').disabled).toBe(false);
     expect(liveTag()).toBeNull();
     expect(page.querySelector('.card.next .cue')?.textContent?.trim()).toBe('Cue 1.0'); // where live starts
 
@@ -149,7 +149,7 @@ describe('the desk page: the stack', () => {
     expect(liveTag()?.textContent?.trim()).toBe('Live');
     expect(page.querySelector('.summary')?.textContent).toContain('It is live');
     expect(button('GO').disabled).toBe(false);
-    expect(button('Add a cue').disabled).toBe(true);
+    expect(button('Add cue').disabled).toBe(true);
     const fields = (view: string) => [
       ...page.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLButtonElement>(
         `${view} table.steps input, ${view} table.steps select, ${view} table.steps button`,
@@ -185,11 +185,11 @@ describe('the desk page: the stack', () => {
     await show('/');
     expect(liveTag()).toBeTruthy();
     for (const key of [
-      'Save memory',
-      'Edit memory',
-      'Record sequence',
+      'Save mem: save memory',
+      'Edit mem: edit memory',
+      'Rec seq: record sequence',
       'Copy memory',
-      'Delete memory',
+      'Del: delete memory',
       'New project',
       'Load project',
       'Import',
@@ -210,7 +210,7 @@ describe('the desk page: the stack', () => {
       'Save project',
       'Export',
       'Clear',
-      'Blackout',
+      'Black out',
       'Independent 3, channel 3 (U1)',
     ]) {
       expect(button(key).disabled).toBe(false);
@@ -238,7 +238,7 @@ describe('the desk page: the stack', () => {
     expect(connection.last('SetStackLive')).toEqual([false]);
     await stackStands(NOT_LIVE);
     expect(liveTag()).toBeNull();
-    expect(button('Add a cue').disabled).toBe(false);
+    expect(button('Add cue').disabled).toBe(false);
     expect(button('GO').disabled).toBe(true);
     expect(fields('lm-stack-view').some((field) => !field.disabled)).toBe(true);
   });
@@ -271,7 +271,7 @@ describe('the desk page: the stack', () => {
   });
 
   it('a stack that goes live ends an unfinished recording and the editing of the independent keys', async () => {
-    await press(button('Record sequence'));
+    await press(button('Rec seq: record sequence'));
     await press(memoryKey(9));
     await press(button('Edit the channels, memories, effects and sounds of the independent keys'));
     expect(store.mode()).toEqual({ kind: 'recording', memory: 9 });
@@ -287,9 +287,9 @@ describe('the desk page: the stack', () => {
     await show('/stack');
 
     // Add cue, the last row of the table under the cues, as Add step on the Sequences view
-    expect(button('Add a cue').closest('tfoot')?.closest('table.steps')).toBeTruthy();
-    expect(page.querySelector('lm-stack-view .top [aria-label="Add a cue"]')).toBeNull();
-    await press(button('Add a cue'));
+    expect(button('Add cue').closest('tfoot')?.closest('table.steps')).toBeTruthy();
+    expect(page.querySelector('lm-stack-view .top [aria-label="Add cue"]')).toBeNull();
+    await press(button('Add cue'));
     expect(connection.last('AddStackStep')).toEqual([step(3, 128, { target: 'memory', wait: 3 })]);
 
     const value = page.querySelector<HTMLInputElement>(
@@ -481,12 +481,10 @@ describe('the desk page: the stack', () => {
     await fixture.whenStable();
     expect(store.output()[4]).toBe(100); // the higher of the two alone: the dip the desk does not send
 
-    const levels = new Array<number>(UNIVERSE_SIZE).fill(0);
-    levels[4] = 175; // half way from 200 to 150
-    levels[69] = 128;
+    // only the channels it lights: channel 5 half way from 200 to 150, channel 70
     connection.emit('PlaybackChanged', {
       ...connection.playback,
-      crossfade: { channels: [], memories: [2, 5], levels },
+      crossfade: { channels: [], memories: [2, 5], lit: { channels: [5, 70], levels: [175, 128] } },
     });
     await fixture.whenStable();
     expect(store.output()[4]).toBe(175);

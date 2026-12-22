@@ -117,7 +117,7 @@ describe('the desk page: sounds', () => {
     ]); // only the first press played it
 
     // Del: the sound to take out
-    await press(button('Delete memory'));
+    await press(button('Del: delete memory'));
     await press(key(2));
     expect(connection.last('DeleteSound')).toEqual([2]);
     expect(store.sounds().map((sound) => sound.number)).toEqual([4]);
@@ -145,7 +145,7 @@ describe('the desk page: sounds', () => {
     const record = [...page.querySelectorAll('lm-sounds-view lm-record-section button')].map(
       (item) => item.getAttribute('aria-label'),
     );
-    expect(record).toEqual(['Copy sound', 'Delete sound']);
+    expect(record).toEqual(['Copy sound', 'Del: delete sound']);
     expect(
       page.querySelector('lm-sounds-view lm-sound-master button[aria-label="Mute"]'),
     ).toBeTruthy();

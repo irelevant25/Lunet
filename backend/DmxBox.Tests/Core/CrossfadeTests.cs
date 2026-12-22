@@ -316,6 +316,9 @@ public sealed class CrossfadeTests
         Assert.Empty(cross.Channels);
         Assert.Equal(135, cross.Levels[36]);
         Assert.Equal(_desk.GetOutput()[36], cross.Levels[36]);
+        // the pages get only the channels it lights, not a level for every channel
+        string sent = System.Text.Json.JsonSerializer.Serialize(cross, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
+        Assert.Equal("""{"channels":[],"memories":[6,7],"lit":{"channels":[37],"levels":[135]}}""", sent);
         Pass(1.5);
         Assert.Null(_desk.GetPlayback().Crossfade);   // over: the faders give the light on their own again
     }

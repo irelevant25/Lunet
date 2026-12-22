@@ -63,17 +63,22 @@ export class RecordSection {
     const subject = this.subject();
     return FUNCTIONS.filter(
       (item) => subject === 'memory' || item.function === 'copy' || item.function === 'delete',
-    ).map((item) => ({
-      ...item,
-      name:
+    ).map((item) => {
+      const name =
         subject === 'memory'
           ? item.name
-          : `${item.label[0] === 'Del' ? 'Delete' : 'Copy'} ${ITEM_NAMES[subject]}`,
-      active: item.function === active,
-      // A lit key that blinks ends what is going on when it is pressed again: Edit mem stores
-      // the faders back, Rec seq ends the recording.
-      blink: item.function === active && functionBlinks(mode),
-    }));
+          : `${item.label[0] === 'Del' ? 'Delete' : 'Copy'} ${ITEM_NAMES[subject]}`;
+      return {
+        ...item,
+        name,
+        // what a screen reader says and speech control answers to: the printed words first ("Del: delete memory")
+        said: saidWith(item.label.join(' '), name),
+        active: item.function === active,
+        // A lit key that blinks ends what is going on when it is pressed again: Edit mem stores
+        // the faders back, Rec seq ends the recording.
+        blink: item.function === active && functionBlinks(mode),
+      };
+    });
   });
 
   /** Copy and Del of the Memories view keep to looks, those of the Sequences view to sequences. */
@@ -84,4 +89,17 @@ export class RecordSection {
       subject === 'look' || subject === 'sequence' ? subject : undefined,
     );
   }
+}
+
+/**
+ * The name of a key that holds what it prints (WCAG 2.5.3): its whole name when the printed words are in it ("Copy
+ * memory"), else the printed words and then the name ("Del: delete memory").
+ */
+function saidWith(printed: string, name: string): string {
+  const words = name.toLowerCase().split(/\s+/);
+  const holds = printed
+    .toLowerCase()
+    .split(/\s+/)
+    .every((word) => words.includes(word));
+  return holds ? name : `${printed}: ${name.charAt(0).toLowerCase()}${name.slice(1)}`;
 }

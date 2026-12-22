@@ -577,8 +577,8 @@ export interface StackCrossfade {
   channels: number[];
   /** The memory faders that take part. */
   memories: number[];
-  /** What the crossfade gives every channel right now; channel 1 at index 0. */
-  levels: number[];
+  /** What the crossfade gives right now: only the channels it lights; missing while it lights none. */
+  lit?: ChannelLevels | null;
 }
 
 /** The levels of some channels: those that something lights, counted from 1 through the universes. */

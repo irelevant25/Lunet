@@ -4,7 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 import { App } from '../app';
 import { routes, VIEW_ERRORS } from '../app.routes';
 import { DeskConnection } from '../desk/desk-connection';
-import { ALIVE_FETCH, GuardView } from '../desk/desk-alive';
+import { ALIVE_CLOCK, ALIVE_FETCH, GuardView } from '../desk/desk-alive';
 import { SETTINGS_STORAGE_KEY } from '../desk/desk-settings';
 import { DeskStore } from '../desk/desk-store';
 import {
@@ -78,8 +78,10 @@ export class FakeNetwork {
   guard: { port: number; token: string } | null = null;
   /** What the guard says. */
   guardState: GuardView = { state: 'answering', secondsLeft: null };
-  /** How long /api/alive takes to answer, in ms (a slow link). */
+  /** How long /api/alive takes to answer, in ms (a slow link): the clock of DeskAlive goes on by as much. */
   answerMs = 0;
+  /** The clock DeskAlive times the answers by (ALIVE_CLOCK), in ms. */
+  clock = 0;
   /** What was asked, "GET /api/alive", "POST http://127.0.0.1:5079/guard/wait?token=t". */
   readonly asked: string[] = [];
 
@@ -88,10 +90,8 @@ export class FakeNetwork {
     this.asked.push(`${init?.method ?? 'GET'} ${url}`);
     if (url === '/api/alive') {
       if (!this.answers) return Promise.reject(new Error('no answer'));
-      const answer = () => new Response(JSON.stringify({ alive: true, guard: this.guard }), { status: 200 });
-      return this.answerMs > 0
-        ? new Promise((resolve) => setTimeout(() => resolve(answer()), this.answerMs))
-        : Promise.resolve(answer());
+      this.clock += this.answerMs;
+      return Promise.resolve(new Response(JSON.stringify({ alive: true, guard: this.guard }), { status: 200 }));
     }
     if (this.guard && url.startsWith(`http://127.0.0.1:${this.guard.port}/guard`)) {
       return Promise.resolve(new Response(JSON.stringify(this.guardState), { status: 200 }));
@@ -696,6 +696,7 @@ export async function startDeskPage(firstStart = false): Promise<DeskPage> {
       provideRouter(routes, ...VIEW_ERRORS),
       { provide: DeskConnection, useValue: connection },
       { provide: ALIVE_FETCH, useValue: connection.network.fetch },
+      { provide: ALIVE_CLOCK, useValue: () => connection.network.clock },
     ],
   }).compileComponents();
 

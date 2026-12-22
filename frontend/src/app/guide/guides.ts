@@ -1672,7 +1672,7 @@ export const GUIDES: readonly Guide[] = [
       {
         target: [
           'lm-notes-view [aria-label="Bulleted list"]',
-          'lm-notes-view [aria-label="Numbered list"]',
+          'lm-notes-view [aria-label="1. List (numbered)"]',
         ],
         side: 'below',
         distance: 19,

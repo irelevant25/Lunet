@@ -34,7 +34,7 @@
         tone="sound"
         [level]="item.lamp"
         [attr.aria-pressed]="item.shown"
-        [attr.aria-label]="'Sounds ' + item.first + ' to ' + item.last"
+        [attr.aria-label]="'Sounds ' + item.first + '-' + item.last"
         [attr.data-action]="'page.sound.' + ($index + 1)"
         (click)="store.showSoundPage(item.first)"
       >

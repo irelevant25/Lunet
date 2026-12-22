@@ -39,6 +39,13 @@ memories or levels above zero mean someone is using that desk.
 
 - `.claude/scripts/cdp.mjs` drives a headless Edge or Chrome and talks to the test desk's hub (the ui-checker
   agent uses it). Measure rather than guess: places and sizes from `getBoundingClientRect`, values from the hub.
+- **axe** (`frontend/CLAUDE.md`: no AXE violation): `node .claude/scripts/axe-views.mjs` runs all of axe on every
+  view at the four sizes on the test desk (exit code 1 while anything fails; `SIZES`, `VIEWS`, `EXAMPLE`). The
+  page's own test `src/app/accessibility.spec.ts` runs axe on every view in jsdom, which cannot judge colors nor
+  whether a key's name holds what it prints: those only the script sees. A key's name holds what it prints, in its
+  order ("Channels 1-32 (U1)" for a key that prints 1-32, "Del: delete memory"); two printed lines need a space
+  between them in the markup (`&ngsp;`), or axe reads them as one word. Since 2026-12-22 (the review's P1) it
+  finds nothing.
 - The usual sizes are 1366×768, 1600×900 and 1920×1080 (1280×720 too), and a phone at 390×844 with touch:
   `Emulation.setTouchEmulationEnabled`, as the owner's DevTools device mode has it; a finger's drag is
   `Input.dispatchTouchEvent`.

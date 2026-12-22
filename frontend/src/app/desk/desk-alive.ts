@@ -10,6 +10,12 @@ export const ALIVE_FETCH = new InjectionToken<typeof fetch>('fetch for /api/aliv
 /** How long the desk program may not answer before the page says so (the guard's countdown starts then too). */
 export const PATIENCE_MS = 3000;
 
+/** The clock DeskAlive times the desk program's answers by, in ms; the tests give one of their own. */
+export const ALIVE_CLOCK = new InjectionToken<() => number>('the clock that times the answers of /api/alive', {
+  providedIn: 'root',
+  factory: () => () => performance.now(),
+});
+
 /** How often the page asks the desk program whether it answers. */
 const ASK_EVERY_MS = 1000;
 
@@ -42,6 +48,7 @@ interface GuardAddress {
 export class DeskAlive {
   private readonly connection = inject(DeskConnection);
   private readonly fetch = inject(ALIVE_FETCH);
+  private readonly clock = inject(ALIVE_CLOCK);
   private readonly destroyRef = inject(DestroyRef);
 
   /** True while the page is connected but the desk program has not answered for three seconds. */
@@ -122,13 +129,13 @@ export class DeskAlive {
   // True when /api/alive answers within two seconds that the desk's clock goes round.
   private async deskAnswers(): Promise<boolean> {
     try {
-      const asked = performance.now();
+      const asked = this.clock();
       const answer = await this.fetch('/api/alive', { cache: 'no-store', signal: AbortSignal.timeout(2000) });
       if (!answer.ok) return false;
       const alive = (await answer.json()) as { alive?: boolean; guard?: GuardAddress | null };
       this.address = alive.guard ?? null;
       this.guarded.set(this.address !== null);
-      this.answered(performance.now() - asked);
+      this.answered(this.clock() - asked);
       return alive.alive === true;
     } catch {
       return false;

@@ -72,7 +72,7 @@ describe('the desk page: a desk program that does not respond', () => {
     await askAt(1);
     expect(version()).not.toContain('Slow'); // two answers: one late answer is no slow link
     await askAt(2);
-    expect(version()).toMatch(/Slow 2[3-9]0 ms/); // to tens of ms, as long as the answers took
+    expect(version()).toContain('Slow 230 ms');
     expect(page.querySelector('lm-top-bar .slow')?.getAttribute('title')).toContain('faders may lag');
 
     // quick again: one quick answer is not enough, two of the last three are

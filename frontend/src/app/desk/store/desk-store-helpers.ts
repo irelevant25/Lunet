@@ -59,6 +59,17 @@ export const NO_PLAYBACK: Playback = {
   stack: { currentId: null, nextId: null, state: 'idle', paused: false, remaining: 0 },
 };
 
+/**
+ * True for two lists of the same numbers: a computed list that came out the same as before is kept, so that what
+ * follows it is not worked out again (about 30 playback messages a second, most of which change nothing of it).
+ */
+export function sameNumbers(a: readonly number[], b: readonly number[]): boolean {
+  if (a === b) return true;
+  if (a.length !== b.length) return false;
+  for (let index = 0; index < a.length; index++) if (a[index] !== b[index]) return false;
+  return true;
+}
+
 /** A level for each of `count` channels, channel 1 first: those of `lit`, 0 for the others. */
 export function levelsOf(lit: ChannelLevels | null | undefined, count: number): number[] {
   const levels = new Array<number>(count).fill(0);

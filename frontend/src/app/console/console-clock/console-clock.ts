@@ -102,7 +102,8 @@ export class ConsoleClock {
           ? ', press to let it go on'
           : ', press to start it';
     const hold = control.hold && this.run() ? ', hold to put it back' : '';
-    return `${this.what()} ${this.digits()}, ${state}${press}${hold}`;
+    // what it prints first, in its order, for speech control: "00:45:00 Countdown"
+    return `${this.digits()} ${this.what()}, ${state}${press}${hold}`;
   });
 
   private holdTimer: ReturnType<typeof setTimeout> | null = null;

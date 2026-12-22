@@ -31,7 +31,7 @@
       [style.--mark]="segment.color"
       [style.grid-row]="segment.row"
       [style.grid-column]="segment.column + ' / span ' + segment.span"
-      [attr.aria-label]="segment.label"
+      [attr.aria-label]="segment.said"
       [attr.aria-pressed]="isChosen(segment.light)"
       [attr.data-light]="segment.light.id"
       [title]="segment.label"
@@ -40,10 +40,11 @@
       (dragstart)="onDragStart($event, segment)"
       (dragend)="onDragEnd()"
     >
-      <span class="name">{{ segment.first ? segment.light.name || 'A light' : '' }}</span>
+      <!-- a space between the words, which the grid does not show, so that they read as words -->
+      <span class="name">{{ segment.first ? segment.light.name || 'A light' : '' }}</span>&ngsp;
       <span class="codes" [style.--span]="segment.span">
         @for (code of segment.codes; track $index) {
-          <span>{{ code }}</span>
+          <span>{{ code }}</span>&ngsp;
         }
       </span>
     </button>

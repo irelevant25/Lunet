@@ -83,6 +83,7 @@ import {
   NOTICE_MS,
   oneToCount,
   RecordedSteps,
+  sameNumbers,
   SEND_DELAY_MS,
   StackPosition,
   withoutChannels,
@@ -217,19 +218,23 @@ export abstract class DeskStoreState {
   readonly history = signal<HistoryState>(NO_HISTORY);
 
   /** What the running sequences give each channel right now, channel 1 first; 0 where they give nothing. */
-  protected readonly sequenceLevels = computed(() =>
-    levelsOf(this.playback().sequenceLevels, this.channelCount()),
+  protected readonly sequenceLevels = computed(
+    () => levelsOf(this.playback().sequenceLevels, this.channelCount()),
+    { equal: sameNumbers },
   );
 
   /**
    * What each channel fader shows, with the running effects mixed in as the desk program reports
    * them (Desk.Effects.cs): see shownWithoutEffects for the rest.
    */
-  readonly shownChannels = computed<readonly number[]>(() => {
-    const effects = this.playback().effectLevels;
-    const shown = this.shownWithoutEffects();
-    return effects ? withEffectLevels(shown.slice(), effects) : shown;
-  });
+  readonly shownChannels = computed<readonly number[]>(
+    () => {
+      const effects = this.playback().effectLevels;
+      const shown = this.shownWithoutEffects();
+      return effects ? withEffectLevels(shown.slice(), effects) : shown;
+    },
+    { equal: sameNumbers },
+  );
 
   /**
    * What each channel fader shows but for the effects: its own level, or what the memories whose
@@ -240,7 +245,12 @@ export abstract class DeskStoreState {
    * output the same way, before the master. An attribute of a light (a pan, a tilt) shows what
    * the fader that took it last gives it, as stored (see attributesTaken).
    */
-  readonly shownWithoutEffects = computed<readonly number[]>(() => {
+  readonly shownWithoutEffects = computed<readonly number[]>(
+    () => this.workShownWithoutEffects(),
+    { equal: sameNumbers },
+  );
+
+  private workShownWithoutEffects(): readonly number[] {
     const cross = this.crossfade();
     const own = cross ? withoutChannels(this.channels(), cross.channels) : this.channels();
     const levels = this.memoryLevels();
@@ -276,20 +286,37 @@ export abstract class DeskStoreState {
     shown ??= own.slice();
     this.attributesTaken(shown);
     return shown;
-  });
+  }
 
   /**
    * The stack's crossfade as the desk program counts it: none while a key held with SOLO DOWN is
    * on one of its faders (then every fader gives its light on its own again).
    */
-  protected readonly crossfade = computed(() => {
-    const cross = this.playback().crossfade;
-    if (!cross) return null;
-    const held = this.solo().down.some((key) =>
-      (key.target === 'channel' ? cross.channels : cross.memories).includes(key.number),
-    );
-    return held ? null : cross;
-  });
+  protected readonly crossfade = computed<{
+    readonly channels: readonly number[];
+    readonly memories: readonly number[];
+    readonly levels: readonly number[];
+  } | null>(
+    () => {
+      const cross = this.playback().crossfade;
+      if (!cross) return null;
+      const held = this.solo().down.some((key) =>
+        (key.target === 'channel' ? cross.channels : cross.memories).includes(key.number),
+      );
+      if (held) return null;
+      // what it lights, a level for every channel, worked out once for each message that brings it
+      return { channels: cross.channels, memories: cross.memories, levels: levelsOf(cross.lit, this.channelCount()) };
+    },
+    {
+      equal: (a, b) =>
+        a === b ||
+        (a !== null &&
+          b !== null &&
+          sameNumbers(a.channels, b.channels) &&
+          sameNumbers(a.memories, b.memories) &&
+          sameNumbers(a.levels, b.levels)),
+    },
+  );
 
   /** The ids of the steps of the stack that are on: the current one and those it came on top of (Add). */
   readonly stackOn = computed<ReadonlySet<number>>(() => new Set(this.playback().stack.on ?? []));
@@ -310,8 +337,9 @@ export abstract class DeskStoreState {
     // what the running sequences really give, of the parts they hold: the rest of such a part goes out at its own
     // fader's level, as the desk program sends it (a gobo a chase holds but does not step)
     const given = new Set((this.playback().sequenceAttributes ?? []).map((channel) => channel - 1));
-    for (const part of this.roles().attributeParts) {
-      const latest = this.latestHolding(part);
+    const holders = this.holders();
+    for (const [at, part] of this.roles().attributeParts.entries()) {
+      const latest = holders[at];
       for (const channel of part) {
         const taken = latest >= 0 && memoryClaims[latest] > channelClaims[channel];
         const look = looks[latest + 1];
@@ -334,15 +362,31 @@ export abstract class DeskStoreState {
    */
   protected channelGives(channel: number): boolean {
     const index = channel - 1;
-    const part = this.roles().attributeParts.find((item) => item.includes(index));
-    if (!part) return true;
-    const latest = this.latestHolding(part);
+    const at = this.roles().attributeParts.findIndex((item) => item.includes(index));
+    if (at < 0) return true;
+    const latest = this.holders()[at];
     return !(latest >= 0 && this.memoryClaims()[latest] > this.channelClaims()[index]);
   }
 
+  /**
+   * For each part of the lights' attributes (roles().attributeParts): the memory (its index from 0) that took it last
+   * of those that are up and hold it; -1 for none. Worked out when the faders, the looks, the sequences or the plan
+   * change, not on each of the 30 playback messages a second, which change none of them.
+   */
+  private readonly holders = computed<readonly number[]>(
+    () => this.roles().attributeParts.map((part) => this.latestHolding(part)),
+    { equal: sameNumbers },
+  );
+
+  /** Which memory faders are up: what latestHolding asks of their levels, so that a fader moving up there asks again nothing. */
+  private readonly memoriesUp = computed<readonly number[]>(
+    () => this.memoryLevels().map((level) => (level > 0 ? 1 : 0)),
+    { equal: sameNumbers },
+  );
+
   // The memory (its index from 0) that took the part last of those that are up and hold it; -1 for none.
   private latestHolding(part: AttributePart): number {
-    const levels = this.memoryLevels();
+    const levels = this.memoriesUp();
     const looks = this.memoryLooks();
     const sequences = this.sequences();
     const memoryClaims = this.memoryClaims();
@@ -376,7 +420,12 @@ export abstract class DeskStoreState {
    * during blackout. The attributes of the lights (a pan, a tilt) are left as they are by all of
    * that, but for the limits of a pan or a tilt. The stage plan draws its lights from it.
    */
-  readonly output = computed<readonly number[]>(() => {
+  readonly output = computed<readonly number[]>(
+    () => this.workOutput(),
+    { equal: sameNumbers },
+  );
+
+  private workOutput(): readonly number[] {
     const roles = this.roles();
     const shown = this.shownChannels();
     const levels = this.soloLevels().slice();
@@ -390,7 +439,7 @@ export abstract class DeskStoreState {
     // last of all, as the desk program does: a pan or a tilt stays between the limits of its light
     applyAxisLimits(levels, roles.axisLimits);
     return levels;
-  });
+  }
 
   /**
    * What the faders give, as a solo leaves it, the same way as the desk program: with keys held

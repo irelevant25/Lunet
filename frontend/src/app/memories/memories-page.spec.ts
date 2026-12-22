@@ -245,7 +245,7 @@ describe('the desk page: the Memories view', () => {
 
     // memory 2 holds a look, memory 3 a sequence
     await show('/memories');
-    expect(record('lm-memories-view')).toEqual(['Copy memory', 'Delete memory']);
+    expect(record('lm-memories-view')).toEqual(['Copy memory', 'Del: delete memory']);
     await press(button('Copy memory'));
     await press(button('Look at memory 3'));
     expect(store.notice()).toBe(
@@ -260,7 +260,7 @@ describe('the desk page: the Memories view', () => {
     expect(connection.last('CopyMemory')).toEqual([2, 6]);
     expect(store.inspectedMemory()).toBe(6); // the copy is looked at
 
-    await press(button('Delete memory'));
+    await press(button('Del: delete memory'));
     await press(button('Look at memory 3'));
     expect(store.notice()).toBe(
       'Memory 3 holds a sequence: here Del deletes looks. Sequences are on the Sequences view.',
@@ -274,7 +274,7 @@ describe('the desk page: the Memories view', () => {
 
     // the Sequences view: Copy and Del take the keys under the faders, as on the main view
     await show('/sequences');
-    expect(record('lm-sequences-view')).toEqual(['Copy sequence', 'Delete sequence']);
+    expect(record('lm-sequences-view')).toEqual(['Copy sequence', 'Del: delete sequence']);
     await press(button('Copy sequence'));
     await press(button('Memory 2 key'));
     expect(store.notice()).toBe(
@@ -289,7 +289,7 @@ describe('the desk page: the Memories view', () => {
     expect(connection.last('CopyMemory')).toEqual([3, 8]);
     expect(store.inspectedMemory()).toBe(8);
 
-    await press(button('Delete sequence'));
+    await press(button('Del: delete sequence'));
     await press(button('Memory 2 key'));
     expect(store.notice()).toBe(
       'Memory 2 holds a look: here Del deletes sequences. Looks are on the Memories view.',

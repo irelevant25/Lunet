@@ -133,30 +133,45 @@ internal sealed partial class Desk
             if (disabled && _memoryLevels[memory - 1] > 0 && MomentOf(memory - 1, sequence, Now).Current == step - 1)
                 throw new DeskException($"Step {step} of the sequence in memory {memory} plays just now: it cannot be skipped now.");
 
-            int index = memory - 1;
-            double now = Now;
-            bool learning = _sequenceLearn?.Memory == memory;
-            (long Round, int Step, double Into)? place = _memoryLevels[index] > 0 && !learning
-                ? SequenceTimeline.PlaceOf(sequence, SequenceTime(index, now), _sequenceSeeds[index])
-                : null;
-
             Step[] steps = [.. sequence.Steps];
             steps[step - 1] = steps[step - 1] with { Disabled = disabled };
-            Sequence changed = sequence with { Steps = steps };
-            _sequences[index] = changed;
-
-            // the step that plays keeps its place, as far into it as it was (the speed may change with the rate: the
-            // average step is another now)
-            if (place is { } at && SequenceTimeline.ElapsedAt(changed, _sequenceSeeds[index], at.Round, at.Step, at.Into) is double elapsed)
-            {
-                if (_sequencePauses[index] is not null)
-                    _sequencePauses[index] = elapsed;
-                else
-                    _sequenceStarts[index] = now - elapsed / SpeedOf(index);
-            }
-
+            ChangeSequenceKeepingPlace(memory, sequence with { Steps = steps }, at => at);
             CountLookChange();
             return true;
+        }
+    }
+
+    // Call with the lock held. Puts a changed sequence in place of the one in the memory without starting it again: the
+    // step that plays keeps its place, as far into it as it was ("placeIn" says where that step stands in the changed
+    // list; null when it is gone, which starts the sequence again), and Learn goes on. The speed may change with the
+    // rate: the average step is another now.
+    private void ChangeSequenceKeepingPlace(int memory, Sequence changed, Func<int, int?> placeIn)
+    {
+        int index = memory - 1;
+        Sequence before = _sequences[index] ?? changed;
+        double now = Now;
+        bool learning = _sequenceLearn?.Memory == memory;
+        (long Round, int Step, double Into)? place = _memoryLevels[index] > 0 && !learning
+            ? SequenceTimeline.PlaceOf(before, SequenceTime(index, now), _sequenceSeeds[index])
+            : null;
+
+        _sequences[index] = changed;
+        _partsHeldOf = null;   // the parts of the lights it holds are worked out anew
+        if (place is not { } at)
+            return;
+
+        if (placeIn(at.Step) is not int step)
+        {
+            StartSequence(index);
+            return;
+        }
+
+        if (SequenceTimeline.ElapsedAt(changed, _sequenceSeeds[index], at.Round, step, at.Into) is double elapsed)
+        {
+            if (_sequencePauses[index] is not null)
+                _sequencePauses[index] = elapsed;
+            else
+                _sequenceStarts[index] = now - elapsed / SpeedOf(index);
         }
     }
 

@@ -298,6 +298,38 @@ describe('the desk page: sequences', () => {
     expect(connection.last('MoveSequenceStep')).toEqual([3, 2, null]);
   });
 
+  it('a change of a step, or a step taken out, goes to the desk alone and by its number: a running sequence goes on, and what another device changed stays', async () => {
+    // the desk numbers every step
+    connection.sequences[3] = {
+      loop: true,
+      steps: [
+        { ...step(5, 200), cue: '1.0' },
+        { ...step(6, 100, { wait: 0 }), cue: '2.0' },
+        { target: 'release', number: 2, value: 0, up: 0, wait: 1, down: 0, cue: '3.0' },
+      ],
+    };
+    connection.emit('DeskChanged', connection.welcome.desk);
+    await fixture.whenStable();
+    await show('/sequences');
+    await press(button('Work on memory 3'));
+
+    const value = page.querySelector<HTMLInputElement>('input[aria-label="Step 2.0, value, 0 to 255"]')!;
+    value.value = '80';
+    value.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(connection.last('UpdateSequenceStep')).toEqual([3, '2.0', step(6, 80, { wait: 0 })]);
+    expect(store.sequences()[3].steps[1]).toMatchObject({ value: 80, cue: '2.0' });
+
+    // ✕ of step 2.0: the page shows its release releasing nothing at once, as the desk then has it too
+    await press(button('Take step 2.0 out'));
+    expect(connection.last('DeleteSequenceStep')).toEqual([3, '2.0']);
+    expect(store.sequences()[3].steps.map((item) => [item.cue, item.target, item.number])).toEqual([
+      ['1.0', 'channel', 5],
+      ['3.0', 'release', 0],
+    ]);
+    expect(connection.methods()).not.toContain('SetSequence'); // never the whole sequence
+  });
+
   it('the timeline shows a round of the sequence, and Learn with GO times its steps', async () => {
     await show('/sequences');
     await press(button('Work on memory 3'));

@@ -10,7 +10,8 @@
       [blink]="item.blink"
       [disabled]="store.live()"
       [attr.aria-pressed]="item.active"
-      [attr.aria-label]="item.name"
+      [attr.aria-label]="item.said"
+      [title]="item.name"
       [attr.data-action]="'record.' + item.function"
       (click)="press(item.function)"
     >
