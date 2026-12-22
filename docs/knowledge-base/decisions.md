@@ -521,6 +521,20 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   out (installing stays on the PC); install.sh has --password and --new-password for a desk without a screen.
   Not built: listening on the network only while LAN is lit, asked first (testing it may bring up Windows'
   firewall question on the owner's screen).
+- **Their answers for the core batch, 2026-12-22** (each the recommended choice): C3 "Close its shutter": a light
+  without dimmer and colors goes dark by its shutter at Black out and at the master at zero (letters: S at 0; a
+  light of the library: the start of its range "Closed"; one without such a range keeps it open); the master in
+  between cannot dim it. C5 "GO goes on": GO during a fade or a wait goes to the next cue with its times; a press
+  within a quarter of a second of the GO before is a double press. S15's listening only while LAN is lit: build
+  it and test it on the test desk (Windows may ask its firewall question once).
+- **Built for the core batch, decided here:** Put it back after Clear for ten seconds, the whole show as the way back
+  after a crash keeps it, the sounds coming in over half a second, offered only on the page that pressed Clear
+  (C14). Black out's time and the parked channels belong to the PC, in its start options, on Settings' General
+  tab (C16): 0, 1, 2, 3 or 5 s, the same both ways, at one pace (a turn half way takes half the time); parked as
+  "channel=level" in Lunet's numbers 1 to 8192, set last on the output, the level above the fader yellow on the
+  PC's page. A skipped or restored step keeps the playing step in place (C6); a change of tempo leaves the
+  sequence that learns alone (C7); a cue number takes 0 to 9 only (C10); a run of fine channels pairs with the
+  channels right before it in order, PTFF pan then tilt, PTF still the tilt (C11).
 
 ## Waiting for the owner
 

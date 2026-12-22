@@ -111,7 +111,8 @@ internal sealed partial class Desk
     /// step, which stays in the list. Unlike every other change of a sequence this works while the
     /// stack is live too, as a way out when something goes wrong; the step a running sequence plays
     /// just then cannot be skipped. A sequence that runs goes on: its rounds are shorter or longer
-    /// from now on.
+    /// from now on, and the step that plays keeps its place (before, the round's clock stayed and the
+    /// sequence jumped: four steps of a second, on step 2, step 4 skipped, and it was on step 1).
     /// </summary>
     /// <param name="memory">Memory number, 1-128.</param>
     /// <param name="step">The step, counted from 1.</param>
@@ -132,9 +133,28 @@ internal sealed partial class Desk
             if (disabled && _memoryLevels[memory - 1] > 0 && MomentOf(memory - 1, sequence, Now).Current == step - 1)
                 throw new DeskException($"Step {step} of the sequence in memory {memory} plays just now: it cannot be skipped now.");
 
+            int index = memory - 1;
+            double now = Now;
+            bool learning = _sequenceLearn?.Memory == memory;
+            (long Round, int Step, double Into)? place = _memoryLevels[index] > 0 && !learning
+                ? SequenceTimeline.PlaceOf(sequence, SequenceTime(index, now), _sequenceSeeds[index])
+                : null;
+
             Step[] steps = [.. sequence.Steps];
             steps[step - 1] = steps[step - 1] with { Disabled = disabled };
-            _sequences[memory - 1] = sequence with { Steps = steps };
+            Sequence changed = sequence with { Steps = steps };
+            _sequences[index] = changed;
+
+            // the step that plays keeps its place, as far into it as it was (the speed may change with the rate: the
+            // average step is another now)
+            if (place is { } at && SequenceTimeline.ElapsedAt(changed, _sequenceSeeds[index], at.Round, at.Step, at.Into) is double elapsed)
+            {
+                if (_sequencePauses[index] is not null)
+                    _sequencePauses[index] = elapsed;
+                else
+                    _sequenceStarts[index] = now - elapsed / SpeedOf(index);
+            }
+
             CountLookChange();
             return true;
         }
@@ -220,7 +240,12 @@ internal sealed partial class Desk
                 _bpm = bpm;
             });
             for (int index = 0; index < MemoryCount; index++)
-                _sequenceStarts[index] = now - elapsed[index] / SpeedOf(index);
+            {
+                // Learn times its sequence by GO, not by the beat: its clock stays, and so does the time its step has stood
+                // (taking where Learn holds it lost that time)
+                if (_sequenceLearn?.Memory != index + 1)
+                    _sequenceStarts[index] = now - elapsed[index] / SpeedOf(index);
+            }
 
             _outputChanges++;
         }

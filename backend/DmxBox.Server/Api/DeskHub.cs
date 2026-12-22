@@ -292,6 +292,20 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
         return TellDeskAsync();
     }
 
+    /// <summary>
+    /// Puts back what Clear cleared, within <see cref="Desk.PutBackSeconds"/> after it: the faders, the stack where it
+    /// stood, the sequences, effects and sounds where they were.
+    /// </summary>
+    /// <returns>False when it is too late, or it was put back already.</returns>
+    public async Task<bool> PutBackCleared()
+    {
+        if (!_desk.PutBackCleared())
+            return false;
+
+        await TellDeskAsync();
+        return true;
+    }
+
     /// <summary>Stores what the channel faders show in a memory.</summary>
     /// <param name="memory">Memory number, 1-128.</param>
     public Task SaveMemory(int memory)

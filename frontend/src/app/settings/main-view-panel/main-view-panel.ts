@@ -224,4 +224,23 @@ export class MainViewPanel {
     if (options)
       this.store.setStartOptions({ ...options, soundFade: Number((event.target as HTMLSelectElement).value) });
   }
+
+  /** How long Black out can take: at once, or so many seconds each way. */
+  protected readonly blackoutFades: readonly number[] = [0, 1, 2, 3, 5];
+
+  protected onBlackoutFade(event: Event): void {
+    const options = this.startOptions();
+    if (options)
+      this.store.setStartOptions({ ...options, blackoutFade: Number((event.target as HTMLSelectElement).value) });
+  }
+
+  /** The parked channels typed: the desk program writes them its way, or says why it refuses them (they are put back). */
+  protected onParked(event: Event): void {
+    const options = this.startOptions();
+    if (options) this.store.setStartOptions({ ...options, parked: (event.target as HTMLInputElement).value });
+  }
+
+  protected leave(event: Event): void {
+    (event.target as HTMLInputElement).blur();
+  }
 }

@@ -80,7 +80,7 @@ internal sealed partial class Desk
             {
                 bool stackMoves = !_paused && (_moves.Count > 0 || _crossfade is not null || _phase is Fading or Waiting);
                 return stackMoves || SequencesMove(Now) || EffectsRun() || SoundsPlay() || RunningTimecode is not null || ComingBack(Now)
-                    || GoingOut(Now) || _fades.Count > 0 || _glides.Count > 0 || _sequenceLearn is not null;
+                    || GoingOut(Now) || _fades.Count > 0 || _glides.Count > 0 || _sequenceLearn is not null || BlackoutFading(Now);
             }
         }
     }
@@ -219,7 +219,10 @@ internal sealed partial class Desk
             _outputChanges++;
             _stackChanges++;
             if (on)
+            {
                 GoTo(_stack.First(entry => !entry.Step.Disabled), now, rebuild: true);
+                _lastGoAt = now;   // it starts the first cue as GO would: a GO right after it is no second cue
+            }
         }
     }
 

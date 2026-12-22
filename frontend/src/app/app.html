@@ -37,7 +37,13 @@
 <!-- connected, but the desk program does not answer: the guard's countdown to its restart -->
 <lm-not-answering />
 
-@if (store.notice()) {
+@if (store.putBackOffered()) {
+  <!-- for ten seconds after Clear: one wrong press in a show has its way back -->
+  <p class="notice put-back" role="status">
+    All faders are cleared.
+    <button type="button" (click)="store.putBackCleared()">Put it back</button>
+  </p>
+} @else if (store.notice()) {
   <p class="notice" role="status">{{ store.notice() }}</p>
 }
 

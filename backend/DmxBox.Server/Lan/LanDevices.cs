@@ -61,16 +61,23 @@ internal sealed class LanDevices
     /// <param name="remote">The address it came from.</param>
     /// <param name="userAgent">What its browser says it is.</param>
     /// <param name="now">The time.</param>
-    public void Add(string cookie, IPAddress? remote, string? userAgent, DateTimeOffset now)
+    /// <returns>The devices pushed out to keep at most <see cref="Most"/>: their pages are to go too.</returns>
+    public IReadOnlyList<string> Add(string cookie, IPAddress? remote, string? userAgent, DateTimeOffset now)
     {
         Read();
         string hash = HashOf(cookie);
         string address = remote is null ? "" : ThisPc.Plain(remote).ToString();
         _known[hash] = new Known(hash[..12], NameOf(userAgent), address, now, now);
+        var gone = new List<string>();
         while (_known.Count > Most)
-            _known.Remove(_known.MinBy(pair => pair.Value.LastSeen).Key);
+        {
+            KeyValuePair<string, Known> oldest = _known.MinBy(pair => pair.Value.LastSeen);
+            gone.Add(oldest.Value.Id);
+            _known.Remove(oldest.Key);
+        }
 
         Keep();
+        return gone;
     }
 
     /// <summary>The id of the device of a cookie, noted as seen now; null for a cookie of no device kept.</summary>

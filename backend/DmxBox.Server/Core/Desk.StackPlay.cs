@@ -5,10 +5,12 @@ namespace DmxBox.Server.Core;
 internal partial class Desk
 {
     /// <summary>
-    /// GO: goes on after a pause. Otherwise, if no step is on or the current one is up and
-    /// waits, it goes to the next step; after the last step that is the first one. While a fade
-    /// or a wait is running it does nothing. While Learn is on (<see cref="SetStackLearning"/>) it
-    /// goes on also then, and the cue it goes to takes the moment of the sound that plays.
+    /// GO: goes on after a pause. Otherwise it goes to the next step, with its own times; after the
+    /// last step that is the first one. Also while a fade or a wait runs (a cue called early): it did
+    /// nothing then, without a sign (the owner's word of 2026-12-22). A press within
+    /// <see cref="DoublePress"/> of the GO before (or of going live, which starts the first cue) is a double press and
+    /// goes nowhere. While Learn is on
+    /// (<see cref="SetStackLearning"/>) the cue it goes to takes the moment of the sound that plays.
     /// </summary>
     /// <exception cref="DeskException">The stack is not live.</exception>
     public void StackPlay()
@@ -24,15 +26,22 @@ internal partial class Desk
             }
 
             AdvanceStack(now);
-            if (_phase is not (Idle or Holding) && !_learning)
-                return;
+            if (_phase is not (Idle or Holding) && !_learning && now - _lastGoAt < DoublePress)
+                return;   // the second of two presses a moment apart
 
             StackEntry? next = EntryBeside(+1);
+            _lastGoAt = now;
             GoOn(now);
             if (_learning && next is not null && next.Id == _currentId)
                 LearnMoment(next);
         }
     }
+
+    /// <summary>How soon after a GO another press counts as a double press, in seconds, while the cue it went to fades.</summary>
+    public const double DoublePress = 0.25;
+
+    // When GO went last: a press soon after it is a double press.
+    private double _lastGoAt = double.NegativeInfinity;
 
     /// <summary>
     /// Pause: holds a running fade or wait where it is, and the sounds of the cues that are on (or on

@@ -156,6 +156,10 @@ export interface StartOptions {
    * the light out in so many seconds, and then the outputs end. Missing from a desk program older than the page.
    */
   readonly exitFade?: number;
+  /** Seconds Black out takes to go dark and to come back (0: at once). Missing from a desk program older than the page. */
+  readonly blackoutFade?: number;
+  /** The channels parked at a level of their own, as "12=150, 13=255"; empty for none. */
+  readonly parked?: string;
 }
 
 /** The show the desk program kept when it stopped in the middle of it, while it waits for a page to choose. */

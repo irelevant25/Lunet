@@ -94,6 +94,10 @@ internal sealed partial class Desk
 
     private byte _master = MaxLevel;
     private bool _blackout;
+    private double _blackoutFade;   // seconds Black out takes each way
+    private double _blackoutFrom = 1;   // how much light it let through when it changed last, and when
+    private double _blackoutAt = double.NegativeInfinity;
+    private Dictionary<int, byte> _parked = [];
     private long _outputChanges;
     private long _projectChanges;
 
@@ -352,18 +356,36 @@ internal sealed partial class Desk
                     output[fader.Number - 1] = 0;
             }
 
-            FinishLight(output);
+            FinishLight(output, now);
             if (_roles.AttributeParts.Length > 0)
                 PutAttributes(output, now, down);
 
             effects?.PutAttributes(output, touched: null);
+
+            // a light that has only its shutter to go dark by (a scanner, a discharge head): Black out, and the master at
+            // zero, close it; where it points and its wheels stay (the owner's word, 2026-12-22)
+            if ((_blackout && BlackoutFactor(now) == 0) || _master == 0)
+            {
+                foreach (ShutterRule shutter in _roles.Shutters)
+                {
+                    if (shutter.Channel < output.Length)
+                        output[shutter.Channel] = shutter.Closed;
+                }
+            }
+
             ComeBack(output, now);
             GlideBack(output, now);
             GoOut(output, now);
 
-            // last of all: a pan or a tilt held between limits of its light stays there, whatever moved it
+            // last of all: a pan or a tilt held between limits of its light stays there, whatever moved it; and a parked
+            // channel stays at its level, whatever the rest did
             foreach (AxisLimit limit in _roles.AxisLimits)
                 limit.Apply(output);
+            foreach ((int channel, byte level) in _parked)
+            {
+                if (channel < output.Length)
+                    output[channel] = level;
+            }
 
             return output;
         }

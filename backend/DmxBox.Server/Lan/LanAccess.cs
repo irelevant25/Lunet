@@ -131,11 +131,25 @@ internal sealed class LanAccess : IDisposable
     public string NewDeviceCookie(IPAddress? remote, string? userAgent)
     {
         string cookie = NewCookieKey();
+        HubCallerContext[] cut;
         lock (_lock)
-            _known.Add(cookie, remote, userAgent, _time.GetUtcNow());
+        {
+            // one more than the most kept pushes out the one seen longest ago: its pages go with it
+            IReadOnlyList<string> gone = _known.Add(cookie, remote, userAgent, _time.GetUtcNow());
+            cut = ConnectionsOf(gone);
+        }
+
+        foreach (HubCallerContext device in cut)
+            device.Abort();
 
         TellDevices();
         return cookie;
+    }
+
+    // The tracked connections of these devices. Call with the lock held.
+    private HubCallerContext[] ConnectionsOf(IReadOnlyCollection<string> ids)
+    {
+        return [.. _devices.Where(pair => _deviceOf.TryGetValue(pair.Key, out string? of) && ids.Contains(of)).Select(pair => pair.Value)];
     }
 
     /// <summary>The devices that gave the password, and how many pages of each are connected now, for the LAN tab.</summary>
@@ -177,12 +191,9 @@ internal sealed class LanAccess : IDisposable
                 _cookieKey = NewCookieKey();
                 Keep();
             }
-            else if (!_known.Remove(id))
-            {
+            cut = ConnectionsOf([id]);
+            if (id != FromBefore && !_known.Remove(id) && cut.Length == 0)
                 throw new DeskException("That device is not among those that gave the password (any more).");
-            }
-
-            cut = [.. _devices.Where(pair => _deviceOf.TryGetValue(pair.Key, out string? of) && of == id).Select(pair => pair.Value)];
         }
 
         foreach (HubCallerContext device in cut)
@@ -423,31 +434,42 @@ internal sealed class LanAccess : IDisposable
         }
     }
 
-    // The device of a cookie: its id, FromBefore for the key shared by the devices from before, null for none.
-    private string? DeviceOf(string? cookie)
+    // The device of a cookie: its id, FromBefore for the key shared by the devices from before, null for none. Call
+    // with the lock held.
+    private string? DeviceOfLocked(string? cookie)
     {
         if (cookie is null)
             return null;
 
-        lock (_lock)
-        {
-            Load();
-            return Matches(cookie, _cookieKey!) ? FromBefore : _known.Seen(cookie, _time.GetUtcNow());
-        }
+        Load();
+        return Matches(cookie, _cookieKey!) ? FromBefore : _known.Seen(cookie, _time.GetUtcNow());
     }
 
-    /// <summary>Notes a hub connection of another device, so that LAN off can cut it.</summary>
+    /// <summary>
+    /// Notes a hub connection of another device, so that LAN off, a new password or Cut off can cut it. The cookie is
+    /// looked at and the connection noted under the one lock that those take too: a device cut off between its request
+    /// and this moment goes, and never stays connected unnoted (it fails closed).
+    /// </summary>
     /// <param name="connection">The connection.</param>
     public void Track(HubCallerContext connection)
     {
-        _devices[connection.ConnectionId] = connection;
-        if (DeviceOf(connection.GetHttpContext()?.Request.Cookies[CookieName]) is { } device)
-            _deviceOf[connection.ConnectionId] = device;
-        TellDevices();
+        string? device;
+        lock (_lock)
+        {
+            device = DeviceOfLocked(connection.GetHttpContext()?.Request.Cookies[CookieName]);
+            _devices[connection.ConnectionId] = connection;
+            if (device is not null)
+                _deviceOf[connection.ConnectionId] = device;
+        }
 
-        // LAN may have gone off between the device's request and this moment.
-        if (!On)
+        // LAN may have gone off, or the device been cut off, between its request and this moment
+        if (!On || device is null)
+        {
             connection.Abort();
+            return;
+        }
+
+        TellDevices();
     }
 
     /// <summary>Forgets a hub connection that has ended.</summary>

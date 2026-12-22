@@ -20,7 +20,13 @@
     </span>
   }
 }
-<span class="readout" aria-hidden="true">{{ value() }}</span>
+<span
+  class="readout"
+  aria-hidden="true"
+  [class.parked]="parked() !== null"
+  [attr.title]="parked() !== null ? 'Parked at ' + parked() + ' (Settings, General): it goes out at that level, whatever its fader does' : null"
+  >{{ value() }}</span
+>
 
 <!-- data-fader: its name for MIDI ("fader.channel.12"), for Listen of the MIDI panel -->
 <lm-fader

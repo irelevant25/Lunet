@@ -74,7 +74,10 @@ internal partial class Desk
         }
     }
 
-    /// <summary>Switches blackout on or off. The faders and the memories stay as they are.</summary>
+    /// <summary>
+    /// Switches blackout on or off, over <see cref="BlackoutFade"/> seconds each way (at once with 0): the end of a
+    /// play wants the light to fade out, not to snap. The faders and the memories stay as they are.
+    /// </summary>
     /// <param name="on">True for dark.</param>
     public void SetBlackout(bool on)
     {
@@ -83,8 +86,7 @@ internal partial class Desk
             if (_blackout == on)
                 return;
 
-            _blackout = on;
-            _outputChanges++;
+            TurnBlackout(on);
         }
     }
 
@@ -94,10 +96,67 @@ internal partial class Desk
     {
         lock (_lock)
         {
-            _blackout = !_blackout;
-            _outputChanges++;
+            TurnBlackout(!_blackout);
             return _blackout;
         }
+    }
+
+    /// <summary>How long Black out takes to go dark and to come back, in seconds; 0 for at once (the PC's start options).</summary>
+    public double BlackoutFade
+    {
+        get
+        {
+            lock (_lock)
+                return _blackoutFade;
+        }
+
+        set
+        {
+            lock (_lock)
+                _blackoutFade = Math.Clamp(value, 0, 60);
+        }
+    }
+
+    /// <summary>
+    /// The channels held at a level of their own whatever the faders, Black out, Clear, the stack or a load do (the house
+    /// lights, a work light): channel 1 at 0, as the PC keeps them (its start options). Set last of all on the output.
+    /// </summary>
+    /// <param name="parked">Each parked channel and its level.</param>
+    public void SetParked(IReadOnlyDictionary<int, byte> parked)
+    {
+        lock (_lock)
+        {
+            _parked = parked.Where(pair => pair.Key >= 0 && pair.Key < MaxChannels).ToDictionary(pair => pair.Key, pair => pair.Value);
+            _outputChanges++;
+        }
+    }
+
+    // Call with the lock held. Black out on or off, from where its fade stands now.
+    private void TurnBlackout(bool on)
+    {
+        double now = Now;
+        _blackoutFrom = BlackoutFactor(now);
+        _blackoutAt = now;
+        _blackout = on;
+        _outputChanges++;
+    }
+
+    // Call with the lock held. How much of the light Black out lets through now: 1 off, 0 on, between while it fades,
+    // at one pace: a whole way takes the fade's time, a turn on its way the share left.
+    private double BlackoutFactor(double now)
+    {
+        double target = _blackout ? 0 : 1;
+        if (_blackoutFade <= 0)
+            return target;
+
+        double moved = (now - _blackoutAt) / _blackoutFade;
+        return target > _blackoutFrom ? Math.Min(target, _blackoutFrom + moved) : Math.Max(target, _blackoutFrom - moved);
+    }
+
+    // Call with the lock held. True while Black out fades, one way or the other.
+    private bool BlackoutFading(double now)
+    {
+        return BlackoutFactor(now) != (_blackout ? 0 : 1);
     }
 
     /// <summary>
@@ -182,16 +241,53 @@ internal partial class Desk
     /// Brings every channel fader and every memory fader down to 0, and takes the stack off its
     /// step: no step is on, and Play starts with the first one. A stack that is live stays
     /// live. The stored looks and sequences, the steps of the stack, the notes, the bindings of
-    /// the independent keys, the master and blackout stay.
+    /// the independent keys, the master and blackout stay. What it cleared is kept for
+    /// <see cref="PutBackSeconds"/>: <see cref="PutBackCleared"/> puts it back.
     /// </summary>
     public void Clear()
     {
+        ShowState? before = TakeShowState();
         lock (_lock)
         {
+            _beforeClear = before;
+            _clearedAt = Now;
             ZeroFaders();
             StopStack();
             _outputChanges++;
         }
+    }
+
+    /// <summary>How long after Clear <see cref="PutBackCleared"/> still puts it back, in seconds.</summary>
+    public const double PutBackSeconds = 10;
+
+    // What Clear cleared, as the way back after a crash keeps a show, and when; null once put back or too old.
+    private ShowState? _beforeClear;
+    private double _clearedAt;
+
+    /// <summary>
+    /// Puts back what Clear cleared, within <see cref="PutBackSeconds"/> after it: every fader, the stack where it stood
+    /// with its fades and waits, the sequences and effects where they were in their cycles, the sounds where they
+    /// played (coming in over half a second). One wrong press in a show had no way back: Undo keeps what is stored,
+    /// not the faders.
+    /// </summary>
+    /// <returns>False when there is nothing to put back: too late, or put back already.</returns>
+    public bool PutBackCleared()
+    {
+        ShowState state;
+        lock (_lock)
+        {
+            if (_beforeClear is not { } kept || Now - _clearedAt > PutBackSeconds)
+            {
+                _beforeClear = null;
+                return false;
+            }
+
+            state = kept;
+            _beforeClear = null;
+        }
+
+        RestoreShowState(state, soundFade: 0.5);
+        return true;
     }
 
     // Call with the lock held. Writing the text that is there already is no change: the

@@ -23,6 +23,8 @@ internal sealed partial class DeskHub
     {
         RequireLocal("What the desk program does as it starts can only be set on the PC.");
         StartOptions set = _startOptions.Set(options ?? throw new DeskException("The start options are missing."));
+        _desk.BlackoutFade = set.BlackoutFade;
+        _desk.SetParked(set.ParkedChannels());
         await Clients.Group(LanAccess.PcGroup).StartOptionsChanged(set);
         return set;
     }

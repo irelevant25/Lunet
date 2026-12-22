@@ -71,7 +71,8 @@ internal readonly partial record struct CueNumber(int Major, int Minor) : ICompa
 
     public static bool operator >=(CueNumber left, CueNumber right) => left.CompareTo(right) >= 0;
 
-    // One to three digits, then maybe a dot or a comma and one digit.
-    [GeneratedRegex(@"^(\d{1,3})(?:[.,](\d))?$")]
+    // One to three digits, then maybe a dot or a comma and one digit: 0 to 9 only (\d took the digits of every script,
+    // which the number reader then refused with a program's error).
+    [GeneratedRegex(@"^([0-9]{1,3})(?:[.,]([0-9]))?$")]
     private static partial Regex Written();
 }

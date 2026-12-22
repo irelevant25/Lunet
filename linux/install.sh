@@ -61,7 +61,7 @@ if [ "$mode" = remove ]; then
     fi
     rm -rf /var/lib/lunet-screen
     if [ -d "$data" ]; then
-        chown -R root:root "$data"
+        chown -hR root:root "$data"
         chmod 0700 "$data"
     fi
     if id -u lunet >/dev/null 2>&1; then
@@ -73,6 +73,13 @@ fi
 
 # ---- the password of a desk without a screen ----
 
+# The files in the home of "lunet" are read and written as lunet, never as root: a link that user put there must give
+# root's rights to nothing (it is the user a broken desk would run as).
+as_lunet() {
+    command -v runuser >/dev/null 2>&1 || fail "This needs runuser (util-linux)."
+    runuser -u lunet -- "$@"
+}
+
 # The addresses of the desk in the network and its LAN password, as at the end of an install.
 tell_password() {
     say "In this network, open the desk on a phone, tablet or PC:"
@@ -83,7 +90,7 @@ tell_password() {
             *) say "    http://$address:5080" ;;
         esac
     done
-    password=$(head -n 1 "$password_file" 2>/dev/null || true)
+    password=$(as_lunet head -n 1 "$password_file" 2>/dev/null || true)
     if [ -n "$password" ]; then
         say "LAN password: $password"
     else
@@ -97,19 +104,18 @@ if [ "$mode" = password ]; then
 fi
 
 if [ "$mode" = new-password ]; then
-    [ -f "$password_file" ] || fail "There is no LAN password yet: the desk makes one when it starts."
+    as_lunet test -f "$password_file" || fail "There is no LAN password yet: the desk makes one when it starts."
     # The desk makes a new password, and a new key for the cookies, when the file has none: the address chosen for
-    # LAN (its third line) stays. Every phone gives the new password.
+    # LAN (its third line, kept only when it is an address) stays. Every phone gives the new password.
     systemctl stop lunet.service >/dev/null 2>&1 || true
-    chosen=$(sed -n '3p' "$password_file")
-    printf '%s
-%s
-%s
-' "-" "-" "$chosen" > "$password_file"
-    rm -f "$(dirname "$password_file")/lan-devices.json"
+    chosen=$(as_lunet sed -n '3p' "$password_file")
+    case "$chosen" in
+        *[!0-9A-Fa-f.:]*) chosen="" ;;
+    esac
+    as_lunet sh -c 'printf "%s\n%s\n%s\n" "-" "-" "$1" > "$2" && rm -f "$3"' sh "$chosen" "$password_file" "$(dirname "$password_file")/lan-devices.json"
     systemctl start lunet.service
     tries=0
-    until [ "$(head -n 1 "$password_file" 2>/dev/null)" != "-" ]; do
+    until [ "$(as_lunet head -n 1 "$password_file" 2>/dev/null)" != "-" ]; do
         tries=$((tries + 1))
         [ "$tries" -lt 60 ] || fail "The desk did not make a new password within a minute: journalctl -u lunet says why."
         sleep 1
@@ -179,7 +185,7 @@ done
 # Its home only it can read: the LAN password and the key of the cookies are there. Everything in it is its
 # own (a user made anew after --remove may have another number).
 mkdir -p "$data/tmp"
-chown -R lunet:lunet "$data"
+chown -hR lunet:lunet "$data"
 chmod 0700 "$data"
 
 systemctl stop lunet.service >/dev/null 2>&1 || true

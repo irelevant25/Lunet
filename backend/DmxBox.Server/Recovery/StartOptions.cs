@@ -41,6 +41,41 @@ public sealed record StartOptions(bool OpenLastProject, string AfterCrash, doubl
     /// <summary>The choices of <see cref="ExitFade"/>, as Settings offers them: 0 holds the last look.</summary>
     public static readonly double[] ExitFades = [0, 1, 2, 3, 5];
 
+    /// <summary>The choices of <see cref="BlackoutFade"/>, as Settings offers them: 0 at once.</summary>
+    public static readonly double[] BlackoutFades = [0, 1, 2, 3, 5];
+
+    /// <summary>
+    /// How long Black out takes to go dark, and to come back: 0 (at first) at once; the end of a play wants a fade.
+    /// </summary>
+    public double BlackoutFade { get; init; }
+
+    /// <summary>
+    /// The channels parked at a level of their own, as "12=150, 13=255": the house lights or a work light, which the
+    /// faders, Black out, Clear, the stack and a load leave alone. Channels as Lunet counts them, 1 to 8192, and levels
+    /// 0 to 255. Empty (at first) for none.
+    /// </summary>
+    public string Parked { get; init; } = "";
+
+    /// <summary>The parked channels as the desk takes them: channel 1 at 0.</summary>
+    /// <exception cref="DeskException">A part is no "channel=level", or out of range.</exception>
+    internal IReadOnlyDictionary<int, byte> ParkedChannels()
+    {
+        var parked = new Dictionary<int, byte>();
+        foreach (string part in (Parked ?? "").Split([',', ';', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+        {
+            string[] sides = part.Split('=', StringSplitOptions.TrimEntries);
+            if (sides.Length != 2 || !int.TryParse(sides[0], out int channel) || !int.TryParse(sides[1], out int level)
+                || channel is < 1 or > Desk.MaxChannels || level is < 0 or > 255)
+            {
+                throw new DeskException($"A parked channel is written as channel=level, a channel from 1 to {Desk.MaxChannels} and a level from 0 to 255: not \"{part}\".");
+            }
+
+            parked[channel - 1] = (byte)level;
+        }
+
+        return parked;
+    }
+
     /// <summary>A desk program that was never told otherwise.</summary>
     public static readonly StartOptions Default = new(OpenLastProject: true, Ask, SoundFade: 1);
 
@@ -62,8 +97,12 @@ public sealed record StartOptions(bool OpenLastProject, string AfterCrash, doubl
             throw new DeskException($"The sounds come back in {string.Join(", ", SoundFades.Where(seconds => seconds >= 0))} seconds, or stay off ({SoundsOff}), not in {SoundFade}.");
         if (!ExitFades.Contains(ExitFade))
             throw new DeskException($"When Lunet ends, the lights hold (0) or fade out in {string.Join(", ", ExitFades.Where(seconds => seconds > 0))} seconds, not in {ExitFade}.");
+        if (!BlackoutFades.Contains(BlackoutFade))
+            throw new DeskException($"Black out goes at once (0) or fades in {string.Join(", ", BlackoutFades.Where(seconds => seconds > 0))} seconds, not in {BlackoutFade}.");
 
-        return this;
+        // the parked channels written the one way, in the order of the channels
+        IReadOnlyDictionary<int, byte> parked = ParkedChannels();
+        return this with { Parked = string.Join(", ", parked.OrderBy(pair => pair.Key).Select(pair => $"{pair.Key + 1}={pair.Value}")) };
     }
 }
 
@@ -131,6 +170,8 @@ internal sealed class StartOptionsStore
                     AfterCrash = checkedOptions.AfterCrash,
                     SoundFade = checkedOptions.SoundFade,
                     ExitFade = checkedOptions.ExitFade,
+                    BlackoutFade = checkedOptions.BlackoutFade,
+                    Parked = checkedOptions.Parked,
                 };
                 File.WriteAllText(written, JsonSerializer.Serialize(shape, Options));
                 File.Move(written, _path, overwrite: true);
@@ -162,6 +203,8 @@ internal sealed class StartOptionsStore
                 shape.SoundFade ?? StartOptions.Default.SoundFade)
             {
                 ExitFade = shape.ExitFade ?? StartOptions.Default.ExitFade,
+                BlackoutFade = shape.BlackoutFade ?? StartOptions.Default.BlackoutFade,
+                Parked = shape.Parked ?? "",
             }.Checked();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or DeskException)
@@ -196,5 +239,9 @@ internal sealed class StartOptionsStore
         public double? SoundFade { get; set; }
 
         public double? ExitFade { get; set; }
+
+        public double? BlackoutFade { get; set; }
+
+        public string? Parked { get; set; }
     }
 }

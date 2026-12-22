@@ -205,6 +205,57 @@ internal static class SequenceTimeline
     }
 
     /// <summary>
+    /// Where a sequence stands at "elapsed": the round (0 for one played once), the step played last by its place in the
+    /// list, and how long that step has played, in the sequence's seconds. Null without steps. <see cref="ElapsedAt"/>
+    /// goes the other way, for the same sequence with other steps.
+    /// </summary>
+    /// <param name="sequence">The sequence.</param>
+    /// <param name="elapsed">Seconds since the sequence started.</param>
+    /// <param name="seed">Chooses the orders of a sequence played at random.</param>
+    public static (long Round, int Step, double Into)? PlaceOf(Sequence sequence, double elapsed, int seed = 0)
+    {
+        Step[] steps = sequence.Steps;
+        int[] order = InTurn(steps);
+        if (order.Length == 0)
+            return null;
+
+        long round = 0;
+        double time = Math.Max(0, elapsed);
+        if (sequence.Loops)
+        {
+            (round, time, _) = Where(steps, order, time);
+            order = OrderOf(sequence, seed, round);
+        }
+
+        int place = PlaceAt(steps, order, time);
+        double start = order.Take(place).Sum(index => LengthOf(steps[index]));
+        return (round, order[place], time - start);
+    }
+
+    /// <summary>
+    /// The time since its start at which a sequence is so far into a step of a round: where it stands once its steps
+    /// changed (a step skipped or taken back), so that the step that plays keeps its place and nothing jumps. Null when
+    /// the step is not played.
+    /// </summary>
+    /// <param name="sequence">The sequence, with its steps as they are now.</param>
+    /// <param name="seed">Chooses the orders of a sequence played at random.</param>
+    /// <param name="round">The round, as <see cref="PlaceOf"/> gave it.</param>
+    /// <param name="step">The step, by its place in the list.</param>
+    /// <param name="into">How long it has played.</param>
+    public static double? ElapsedAt(Sequence sequence, int seed, long round, int step, double into)
+    {
+        Step[] steps = sequence.Steps;
+        int[] played = InTurn(steps);
+        if (played.Length == 0 || Array.IndexOf(played, step) < 0)
+            return null;
+
+        int[] order = sequence.Loops ? OrderOf(sequence, seed, round) : played;
+        double length = played.Sum(index => LengthOf(steps[index]));
+        double start = order.TakeWhile(index => index != step).Sum(index => LengthOf(steps[index]));
+        return (sequence.Loops ? round * length : 0) + start + into;
+    }
+
+    /// <summary>
     /// How far into its round a sequence is at "elapsed", in its seconds: in a loop the time since its round
     /// started; played once, the time since its start, at most a round (its last step stays). 0 without steps.
     /// </summary>

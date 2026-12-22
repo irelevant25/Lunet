@@ -27,6 +27,8 @@ public sealed class CueNumbersTests
     [InlineData("1000")]
     [InlineData("-1")]
     [InlineData("2.1.0")]
+    [InlineData("\u0663")]          // an Arabic-Indic three: a digit of Unicode, no digit of a cue
+    [InlineData("1.\u0665")]
     public void TextThatIsNoStepNumberIsRefused(string text)
     {
         var error = Assert.Throws<DeskException>(() => CueNumber.Parse(text));

@@ -98,6 +98,17 @@ router-outlet {
 }
 
 /* a short message from the desk, for example "Project saved" or why something was refused */
+.put-back button {
+  margin-left: 12px;
+  padding: 4px 12px;
+  border: 1px solid var(--legend-dim);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--legend);
+  font: inherit;
+  cursor: pointer;
+}
+
 .notice {
   position: fixed;
   bottom: 18px;

@@ -28,6 +28,10 @@ import {
 import { universeStart } from '../universes';
 import { withItem, zeros } from './desk-store-helpers';
 import { DeskStoreState } from './desk-store-state';
+import { signal } from '@angular/core';
+
+/** How long the page offers Put it back after its Clear: the desk keeps what Clear cleared for 10 seconds. */
+export const PUT_BACK_MS = 10_000;
 
 /**
  * A layer of DeskStore: the pages of channels and memories, the faders and the master, fixtures and
@@ -35,6 +39,10 @@ import { DeskStoreState } from './desk-store-state';
  * of channels and memories, Black out and Clear.
  */
 export abstract class DeskStoreFaders extends DeskStoreState {
+  /** True for the seconds after this page's Clear: Put it back is offered at the bottom of the page. */
+  readonly putBackOffered = signal(false);
+  private putBackTimer: ReturnType<typeof setTimeout> | undefined;
+
   /** Shows the page of channels that starts at `first`. */
   showChannelPage(first: number): void {
     this.wantedChannel.set(first);
@@ -347,6 +355,22 @@ export abstract class DeskStoreFaders extends DeskStoreState {
     this.channels.set(zeros(this.channelCount()));
     this.memoryLevels.set(zeros(MEMORY_COUNT));
     this.run('Clear');
+
+    // a wrong press in a show has its way back for a few seconds
+    this.putBackOffered.set(true);
+    clearTimeout(this.putBackTimer);
+    this.putBackTimer = setTimeout(() => this.putBackOffered.set(false), PUT_BACK_MS);
+  }
+
+  /** Puts back what Clear cleared: the faders, the stack where it stood, the sequences, effects and sounds. */
+  async putBackCleared(): Promise<void> {
+    this.putBackOffered.set(false);
+    clearTimeout(this.putBackTimer);
+    try {
+      if (!(await this.connection.invoke('PutBackCleared'))) this.say('Too late: Clear is put back within 10 seconds only.');
+    } catch (error) {
+      this.say(error instanceof Error ? error.message : String(error));
+    }
   }
 
   /**

@@ -41,6 +41,7 @@
             [note]="store.channelNotes()[channel - 1]"
             [fixture]="store.fixtureLabels()[channel - 1]"
             [mark]="store.channelMarks()[channel - 1]"
+            [parked]="parkedLevel(channel)"
             [locked]="store.live()"
             (valueChange)="store.setChannel(channel, $event)"
             (noteChange)="store.setChannelNote(channel, $event)"

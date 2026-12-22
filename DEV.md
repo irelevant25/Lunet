@@ -1578,7 +1578,9 @@ playing, ending and the positions work the same.
   nothing back. (Until 2026-11-26, afternoon, a sound merely behind the moment of the cue that is on
   counted as sent back, so a GO ahead of the music was undone at the next round.)
   `AdvanceStack` lets no wait take the stack on to a cue with a moment. `SetStackStepAt` works while the
-  stack is live. Learn (`SetStackLearning`): `StackPlay` goes on also during a fade or a wait, and
+  stack is live. Since 2026-12-22 (the owner's word on the review's C5) `StackPlay` goes on during a fade or a
+  wait as well (a cue called early comes with its own times); a press within `Desk.DoublePress` (0.25 s) of the GO
+  before, while the cue it went to fades, is a double press and does nothing. Learn (`SetStackLearning`): `StackPlay` goes on also during a fade or a wait, and
   `LearnMoment` stores the position of the sound that started last (`SoundRun.StartOrder`, a counter: two
   sounds can start in the same tick) into the cue it went to, as one step of the history; Stack off ends
   Learn. The page: the At column with `CueMomentDialog`, the key Learn (`stack.learn` for shortcuts and
@@ -1874,9 +1876,28 @@ boxes the desk knows (a page cannot make it send to another address), off the hu
   `LanDevicesChanged`. A new password forgets every device.
 * **A desk without a screen:** `install.sh --password` says the addresses and the password again, `--new-password`
   stops the service, puts "-" in the password's and the key's lines (the chosen address stays), deletes
-  `lan-devices.json`, starts it, and says the new one the desk made.
+  `lan-devices.json`, starts it, and says the new one the desk made; both read and write those files as the service's
+  user (`runuser -u lunet`), and `chown -hR` follows no link, so that a link in its home gives root's rights to
+  nothing. A device's connection is noted under the lock Cut and a new password take (it fails closed), and a
+  device pushed out of the 100 kept loses its pages too.
 * Not built yet (it waits for the owner's word, as testing it may bring up Windows' firewall question): listening
   on the network only while LAN is lit.
+
+### Black out, Clear and parked channels
+
+* **Black out in a time** (since 2026-12-22, C16): `Desk.BlackoutFade` from the PC's start options
+  (`StartOptions.BlackoutFade`: 0, 1, 2, 3 or 5 s); `TurnBlackout` notes how much light it let through and when,
+  and `BlackoutFactor` moves at one pace to 0 or 1 (a whole way takes the time); `FinishLight` scales the light by it
+  after the master, and the desk counts as moving while it fades (`BlackoutFading`).
+* **Shutters** (C3): `PlanRoles.Shutters`, the S channels of a light without a light letter (no D, R, G, B, W, A or
+  U) that is no device, with the value that closes it (0 for letters, the start of a range "Closed" of the
+  library); closed after the attributes when Black out is all the way or the master is at zero.
+* **Parked channels** (C16): `StartOptions.Parked`, "12=150, 13=255", checked and written the one way
+  (`ParkedChannels`), given to `Desk.SetParked` at the start and on each change; set last of all on the output.
+  The page marks them above the faders of Main (`fader-strip`'s `parked`, from the PC's start options).
+* **Put it back** (C14): `Clear` keeps `TakeShowState()` of before it for `PutBackSeconds` (10);
+  `PutBackCleared` gives it to `RestoreShowState` (sounds in over 0.5 s). The page that pressed Clear offers the key
+  (`putBackOffered`, `PUT_BACK_MS`) in place of its notice.
 
 ### The way back into a show
 

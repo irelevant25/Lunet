@@ -241,10 +241,31 @@ public sealed class LanTests
         // a new password: every device gives it again
         server.Lan.RenewPassword();
         Assert.Equal(HttpStatusCode.Unauthorized, (await tablet.GetAsync("/api/health")).StatusCode);
-        Assert.Empty(server.Lan.Devices().Where(device => device.Id != LanAccess.FromBefore));
+        Assert.DoesNotContain(server.Lan.Devices(), device => device.Id != LanAccess.FromBefore);
         Assert.Equal("iPad, Safari", LanDevices.NameOf("Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) Version/17.0 Safari/605.1.15"));
         Assert.Equal("Windows, Edge", LanDevices.NameOf("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/141.0 Safari/537.36 Edg/141.0"));
         Assert.Equal("A device", LanDevices.NameOf(null));
+    }
+
+    [Fact]
+    public async Task ADevicePushedOutOfThoseKeptLosesItsPagesToo()
+    {
+        await using TestServer server = await TestServer.StartAsync();
+        server.Lan.Switch(true);
+        server.Pc.LoopbackIsAnotherDevice = true;
+        var cookies = new CookieContainer();
+        using HttpClient phone = server.CreateBrowser(cookies);
+        await LogInAsync(phone, server.Lan.Password, back: "/");
+        await using HubClient page = await server.ConnectAsync(cookies);
+        Assert.Equal(JsonValueKind.Object, (await page.InvokeAsync("Hello")).ValueKind);
+
+        // as many devices more as are kept: the phone, seen longest ago, is pushed out, and its page goes
+        await Task.Delay(20);
+        for (int device = 0; device < LanDevices.Most; device++)
+            server.Lan.NewDeviceCookie(IPAddress.Parse("10.20.30.50"), "Mozilla/5.0 (Android 15) Chrome/141.0");
+        Assert.Equal(LanDevices.Most, server.Lan.Devices().Length);
+        await Assert.ThrowsAnyAsync<Exception>(() => page.InvokeAsync("Hello"));
+        Assert.Equal(HttpStatusCode.Unauthorized, (await phone.GetAsync("/api/health")).StatusCode);
     }
 
     [Fact]

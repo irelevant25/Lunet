@@ -71,6 +71,11 @@ export class FaderStrip {
   readonly learnable = input(true);
   /** What screen readers and the note's field call the fader in place of "Channel 625": "Channel 113 (U2)". */
   readonly called = input<string | null>(null);
+  /**
+   * The level a channel is parked at (Settings, General): it goes out at that level whatever its fader does, and its
+   * level above the fader says so, in yellow; null for a channel that is not parked.
+   */
+  readonly parked = input<number | null>(null);
   /** The level the fader shows, 0 to 255. */
   readonly value = input(0);
   /** The level the owner asks for by moving the fader. */

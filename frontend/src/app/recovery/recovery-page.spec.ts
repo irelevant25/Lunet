@@ -78,13 +78,32 @@ describe('the desk page: a show that stopped', () => {
     crash.value = 'continue';
     crash.dispatchEvent(new Event('change'));
     await fixture.whenStable();
-    expect(connection.last('SetStartOptions')).toEqual([{ openLastProject: true, afterCrash: 'continue', soundFade: 1, exitFade: 0 }]);
+    expect(connection.last('SetStartOptions')).toEqual([{ openLastProject: true, afterCrash: 'continue', soundFade: 1, exitFade: 0, blackoutFade: 0, parked: '' }]);
     sounds.value = '-1';
     sounds.dispatchEvent(new Event('change'));
     last.value = 'off';
     last.dispatchEvent(new Event('change'));
     await fixture.whenStable();
-    expect(connection.last('SetStartOptions')).toEqual([{ openLastProject: false, afterCrash: 'continue', soundFade: -1, exitFade: 0 }]);
+    expect(connection.last('SetStartOptions')).toEqual([{ openLastProject: false, afterCrash: 'continue', soundFade: -1, exitFade: 0, blackoutFade: 0, parked: '' }]);
+
+    // Black out in a time, and the parked channels
+    const blackout = page.querySelector<HTMLSelectElement>('#blackout-fade')!;
+    expect([...blackout.options].map((option) => option.textContent?.trim())).toEqual([
+      'At once',
+      'Over 1 s, both ways',
+      'Over 2 s, both ways',
+      'Over 3 s, both ways',
+      'Over 5 s, both ways',
+    ]);
+    blackout.value = '3';
+    blackout.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect((connection.last('SetStartOptions')?.[0] as { blackoutFade: number }).blackoutFade).toBe(3);
+    const parked = page.querySelector<HTMLInputElement>('#parked')!;
+    parked.value = '12=150';
+    parked.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect((connection.last('SetStartOptions')?.[0] as { parked: string }).parked).toBe('12=150');
 
     // another page on the PC changed them
     connection.emit('StartOptionsChanged', { openLastProject: true, afterCrash: 'clean', soundFade: 3 });

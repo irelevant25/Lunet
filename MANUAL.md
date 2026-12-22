@@ -284,10 +284,16 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   * **Del:** press the memory to empty, whatever it holds; or an effect or a sound, to take it out.
   * Pressing the lit function again cancels it.
 * **Clear** cancels an unfinished function and brings every channel fader, memory fader and effect fader to
-  zero, so every effect stops too.
+  zero, so every effect stops too. For ten seconds after it, **Put it back** at the bottom of the page brings
+  all of it back: the faders, the stack at its cue with its fade, the sequences and effects where they were, the
+  sounds where they played. One wrong press in a show has its way back (Undo keeps what is stored, not faders).
 * **Black out** darkens every light but leaves the desk as it is; the key blinks while it is active. The
   attributes of the fixtures of the stage plan (a pan, a tilt, a wheel) stay as they are, so no moving head
-  moves. It is the same on every output: a box, an Art-Net node, sACN, a USB interface. The blackout button on
+  moves; a light without a dimmer and colors (a scanner, a discharge head) goes dark by its shutter, which
+  Black out closes (so does the master at zero). Settings, General, **Black out fades** gives it a time, the
+  same both ways (at first at once): the end of a play fades out. **Parked channels** there hold a channel at a
+  level of its own (`12=150, 13=255`), whatever the faders, Black out, Clear, the stack or a load do: the house
+  lights, a work light; the level above a parked channel's fader is yellow. It is the same on every output: a box, an Art-Net node, sACN, a USB interface. The blackout button on
   a box switches Black out as the key does: the box goes dark by itself at once, and within a tenth of a
   second the desk takes over, with pan and tilt where they were. While no desk program runs, the button
   darkens the box by itself, pan and tilt too.
@@ -441,8 +447,9 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     or red where it cannot.
   * **The light chosen** is in the bar under the map: its **Name**, its maker and model with its **Mode** (or,
     for a generic light, its **Kind**, its **Dimmer** channel and its **Cells**; Channels as letters for any
-    other fixture mode: D dimmer, R red, G green, B blue, W white, A amber, U UV, P pan, T tilt, and any other
-    letter for a channel that gives no light; choosing it shows a field **Channels** with the light's letters,
+    other fixture mode: D dimmer, R red, G green, B blue, W white, A amber, U UV, P pan, T tilt, S shutter, F the
+    fine channel of the one before it (PTFF: the first F the pan's, the second the tilt's), and any other letter
+    for a channel that gives no light; choosing it shows a field **Channels** with the light's letters,
     to type over, so a light the lists do not have gets its channels there, one letter each, such as DRGBWS for
     a dimmer, red, green, blue, white and a strobe), its **Address** ("113", or "113 U2" in a project of several
     universes), the channels it covers, its **Gel** (the color of a light without color channels; warm white
@@ -1241,7 +1248,8 @@ faders show what it gives in red.
   first beat, and on every change after it. After the GO of the last step, Learn goes out by itself;
   pressed again, it stops sooner, and the fader at zero stops it, as do Clear, the stack going live and Go to
   cue: they take every fader to zero, and end a Pause of a sequence the same way. While it blinks, GO goes through the
-  sequence (Back, Pause and Next wait) and Rate does not time it. It does not work at random (the steps
+  sequence (Back, Pause and Next wait) and Rate does not time it: a change of the tempo meanwhile keeps the time
+  the step has stood. It does not work at random (the steps
   have no place of their own there) or while the stack is live (nothing stored can be changed then). Undo
   takes learned waits back. Settings, Keyboard can give Back, GO, Pause, Next and Learn shortcuts (under
   Sequences view).
@@ -1271,7 +1279,8 @@ faders show what it gives in red.
   version 23.
 * **Disabled** (the box at the end of a row) skips a step: the sequence leaves it out of its rounds and
   plays the other steps. It can be switched while the stack is live too, but not for the step a running
-  sequence plays just then; a running sequence goes on, its rounds shorter or longer from then on.
+  sequence plays just then; a running sequence goes on, its rounds shorter or longer from then on, and the step that
+  plays stays where it is.
 * **Step numbers** look like the cue numbers of the stack (1.0, 2.0, 2.1) and follow the same rules: the
   steps play in the order of their numbers, and a new step at the end gets the next whole number. Type a
   number to move a step: 3.5 goes between 3.0 and 4.0, and a step that has that number already gives way.
@@ -1331,7 +1340,9 @@ stopped during the cue's fade, it stays stopped).
   and reverb can still be changed: one sound that the audience drowns can be made louder on its own.
 * While the stack is not live it does not run: GO, Pause, Next and Back are dark. That is the time to
   change the cues.
-* **GO** goes to the next cue, or goes on after Pause. **Pause** holds a fade or a wait where it is, and
+* **GO** goes to the next cue, or goes on after Pause. Also while a fade or a wait runs: a cue called early comes
+  then, with its own times. A second press within a quarter of a second of a GO (or of the stack going live,
+  which starts the first cue) is taken for a double press and does nothing. **Pause** holds a fade or a wait where it is, and
   the sounds of the cues that are on (or on their way down) where they are, silent; GO, Next, Back and
   Stack off let them go on. Sounds played by hand or by a sequence play on.
   **Next** and **Back** go to the next or the previous cue at once, and without the cues' times: the

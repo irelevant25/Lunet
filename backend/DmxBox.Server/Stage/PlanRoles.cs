@@ -13,7 +13,8 @@ namespace DmxBox.Server.Stage;
 /// <para>
 /// Every other channel of a light that gives light is an attribute of it: a pan, a tilt, a wheel,
 /// a shutter, a mode, a fine channel. An attribute keeps its value through the master, blackout and
-/// a solo (the light goes dark, the moving head does not move), and the fader or memory that took
+/// a solo (the light goes dark, the moving head does not move), but for the shutter of a light without
+/// dimmer and color, which Black out and the master at zero close (<see cref="Shutters"/>); the fader or memory that took
 /// it last gives it: latest takes precedence, for each part of a light on its own (where it points,
 /// its color wheel, the rest), see Desk.Attributes.cs.
 /// </para>
@@ -35,6 +36,7 @@ internal sealed class PlanRoles
         var axisLimits = new List<AxisLimit>();
         var axisHomes = new List<AxisHome>();
         var tops = new List<TopRule>();
+        var shutters = new List<ShutterRule>();
         foreach (StageLight light in plan.Lights)
         {
             int first = light.Address - 1;
@@ -50,6 +52,22 @@ internal sealed class PlanRoles
             }
 
             bool device = IsDevice(letters);
+
+            // a light that has only its shutter to go dark by (a scanner, a discharge head: no dimmer, no color): Black
+            // out, and the master at zero, close it (a shutter of letters at 0; one of the library at its "Closed")
+            if (!device && !letters.Any(letter => LightLetters.Contains(letter)))
+            {
+                for (int offset = 0; offset < letters.Length && first + offset < Desk.MaxChannels; offset++)
+                {
+                    if (letters[offset] != 'S')
+                        continue;
+
+                    if (KindOf(kind, offset) is not { } channel)
+                        shutters.Add(new ShutterRule(first + offset, 0));
+                    else if (channel.Ranges.FirstOrDefault(range => range.Label.StartsWith("Closed", StringComparison.OrdinalIgnoreCase)) is { } closed)
+                        shutters.Add(new ShutterRule(first + offset, (byte)Math.Clamp(closed.From, 0, 255)));
+                }
+            }
             int[] attributes = device ? [] : [.. channels.Where(channel => !LightLetters.Contains(letters[channel - first]))];
             if (attributes.Length > 0)
             {
@@ -94,7 +112,14 @@ internal sealed class PlanRoles
         AxisLimits = [.. axisLimits];
         AxisHomes = [.. axisHomes];
         Tops = [.. tops];
+        Shutters = [.. shutters];
     }
+
+    /// <summary>
+    /// The shutters of the lights that go dark by their shutter alone (no dimmer, no color), with the value that closes
+    /// each: Black out and the master at zero put them there.
+    /// </summary>
+    public ShutterRule[] Shutters { get; }
 
     /// <summary>The channels that give light only up to a value of their own: the last step of what goes out spreads them over it.</summary>
     public TopRule[] Tops { get; }
@@ -179,18 +204,25 @@ internal sealed class PlanRoles
         return type is not null && offset >= 0 && offset < type.Channels.Length ? type.Channels[offset] : null;
     }
 
-    // The channel a fine channel refines, as a place from the address: the one the library names,
-    // or else the nearest before it that is not fine (PTFF: a pan, a tilt and their fine parts); -1 for none.
-    private static int CoarseOf(string letters, int offset, FixtureChannel? kind)
+    // The channel a fine channel refines, as a place from the address: the one the library names, or else, for a run of
+    // fine channels, the channels right before the run in the same order (PTFF: the first F the pan's, the second the
+    // tilt's; PFTF and PTF: the one right before); -1 for none. As fixtures.ts has it.
+    internal static int CoarseOf(string letters, int offset, FixtureChannel? kind)
     {
         if (kind?.Fine is int coarse)
             return coarse < letters.Length ? coarse : -1;
 
-        int before = offset - 1;
-        while (before >= 0 && letters[before] == 'F')
-            before--;
+        int first = offset;
+        while (first > 0 && letters[first - 1] == 'F')
+            first--;
 
-        return before;
+        int last = offset;
+        while (last + 1 < letters.Length && letters[last + 1] == 'F')
+            last++;
+
+        int before = first - 1;   // the last channel before the run
+        int paired = before - (last - first) + (offset - first);
+        return paired >= 0 && paired <= before && letters[paired] != 'F' ? paired : before;
     }
 
     /// <summary>
@@ -263,6 +295,11 @@ internal sealed class PlanRoles
 /// </summary>
 /// <param name="Channel">The channel (channel 1 at 0).</param>
 /// <param name="Top">The highest value that still gives light, 1 to 254.</param>
+/// <summary>The shutter of a light that goes dark by it alone, and the value that closes it.</summary>
+/// <param name="Channel">The channel, 0 for channel 1.</param>
+/// <param name="Closed">The value that closes it.</param>
+internal readonly record struct ShutterRule(int Channel, byte Closed);
+
 internal readonly record struct TopRule(int Channel, int Top)
 {
     /// <summary>Spreads the channel in "levels" over 0 to its top.</summary>

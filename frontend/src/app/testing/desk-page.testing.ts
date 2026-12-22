@@ -191,7 +191,7 @@ export class FakeConnection {
   /** The autosave of the desk program, as the backend answers "GetAutosave" (on the PC). */
   autosave: AutosaveOptions = { on: true, seconds: 5 };
   /** What the desk program does as it starts, as the backend answers "GetStartOptions". */
-  startOptions: StartOptions = { openLastProject: true, afterCrash: 'ask', soundFade: 1, exitFade: 0 };
+  startOptions: StartOptions = { openLastProject: true, afterCrash: 'ask', soundFade: 1, exitFade: 0, blackoutFade: 0, parked: '' };
   /** The show that stopped and waits, as the backend answers "GetRecovery": none at first. */
   recovery: RecoveryView | null = null;
   /** The stage plan, as the backend answers "GetStage": no lights at first. */
@@ -307,6 +307,7 @@ export class FakeConnection {
       return (this.lanReach = this.lanReach && { ...this.lanReach, firewall: 'allowed' });
     }
     if (method === 'GetLanDevices') return this.lanDevices;
+    if (method === 'PutBackCleared') return true;
     if (method === 'CutLanDevice')
       return (this.lanDevices = this.lanDevices.filter((device) => device.id !== args[0]));
     if (method === 'TakeBackFromFirewall') {

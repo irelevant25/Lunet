@@ -52,7 +52,7 @@ describe('the desk page: universes and outputs', () => {
     exit.dispatchEvent(new Event('change'));
     await fixture.whenStable();
     expect(connection.last('SetStartOptions')).toEqual([
-      { openLastProject: true, afterCrash: 'ask', soundFade: 1, exitFade: 3 },
+      { openLastProject: true, afterCrash: 'ask', soundFade: 1, exitFade: 3, blackoutFade: 0, parked: '' },
     ]);
 
     // another page on the PC changed it

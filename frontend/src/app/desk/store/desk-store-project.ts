@@ -389,13 +389,17 @@ export abstract class DeskStoreProject extends DeskStoreStack {
 
   /** Sets what the desk program does as it starts (on the PC only). */
   setStartOptions(options: StartOptions): void {
+    const before = this.startOptions();
     this.startOptions.set(options);
     this.connection
       .invoke('SetStartOptions', options)
       .then((set) => {
         if (set) this.startOptions.set(set);
       })
-      .catch((error: Error) => this.say(error.message));
+      .catch((error: Error) => {
+        this.startOptions.set(before); // refused (parked channels mistyped): as they were
+        this.say(error.message);
+      });
   }
 
   /** The show that stopped continues where it stood. */

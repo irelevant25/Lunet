@@ -87,6 +87,13 @@ lm-fader {
   color: #fff;
 }
 
+/* a parked channel: what goes out is its parked level, not its fader's */
+.readout.parked,
+:host(.up) .readout.parked {
+  color: var(--sequence-end);
+  text-decoration: underline dotted;
+}
+
 /* While a sequence is recorded, a key shows the numbers of the steps that use it: small and
    yellow in its top left corner, on a dark tag so that they read on a lit key too. More
    numbers than fit are cut off; the key's name for screen readers lists them all. */

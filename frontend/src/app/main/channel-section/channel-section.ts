@@ -87,6 +87,21 @@ export class ChannelSection {
     return channelNumber(channel);
   }
 
+  /** The channels parked at a level of their own (Settings, General, on the PC): channel to level. */
+  private readonly parked = computed(() => {
+    const parked = new Map<number, number>();
+    for (const part of (this.store.startOptions()?.parked ?? '').split(',')) {
+      const [channel, level] = part.split('=').map((side) => Number(side.trim()));
+      if (Number.isInteger(channel) && Number.isInteger(level)) parked.set(channel, level);
+    }
+    return parked;
+  });
+
+  /** The level a channel is parked at; null for one that is not. */
+  protected parkedLevel(channel: number): number | null {
+    return this.parked().get(channel) ?? null;
+  }
+
   /** What a screen reader calls the fader: "Channel 113 (U2)". */
   protected called(channel: number): string {
     return `Channel ${channelLabel(channel)}`;

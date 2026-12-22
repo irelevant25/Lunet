@@ -70,17 +70,20 @@ internal sealed partial class Desk
     }
 
     // Call with the lock held. What goes out of the channels that give light, as the faders gave
-    // it in "output": each light held to its limit, scaled by the master, dark in blackout.
-    private void FinishLight(byte[] output)
+    // it in "output": each light held to its limit, scaled by the master, dark in blackout (on its way there while
+    // Black out fades).
+    private void FinishLight(byte[] output, double now)
     {
         foreach (LimitRule limit in _roles.Limits)
             limit.Apply(output);
 
         bool[] attribute = _roles.Attribute;
+        double through = BlackoutFactor(now);
+        byte share = (byte)Math.Round(through * MaxLevel);
         for (int channel = 0; channel < output.Length; channel++)
         {
             if (!attribute[channel])
-                output[channel] = _blackout ? (byte)0 : Scale(output[channel], _master);
+                output[channel] = through <= 0 ? (byte)0 : Scale(Scale(output[channel], _master), share);
         }
 
         // a channel that gives light only up to a value of its own (a dimmer that runs programs above it): its whole

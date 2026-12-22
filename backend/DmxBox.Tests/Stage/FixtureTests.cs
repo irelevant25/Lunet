@@ -173,6 +173,35 @@ public sealed class FixtureTests
     }
 
     [Fact]
+    public void BlackOutAndTheMasterAtZeroCloseTheShutterOfALightWithoutDimmerAndColor()
+    {
+        // a scanner of letters: pan, tilt, a shutter, a gobo; and a head with a dimmer, whose shutter stays as it is
+        var scanner = new StageLight(1, "Scanner", 1, "PTSX", null, 4, 4, 0);
+        var head = new StageLight(2, "Head", 11, "PTSD", null, 8, 4, 0);
+        _desk.SetStage(Plan(scanner, head));
+        foreach ((int channel, int level) in new[] { (1, 100), (3, 200), (4, 50), (13, 200), (14, 255) })
+            _desk.SetChannel(channel, level);
+        Assert.Equal([100, 0, 200, 50], Output(1, 4));
+
+        _desk.SetBlackout(true);
+        Assert.Equal([100, 0, 0, 50], Output(1, 4));   // dark through its shutter; where it points and its gobo stay
+        Assert.Equal([200, 0], Output(13, 2));          // the head: dark through its dimmer, its shutter as it was
+        _desk.SetBlackout(false);
+        _desk.SetMaster(0);
+        Assert.Equal(0, Output(3, 1)[0]);
+        _desk.SetMaster(128);
+        Assert.Equal(200, Output(3, 1)[0]);             // the master in between cannot dim a shutter: it stays open
+
+        // one of the library: closed at the start of its range "Closed"
+        var shutter = new FixtureChannel("Shutter", "S") { Ranges = [new FixtureRange(0, 9, "Open"), new FixtureRange(10, 19, "Closed")] };
+        var type = new FixtureType(1, "Maker", "Scanner", "3-channel", "maker/scanner", [new FixtureChannel("Pan", "P"), new FixtureChannel("Tilt", "T"), shutter]);
+        _desk.SetStage(Plan(new StageLight(1, "Scanner", 21, "PTS", null, 4, 4, 0) { Type = 1 }) with { Types = [type] });
+        _desk.SetChannel(23, 5);
+        _desk.SetBlackout(true);
+        Assert.Equal(10, Output(23, 1)[0]);
+    }
+
+    [Fact]
     public void TheAttributesOfALightComeInPartsWithTheFineChannelsOfEach()
     {
         // A light of letters: the fine channels after a pan and a tilt are theirs; a shutter and the rest are one part.
@@ -180,6 +209,12 @@ public sealed class FixtureTests
         Assert.Equal(2, parts.Length);
         Assert.Equal([10, 11, 12, 13], parts[0]);
         Assert.Equal([14, 15], parts[1]);
+
+        // a run of fine channels refines the channels right before it, in their order: PTFF the pan's, then the tilt's
+        Assert.Equal([0, 1], new[] { PlanRoles.CoarseOf("PTFF", 2, null), PlanRoles.CoarseOf("PTFF", 3, null) });
+        Assert.Equal([0, 2], new[] { PlanRoles.CoarseOf("PFTF", 1, null), PlanRoles.CoarseOf("PFTF", 3, null) });
+        Assert.Equal(1, PlanRoles.CoarseOf("PTF", 2, null));
+        Assert.Equal(-1, PlanRoles.CoarseOf("FD", 0, null));
 
         // A light of the library: the channels its fine ones refine, as the library says, and its color wheel on its own.
         var wheel = new FixtureChannel("Color Wheel", "X") { Ranges = [new FixtureRange(0, 7, "Open") { Color = "#ffffff" }] };

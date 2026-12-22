@@ -78,6 +78,7 @@ export interface DeskHubMethods {
   PlaySequenceFrom(memory: number, step: number): void;
   PressConsoleClock(id: number): void;
   PreviewEffectLights(effect: EffectSent): EffectLightsPreview;
+  PutBackCleared(): boolean;
   Redo(): string;
   ReleaseLights(lights: readonly number[], seconds: number): void;
   RenumberSequenceStep(memory: number, step: number, cue: string): void;
@@ -1253,6 +1254,8 @@ export interface StartOptions {
   readonly openLastProject: boolean;
   readonly afterCrash: 'ask' | 'continue' | 'clean';
   readonly soundFade: number;
+  readonly blackoutFade: number;
+  readonly parked: string;
   readonly exitFade: number;
 }
 
@@ -1260,6 +1263,8 @@ export interface StartOptionsSent {
   readonly openLastProject: boolean;
   readonly afterCrash: 'ask' | 'continue' | 'clean';
   readonly soundFade: number;
+  readonly blackoutFade?: number;
+  readonly parked?: string;
   readonly exitFade?: number;
 }
 

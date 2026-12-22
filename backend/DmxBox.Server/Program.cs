@@ -173,6 +173,12 @@ internal static class Program
 
         // Work that was not saved when the program stopped comes back before any UI connects; without
         // any, the project that was open last opens, as the start options say.
+        // the PC's own: how long Black out takes, and the channels parked at a level of their own
+        StartOptions options = app.Services.GetRequiredService<StartOptionsStore>().Current;
+        Desk theDesk = app.Services.GetRequiredService<Desk>();
+        theDesk.BlackoutFade = options.BlackoutFade;
+        theDesk.SetParked(options.ParkedChannels());
+
         if (!app.Services.GetRequiredService<Autosave>().Restore() && app.Services.GetRequiredService<StartOptionsStore>().Current.OpenLastProject)
             OpenLastProject(app.Services.GetRequiredService<ProjectStore>(), app.Services.GetRequiredService<ILogger<ProjectStore>>());
 

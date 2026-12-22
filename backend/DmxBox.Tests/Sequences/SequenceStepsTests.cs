@@ -91,6 +91,44 @@ public sealed class SequenceStepsTests
     }
 
     [Fact]
+    public void ASkippedStepLeavesTheStepThatPlaysWhereItIs()
+    {
+        // four steps of a second each, a second and a half in: step 2, half way
+        _desk.SetSequence(2, loop: true, [Channel(1), Channel(2), Channel(3), Channel(4)]);
+        _desk.SetMemoryLevel(2, 255);
+        _time.Pass(1.5);
+        Assert.Equal(2, _desk.GetPlayback().SequenceSteps[2]);
+
+        // step 4 skipped: still step 2, still half way (the round's clock had stayed, and it jumped to step 1)
+        _desk.SetSequenceStepDisabled(2, 4, true);
+        Assert.Equal(2, _desk.GetPlayback().SequenceSteps[2]);
+        _time.Pass(0.6);
+        Assert.Equal(3, _desk.GetPlayback().SequenceSteps[2]);
+        _time.Pass(1);
+        Assert.Equal(1, _desk.GetPlayback().SequenceSteps[2]);   // round and round over three steps now
+
+        // and taken back while step 1 plays: step 1 stays
+        _time.Pass(0.3);
+        _desk.SetSequenceStepDisabled(2, 4, false);
+        Assert.Equal(1, _desk.GetPlayback().SequenceSteps[2]);
+    }
+
+    [Fact]
+    public void LearnKeepsTheTimeItsStepStoodWhenTheTempoChanges()
+    {
+        _desk.SetSequence(5, loop: true, [Channel(1, up: 1, wait: 9), Channel(2, wait: 9), Channel(3, wait: 9)]);
+        _desk.SetRate(true, 120);
+        _desk.LearnSequence(5, true);
+        _desk.SequenceGo(5);                                     // step 1 starts
+        _time.Pass(4);
+        _desk.SetRate(true, 90);                                 // the tempo changes while it stands (taps, Sound to light)
+        _time.Pass(2);
+
+        Assert.True(_desk.SequenceGo(5).Learned);
+        Assert.Equal(5, Steps(5)[0].Wait);                       // stood 6 s, of which 1 to come up (the 4 s before were lost)
+    }
+
+    [Fact]
     public void LearnWaitsForGoWhoseFirstPressStartsTheFirstStepAndEachNextOneTimesAStep()
     {
         _desk.SetSequence(5, loop: true, [Channel(1, up: 1, wait: 9), Channel(2, wait: 9), Channel(3, wait: 9)]);

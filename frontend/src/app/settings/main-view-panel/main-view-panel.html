@@ -251,6 +251,36 @@
       }
     </select>
   </div>
+  @if (options.blackoutFade !== undefined) {
+    <!-- Black out in a time (the end of a play), and channels parked at a level of their own (house lights, a work light) -->
+    <div class="field">
+      <label for="blackout-fade">Black out fades</label>
+      <select id="blackout-fade" (change)="onBlackoutFade($event)">
+        @for (fade of blackoutFades; track fade) {
+          <option [value]="fade" [selected]="fade === options.blackoutFade">
+            {{ fade === 0 ? 'At once' : 'Over ' + fade + ' s, both ways' }}
+          </option>
+        }
+      </select>
+    </div>
+    <div class="field">
+      <label for="parked">Parked channels</label>
+      <input
+        id="parked"
+        type="text"
+        autocomplete="off"
+        spellcheck="false"
+        placeholder="none"
+        [value]="options.parked ?? ''"
+        (change)="onParked($event)"
+        (keydown.enter)="leave($event)"
+      />
+    </div>
+    <p class="hint">
+      A parked channel holds its level, written as channel=level (12=150, 13=255), whatever the faders, Black out,
+      Clear, the stack or a load do: the house lights, a work light.
+    </p>
+  }
 } @else {
   <p class="hint">
     @if (store.lan() && !store.lan()?.local) {

@@ -289,6 +289,25 @@ describe('the desk page', () => {
     expect(button('Copy memory').getAttribute('aria-pressed')).toBe('false');
     // the fader moves went out at once, before Clear; none waits to come after it
     expect(connection.methods()).toEqual(['SetChannel', 'SetMemoryLevel', 'Clear']);
+
+    // for ten seconds the page offers to put it back, as the desk keeps what Clear cleared
+    expect(page.querySelector('.put-back')?.textContent?.replace(/\s+/g, ' ').trim()).toBe('All faders are cleared. Put it back');
+    await press(page.querySelector<HTMLButtonElement>('.put-back button'));
+    expect(connection.methods()).toContain('PutBackCleared');
+    expect(page.querySelector('.put-back')).toBeNull();
+  });
+
+  it('a parked channel shows its level above the fader in yellow, as Settings parks it', async () => {
+    connection.emit('StartOptionsChanged', { ...connection.startOptions, parked: '5=150' });
+    await fixture.whenStable();
+    const readout = (channel: number) =>
+      page.querySelector('lm-channel-section lm-fader-strip:nth-of-type(' + channel + ') .readout');
+    const parked = [...page.querySelectorAll('lm-channel-section .readout.parked')];
+    expect(parked.length).toBe(1);
+    expect(parked[0].getAttribute('title')).toBe(
+      'Parked at 150 (Settings, General): it goes out at that level, whatever its fader does',
+    );
+    expect(readout(4)?.classList.contains('parked')).toBe(false);
   });
 
   it('a note typed under a key is kept and sent to the backend', async () => {

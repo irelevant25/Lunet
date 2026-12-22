@@ -270,18 +270,22 @@ public sealed class DeskStackTests
     }
 
     [Fact]
-    public void PlayDoesNothingWhileAFadeOrAWaitIsRunning()
+    public void PlayGoesOnWhileAFadeOrAWaitRunsButNotTwiceAMomentApart()
     {
-        int first = _desk.AddStackStep(new Step("channel", 1, 255, Up: 2, Wait: 2, Down: 0));
-        _desk.AddStackStep(new Step("channel", 2, 255, Up: 0, Wait: 0, Down: 0));
+        _desk.AddStackStep(new Step("channel", 1, 255, Up: 2, Wait: 2, Down: 0));
+        int second = _desk.AddStackStep(new Step("channel", 2, 255, Up: 1, Wait: 5, Down: 0));
+        int third = _desk.AddStackStep(new Step("channel", 3, 255, Up: 1, Wait: 0, Down: 0));
         _desk.SetStackLive(true);
 
         Pass(1);
-        _desk.StackPlay();                           // while fading
-        Assert.Equal(first, _desk.GetPlayback().Stack.CurrentId);
-        Pass(2);
-        _desk.StackPlay();                           // while waiting
-        Assert.Equal(first, _desk.GetPlayback().Stack.CurrentId);
+        _desk.StackPlay();                           // called early, while the first fades: the second comes, in its time
+        Assert.Equal(second, _desk.GetPlayback().Stack.CurrentId);
+        Pass(0.1);
+        _desk.StackPlay();                           // a double press, a moment after the GO before: nothing
+        Assert.Equal(second, _desk.GetPlayback().Stack.CurrentId);
+        Pass(Desk.DoublePress + 1.5);
+        _desk.StackPlay();                           // while it waits: the third
+        Assert.Equal(third, _desk.GetPlayback().Stack.CurrentId);
     }
 
     [Fact]
@@ -389,6 +393,31 @@ public sealed class DeskStackTests
         IReadOnlyList<FaderMoved> moved = _desk.Tick();
         Assert.Contains(new FaderMoved(Memory: true, 3, 100), moved);
         Assert.Contains(new FaderMoved(Memory: false, 7, 0), moved);
+    }
+
+    [Fact]
+    public void ClearIsPutBackForTenSecondsWithTheStackWhereItStood()
+    {
+        _desk.AddStackStep(new Step("channel", 1, 255, Up: 0, Wait: 0, Down: 0));
+        int second = _desk.AddStackStep(new Step("channel", 2, 200, Up: 4, Wait: 0, Down: 0));
+        _desk.SetStackLive(true);
+        _desk.StackPlay();                           // the second fades in, four seconds
+        Pass(1);
+        _desk.SetChannel(9, 120);
+
+        _desk.Clear();                               // a wrong press in the show
+        Assert.Equal(0, _desk.GetState().Channels[8]);
+        AssertStack("idle", current: null, next: _desk.GetStack().Steps[0].Id);
+        Pass(2);
+        Assert.True(_desk.PutBackCleared());         // all of it back: the faders, the stack where it stood
+        Assert.Equal(120, _desk.GetState().Channels[8]);
+        Assert.Equal(second, _desk.GetPlayback().Stack.CurrentId);
+        Assert.False(_desk.PutBackCleared());        // once
+
+        _desk.Clear();
+        Pass(Desk.PutBackSeconds + 0.1);
+        Assert.False(_desk.PutBackCleared());        // too late
+        Assert.Equal(0, _desk.GetState().Channels[8]);
     }
 
     [Fact]

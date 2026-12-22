@@ -215,12 +215,18 @@ function partOf(letters: string, offset: number, kind: FixtureChannel | undefine
 }
 
 // The channel a fine channel refines, as a place from the address: the one the library names, or
-// else the nearest before it that is not fine (PTFF: a pan, a tilt and their fine parts); -1 for none.
+// else, for a run of fine channels, the channels right before the run in the same order (PTFF: the
+// first F the pan's, the second the tilt's; PFTF and PTF: the one right before); -1 for none. As
+// PlanRoles.CoarseOf has it.
 export function coarseOf(letters: string, offset: number, kind: FixtureChannel | undefined): number {
   if (kind?.fine != null) return kind.fine < letters.length ? kind.fine : -1;
-  let before = offset - 1;
-  while (before >= 0 && letters[before] === 'F') before--;
-  return before;
+  let first = offset;
+  while (first > 0 && letters[first - 1] === 'F') first--;
+  let last = offset;
+  while (last + 1 < letters.length && letters[last + 1] === 'F') last++;
+  const before = first - 1; // the last channel before the run
+  const paired = before - (last - first) + (offset - first);
+  return paired >= 0 && paired <= before && letters[paired] !== 'F' ? paired : before;
 }
 
 // What a step of a light of the library gives its attributes (see StepAttributes); null for none.

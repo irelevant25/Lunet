@@ -264,6 +264,7 @@ internal partial class Desk
             memoryLevels.AsSpan(0, Math.Min(memoryLevels.Length, MemoryCount)).CopyTo(_memoryLevels);
             _master = (byte)Math.Clamp(state.Master, 0, MaxLevel);
             _blackout = state.Blackout;
+            _blackoutAt = double.NegativeInfinity;   // as it was, not on its way
             _bpm = Math.Clamp(state.Bpm, MinBpm, MaxBpm);
             _rateOn = state.RateOn;
             _soundDecibels = Math.Clamp(state.SoundDecibels, Sound.MinDecibels, Sound.MaxDecibels);
