@@ -28,11 +28,15 @@ export class DeskStore extends DeskStoreConsole {
       this.channels.update((levels) => withItem(levels, channel - 1, level));
       this.claimChannel(channel);
     });
+    // the channel faders a cue of many lights moves, in one message for a round of the desk's clock
+    connection.on('ChannelsChanged', (channels, levels) => this.takeChannels(channels, levels));
     connection.on('MemoryLevelChanged', (memory, level) => {
       if (this.faderNewsOld(`memory ${memory}`)) return;
       this.claimMemory(memory, level);
       this.memoryLevels.update((levels) => withItem(levels, memory - 1, level));
     });
+    // one level of a look, from the Memories table of any page: no look is fetched again
+    connection.on('MemoryChannelChanged', (memory, channel, level) => this.takeMemoryChannel(memory, channel, level));
     connection.on('ChannelNoteChanged', (channel, text) =>
       this.channelNotes.update((notes) => withItem(notes, channel - 1, text)),
     );

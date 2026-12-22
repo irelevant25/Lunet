@@ -347,20 +347,22 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
 
     /// <summary>
     /// Changes the level of one channel in the look of a memory, as the table of the Memories
-    /// view does. An empty memory gets a look with only that channel.
+    /// view does. An empty memory gets a look with only that channel. Every UI hears of the one level
+    /// (<see cref="IDeskClient.MemoryChannelChanged"/>): with the whole desk, each fetched every look again.
     /// </summary>
     /// <param name="memory">Memory number, 1-128. It must not hold a sequence.</param>
     /// <param name="channel">Channel number, 1 to the channels of the project's universes.</param>
     /// <param name="value">The level the look gives the channel, 0-255.</param>
-    public Task SetMemoryChannel(int memory, int channel, int value)
+    public async Task SetMemoryChannel(int memory, int channel, int value)
     {
         using (_history.Change($"channel {Desk.ChannelLabel(channel)} of memory {memory}"))
         {
             if (!_desk.SetMemoryChannel(memory, channel, value))
-                return Task.CompletedTask;
+                return;
         }
 
-        return TellDeskAsync();
+        await Clients.All.MemoryChannelChanged(memory, channel, value);
+        await TellProjectAsync();
     }
 
     /// <summary>

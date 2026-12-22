@@ -535,6 +535,16 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   PC's page. A skipped or restored step keeps the playing step in place (C6); a change of tempo leaves the
   sequence that learns alone (C7); a cue number takes 0 to 9 only (C10); a run of fine channels pairs with the
   channels right before it in order, PTFF pan then tilt, PTF still the tilt (C11).
+- **A time for pan and tilt in a cue (C15), decided here:** a column Pan/tilt (s) after Down on the Stack view;
+  empty, the heads jump at GO as before. It moves the pans and tilts the cue gives (a release: those of the cue it
+  takes down), from where they point at GO, in 16 bits, under the effects; the light keeps the up time, and the
+  wait still counts from the end of the up time. Pause holds the heads; Next, Back and a jump of a sound glide
+  nothing. Not on a cue of an effect or a sound, nor on a step of a sequence. A new cue made after one copies its
+  time, as it copies the others. Moving heads while their light is out ("move in black") is not built.
+- **Costs that grow with the show (C8), decided here:** the clock's playback carries only the effects and sounds
+  that changed, whole once a second (every 30th round) so a page that missed one has it then; the channel faders
+  of a round go in one message when more than one moved; a level from the Memories table goes alone, not as the
+  whole desk; undo shares the looks that did not change.
 
 ## Waiting for the owner
 

@@ -594,8 +594,7 @@ internal sealed partial class Desk
                 if (level != run.Level || !run.Moving)
                 {
                     run.Level = level;
-                    _moved.RemoveAll(moved => moved.Effect && moved.Number == index + 1);
-                    _moved.Add(new FaderMoved(Memory: false, index + 1, level) { Effect = true });
+                    NoteMoved(new FaderMoved(Memory: false, index + 1, level) { Effect = true });
                 }
             }
 
@@ -775,8 +774,7 @@ internal sealed partial class Desk
         if (!run.Running)
         {
             // no fade-out: down at once
-            _moved.RemoveAll(moved => moved.Effect && moved.Number == index + 1);
-            _moved.Add(new FaderMoved(Memory: false, index + 1, 0) { Effect = true });
+            NoteMoved(new FaderMoved(Memory: false, index + 1, 0) { Effect = true });
         }
 
         _outputChanges++;

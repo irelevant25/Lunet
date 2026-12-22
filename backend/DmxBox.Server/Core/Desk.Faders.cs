@@ -313,7 +313,7 @@ internal partial class Desk
         ForgetGifts();
         StopEffects();
         StopSounds();
-        _moved.Clear();
+        ForgetMoved();
         _crossfade = null;
     }
 

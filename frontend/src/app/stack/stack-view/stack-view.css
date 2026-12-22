@@ -140,6 +140,15 @@ table.locked .grip {
   color: var(--key-play);
 }
 
+/* Pan/tilt: a field as narrow as the times of the row */
+.move {
+  width: 1%;
+}
+
+.move input {
+  width: 64px;
+}
+
 /* At: a key that looks like the fields of the row, "0:31.25 of Thunder" in the color of the sounds,
    "—" for a cue that comes with GO; a long name is cut short (the key's title has it whole) */
 .moment {
@@ -163,6 +172,13 @@ table.locked .grip {
   text-overflow: ellipsis;
   white-space: nowrap;
   cursor: pointer;
+}
+
+/* 1366 wide: the table keeps to its box with the column Pan/tilt beside it; a moment is cut short sooner */
+@media (width < 1500px) {
+  .moment button {
+    width: 90px;
+  }
 }
 
 .moment button:hover {

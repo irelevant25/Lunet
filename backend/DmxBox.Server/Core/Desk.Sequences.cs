@@ -366,6 +366,7 @@ internal sealed partial class Desk
             _sequenceLearn = null;
 
         _sequences[memory - 1] = sequence;
+        _partsHeldOf = null;   // the parts of the lights it holds are worked out anew
         StartSequence(memory - 1);
     }
 

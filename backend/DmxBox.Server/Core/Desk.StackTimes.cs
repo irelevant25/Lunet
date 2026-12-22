@@ -68,12 +68,14 @@ internal partial class Desk
         }
     }
 
-    // A step of a sequence: it has no moment of a sound, which only the cues of the stack come at, and
-    // is not muted, which only a cue of the stack is.
+    // A step of a sequence: it has no moment of a sound, which only the cues of the stack come at, and no time for pan
+    // and tilt, which only a cue of the stack has.
     private static Step AsSequenceStep(Step step)
     {
         if (step.At is not null)
             throw new DeskException("A step of a sequence cannot come at a moment of a sound: only a cue of the stack can.");
+        if (step.Move is not null)
+            throw new DeskException("A step of a sequence has no time for pan and tilt: only a cue of the stack has one.");
         return step;
     }
 

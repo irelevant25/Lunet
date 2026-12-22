@@ -97,9 +97,11 @@ internal sealed partial class Desk
     // A pan or a tilt with a home of its light that gets 0 (coarse and fine) rests at its home.
     private void PutAttributes(byte[] output, double now, HashSet<Fader>? leftOut)
     {
-        foreach (int[] part in _roles.AttributeParts)
+        int[][] parts = _roles.AttributeParts;
+        for (int at = 0; at < parts.Length; at++)
         {
-            int latest = LatestMemory(part, leftOut, sequencesOnly: false);
+            int[] part = parts[at];
+            int latest = LatestMemory(at, leftOut, sequencesOnly: false);
             foreach (int channel in part)
             {
                 byte? held = latest >= 0 && _memoryClaims[latest] > _channelClaims[channel]
@@ -119,9 +121,11 @@ internal sealed partial class Desk
     private int[] PutSequenceAttributes(byte[] levels, double now)
     {
         var given = new List<int>();
-        foreach (int[] part in _roles.AttributeParts)
+        int[][] parts = _roles.AttributeParts;
+        for (int at = 0; at < parts.Length; at++)
         {
-            int latest = LatestMemory(part, leftOut: null, sequencesOnly: true);
+            int[] part = parts[at];
+            int latest = LatestMemory(at, leftOut: null, sequencesOnly: true);
             foreach (int channel in part)
             {
                 byte? held = latest >= 0 ? AttributeOf(latest, channel, part, now) : null;
@@ -134,10 +138,22 @@ internal sealed partial class Desk
         return [.. given];
     }
 
-    // Call with the lock held. The memory whose fader is up, holds the part (a list of channels) and
+    // Which parts of the lights (as PlanRoles.AttributeParts numbers them) the look or the sequence of each memory holds:
+    // worked out when a memory is first asked about after a change of the project or of the plan, and not again for
+    // every frame and every part, which went through every step of a sequence and every light of its fixtures.
+    private readonly bool[]?[] _partsHeld = new bool[]?[MemoryCount];
+    private (long Changes, PlanRoles Roles)? _partsHeldOf;
+
+    // Call with the lock held. The memory whose fader is up, holds the part (its number in PlanRoles.AttributeParts) and
     // took it last; -1 for none.
-    private int LatestMemory(int[] part, HashSet<Fader>? leftOut, bool sequencesOnly)
+    private int LatestMemory(int part, HashSet<Fader>? leftOut, bool sequencesOnly)
     {
+        if (_partsHeldOf != (_projectChanges, _roles))
+        {
+            Array.Clear(_partsHeld);
+            _partsHeldOf = (_projectChanges, _roles);
+        }
+
         int latest = -1;
         for (int index = 0; index < MemoryCount; index++)
         {
@@ -145,15 +161,31 @@ internal sealed partial class Desk
                 continue;
             if (leftOut?.Contains(new Fader(true, index + 1)) == true)
                 continue;
+            if (sequencesOnly && _memories[index] is not null)
+                continue;
 
-            bool holds = _memories[index] is { } look
-                ? !sequencesOnly && LookHolds(look, part)
-                : _sequences[index] is { } sequence && SequenceHolds(sequence, part);
-            if (holds)
+            bool[] held = _partsHeld[index] ??= PartsHeldBy(index);
+            if (held[part])
                 latest = index;
         }
 
         return latest;
+    }
+
+    // Call with the lock held. For each part of the lights: true when the look or the sequence of the memory at "index"
+    // holds it.
+    private bool[] PartsHeldBy(int index)
+    {
+        int[][] parts = _roles.AttributeParts;
+        var held = new bool[parts.Length];
+        for (int at = 0; at < parts.Length; at++)
+        {
+            held[at] = _memories[index] is { } look
+                ? LookHolds(look, parts[at])
+                : _sequences[index] is { } sequence && SequenceHolds(sequence, parts[at]);
+        }
+
+        return held;
     }
 
     // Call with the lock held. What the memory at "index" gives an attribute channel of a part it

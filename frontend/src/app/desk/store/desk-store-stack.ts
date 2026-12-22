@@ -290,13 +290,14 @@ export abstract class DeskStoreStack extends DeskStoreSolo {
 
   /**
    * Changes a step of the stack. A step without `add` adds no more, one without `continue` plays on
-   * no more, one without `muted` is heard again: the desk sends them only when they are true.
+   * no more, one without `muted` is heard again, one without `move` lets its heads jump again: the desk
+   * sends them only when they are set.
    */
   updateStackStep(id: number, step: TimedStep): void {
     this.stack.update((stack) => ({
       steps: stack.steps.map((old) =>
         old.id === id
-          ? { ...old, ...step, cue: old.cue, add: step.add, continue: step.continue, muted: step.muted }
+          ? { ...old, ...step, cue: old.cue, add: step.add, continue: step.continue, muted: step.muted, move: step.move }
           : old,
       ),
     }));
@@ -532,8 +533,11 @@ export abstract class DeskStoreStack extends DeskStoreSolo {
 
   protected takePlayback(playback: Playback): void {
     this.playback.set(playback);
-    if (playback.effects) this.takeEffectPlaybacks(playback.effects, true);
-    if (playback.sounds) this.takeSoundPlaybacks(playback.sounds, true);
+    // On most rounds of its clock the desk program sends only the effects and the sounds that changed (partial): the
+    // page keeps the others. Every 30th round, and every answer to a question, has them all.
+    const whole = playback.partial !== true;
+    if (playback.effects && (whole || playback.effects.length > 0)) this.takeEffectPlaybacks(playback.effects, whole);
+    if (playback.sounds && (whole || playback.sounds.length > 0)) this.takeSoundPlaybacks(playback.sounds, whole);
     // A live stack locks the record keys: whatever was begun with one of them is over.
     if (playback.stack.live) this.mode.set(IDLE);
   }

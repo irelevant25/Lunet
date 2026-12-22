@@ -185,6 +185,7 @@ export interface DeskClientEvents {
   BoxesChanged(boxes: BoxView[]): void;
   ChannelChanged(channel: number, value: number): void;
   ChannelNoteChanged(channel: number, text: string): void;
+  ChannelsChanged(channels: number[], values: number[]): void;
   ConsoleBeat(control: number, down: boolean): void;
   ConsoleBeatsChanged(lit: number[]): void;
   ConsoleChanged(plan: ConsolePlan): void;
@@ -201,6 +202,7 @@ export interface DeskClientEvents {
   LightsChanged(info: LightsInfo): void;
   LiveEffectsChanged(effects: LiveEffectView[]): void;
   MasterChanged(value: number): void;
+  MemoryChannelChanged(memory: number, channel: number, value: number): void;
   MemoryIndependentChanged(index: number, memory: number): void;
   MemoryLevelChanged(memory: number, value: number): void;
   MemoryNoteChanged(memory: number, text: string): void;
@@ -880,6 +882,7 @@ export interface Playback {
   readonly effects: EffectPlayback[];
   readonly effectLevels?: EffectLevels | null;
   readonly sounds: SoundPlayback[];
+  readonly partial?: boolean;
   readonly timecode?: string | null;
   readonly soundMeter?: SoundMeter | null;
 }
@@ -1148,6 +1151,7 @@ export interface StackStep {
   readonly disabled?: boolean;
   readonly muted?: boolean;
   readonly at?: SoundTime | null;
+  readonly move?: number | null;
 }
 
 export interface StageLight {
@@ -1282,6 +1286,7 @@ export interface Step {
   readonly disabled?: boolean;
   readonly muted?: boolean;
   readonly at?: SoundTime | null;
+  readonly move?: number | null;
 }
 
 export interface StepSent {
@@ -1298,6 +1303,7 @@ export interface StepSent {
   readonly disabled?: boolean;
   readonly muted?: boolean;
   readonly at?: SoundTime | null;
+  readonly move?: number | null;
 }
 
 export interface TimecodeView {

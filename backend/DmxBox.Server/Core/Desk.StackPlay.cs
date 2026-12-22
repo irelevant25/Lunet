@@ -44,8 +44,9 @@ internal partial class Desk
     private double _lastGoAt = double.NegativeInfinity;
 
     /// <summary>
-    /// Pause: holds a running fade or wait where it is, and the sounds of the cues that are on (or on
-    /// their way down) where they are, silent, until Play. Sounds of the hand or of a sequence play on.
+    /// Pause: holds a running fade or wait where it is, the heads a cue glides (Step.Move) too, and the sounds of the
+    /// cues that are on (or on their way down) where they are, silent, until Play. Sounds of the hand or of a sequence
+    /// play on.
     /// </summary>
     /// <exception cref="DeskException">The stack is not live.</exception>
     public void StackPause()
@@ -56,7 +57,8 @@ internal partial class Desk
             double now = Now;
             AdvanceStack(now);
             int[] sounds = StackSoundsThatPlay();
-            if (!_paused && (_moves.Count > 0 || _phase is Fading or Waiting || sounds.Length > 0))
+            bool gliding = _glides.Any(glide => glide.Cue && now - glide.Start < glide.Seconds);
+            if (!_paused && (_moves.Count > 0 || _phase is Fading or Waiting || sounds.Length > 0 || gliding))
             {
                 _paused = true;
                 _pausedAt = now;
@@ -338,7 +340,8 @@ internal partial class Desk
     // the step that went (a release: in its own down time); those of a step that comes back on
     // with "target" (Previous) in the up time of "target". A fader that keeps its step and level
     // is left alone. A fixture's attributes (a shutter, a color wheel) are set at once, and stay
-    // when their step goes.
+    // when their step goes; where its lights point too, unless "target" has a time for that
+    // (Step.Move): then they glide there from where they point now, in that time.
     private void Enter(StackEntry target, double at, bool rebuild, bool atOnce = false)
     {
         Enter(target, at, rebuild ? OnAt(target) : OnAfter([.. _on], target), atOnce);
@@ -351,6 +354,13 @@ internal partial class Desk
         Dictionary<Fader, Holder> was = HoldersOf(before), will = HoldersOf(after);
         Step step = target.Step;
         double comeIn = atOnce ? 0 : step.IsRelease ? step.Down : step.Up;
+
+        // A time for pan and tilt: where the lights of the cue point glides from where they point now. A channel fader of
+        // theirs that the cue moves jumps under the glide, which goes in 16 bits.
+        double move = atOnce ? 0 : step.Move ?? 0;
+        HashSet<int> gliding = move > 0 ? PointedBy(step) : [];
+        byte[]? pointing = gliding.Count > 0 ? PositionsNow(Now) : null;
+        bool Glides(Fader fader) => fader.Channel && gliding.Contains(fader.Number - 1);
 
         // A step of a sound that still plays does not start it again; one that is over, it does,
         // also when its fader stays up (the steps of two sounds in a row at the same level).
@@ -373,8 +383,8 @@ internal partial class Desk
             else
                 seconds = comeIn;
 
-            StartMove(fader, holder.Level, holder.Jump || atOnce ? 0 : seconds, at);
-            if (!holder.Jump && !atOnce)
+            StartMove(fader, holder.Level, holder.Jump || atOnce || Glides(fader) ? 0 : seconds, at);
+            if (!holder.Jump && !atOnce && !Glides(fader))
                 moving.Add(fader);
         }
 
@@ -385,7 +395,7 @@ internal partial class Desk
                 continue;
 
             leaving.Add(fader);
-            StartMove(fader, to: 0, atOnce ? 0 : step.IsRelease ? step.Down : then.Entry.Step.Down, at);
+            StartMove(fader, to: 0, atOnce || Glides(fader) ? 0 : step.IsRelease ? step.Down : then.Entry.Step.Down, at);
         }
 
         Fader[] coming = [.. moving.Where(fader => !was.TryGetValue(fader, out Holder then) || then.Jump)];
@@ -401,6 +411,8 @@ internal partial class Desk
         _phaseEnd = at + comeIn;
         _stackChanges++;
         NoteCuePlaces(target);
+        if (pointing is not null)
+            StartCueGlide(at, move, pointing, gliding);
     }
 
     // Call with the lock held, right after the faders of a new step started to move. "leaving":
@@ -672,8 +684,7 @@ internal partial class Desk
             _channels[fader.Number - 1] = level;
 
         // Only the newest level of a fader is of interest to the UIs.
-        _moved.RemoveAll(moved => moved.Memory == fader.Memory && moved.Effect == fader.Effect && moved.Sound == fader.Sound && moved.Number == fader.Number);
-        _moved.Add(new FaderMoved(fader.Memory, fader.Number, level) { Effect = fader.Effect, Sound = fader.Sound });
+        NoteMoved(new FaderMoved(fader.Memory, fader.Number, level) { Effect = fader.Effect, Sound = fader.Sound });
     }
 
     private byte LevelOf(Fader fader)
@@ -695,6 +706,7 @@ internal partial class Desk
         double gap = now - _pausedAt;
         foreach ((Fader fader, FaderMove move) in _moves.ToArray())
             _moves[fader] = move with { Start = move.Start + gap };
+        ShiftCueGlides(gap);
 
         if (_crossfade is not null)
             _crossfade.Start += gap;

@@ -92,6 +92,7 @@ internal partial class Desk
                 Disabled = Step.Disabled,
                 Muted = Step.Muted,
                 At = Step.At,
+                Move = Step.Move,
             };
         }
     }

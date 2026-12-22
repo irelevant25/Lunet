@@ -149,10 +149,10 @@ describe('the desk page: the stack', () => {
         `${view} table.steps input, ${view} table.steps select, ${view} table.steps button`,
       ),
     ];
-    // per row: the number of the step, its Add box, the two lists, four typed fields, four keys (▲ ▼ + ✕),
+    // per row: the number of the step, its Add box, the two lists, five typed fields (Pan/tilt too), four keys (▲ ▼ + ✕),
     // and the three that still work: Go to cue, At (the moments are set in a rehearsal) and its box
     // Disabled (a step can be skipped during a show, not the one that is on); and Add cue, the last row
-    expect(fields('lm-stack-view').length).toBe(2 * 15 + 1);
+    expect(fields('lm-stack-view').length).toBe(2 * 16 + 1);
     expect(
       fields('lm-stack-view')
         .filter((field) => !field.closest('td.skips, td.moment, td.go'))
@@ -628,7 +628,7 @@ describe('the desk page: the stack', () => {
     connection.emit('SoundsChanged', [aSound(2, { name: 'Rain' }), aSound(4, { name: 'Bell' })]);
     await show('/stack');
     const heads = [...page.querySelectorAll('lm-stack-view table.steps thead th')];
-    expect(heads.map((head) => head.textContent?.trim()).indexOf('At')).toBe(13); // right after Down (s)
+    expect(heads.map((head) => head.textContent?.trim()).indexOf('At')).toBe(14); // right after Down (s) and Pan/tilt (s)
     const key = (cue: string) =>
       page.querySelector<HTMLButtonElement>(`lm-stack-view td.moment button[aria-label^="Cue ${cue} comes"]`)!;
     expect(key('2.0').textContent?.trim()).toBe('—');
@@ -767,10 +767,53 @@ describe('the desk page: the stack', () => {
     expect(actionLamp('stack.learn', store, '/').blink).toBe(true);
   });
 
+  it('Pan/tilt gives a cue a time for its heads to glide where it points them; a cue of a sound has none', async () => {
+    connection.emit('StackChanged', {
+      steps: [...connection.stack.steps, { id: 13, ...step(3, 255, { target: 'sound' }), cue: '3.0' }],
+    });
+    await show('/stack');
+    const field = (cue: string) =>
+      page.querySelector<HTMLInputElement>(
+        `input[aria-label="Cue ${cue}, seconds for pan and tilt to glide; empty: they jump"]`,
+      );
+    const headers = [...page.querySelectorAll('lm-stack-view table.steps thead th')].map((th) => th.textContent?.trim());
+    expect(headers.indexOf('Pan/tilt (s)')).toBe(headers.indexOf('Down (s)') + 1);
+    expect(field('2.0')?.value).toBe('');
+    expect(field('3.0')).toBeNull(); // a sound points no heads
+
+    const type = async (text: string) => {
+      field('2.0')!.value = text;
+      field('2.0')!.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+    await type('2,5');
+    expect(connection.last('UpdateStackStep')).toEqual([12, { ...step(2, 128, { target: 'memory', wait: 3 }), move: 2.5 }]);
+    expect(field('2.0')?.value).toBe('2.5');
+
+    // an edit of another field keeps it
+    const value = page.querySelector<HTMLInputElement>('input[aria-label="Cue 2.0, value, 0 to 255"]')!;
+    value.value = '100';
+    value.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(connection.last('UpdateStackStep')?.[1]).toMatchObject({ value: 100, move: 2.5 });
+
+    // text that is no time puts the field back; emptied, the heads jump again
+    const calls = connection.calls.length;
+    await type('soon');
+    expect(field('2.0')?.value).toBe('2.5');
+    expect(connection.calls.length).toBe(calls);
+    await type('');
+    expect(connection.last('UpdateStackStep')?.[1]).not.toHaveProperty('move');
+
+    // the field rests while the stack is live, as the times do
+    await stackStands(LIVE);
+    expect(field('2.0')?.disabled).toBe(true);
+  });
+
   it('the cue sheet shows every cue with its times and room to write, and Print prints it', async () => {
     connection.emit('SoundsChanged', [aSound(4, { name: 'Bell' })]);
     connection.emit('StackChanged', {
-      steps: [connection.stack.steps[0], { ...connection.stack.steps[1], at: { sound: 4, seconds: 75.5 } }],
+      steps: [{ ...connection.stack.steps[0], move: 2 }, { ...connection.stack.steps[1], at: { sound: 4, seconds: 75.5 } }],
     });
     await show('/stack');
     expect(page.querySelector('lm-stack-view a.sheet')?.getAttribute('href')).toBe('/cue-sheet');
@@ -784,7 +827,7 @@ describe('the desk page: the stack', () => {
     // cue, what, note, value, with, up, wait, down, at, and the column to write in
     expect(cells(0)[0]).toBe('1.0');
     expect(cells(0)[1]).toBe('Channel 7 (U1)');
-    expect(cells(0).slice(3)).toEqual(['255', '', '1 s', 'GO', '1 s', '', '']); // a wait of 0 waits for GO
+    expect(cells(0).slice(3)).toEqual(['255', 'Pan/tilt in 2 s', '1 s', 'GO', '1 s', '', '']); // a wait of 0 waits for GO
     expect(cells(1).slice(0, 4)).toEqual(['2.0', 'Memory 2', 'Wash', '128']);
     expect(cells(1)[6]).toBe('3 s');
     expect(cells(1)[8]).toBe('1:15.50 of Bell'); // the moment of a sound it comes at

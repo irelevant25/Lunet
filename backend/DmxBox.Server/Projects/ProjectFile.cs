@@ -773,6 +773,10 @@ internal sealed class ProjectFileStep
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ProjectFileMoment? At { get; set; }
+
+    /// <summary>Only for a cue of the stack whose heads glide where it points them: the seconds. Written only then (since version 27).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public double? Move { get; set; }
 }
 
 /// <summary>

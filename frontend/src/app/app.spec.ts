@@ -60,6 +60,13 @@ describe('the desk page', () => {
     expect(store.memoryLevels()[0]).toBe(90);
   });
 
+  it('the channel faders a cue of many lights moves come in one message; a fader moved here just now keeps its level', async () => {
+    store.setChannel(2, 70); // moved on this page a moment ago
+    connection.emit('ChannelsChanged', [1, 2, 3], [10, 20, 30]);
+    await fixture.whenStable();
+    expect(store.channels().slice(0, 3)).toEqual([10, 70, 30]);
+  });
+
   it('a file dropped where no view takes it is not opened by the browser in place of the desk', () => {
     const dropped = (type: 'dragover' | 'drop') => {
       const event = new Event(type, { bubbles: true, cancelable: true });

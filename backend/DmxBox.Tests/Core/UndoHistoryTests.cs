@@ -34,6 +34,29 @@ public sealed class UndoHistoryTests
     }
 
     [Fact]
+    public void TheStepsShareTheLooksThatDidNotChange()
+    {
+        // every change copied every look: 4 MB a step in a project of 512 memories on 16 universes
+        _desk.SetChannel(5, 200);
+        Change("storing memory 1", () => _desk.SaveMemory(1));
+        Change("storing memory 2", () => _desk.SaveMemory(2));
+        byte[]?[] before = _desk.GetProject().Content.Looks;
+        Change("channel 3 of memory 1", () => _desk.SetMemoryChannel(1, 3, 90));
+        byte[]?[] after = _desk.GetProject().Content.Looks;
+
+        Assert.Same(before[1], after[1]);         // memory 2 did not change: one copy for both
+        Assert.NotSame(before[0], after[0]);      // memory 1 did
+        Assert.Equal(0, before[0]![2]);           // and the copy kept for undo stayed as it was
+        Assert.Equal(90, after[0]![2]);
+
+        // undo puts its own copy in: the desk never changes a look it gave out
+        _history.Undo();
+        _desk.SetMemoryChannel(1, 4, 50);
+        Assert.Equal(0, before[0]![3]);
+        Assert.Equal(200, _desk.GetMemoryLooks()[1][4]);
+    }
+
+    [Fact]
     public void StepsGoBackOneAfterTheOther()
     {
         Change("the note of channel 1", () => _desk.SetChannelNote(1, "Front"));

@@ -23,10 +23,27 @@ public interface IDeskClient
     /// <param name="value">The fader's new level, 0-255.</param>
     Task ChannelChanged(int channel, int value);
 
+    /// <summary>
+    /// Several channel faders were moved at once, by the stack (a cue of a group of lights moves a fader for each of
+    /// their channels): each as <see cref="ChannelChanged"/>, in one message for a round of the desk's clock.
+    /// </summary>
+    /// <param name="channels">The channel numbers, from 1.</param>
+    /// <param name="values">The faders' new levels, 0-255, in the same order.</param>
+    Task ChannelsChanged(int[] channels, int[] values);
+
     /// <summary>The fader of a memory was moved.</summary>
     /// <param name="memory">Memory number, 1-128.</param>
     /// <param name="value">The fader's new level, 0-255.</param>
     Task MemoryLevelChanged(int memory, int value);
+
+    /// <summary>
+    /// One level of the look of a memory changed (the table of the Memories view): the UIs change their copy of the
+    /// look, instead of fetching every look again. An empty memory got a look with only that channel.
+    /// </summary>
+    /// <param name="memory">Memory number, 1-128.</param>
+    /// <param name="channel">Channel number, from 1.</param>
+    /// <param name="value">The level the look gives the channel now, 0-255.</param>
+    Task MemoryChannelChanged(int memory, int channel, int value);
 
     /// <summary>The master fader was moved.</summary>
     /// <param name="value">The fader's new level, 0-255.</param>

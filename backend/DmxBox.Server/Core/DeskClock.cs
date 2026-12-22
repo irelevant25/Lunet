@@ -12,10 +12,17 @@ internal sealed class DeskClock : BackgroundService
 {
     private static readonly TimeSpan Round = TimeSpan.FromMilliseconds(33);
 
+    // Every this many rounds the playback goes whole, with every effect and sound: a page that missed a change has it then.
+    private const int WholeEvery = 30;
+
     private readonly Desk _desk;
     private readonly IDeskClient _everyUi;
     private readonly ILogger<DeskClock> _log;
     private bool _wasMoving;
+
+    // The playback sent last, whole, and how many went since the clock started: see Lighter.
+    private Playback? _sent;
+    private long _sentCount;
 
     // When the last round was gone through, on Environment.TickCount64: /api/alive asks whether time passes.
     private long _lastRound = Environment.TickCount64;
@@ -43,7 +50,14 @@ internal sealed class DeskClock : BackgroundService
     /// </summary>
     public async Task StepAsync()
     {
-        foreach (FaderMoved moved in _desk.Tick())
+        // The channel faders the stack moved go in one message: a cue of a group of lights moves a fader for each of
+        // their channels, and each went to every page on its own, about 30 times a second.
+        IReadOnlyList<FaderMoved> news = _desk.Tick();
+        FaderMoved[] channels = [.. news.Where(IsChannel)];
+        if (channels.Length > 1)
+            await _everyUi.ChannelsChanged([.. channels.Select(moved => moved.Number)], [.. channels.Select(moved => moved.Level)]);
+
+        foreach (FaderMoved moved in channels.Length > 1 ? news.Where(moved => !IsChannel(moved)) : news)
         {
             await (moved.Sound
                 ? _everyUi.SoundPlaybackChanged(_desk.GetSoundPlayback(moved.Number))
@@ -59,10 +73,32 @@ internal sealed class DeskClock : BackgroundService
         // a tenth of a second), and the Stage view shows a fast chase or effect as it runs.
         bool moving = _desk.Animating;
         if (moving || _wasMoving)
-            await _everyUi.PlaybackChanged(_desk.GetPlayback());
+            await _everyUi.PlaybackChanged(Lighter(_desk.GetPlayback()));
 
         _wasMoving = moving;
         Volatile.Write(ref _lastRound, Environment.TickCount64);
+    }
+
+    private static bool IsChannel(FaderMoved moved) => !moved.Memory && !moved.Effect && !moved.Sound;
+
+    // The playback for the UIs: on all rounds but every 30th, with only the effects and the sounds whose playbacks
+    // changed since the round before (Playback.Partial). A running effect changes on every round, one that stands does
+    // not; a UI keeps what it has of those.
+    private Playback Lighter(Playback playback)
+    {
+        Playback? before = _sent;
+        _sent = playback;
+        if (before is null || ++_sentCount % WholeEvery == 0)
+            return playback;
+
+        var effects = before.Effects.ToHashSet();
+        var sounds = before.Sounds.ToHashSet();
+        return playback with
+        {
+            Effects = [.. playback.Effects.Where(effect => !effects.Contains(effect))],
+            Sounds = [.. playback.Sounds.Where(sound => !sounds.Contains(sound))],
+            Partial = true,
+        };
     }
 
     /// <inheritdoc/>

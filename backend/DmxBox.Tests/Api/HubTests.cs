@@ -253,9 +253,9 @@ public sealed class HubTests
         await using HubClient ui = await server.ConnectAsync();
         await using HubClient other = await server.ConnectAsync();
 
-        // An empty memory gets a look with that one channel; every UI asks for the looks again.
+        // An empty memory gets a look with that one channel; every UI hears of that one level, and fetches no look again
         await ui.InvokeAsync("SetMemoryChannel", 5, 3, 120);
-        Assert.True((await NextDeskAsync(other)).GetProperty("memoryStored")[4].GetBoolean());
+        await AssertNextAsync(other, "MemoryChannelChanged", "[5,3,120]");
         await AssertNextAsync(other, "ProjectChanged", """[{"name":"Untitled","path":null,"unsaved":true}]""");
         await AssertNextAsync(other, "HistoryChanged", """[{"undo":"channel 3 (U1) of memory 5","redo":null}]""");
         int[] look = Numbers((await ui.InvokeAsync("GetMemories")).GetProperty("5"));

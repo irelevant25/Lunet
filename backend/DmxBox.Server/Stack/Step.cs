@@ -122,6 +122,15 @@ public sealed record Step(string Target, int Number, int Value, double Up, doubl
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SoundTime? At { get; init; }
 
+    /// <summary>
+    /// Only for a cue of the stack that gives light or releases a step: seconds for where its lights point (a pan, a
+    /// tilt and their fine channels, in 16 bits) to glide from where they point at GO to where the cue has them, under
+    /// the effects that move them. Null for a cue whose heads jump there at GO, as every other attribute does; a step of
+    /// a sequence has none. The UIs get the field only when it is set.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public double? Move { get; init; }
+
     /// <summary>True for a step that stands for a memory.</summary>
     internal bool IsMemory => Target == Memory;
 
@@ -191,8 +200,18 @@ public sealed record Step(string Target, int Number, int Value, double Up, doubl
         return this with
         {
             Up = Seconds(Up, "up"), Wait = Seconds(Wait, "wait"), Down = Seconds(Down, "down"), Color = color, Add = Add && !IsRelease,
-            Continue = Continue && IsSound, Muted = Muted && IsSound, At = At?.Checked(),
+            Continue = Continue && IsSound, Muted = Muted && IsSound, At = At?.Checked(), Move = MoveSeconds(),
         };
+    }
+
+    // A time for pan and tilt of 0 is none: the heads jump. Only a step that gives light, or releases one, points heads.
+    private double? MoveSeconds()
+    {
+        if (Move is not { } move || !(GivesLight || IsRelease))
+            return null;
+
+        double seconds = Seconds(move, "pan and tilt");
+        return seconds > 0 ? seconds : null;
     }
 
     private static double Seconds(double time, string which)

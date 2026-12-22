@@ -44,6 +44,10 @@ public sealed record StackStep(int Id, string Cue, string Target, int Number, in
     /// <summary>The moment of a sound the cue comes at, see <see cref="Step.At"/>. Sent only when it has one.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public SoundTime? At { get; init; }
+
+    /// <summary>The seconds the cue's heads take to where it points them, see <see cref="Step.Move"/>. Sent only when it has one.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public double? Move { get; init; }
 }
 
 /// <summary>The stack as the UI gets it.</summary>
@@ -181,15 +185,30 @@ public sealed record Playback(
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public StackCrossfade? Crossfade { get; init; }
 
-    /// <summary>The playbacks of the effects the project has, and of any other whose fader is up.</summary>
+    /// <summary>
+    /// The playbacks of the effects the project has, and of any other whose fader is up; with <see cref="Partial"/>, only
+    /// those that changed.
+    /// </summary>
     public EffectPlayback[] Effects { get; init; } = [];
 
     /// <summary>What the running effects give the channels they touch; left out while none runs.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public EffectLevels? EffectLevels { get; init; }
 
-    /// <summary>The playbacks of the sounds the project has, and of any other whose fader is up.</summary>
+    /// <summary>
+    /// The playbacks of the sounds the project has, and of any other whose fader is up; with <see cref="Partial"/>, only
+    /// those that changed.
+    /// </summary>
     public SoundPlayback[] Sounds { get; init; } = [];
+
+    /// <summary>
+    /// True when <see cref="Effects"/> and <see cref="Sounds"/> hold only the playbacks that changed since the clock's
+    /// message before: a UI keeps the others it has. The clock sends them so on all rounds but every 30th
+    /// (<see cref="DeskClock"/>): every effect and sound of a project went to every page about 30 times a second, most
+    /// of them standing still. Sent only when true.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Partial { get; init; }
 
     /// <summary>
     /// The timecode from outside while it runs, with its rate: "01:02:03:04 (25)"; null while none comes.

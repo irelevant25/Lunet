@@ -321,7 +321,7 @@ internal partial class Desk
             foreach (int beat in state.BeatsLit.Where(beat => _console.Find(beat) is ({ Kind: ConsoleControl.ButtonKind, Mode: ConsoleControl.Beat }, _)))
                 _beatsLit.Add(beat);
 
-            _moved.Clear();
+            ForgetMoved();
             _outputChanges++;
             _stackChanges++;
         }

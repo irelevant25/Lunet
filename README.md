@@ -44,7 +44,7 @@ desk sends over USB to the DMX512 cable of the lights.
   **presets** give only the chosen ones a color, a position or an effect, live.
 * **Sequences**, made by hand or from a template (chase, wave, strobe, fire, storm), on a timeline whose
   steps Learn times by hand, and a **stack**: the cues
-  of a show with their fades and waits, played one after the other with GO, at moments of the music, or at times of a timecode (MIDI or Art-Net);
+  of a show with their fades, waits and a time for the heads to move, played one after the other with GO, at moments of the music, or at times of a timecode (MIDI or Art-Net);
   a cue sheet to print.
 * **Effects** worked out live from a shape: circles and swings of moving heads, chases and pulses, rainbows
   and color chases, and patterns over the cells of LED bars by where they are on the stage. Each has a key and

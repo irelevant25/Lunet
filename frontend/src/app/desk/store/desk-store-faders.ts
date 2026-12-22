@@ -293,12 +293,21 @@ export abstract class DeskStoreFaders extends DeskStoreState {
 
   /**
    * Changes the level one channel has in the look of a memory, from the table of the Memories
-   * view: shown at once, and the desk program sends the whole desk, after which the looks are
-   * fetched again. An empty memory gets a look with only that channel (a 0 leaves it empty); a
-   * memory that holds a sequence is changed on the Sequences view instead.
+   * view: shown at once, and the desk program tells every page that one level (MemoryChannelChanged).
+   * An empty memory gets a look with only that channel (a 0 leaves it empty); a memory that holds a
+   * sequence is changed on the Sequences view instead.
    */
   setMemoryChannel(memory: number, channel: number, level: number): void {
     if (this.live() || this.memorySequence()[memory - 1]) return;
+    const look = this.memoryLooks()[memory];
+    if (look ? look[channel - 1] === level : level === 0) return;
+
+    this.takeMemoryChannel(memory, channel, level);
+    this.run('SetMemoryChannel', memory, channel, level);
+  }
+
+  /** One level of the look of a memory, from the desk program or this page: the copy of the look follows. */
+  protected takeMemoryChannel(memory: number, channel: number, level: number): void {
     const looks = this.memoryLooks();
     const look = looks[memory];
     if (look ? look[channel - 1] === level : level === 0) return;
@@ -307,7 +316,24 @@ export abstract class DeskStoreFaders extends DeskStoreState {
     changed[channel - 1] = level;
     this.memoryLooks.set({ ...looks, [memory]: changed });
     if (!look) this.markStored(memory, 'look');
-    this.run('SetMemoryChannel', memory, channel, level);
+  }
+
+  /**
+   * Channel faders the desk program moved at once (a cue of many lights): each as one ChannelChanged would, but the
+   * levels change in one go. A fader this page moved just now keeps the level it was given.
+   */
+  protected takeChannels(channels: readonly number[], levels: readonly number[]): void {
+    const fresh = channels
+      .map((channel, at) => ({ channel, level: levels[at] }))
+      .filter(({ channel, level }) => level !== undefined && !this.faderNewsOld(`channel ${channel}`));
+    if (fresh.length === 0) return;
+
+    this.channels.update((all) => {
+      const changed = all.slice();
+      for (const { channel, level } of fresh) changed[channel - 1] = level;
+      return changed;
+    });
+    for (const { channel } of fresh) this.claimChannel(channel);
   }
 
   /**

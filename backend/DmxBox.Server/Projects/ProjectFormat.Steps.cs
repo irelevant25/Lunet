@@ -30,6 +30,8 @@ internal static partial class ProjectFormat
             {
                 if (read[index].At is not null)
                     throw Bad($"Step {index + 1} {where} in the file comes at a moment of a sound: only a cue of the stack can.");
+                if (read[index].Move is not null)
+                    throw Bad($"Step {index + 1} {where} in the file has a time for pan and tilt: only a cue of the stack has one.");
                 if (read[index].IsRelease && (read[index].Number > read.Length || read[index].Number == index + 1))
                     read[index] = read[index] with { Number = 0 };
             }
@@ -124,6 +126,7 @@ internal static partial class ProjectFormat
                 Disabled = entry.Disabled == true,
                 Muted = entry.Muted == true,
                 At = entry.At is { } at ? MomentOf(at) : null,
+                Move = entry.Move,
             };
             return step.Checked();
         }
@@ -172,6 +175,7 @@ internal static partial class ProjectFormat
             Disabled = step.Disabled ? true : null,
             Muted = step.Muted ? true : null,
             At = step.At is { } at ? FileMoment(at) : null,
+            Move = step.Move,
         };
     }
 

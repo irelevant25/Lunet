@@ -12,7 +12,7 @@ import { momentWords } from '../moments';
 import { StackCards } from '../stack-cards/stack-cards';
 import { StackKeys } from '../stack-keys/stack-keys';
 import { StepColorDialog } from '../step-color-dialog/step-color-dialog';
-import { StepRow } from '../step-row/step-row';
+import { StepRow, secondsFrom } from '../step-row/step-row';
 
 /** Where a dragged step would land: before or after the step with this id. */
 interface DropMark {
@@ -147,17 +147,42 @@ export class StackView {
   /**
    * A row hands back its step with one field changed. Only the step itself goes to the desk, not
    * its name and number; whether it adds only when it does (a release never does), whether it plays
-   * on only for a sound that does; its moment of a sound when it has one (the desk takes the step as
-   * it is sent: without it, the moment would be gone).
+   * on only for a sound that does; its moment of a sound and its time for pan and tilt when it has them
+   * (the desk takes the step as it is sent: without them, they would be gone). A cue of an effect or a
+   * sound points no heads.
    */
   protected changeStep(id: number, step: TimedStep): void {
-    const { target, number, value, up, wait, down, color, add, at } = step;
+    const { target, number, value, up, wait, down, color, add, at, move } = step;
     const sent: TimedStep = color === undefined ? { target, number, value, up, wait, down } : { target, number, value, up, wait, down, color };
     const adds = add && target !== 'release' ? { ...sent, add: true } : sent;
     const plays = step.continue && target === 'sound' ? { ...adds, continue: true } : adds;
     const heard = step.muted && target === 'sound' ? { ...plays, muted: true } : plays;
     const timed = at ? { ...heard, at } : heard;
-    this.store.updateStackStep(id, step.disabled ? { ...timed, disabled: true } : timed);
+    const glides = move && pointsHeads(step) ? { ...timed, move } : timed;
+    this.store.updateStackStep(id, step.disabled ? { ...glides, disabled: true } : glides);
+  }
+
+  /** True for a cue that can point heads: a channel, a memory, a fixture, a group, or a release of one. */
+  protected pointsHeads(step: TimedStep): boolean {
+    return pointsHeads(step);
+  }
+
+  /** The time for pan and tilt of a cue in its field: "2.0", or empty for none (its heads jump). */
+  protected moveText(step: StackStep): string {
+    return step.move ? step.move.toFixed(1) : '';
+  }
+
+  /** A time for pan and tilt typed for a cue: empty or 0 for none. Text that is no time puts the field back. */
+  protected setMove(step: StackStep, event: Event): void {
+    const field = event.target as HTMLInputElement;
+    const typed = field.value.trim();
+    const time = typed === '' ? 0 : secondsFrom(typed);
+    if (time === null) {
+      field.value = this.moveText(step);
+      return;
+    }
+    field.value = time > 0 ? time.toFixed(1) : '';
+    if (time !== (step.move ?? 0)) this.changeStep(step.id, { ...step, move: time > 0 ? time : null });
   }
 
   /** The Mute box of a cue of a sound: checked, its sound plays unheard. Also while the stack is live. */
@@ -255,4 +280,9 @@ export class StackView {
     this.dragged.set(null);
     this.dropMark.set(null);
   }
+}
+
+/** True for a cue that can point heads: a channel, a memory, a fixture, a group, or a release of one. */
+function pointsHeads(step: TimedStep): boolean {
+  return step.target !== 'effect' && step.target !== 'sound';
 }

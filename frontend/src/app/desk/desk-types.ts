@@ -487,6 +487,12 @@ export interface TimedStep {
    * a jump in the sound takes the stack to the cue of that moment. Missing or null for none.
    */
   at?: SoundTime | null;
+  /**
+   * Only for a cue of the stack that gives light or releases a step: seconds for where its lights point (a pan, a tilt) to
+   * glide there from where they point at GO, under the effects. Missing or null: they jump at GO, as every other
+   * attribute does. A step of a sequence has none.
+   */
+  move?: number | null;
 }
 
 /** A sequence, stored in a memory: its steps run one after the other while the memory's fader is up. */
@@ -612,6 +618,11 @@ export interface Playback {
   effectLevels?: EffectLevels | null;
   /** The playbacks of the sounds. Missing from a desk program from before sounds. */
   sounds?: SoundPlayback[];
+  /**
+   * True when `effects` and `sounds` hold only the playbacks that changed since the message before, as the desk
+   * program's clock sends them on most rounds: the page keeps the others. Missing for a whole playback.
+   */
+  partial?: boolean;
   /** The timecode from outside while it runs, with its rate: "01:02:03:04 (25)"; missing while none comes, and from older desk programs. */
   timecode?: string | null;
   /** What goes out of the sound while a sound plays: its peak (1 is full scale) and whether it clipped in the last second. */
@@ -656,8 +667,9 @@ export function stepAfter(
         : last.target === 'sound' ? MAX_SOUNDS
         : MEMORY_COUNT,
       );
-  const { target, value, up, wait, down, color } = last;
-  return color === undefined ? { target, number, value, up, wait, down } : { target, number, value, up, wait, down, color };
+  const { target, value, up, wait, down, color, move } = last;
+  const next: TimedStep = color === undefined ? { target, number, value, up, wait, down } : { target, number, value, up, wait, down, color };
+  return move ? { ...next, move } : next; // the same times: its time for pan and tilt too
 }
 
 /**

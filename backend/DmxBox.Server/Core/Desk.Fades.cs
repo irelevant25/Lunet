@@ -127,8 +127,7 @@ internal sealed partial class Desk
             return;
 
         _channels[index] = level;
-        _moved.RemoveAll(moved => !moved.Memory && !moved.Effect && !moved.Sound && moved.Number == index + 1);
-        _moved.Add(new FaderMoved(Memory: false, index + 1, level));
+        NoteMoved(new FaderMoved(Memory: false, index + 1, level));
     }
 
     // A fade of a channel, or of a pan or tilt with its fine channel as one value of 16 bits.

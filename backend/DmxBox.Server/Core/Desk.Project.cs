@@ -101,7 +101,7 @@ internal partial class Desk
             // The looks as long as the project's channels go.
             byte[]?[] looks = new byte[]?[MemoryCount];
             for (int index = 0; index < MemoryCount; index++)
-                looks[index] = _memories[index] is { } look ? look[..Channels] : null;
+                looks[index] = LookCopy(index);
 
             var content = new ProjectContent(looks, _channelNotes[..Channels], Copy(_memoryNotes), Copy(_independents))
             {
@@ -124,6 +124,26 @@ internal partial class Desk
         }
     }
 
+    // The copies of the looks GetProject gave out last, by memory. A look that has not changed since is given out again,
+    // not copied anew, so that the steps of undo share it: every change copied every look, 4 MB a step in a project of
+    // 512 memories on 16 universes, and undo keeps 100 steps. Nobody changes a look that was given out: PutProject
+    // copies what it takes in.
+    private readonly byte[]?[] _lookCopies = new byte[]?[MemoryCount];
+
+    // Call with the lock held. A copy of the look of a memory as long as the project's channels go; the copy given out
+    // before while the look is the same.
+    private byte[]? LookCopy(int index)
+    {
+        if (_memories[index] is not { } look)
+            return _lookCopies[index] = null;
+
+        ReadOnlySpan<byte> now = look.AsSpan(0, Channels);
+        if (_lookCopies[index] is { } copy && now.SequenceEqual(copy))
+            return copy;
+
+        return _lookCopies[index] = now.ToArray();
+    }
+
     // Call with the lock held. The looks and sequences, the stack, the notes, the bindings of the
     // independent keys and the stage plan with its picture of a project take the place of the
     // desk's; a project without a plan (a file from before plans, an imported show) has an empty
@@ -132,6 +152,7 @@ internal partial class Desk
     // was. The plan is never changed in place.
     private void PutProject(ProjectContent project)
     {
+        _partsHeldOf = null;   // other looks and sequences: the parts of the lights they hold are worked out anew
         _universes = project.Universes;
         _boxes = project.Boxes;
         _outputs = project.Outputs;

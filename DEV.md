@@ -1600,6 +1600,19 @@ playing, ending and the positions work the same.
   Stack off stops every sound that plays unheard (`StopUnheardSounds`, beside `StopContinuingSounds`): with
   no cue left to make it heard, a hand on its fader would move a silent sound. `SetStackStepMuted` works
   while the stack is live; the page sends it from the Mute box of a row.
+* **Pan and tilt in a time** (`Step.Move`, "move" in seconds, version 27; since 2026-12-22, the review's C15):
+  only a cue of the stack that gives light or releases a step has one (`Step.MoveSeconds`: 0 is none; a step of a
+  sequence with one is refused, in a file too). `Enter` takes `PointedBy(step)`, the pans and tilts with their
+  fine channels (`Points`: an attribute that does not jump) of the parts the cue gives (its memory's look or
+  sequence, its fixture's or group's look, its channel; a release: those of the cue it takes down), and
+  `PositionsNow` (the attributes as `PutAttributes` gives them, with the glides of cues on their way, before
+  the effects); a channel fader of those the cue moves jumps. `StartCueGlide` adds a `Glide` with `Cue` set
+  (an earlier cue's glide lets go of the channels), and `GlideCues` puts it on the output right after
+  `PutAttributes`, before the effects (the presets' glides, `GlideBack`, come after them), in 16 bits. It
+  stands while the stack is paused (`_pausedAt`, `ShiftCueGlides` on `Resume`), and Pause takes a cue whose
+  heads still glide as running. Next, Back and the jumps of sounds (`atOnce`) glide nothing. The page: the
+  column Pan/tilt (s) of the Stack view (`StackView.setMove`, `changeStep` keeps `move`), `stepAfter` copies
+  it, the cue sheet writes it under With.
 * **How a sound sounds, while the stack is live:** `SetSound` takes a change then when only `Decibels`,
   `Pan`, `Speed`, `Pitch`, `Echo`, `EchoTime`, `EchoRepeats`, `Reverb` and `Room` change
   (`OnlySoundOfItChanges`); anything else needs the stack off. The editor of the page leaves those open
@@ -1899,6 +1912,28 @@ boxes the desk knows (a page cannot make it send to another address), off the hu
   `PutBackCleared` gives it to `RestoreShowState` (sounds in over 0.5 s). The page that pressed Clear offers the key
   (`putBackOffered`, `PUT_BACK_MS`) in place of its notice.
 
+### Costs that grow with the show
+
+Since 2026-12-22 (the review's C8), what grew with a big show on a small computer:
+
+* **Undo** (`UndoHistory`) keeps 100 steps, each the project as it was. `GetProject` gives out the copy of a look
+  it gave out before while the look is the same (`LookCopy`, `_lookCopies`), so the steps share every look that
+  did not change: each copied every look, 4 MB a step with 512 memories on 16 universes. Nobody changes a look
+  that was given out; `PutProject` copies what it takes in (`Widened`).
+* **The parts of the lights each memory holds** (`PartsHeldBy`, `_partsHeld`) are worked out when a memory
+  is first asked about after a change of the project (`_projectChanges`), of the plan (`_roles`), a sequence
+  put in (`StoreSequence`) or a project put in (`PutProject`), not in `LatestMemory` for every frame and part.
+* **Moved faders** (`NoteMoved`): the newest level of each, in the order of their last moves, without searching
+  the list (`_movedAt`); a cue of a group moves a fader for each of its channels.
+* **The clock** (`DeskClock`) sends the channel faders of one round in one `ChannelsChanged` (more than one;
+  one goes as `ChannelChanged`), and the playback with only the effects and the sounds that changed since the
+  round before (`Playback.Partial`, `Lighter`), whole every 30th round (`WholeEvery`): a page that missed a
+  change has it within a second. Answers to questions and the playbacks of the hub's calls are whole. The page
+  merges a partial one (`takePlayback`).
+* **A level of a look** from the Memories table (`SetMemoryChannel`) goes to every page as
+  `MemoryChannelChanged`, not as the whole desk, after which every page fetched every look, the sequences, the
+  stack, the plan and the console again.
+
 ### The way back into a show
 
 What happens when the desk program stops in a show (`backend/DmxBox.Server/Recovery`, `Guard`), at the
@@ -2115,7 +2150,7 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1302 tests; Release handing lights back to their effects and to what held them, in a glide, a head's own place in a position preset, copies of effects in their fades and gone with their effect or lights, an effect's times from its start and one-shots that end themselves, Begins on the next beat or cycle (file version 26), a color fading in on a light without color, wings that mirror, a wandering shape that swings, live values ending at a stop, a homed pan or tilt going by its home, a stale plan refused and a new overlap of lights refused, a frame of 612 cells under 25 ms; the keys of the show pressed by the desk itself from a controller or OSC, page or not, and by the PC's page while it gives them a meaning of its own; the frame at rest at the socket after a cue, a preset, a sequence and an effect, the light faded out or held as the desk program ends, Art-Net ports ended dark, the timecode and the nodes' answers on one socket, a USB interface found again by its serial number, Open DMX frames never closer than 24 ms, MIDI devices opened again when the devices change, a box that drops out leaving a gap, one output's socket failing alone, outputs changed while live; Learn and Pause of a sequence ended by Clear and the stack going live, an effect's key that wins over a cue's fade, the level a fader call answers with, a memory held for a solo put back when its page goes, the attributes a sequence gives named in the playback, the report on the PC only; nothing in the background ends the program (a voice of the mixer that fails, a WAV with a cut last frame, the host told to go on), the log in files and the report, the last frame of a sequence counted, a box sent its output again after a second, a start of a sound at its place through the real engine, each part of a project imported alone with its lights by their places, backups per project and none without a project, requests of other pages refused but GET; the rig in 3D (trusses, heights, how a light hangs, the file of version 25,
+`dotnet test backend/DmxBox.sln` (1347 tests; a cue's pans and tilts gliding in its own time (file version 27), standing while the stack is paused, jumping with Next and Back; undo sharing the looks that did not change, the channel faders of a round in one message, the playback with only the effects and sounds that changed and whole every 30th round, a level from the Memories table sent alone; Release handing lights back to their effects and to what held them, in a glide, a head's own place in a position preset, copies of effects in their fades and gone with their effect or lights, an effect's times from its start and one-shots that end themselves, Begins on the next beat or cycle (file version 26), a color fading in on a light without color, wings that mirror, a wandering shape that swings, live values ending at a stop, a homed pan or tilt going by its home, a stale plan refused and a new overlap of lights refused, a frame of 612 cells under 25 ms; the keys of the show pressed by the desk itself from a controller or OSC, page or not, and by the PC's page while it gives them a meaning of its own; the frame at rest at the socket after a cue, a preset, a sequence and an effect, the light faded out or held as the desk program ends, Art-Net ports ended dark, the timecode and the nodes' answers on one socket, a USB interface found again by its serial number, Open DMX frames never closer than 24 ms, MIDI devices opened again when the devices change, a box that drops out leaving a gap, one output's socket failing alone, outputs changed while live; Learn and Pause of a sequence ended by Clear and the stack going live, an effect's key that wins over a cue's fade, the level a fader call answers with, a memory held for a solo put back when its page goes, the attributes a sequence gives named in the playback, the report on the PC only; nothing in the background ends the program (a voice of the mixer that fails, a WAV with a cut last frame, the host told to go on), the log in files and the report, the last frame of a sequence counted, a box sent its output again after a second, a start of a sound at its place through the real engine, each part of a project imported alone with its lights by their places, backups per project and none without a project, requests of other pages refused but GET; the rig in 3D (trusses, heights, how a light hangs, the file of version 25,
 example 3 in 3D); how phones and tablets reach the PC as Windows has it, with a pretend
 Windows: the network's profile, and Windows Firewall's rules for the program or for its port, a block rule winning
 and the default where no rule speaks; projects from anywhere through a pretend Open window: the file kept, Save
@@ -2209,7 +2244,7 @@ download checked by size and SHA-256, the stream of its steps, a GitHub that doe
 run.cmd; Pause of the stack's sounds (a paused voice of the mixer), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (496 tests of the page; the Begins row of an effect on the beat, a Release button, never an exact 0 for a position; a beat's flash of an effect sent down and up at once, a hidden page sending at once, the page telling when the keys of the faders are its own; When Lunet ends on the Outputs tab, on the PC only; news of a fader on its way is old, a solo that moves no channel fader, a fader of colors that keeps its mix, the notes left in Edit when they change elsewhere, Edit of the console off when the stack goes live, a flash let go with its button, keys let go on blur and none while offline, a dropped file refused, the notches of the wheel; the top bar says what failed in the background; the stage in 3D (the plan in meters, frames, beams, trusses, the
+`npm test -- --watch=false` (504 tests of the page; the Pan/tilt column of the Stack view kept through every edit of a cue and written on the cue sheet, a partial playback merged with what the page has, the channel faders of a round and a level of a look taken alone; the Begins row of an effect on the beat, a Release button, never an exact 0 for a position; a beat's flash of an effect sent down and up at once, a hidden page sending at once, the page telling when the keys of the faders are its own; When Lunet ends on the Outputs tab, on the PC only; news of a fader on its way is old, a solo that moves no channel fader, a fader of colors that keeps its mix, the notes left in Edit when they change elsewhere, Edit of the console off when the stack goes live, a flash let go with its button, keys let go on blur and none while offline, a dropped file refused, the notches of the wheel; the top bar says what failed in the background; the stage in 3D (the plan in meters, frames, beams, trusses, the
 scene, the rules of editing it, a light beside its truss on an arm, in `three-d.spec.ts`; the keys 2D and 3D, the slider
 Handles, the panel's 3D with its sliders and truss keys and trusses, a light on a truss moved on the plan); the marks of what each channel does over the Patch view's
 faders (`channel-roles.spec.ts`: letters, the names and ranges of a library's channels, fine channels), a press on one for its
@@ -2521,6 +2556,25 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **The review's batch 8b (2026-12-22):** the backend's 1347 tests pass, the page's 504 with lint. On a test copy
+  (port 5081), at 1366, 1600 and 1920 wide and on a phone: the Stack view has the column Pan/tilt (s) after Down,
+  "2.0" on a cue given 2 s and "—" on the others, the table inside its box at 1366 (the At key narrower below 1500
+  wide), nothing scrolling sideways; the cue sheet writes "Pan/tilt in 2 s" under With. On the live test desk a cue
+  of a group sent its channel faders in one message on each round (61 of them, no single ones), the playback went
+  partial 60 times and whole 3 times in 2.5 s, and a level from the Memories table went as one message, not as the
+  whole desk. The glide of the heads is tested in the desk program; not yet seen on real heads.
+* **The review's batch 8a (2026-12-22):** the backend's 1340 tests pass, the page's 500 with lint. On a test copy at
+  the four sizes: Settings, General shows Black out's time and the parked channels; a parked channel's level is
+  yellow over its fader on Main; Clear offers Put it back for ten seconds.
+* **The review's batch 7b (2026-12-22):** the backend's 1330 tests pass, the page's 499 with lint. On a test copy at
+  the four sizes: the LAN tab lists the devices in with Cut off, and About on a phone says when a newer version is
+  out.
+* **The review's batch 7a (2026-12-22):** the backend's 1326 tests pass, the page's 498 with lint. On a test copy at
+  the four sizes: the OSC panel with its own switch for the network and the senders allowed; the LAN tab; Save and
+  Load through the page as streams; on a phone every section's title on top, the faders of Sound, Master and Pulse
+  on their own line.
+* **The review's sixth batch (2026-12-21):** the backend's 1318 tests pass, the page's 498 with lint. On a test copy
+  at the four sizes: the meter with CLIP, Match for a sound's level, and Settings, Sound.
 * **The review's fifth batch (2026-12-21):** the backend's 1302 tests pass, the page's 496 with lint. On a test copy
   (port 5081), at 1366, 1600 and 1920 wide and on a phone: the Effects view shows Begins (At once, Next beat, Next
   cycle) for an effect on the beat, the chosen one lit; the console's Presets window shows a Release preset with its

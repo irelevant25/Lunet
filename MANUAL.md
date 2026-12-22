@@ -1317,7 +1317,7 @@ stopped during the cue's fade, it stays stopped).
 
 * **Cue sheet** (at the right of the view's title) shows the stack as a sheet to print, for rehearsals and
   for whoever calls the cues: every cue with its number, what it plays and its note, its value, Add,
-  Continue and Mute, its up, wait and down (a wait of 0 says GO: the cue waits for GO), the moment of a sound it
+  Continue, Mute and its time for pan and tilt ("Pan/tilt in 2 s"), its up, wait and down (a wait of 0 says GO: the cue waits for GO), the moment of a sound it
   comes at (At), skipped cues struck through, and a column **Called on** left empty to write in. **Print** hands it to the browser's printing, which
   can save it as a PDF too; the rest of the desk is left out, black on white.
 * **Go** (▶, after the number of every cue): Go to cue. While the stack is live it goes straight to that cue,
@@ -1395,7 +1395,14 @@ stopped during the cue's fade, it stays stopped).
   it runs as always, its moments for At too. It can be switched while the stack is live. A later cue of the
   same sound without Mute is heard; the muted one stays unheard on its way down, and Stack off stops it. A
   project with a muted cue is a file of version 11.
-* **At** (the column after Down) lets a cue come at a moment of a sound instead of GO, or at a time of a
+* **Pan/tilt (s)** (the column after Down): seconds for the heads of the cue to glide to where it points
+  them, from where they point at GO. Left empty, they jump there at GO, as a color wheel or a gobo does. The
+  light still comes in the cue's up time, and a movement effect on those heads moves them from where they
+  glide. It counts for the pans and tilts the cue gives: those of its memory's look or sequence, of its
+  fixture or group, or of its own channel; for a release, those of the cue it takes down. Pause holds the heads
+  where they are; Next, Back and a jump of a sound take them there at once. A cue of an effect or a sound has
+  none, nor has a step of a sequence. A project with such a cue is a file of version 27.
+* **At** (the column after Pan/tilt) lets a cue come at a moment of a sound instead of GO, or at a time of a
   timecode. Press it, choose the sound and type the moment (`1:15.5`, or `75.5` in seconds), or press **Now**
   while the sound plays to take where it is; for **Timecode**, the first in the list, type the time with its
   frame (`01:00:12:05`), or press Now while the timecode comes in (see [Timecode](#timecode)). **Use** gives

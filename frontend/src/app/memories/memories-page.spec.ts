@@ -157,6 +157,26 @@ describe('the desk page: the Memories view', () => {
     expect(cell(7).getAttribute('aria-label')).toMatch(/^Channel 7 \(U1\): \d+$/);
   });
 
+  it('a level another page gave a look comes alone, and no look is fetched again', async () => {
+    await show('/memories');
+    await press(button('Look at memory 2'));
+    const cell = (channel: number) =>
+      page.querySelectorAll<HTMLElement>('lm-memories-view table.matrix td')[channel - 1];
+    const fetches = () => connection.calls.filter((call) => call.method === 'GetMemories').length;
+    const before = fetches();
+
+    connection.emit('MemoryChannelChanged', 2, 5, 33);
+    await fixture.whenStable();
+    expect(cell(5).textContent?.trim()).toBe('33');
+
+    // an empty memory gets a look with that channel
+    connection.emit('MemoryChannelChanged', 9, 1, 120);
+    await fixture.whenStable();
+    expect(store.memoryStored()[8]).toBe(true);
+    expect(store.memoryLooks()[9][0]).toBe(120);
+    expect(fetches()).toBe(before);
+  });
+
   it('a double click on a cell of the memories view changes the level the memory gives the channel, and its note', async () => {
     connection.emit('ChannelNoteChanged', 6, 'Wash');
     await show('/memories');

@@ -359,6 +359,7 @@ internal sealed partial class Desk
             FinishLight(output, now);
             if (_roles.AttributeParts.Length > 0)
                 PutAttributes(output, now, down);
+            GlideCues(output, now);
 
             effects?.PutAttributes(output, touched: null);
 

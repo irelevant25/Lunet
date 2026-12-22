@@ -59,6 +59,7 @@
         <th scope="col">Up (s)</th>
         <th scope="col">Wait (s)</th>
         <th scope="col">Down (s)</th>
+        <th scope="col" title="Seconds for the heads to glide where the cue points them; empty: they jump at GO">Pan/tilt (s)</th>
         <th scope="col" title="The moment of a sound the cue comes at, instead of GO">At</th>
         <th scope="col"><span class="for-readers">Move, add a cue after, or take out</span></th>
         <th scope="col" title="Skipped: the stack passes over the cue; it can be switched while the stack is live, not for the cue that is on">Disabled</th>
@@ -159,6 +160,24 @@
               />
             }
           </td>
+          <!-- Pan/tilt: seconds for the heads to glide where the cue points them; empty, they jump at GO. A cue of an
+               effect or a sound points none. -->
+          <td after class="move">
+            @if (pointsHeads(step)) {
+              <input
+                type="text"
+                inputmode="decimal"
+                maxlength="5"
+                autocomplete="off"
+                placeholder="—"
+                [disabled]="live()"
+                [value]="moveText(step)"
+                [attr.aria-label]="'Cue ' + step.cue + ', seconds for pan and tilt to glide; empty: they jump'"
+                (change)="setMove(step, $event)"
+                (keydown.enter)="finish($event)"
+              />
+            }
+          </td>
           <!-- At: the moment of a sound the cue comes at. Also while the stack is live: a rehearsal sets them. -->
           <td after class="moment">
             <button
@@ -222,14 +241,14 @@
         </tr>
       } @empty {
         <tr>
-          <td class="empty" colspan="16">No cues yet. Add cue under this puts in the first one.</td>
+          <td class="empty" colspan="17">No cues yet. Add cue under this puts in the first one.</td>
         </tr>
       }
     </tbody>
     <!-- Add cue at the end of the table, where the new cue comes -->
     <tfoot>
       <tr>
-        <td class="add-row" colspan="16">
+        <td class="add-row" colspan="17">
           <button
             lmLamp
             type="button"

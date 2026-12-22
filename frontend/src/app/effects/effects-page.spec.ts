@@ -686,6 +686,33 @@ describe('the desk page: effects', () => {
     expect(store.effectPlaybacks().get(2)?.level).toBe(128);
   });
 
+  it('a playback with only the effects that changed keeps the others as they are; a whole one has them all', async () => {
+    connection.emit('EffectsChanged', [anEffect(1, { name: 'One' }), anEffect(2, { name: 'Two' })]);
+    const playbackOf = (number: number, phase: number) => ({
+      number,
+      running: true,
+      level: 255,
+      speed: 60,
+      size: 100,
+      spread: 100,
+      played: 255,
+      fading: false,
+      phase,
+      bpm: 60,
+      beats: null,
+      changed: false,
+    });
+    connection.emit('PlaybackChanged', { ...connection.playback, effects: [playbackOf(1, 0.1), playbackOf(2, 0.2)] });
+    connection.emit('PlaybackChanged', { ...connection.playback, effects: [playbackOf(1, 0.4)], partial: true });
+    await fixture.whenStable();
+    expect(store.effectPlaybacks().get(1)?.phase).toBe(0.4);
+    expect(store.effectPlaybacks().get(2)?.phase).toBe(0.2); // it did not change: the page keeps it
+
+    connection.emit('PlaybackChanged', { ...connection.playback, effects: [playbackOf(1, 0.5)] });
+    await fixture.whenStable();
+    expect(store.effectPlaybacks().has(2)).toBe(false); // a whole playback has every effect that has one
+  });
+
   it('the Effects view says when a sequence plays an effect whose fader is down, and its key is lit', async () => {
     connection.emit('EffectsChanged', [anEffect(2, { name: 'Pulse' })]);
     await show('/effects');

@@ -314,7 +314,7 @@ function whole(text: string, min: number, max: number): number | null {
 }
 
 /** Seconds from a text like "2", "1.5" or "1,5", rounded to tenths; null for any other text. */
-function secondsFrom(text: string): number | null {
+export function secondsFrom(text: string): number | null {
   const trimmed = text.trim().replace(',', '.');
   if (!/^\d+(\.\d*)?$|^\.\d+$/.test(trimmed)) return null;
   const tenths = Math.round(Number(trimmed) * 10) / 10;

@@ -1176,12 +1176,17 @@ export const GUIDES: readonly Guide[] = [
         text: 'How far up; seconds up, wait (0: it waits for GO) and down.',
       },
       {
+        target: `${CUE_ROW} td.move`,
+        title: 'Pan/tilt',
+        text: 'Seconds for the heads to glide where the cue points them; empty, they jump.',
+      },
+      {
         target: `${CUE_ROW} td.moment`,
         title: 'At',
         text: 'A moment of a sound: the cue comes then, by itself.',
       },
       {
-        target: `${CUE_ROW} > td:nth-child(15)`,
+        target: `${CUE_ROW} > td.row-keys:not(.go)`,
         frame: true,
         title: '▲ ▼ + ✕',
         text: 'Move it, put a cue after it, or take it out.',

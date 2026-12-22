@@ -15,7 +15,8 @@ internal sealed partial class Desk
     // keeps what stood under the first.
     private readonly Dictionary<(int Light, string Part), Gift> _gifts = [];
 
-    // Lights handed back in a time, gliding from where they were to where the rest has them now.
+    // Lights handed back in a time, gliding from where they were to where the rest has them now; and heads that a cue of
+    // the stack points in a time (Step.Move), gliding the same way where the faders and the memories point them.
     private readonly List<Glide> _glides = [];
 
     /// <summary>
@@ -140,27 +141,41 @@ internal sealed partial class Desk
     // pan or a tilt with its fine channel as one value of 16 bits) to where the rest has them now.
     private void GlideBack(byte[] output, double now)
     {
-        foreach (Glide glide in _glides)
+        foreach (Glide glide in _glides.Where(glide => !glide.Cue))
+            PutGlide(output, glide, now);
+    }
+
+    // Call with the lock held, on the output right after the attributes the faders and the memories give, before the
+    // effects: heads that a cue points in a time glide there, and a movement effect moves them from where they glide.
+    // While the stack is paused, they stand.
+    private void GlideCues(byte[] output, double now)
+    {
+        foreach (Glide glide in _glides.Where(glide => glide.Cue))
+            PutGlide(output, glide, _paused ? _pausedAt : now);
+    }
+
+    // One glide on the output: from where it started to where the rest has the channels now (a pan or a tilt with its
+    // fine channel as one value of 16 bits).
+    private void PutGlide(byte[] output, Glide glide, double now)
+    {
+        double done = Math.Clamp((now - glide.Start) / glide.Seconds, 0, 1);
+        foreach (int index in glide.Channels)
         {
-            double done = Math.Clamp((now - glide.Start) / glide.Seconds, 0, 1);
-            foreach (int index in glide.Channels)
+            if (index >= output.Length || index >= glide.From.Length || _roles.CoarseOfFine[index] is int coarse and >= 0 && glide.Channels.Contains(coarse))
+                continue;
+
+            int fine = _roles.FineOfCoarse[index];
+            if (fine >= 0 && fine < output.Length && glide.Channels.Contains(fine))
             {
-                if (index >= output.Length || index >= glide.From.Length || _roles.CoarseOfFine[index] is int coarse and >= 0 && glide.Channels.Contains(coarse))
-                    continue;
-
-                int fine = _roles.FineOfCoarse[index];
-                if (fine >= 0 && fine < output.Length && glide.Channels.Contains(fine))
-                {
-                    int from = (glide.From[index] << 8) | glide.From[fine];
-                    int to = (output[index] << 8) | output[fine];
-                    int value = (int)Math.Round(from + ((to - from) * done));
-                    output[index] = (byte)(value >> 8);
-                    output[fine] = (byte)(value & 0xff);
-                    continue;
-                }
-
-                output[index] = (byte)Math.Round(glide.From[index] + ((output[index] - glide.From[index]) * done));
+                int from = (glide.From[index] << 8) | glide.From[fine];
+                int to = (output[index] << 8) | output[fine];
+                int value = (int)Math.Round(from + ((to - from) * done));
+                output[index] = (byte)(value >> 8);
+                output[fine] = (byte)(value & 0xff);
+                continue;
             }
+
+            output[index] = (byte)Math.Round(glide.From[index] + ((output[index] - glide.From[index]) * done));
         }
     }
 
@@ -170,8 +185,88 @@ internal sealed partial class Desk
         if (_glides.Count == 0)
             return false;
 
-        _glides.RemoveAll(glide => now - glide.Start >= glide.Seconds + 0.1);
+        _glides.RemoveAll(glide => (glide.Cue && _paused ? _pausedAt : now) - glide.Start >= glide.Seconds + 0.1);
         return true;
+    }
+
+    // Call with the lock held, as a cue with a time for pan and tilt comes in: its heads glide from "from" over the
+    // channels given. A glide of an earlier cue lets go of those channels: the new one starts from where it had them.
+    private void StartCueGlide(double at, double seconds, byte[] from, HashSet<int> channels)
+    {
+        for (int index = _glides.Count - 1; index >= 0; index--)
+        {
+            Glide glide = _glides[index];
+            if (!glide.Cue || !glide.Channels.Any(channels.Contains))
+                continue;
+
+            int[] kept = [.. glide.Channels.Where(channel => !channels.Contains(channel))];
+            if (kept.Length == 0)
+                _glides.RemoveAt(index);
+            else
+                _glides[index] = glide with { Channels = kept };
+        }
+
+        _glides.Add(new Glide(at, seconds, from, [.. channels.Order()], Cue: true));
+    }
+
+    // Call with the lock held, as the stack goes on after a pause: the heads a cue glides go on from where they stood.
+    private void ShiftCueGlides(double gap)
+    {
+        for (int index = 0; index < _glides.Count; index++)
+        {
+            if (_glides[index].Cue)
+                _glides[index] = _glides[index] with { Start = _glides[index].Start + gap };
+        }
+    }
+
+    // Call with the lock held. Where the lights point now, before the effects move them: the attributes the faders and
+    // the memories give, with the heads a cue glides where they are on their way. The light in it is not worked out.
+    private byte[] PositionsNow(double now)
+    {
+        byte[] output = _channels[..Channels];
+        if (_roles.AttributeParts.Length > 0)
+            PutAttributes(output, now, SoloFaders().Down);
+        GlideCues(output, now);
+        return output;
+    }
+
+    // Call with the lock held. The pans and tilts (with their fine channels, channel 1 at 0) that a cue's step points: of
+    // a memory, those of the parts its look or its sequence holds; of a fixture or a group, those its look gives; of a
+    // channel, the channel itself; of a release, those of the step it takes down.
+    private HashSet<int> PointedBy(Step step)
+    {
+        var channels = new HashSet<int>();
+        if (step.IsRelease)
+        {
+            if (_stack.Find(entry => entry.Id == step.Number) is { Step.IsRelease: false } released)
+                channels.UnionWith(PointedBy(released.Step));
+            return channels;
+        }
+
+        if (!step.GivesLight)
+            return channels;
+
+        FixtureLooks.Part[] given = step.IsLights ? LookOfLights(step) : [];
+        foreach (int[] part in _roles.AttributeParts)
+        {
+            if (!part.Any(Points))
+                continue;
+
+            bool points = step.IsLights ? given.Any(each => each.Attribute && Array.IndexOf(part, each.Channel) >= 0)
+                : !step.IsMemory ? Array.IndexOf(part, step.Number - 1) >= 0
+                : _memories[step.Number - 1] is { } look ? LookHolds(look, part)
+                : _sequences[step.Number - 1] is { } sequence && SequenceHolds(sequence, part);
+            if (points)
+                channels.UnionWith(part.Where(Points));
+        }
+
+        return channels;
+    }
+
+    // True for a channel (channel 1 at 0) of where a light points: a pan, a tilt or a fine channel of one.
+    private bool Points(int channel)
+    {
+        return _roles.Attribute[channel] && !_roles.Jumps[channel];
     }
 
     // A preset's gift to one light and part: the channel faders under it, as they stood before it with the stamp of the
@@ -185,6 +280,7 @@ internal sealed partial class Desk
         public List<LiveRun> Left { get; } = [];
     }
 
-    // Lights handed back in a time: from when, how long, the output then, and their channels.
-    private sealed record Glide(double Start, double Seconds, byte[] From, int[] Channels);
+    // Lights handed back in a time, or heads a cue points in a time ("Cue"): from when, how long, the output then, and
+    // their channels.
+    private sealed record Glide(double Start, double Seconds, byte[] From, int[] Channels, bool Cue = false);
 }

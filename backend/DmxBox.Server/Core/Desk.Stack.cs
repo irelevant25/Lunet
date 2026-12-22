@@ -44,8 +44,11 @@ internal sealed partial class Desk
     // The faders the stack is moving right now.
     private readonly Dictionary<Fader, FaderMove> _moves = [];
 
-    // The faders the stack has moved since the last Tick, for the UIs.
-    private readonly List<FaderMoved> _moved = [];
+    // The faders moved since the last Tick, for the UIs: the newest level of each, in the order of their last moves. A
+    // fader moved again leaves an empty place where it stood, which "_movedAt" knows: a cue of a group of lights moves a
+    // fader for each of their channels, and searching the list for each was work that grew with its square.
+    private readonly List<FaderMoved?> _moved = [];
+    private readonly Dictionary<(bool Memory, bool Effect, bool Sound, int Number), int> _movedAt = [];
 
     // While the stack goes from one step to the next, the light of the faders that take part in
     // it (those of the step that is left, on their way down, and those of the step that comes, on
@@ -101,7 +104,7 @@ internal sealed partial class Desk
             SettleSounds(now);
             FollowSoundTimes(now);
             LeaveEndedSounds();
-            bool moving = _moved.Any(moved => !moved.Sound) || (_crossfade is not null && !_paused) || SequencesMove(now) || effects || fades || ComingBack(now)
+            bool moving = _moved.Any(moved => moved is { Sound: false }) || (_crossfade is not null && !_paused) || SequencesMove(now) || effects || fades || ComingBack(now)
                 || GoingOut(now);
 
             // One change more on the first tick after the last move, as the clock does for the pages: the last
@@ -111,10 +114,28 @@ internal sealed partial class Desk
                 _outputChanges++;
 
             _outputMoving = moving;
-            FaderMoved[] moved = [.. _moved];
-            _moved.Clear();
+            FaderMoved[] moved = [.. _moved.Where(each => each.HasValue).Select(each => each!.Value)];
+            ForgetMoved();
             return moved;
         }
+    }
+
+    // Call with the lock held: a fader at a new level, for the UIs on the next round.
+    private void NoteMoved(FaderMoved moved)
+    {
+        var key = (moved.Memory, moved.Effect, moved.Sound, moved.Number);
+        if (_movedAt.TryGetValue(key, out int at))
+            _moved[at] = null;
+
+        _movedAt[key] = _moved.Count;
+        _moved.Add(moved);
+    }
+
+    // Call with the lock held: the moved faders are told, or no longer of interest.
+    private void ForgetMoved()
+    {
+        _moved.Clear();
+        _movedAt.Clear();
     }
 
     /// <summary>Copies the stack for the UI.</summary>

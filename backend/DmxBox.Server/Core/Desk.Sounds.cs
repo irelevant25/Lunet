@@ -369,8 +369,7 @@ internal sealed partial class Desk
             return;
 
         run.Level = level;
-        _moved.RemoveAll(moved => moved.Sound && moved.Number == index + 1);
-        _moved.Add(new FaderMoved(Memory: false, index + 1, level) { Sound = true });
+        NoteMoved(new FaderMoved(Memory: false, index + 1, level) { Sound = true });
     }
 
     // Call with the lock held. True while the fader of a sound is the hand's (its key, the fader, MIDI):
@@ -436,8 +435,7 @@ internal sealed partial class Desk
                 if (level != run.Level || !run.Moving)
                 {
                     run.Level = level;
-                    _moved.RemoveAll(moved => moved.Sound && moved.Number == index + 1);
-                    _moved.Add(new FaderMoved(Memory: false, index + 1, level) { Sound = true });
+                    NoteMoved(new FaderMoved(Memory: false, index + 1, level) { Sound = true });
                 }
             }
 

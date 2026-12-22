@@ -304,6 +304,47 @@ public sealed class PlaybackHubTests
     }
 
     [Fact]
+    public async Task TheChannelsACueMovesGoInOneMessageAndThePlaybackCarriesOnlyWhatChanged()
+    {
+        var time = new ManualTime();
+        var desk = new Desk(time);
+        var uis = new Listener();
+        var clock = new DeskClock(desk, uis, Microsoft.Extensions.Logging.Abstractions.NullLogger<DeskClock>.Instance);
+
+        // a cue of a bar of four cells moves its twelve channel faders: one message for them on each round
+        desk.SetStage(Effects.EffectRuleTests.Plan(Effects.EffectRuleTests.Bar()));
+        desk.AddStackStep(new Step(Step.Fixture, 4, 255, Up: 1, Wait: 0, Down: 0));
+        desk.SetEffect(new Effect(1, "Pulse", Effect.IntensityKind, "pulse"));
+        desk.SetEffect(new Effect(2, "Still", Effect.IntensityKind, "pulse"));
+        desk.SetStackLive(true);
+        time.Pass(0.5);
+        await clock.StepAsync();
+        string moved = Assert.Single(uis.Messages, message => message.StartsWith("ChannelsChanged", StringComparison.Ordinal));
+        Assert.Equal(Enumerable.Range(41, 12), moved.Split(' ')[1].Split(',').Select(int.Parse).Order());
+        Assert.DoesNotContain(uis.Messages, message => message.StartsWith("ChannelChanged", StringComparison.Ordinal));
+
+        // the first playback is whole; the next carry only the effects that changed: the one that runs, not the other
+        Playback first = Assert.Single(uis.Playbacks);
+        Assert.False(first.Partial);
+        Assert.Equal([1, 2], first.Effects.Select(effect => effect.Number));
+        desk.SetEffectControl(1, "go", 1);
+        for (int round = 1; round < 30; round++)
+        {
+            time.Pass(0.033);
+            await clock.StepAsync();
+        }
+
+        Assert.All(uis.Playbacks.Skip(1), playback => Assert.True(playback.Partial));
+        Assert.Equal([1], uis.Playbacks[^1].Effects.Select(effect => effect.Number));
+
+        // every 30th is whole again: a page that missed a change has it then
+        time.Pass(0.033);
+        await clock.StepAsync();
+        Assert.False(uis.Playbacks[^1].Partial);
+        Assert.Equal([1, 2], uis.Playbacks[^1].Effects.Select(effect => effect.Number));
+    }
+
+    [Fact]
     public async Task WhileAnEffectRunsEveryRoundOfTheClockCarriesThePlayback()
     {
         var time = new ManualTime();
@@ -409,9 +450,19 @@ public sealed class PlaybackHubTests
 
         public Task ChannelChanged(int channel, int value) => Note($"ChannelChanged {channel} {value}");
 
+        public Task ChannelsChanged(int[] channels, int[] values) => Note($"ChannelsChanged {string.Join(',', channels)} {string.Join(',', values)}");
+
         public Task MemoryLevelChanged(int memory, int value) => Note($"MemoryLevelChanged {memory} {value}");
 
-        public Task PlaybackChanged(Playback playback) => Note($"PlaybackChanged {playback.Stack.State}");
+        public Task MemoryChannelChanged(int memory, int channel, int value) => throw new NotSupportedException();
+
+        public List<Playback> Playbacks { get; } = [];
+
+        public Task PlaybackChanged(Playback playback)
+        {
+            Playbacks.Add(playback);
+            return Note($"PlaybackChanged {playback.Stack.State}");
+        }
 
         public Task MasterChanged(int value) => throw new NotSupportedException();
 
