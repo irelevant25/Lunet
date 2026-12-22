@@ -9,6 +9,16 @@
   >
     {{ state.updating() ?? 'Look for newer lists' }}
   </button>
+  @if (state.info()?.downloaded && state.updating() === null) {
+    <button
+      type="button"
+      class="look"
+      title="Back to the lists that came with Lunet: the newer lists go"
+      (click)="state.useBuiltInLists()"
+    >
+      Built-in lists
+    </button>
+  }
 </div>
 
 <label class="find">

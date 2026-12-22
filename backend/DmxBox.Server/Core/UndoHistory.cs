@@ -121,6 +121,21 @@ internal sealed class UndoHistory
         }
     }
 
+    /// <summary>The hashes of the sound files the steps to go back and forward to name: they may come back.</summary>
+    public HashSet<string> SoundHashes()
+    {
+        lock (_lock)
+        {
+            return
+            [
+                .. _undo.Concat(_redo)
+                    .SelectMany(entry => entry.Content.Sounds)
+                    .OfType<Sound>()
+                    .Select(sound => sound.Hash),
+            ];
+        }
+    }
+
     /// <summary>Forgets every step, as after loading a project.</summary>
     public void Clear()
     {

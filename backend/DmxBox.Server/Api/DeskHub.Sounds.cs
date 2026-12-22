@@ -165,6 +165,27 @@ internal partial class DeskHub
         return _sound.View();
     }
 
+    /// <summary>The sound files this PC keeps for the projects: how many and how big (Settings, Sound). Only for a page on the PC.</summary>
+    public SoundStoreView GetSoundStore()
+    {
+        RequireLocal(SoundDeviceOnThePc);
+        return _soundFiles.Size();
+    }
+
+    /// <summary>
+    /// Deletes the sound files that neither the open project nor its steps of undo and redo name (Settings, Sound): the
+    /// store only grew. A saved project keeps its own files in its ZIP, and gives them back when it is loaded. Only from a
+    /// page on the PC.
+    /// </summary>
+    /// <returns>What the store keeps then.</returns>
+    public SoundStoreView ClearUnusedSounds()
+    {
+        RequireLocal(SoundDeviceOnThePc);
+        var keep = new HashSet<string>(_desk.GetProject().Content.Sounds.OfType<Sound>().Select(sound => sound.Hash), StringComparer.Ordinal);
+        keep.UnionWith(_history.SoundHashes());
+        return _soundFiles.ClearUnused(keep);
+    }
+
     /// <summary>Takes another device of the sound, other outputs or another device to listen on. Only from a page on the PC.</summary>
     /// <param name="setup">The device ("" for Windows' default), the pair of outputs from 1, the device to listen on.</param>
     public SoundOutputView SetSoundOutput(SoundSetup setup)

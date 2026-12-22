@@ -124,6 +124,40 @@ public sealed class FixtureLibraryTests : IDisposable
         Assert.False(File.Exists(Downloaded));
     }
 
+    [Fact]
+    public async Task NewerListsThatLostManyLightsAreRefusedAndBuiltInListsTakesTheListsBack()
+    {
+        // Lunet carries ten lights of the Open Fixture Library; its repository now shows one (a change of its form)
+        var github = new PretendLibraries { OflCommit = "new-ofl" };
+        (string Source, string Sha)[] ten = [.. Enumerable.Range(1, 10).Select(number => ($"maker/spot{number}", $"sha-{number}")), ("Maker/Bar.qxf", "sha-bar")];
+        var library = new FixtureLibrary(Downloaded, () => Carried(github.Lists("old-ofl", "old-qlc", ten)));
+        var update = new LightsUpdate(new HttpClient(github), api: "https://api.test", raw: "https://raw.test");
+        DeskException lost = await Assert.ThrowsAsync<DeskException>(async () =>
+        {
+            await foreach (LightsStep _ in library.UpdateAsync(update, CancellationToken.None))
+            {
+            }
+        });
+        Assert.Equal("The newer lists have only 1 of the 10 lights of the Open Fixture Library: they are not taken. A newer Lunet may read them.", lost.Message);
+        Assert.False(File.Exists(Downloaded));
+        Assert.Equal(10, library.Info.Ofl);
+
+        // newer lists that are fine are taken; Built-in lists goes back to those Lunet carries
+        var fine = new FixtureLibrary(Downloaded, () => Carried(github.Lists("old-ofl", "old-qlc", ("maker/spot", "sha-spot"), ("Maker/Bar.qxf", "sha-bar"))));
+        github.OflFiles["maker/wash.json"] = ("sha-wash", Spot("Wash"));
+        await foreach (LightsStep _ in fine.UpdateAsync(update, CancellationToken.None))
+        {
+        }
+
+        Assert.True(fine.Info.Downloaded);
+        Assert.Equal("Wash", fine.Find("maker/wash")?.Model);
+        Assert.True(fine.UseBuiltIn());
+        Assert.False(fine.Info.Downloaded);
+        Assert.Null(fine.Find("maker/wash"));
+        Assert.False(File.Exists(Downloaded));
+        Assert.False(fine.UseBuiltIn());   // they are in use already
+    }
+
     // ---------------------------------------------------------------- the pretend libraries
 
     private static string Spot(string name) => $$"""

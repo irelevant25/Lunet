@@ -57,6 +57,16 @@ public sealed class UndoHistoryTests
     }
 
     [Fact]
+    public void TheStepsNameTheSoundsTheyMayBringBack()
+    {
+        // a sound taken out of the project: its file must stay while undo can bring it back (Clear unused sounds)
+        var rain = new Sound(1, "Rain", "rain.wav", "0123456789abcdef0123456789abcdef") { Seconds = 1 };
+        Change("sound 1", () => _desk.SetSound(rain));
+        Change("taking out sound 1", () => _desk.DeleteSound(1));
+        Assert.Contains(rain.Hash, _history.SoundHashes());
+    }
+
+    [Fact]
     public void StepsGoBackOneAfterTheOther()
     {
         Change("the note of channel 1", () => _desk.SetChannelNote(1, "Front"));

@@ -96,6 +96,28 @@ describe('the desk page: the Patch view', () => {
     await fixture.whenStable();
   }
 
+  it('newer lists in use offer Built-in lists, which takes back the lists that came with Lunet', async () => {
+    let downloaded = true;
+    vi.stubGlobal('fetch', async (url: string) => {
+      const lists =
+        url === '/api/library'
+          ? { ...(LISTS['/api/library'] as object), info: { listed: 1765400000000, ofl: 1, qlc: 0, downloaded } }
+          : LISTS[url];
+      return { ok: lists !== undefined, status: lists !== undefined ? 200 : 404, json: async () => lists };
+    });
+    const builtIn = () =>
+      [...page.querySelectorAll<HTMLButtonElement>('lm-patch-library .head button')].find(
+        (key) => key.textContent?.trim() === 'Built-in lists',
+      );
+    await show('/patch');
+    await until(() => !!builtIn());
+
+    downloaded = false; // the desk program goes back to its own lists
+    await press(builtIn()!);
+    expect(connection.methods()).toContain('UseBuiltInLights');
+    await until(() => !builtIn());
+  });
+
   it('shows each light of the patch as a block in its color over its channels, and the faders of the universe', async () => {
     await patchWith(
       stageLight(1, 'Spot', 1, 'PTD', null, 2, 2),

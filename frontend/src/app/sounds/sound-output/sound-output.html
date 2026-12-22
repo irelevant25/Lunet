@@ -57,6 +57,23 @@
   @if (listening(); as said) {
     <p class="state" [class.bad]="current.listenState !== 'playing'" role="status">{{ said }}</p>
   }
+  <!-- the sound files kept on the PC, which only grew: Clear unused deletes those nothing uses -->
+  @if (files(); as kept) {
+    <div class="files">
+      <p class="state">
+        Sound files kept on this PC: {{ kept.files }} {{ kept.files === 1 ? 'file' : 'files' }},
+        {{ size(kept.bytes) }}.
+      </p>
+      <button
+        type="button"
+        title="Deletes the sound files neither the open project nor its undo steps use; a saved project keeps its own"
+        [disabled]="clearing()"
+        (click)="clearUnused()"
+      >
+        Clear unused
+      </button>
+    </div>
+  }
 } @else if (asked()) {
   <p class="state">The sound is set up on the PC the desk program runs on: its device and its outputs.</p>
 }

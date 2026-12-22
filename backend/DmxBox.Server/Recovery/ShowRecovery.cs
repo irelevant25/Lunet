@@ -46,7 +46,11 @@ internal sealed class ShowRecovery
     private const string Format = "lumenet-show-state";
     private const int Version = 1;
 
-    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web);
+    // A number without end ("Infinity") is written and read as such: one in the state must never stop it from being kept.
+    private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
+    {
+        NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals,
+    };
 
     private readonly Lock _lock = new();
     private readonly string _path;
@@ -377,9 +381,9 @@ internal sealed class ShowRecovery
             File.Move(temporary, _path, overwrite: true);
             _writeFailed = false;
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or JsonException)
         {
-            // Tried again at the next round; told once, not every second.
+            // Tried again at the next round; told once, not every second. A value JSON cannot hold is told the same way.
             if (!_writeFailed)
                 _log.LogWarning("The live show cannot be kept in {File}: {Reason}", _path, e.Message);
             _writeFailed = true;

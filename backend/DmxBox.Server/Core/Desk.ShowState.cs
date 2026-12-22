@@ -252,7 +252,9 @@ internal partial class Desk
                     state.SequenceCuts[index + 1] = cut;
             }
 
-            state.SequenceLearn = _sequenceLearn is { } learn ? new SequenceLearnState(learn.Memory, learn.Step, learn.StepStart, learn.HoldAt) : null;
+            state.SequenceLearn = _sequenceLearn is { } learn
+                ? new SequenceLearnState(learn.Memory, learn.Step, learn.StepStart, double.IsFinite(learn.HoldAt) ? learn.HoldAt : null)
+                : null;
             return state;
         }
     }
@@ -364,7 +366,7 @@ internal partial class Desk
                 _sequenceCuts[memory - 1] = cut;
             _sequenceLearn = state.SequenceLearn is { } learn && learn.Memory >= 1 && learn.Memory <= MemoryCount
                 && _sequences[learn.Memory - 1] is { } learned && learn.Step < learned.Steps.Length
-                    ? new SequenceLearn(learn.Memory, learn.Step, learn.StepStart, learn.HoldAt)
+                    ? new SequenceLearn(learn.Memory, learn.Step, double.IsFinite(learn.StepStart) ? learn.StepStart : 0, learn.HoldAt ?? double.PositiveInfinity)
                     : null;
 
             RestoreSounds(state, gap, soundFade, now);

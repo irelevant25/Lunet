@@ -155,6 +155,17 @@ export class PatchState {
     }
   }
 
+  /** Back to the lists Lunet carries, as it came: the newer lists go (on the PC the desk program runs on). */
+  async useBuiltInLists(): Promise<void> {
+    try {
+      await this.connection.invoke('UseBuiltInLights');
+      this.say('The lists that came with Lunet are in use again.', false);
+      await this.loadLibrary();
+    } catch (error) {
+      this.say(error instanceof Error ? error.message : String(error), true);
+    }
+  }
+
   say(text: string, bad: boolean): void {
     this.message.set({ text, bad });
   }

@@ -85,6 +85,21 @@ public sealed class ShowStateTests
     }
 
     [Fact]
+    public void ASequenceWhoseLearnWaitsForItsFirstGoIsKeptAndComesBackWaiting()
+    {
+        // held nowhere yet: a number without end, which JSON has no place for, stopped the whole state from being kept
+        _desk.SetSequence(6, loop: true, [new Step(Step.Channel, 22, 255, 0, 1, 0), new Step(Step.Channel, 23, 255, 0, 1, 0)]);
+        _desk.LearnSequence(6, true);
+        _desk.SetChannel(1, 10);
+
+        ShowState state = ThroughJson(_desk.TakeShowState());
+        Assert.Null(state.SequenceLearn?.HoldAt);
+        (Desk desk, _, _) = Restart();
+        desk.RestoreShowState(state, soundFade: 0);
+        Assert.Equal((6, 0), desk.SequenceLearning);
+    }
+
+    [Fact]
     public void ADeskWithNothingUpAndTheStackOffHasNothingToContinue()
     {
         _desk.AddStackStep(ChannelStep(1));

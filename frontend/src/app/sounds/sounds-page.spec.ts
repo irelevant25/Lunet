@@ -841,6 +841,31 @@ describe('the desk page: sounds', () => {
     expect(connection.last('SetSound')![0]).toMatchObject({ number: 1, decibels: -4.5 });
   });
 
+  it('Settings, Sound says how much the sound files kept on the PC take, and Clear unused deletes those nothing uses', async () => {
+    connection.soundOutput = {
+      devices: [{ id: 'd1', name: 'Speakers', channels: 2 }],
+      device: '',
+      outputs: 1,
+      state: 'playing',
+      name: 'Speakers',
+      channels: 2,
+      listen: false,
+      listenDevice: '',
+      listenState: '',
+      listenName: '',
+    };
+    await show('/settings#sound');
+    await until(() => !!page.querySelector('lm-sound-output .files'));
+    expect(page.querySelector('lm-sound-output .files .state')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(
+      'Sound files kept on this PC: 3 files, 4 MB.',
+    );
+
+    await press([...page.querySelectorAll<HTMLButtonElement>('lm-sound-output .files button')].find((key) => key.textContent?.trim() === 'Clear unused')!);
+    await until(() => connection.methods().includes('ClearUnusedSounds'));
+    await until(() => (page.querySelector('lm-sound-output .files .state')?.textContent ?? '').includes('1 file,'));
+    expect(store.notice()).toBe('2 sound files nothing used went: 2 MB.');
+  });
+
   it('Settings sets the device of the sound, its outputs and the device to listen on, on the PC', async () => {
     connection.soundOutput = {
       devices: [
@@ -919,7 +944,7 @@ describe('the desk page: sounds', () => {
     });
     await fixture.whenStable();
     expect(
-      [...page.querySelectorAll('lm-sound-output .state')].map((line) => line.textContent?.trim()),
+      [...page.querySelectorAll('lm-sound-output > .state')].map((line) => line.textContent?.trim()),
     ).toEqual(['Plays on Line out, 4 outputs.', 'Listening on Line out.']);
     connection.emit('SoundOutputChanged', {
       ...connection.soundOutput!,

@@ -231,6 +231,9 @@ export class FakeConnection {
   soundMatch: Sound | null = null;
   /** The device of the sound, as the backend answers "GetSoundOutput": none (a page not on the PC) unless a test gives it. */
   soundOutput: SoundOutput | undefined = undefined;
+  /** The sound files kept on the PC, as the backend answers "GetSoundStore", and after "ClearUnusedSounds". */
+  soundStore = { files: 3, bytes: 3_500_000 };
+  soundStoreCleared = { files: 1, bytes: 1_200_000 };
   /** The MIDI of the PC, as the backend answers "GetMidi": none (a desk program from before MIDI) unless a test gives it. */
   midi: MidiState | undefined = undefined;
   /** The messages that came in from the controllers, as "WatchMidi" answers. */
@@ -392,6 +395,8 @@ export class FakeConnection {
     if (method === 'GetSounds') return this.sounds;
     if (method === 'MatchSoundLevel') return this.soundMatch;
     if (method === 'GetSoundOutput') return this.soundOutput;
+    if (method === 'GetSoundStore') return this.soundStore;
+    if (method === 'ClearUnusedSounds') return this.soundStoreCleared;
     if (method === 'SetSoundOutput')
       return (this.soundOutput = { ...this.soundOutput!, ...(args[0] as SoundSetup) });
     if (method === 'PreviewEffectLights') return this.effectLights;
@@ -539,6 +544,7 @@ export const QUESTIONS = [
   // the sounds of the project, and the device of the sound (asked for by the Sounds view)
   'GetSounds',
   'GetSoundOutput',
+  'GetSoundStore',
   // the MIDI controllers of the PC: asked for on connecting, the keys claimed when the page is used,
   // the lamps and the pages told, the list of messages watched while the MIDI panel is shown
   'GetMidi',

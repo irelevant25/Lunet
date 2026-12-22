@@ -1219,7 +1219,7 @@ export const GUIDES: readonly Guide[] = [
       {
         target: 'lm-patch-library .look',
         title: 'Look for newer lists',
-        text: 'Asks the internet for newer lists of lights; Lunet keeps them.',
+        text: 'Asks the internet for newer lists of lights; Lunet keeps them. Built-in lists, beside it while they are in use, goes back.',
       },
       {
         target: 'lm-patch-library .find input',

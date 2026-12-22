@@ -129,8 +129,12 @@ internal sealed record GiftChannelState(int Channel, int Under, long Claim, int?
 /// <summary>A fade of a channel fader on its way: the channel (from 1), from when (desk seconds), how long, from where to where, and its fine channel (from 0, -1 for none).</summary>
 internal sealed record ChannelFadeState(int Channel, double Start, double Seconds, int From, int To, int Fine);
 
-/// <summary>A sequence being learned: its memory, the step that stands (from 0), when that started and where it is held, in the time of the sequence.</summary>
-internal sealed record SequenceLearnState(int Memory, int Step, double StepStart, double HoldAt);
+/// <summary>
+/// A sequence being learned: its memory, the step that stands (from 0), when that started and where it is held, in the
+/// time of the sequence; null where it is held nowhere yet (Learn waits for its first GO). A number without end has no
+/// place in JSON: written so, it stopped the show from being kept at all in that moment.
+/// </summary>
+internal sealed record SequenceLearnState(int Memory, int Step, double StepStart, double? HoldAt);
 
 /// <summary>
 /// A sound as it plays: its fader and the move of it, whether it plays and where in its file, and whether

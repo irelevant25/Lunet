@@ -52,3 +52,34 @@ select {
 .state.bad {
   color: var(--system);
 }
+
+/* the sound files kept on the PC, with the key that clears those nothing uses */
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+/* a key that looks like the fields of the panel, as on the Backup tab */
+.files button {
+  box-sizing: border-box;
+  min-height: 28px;
+  padding: 2px 10px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--well);
+  color: var(--legend);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.files button:hover:not(:disabled) {
+  border-color: var(--legend-dim);
+}
+
+.files button:disabled {
+  cursor: default;
+  opacity: 0.4;
+}

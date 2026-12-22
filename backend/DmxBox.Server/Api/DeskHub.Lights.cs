@@ -13,6 +13,21 @@ internal partial class DeskHub
     }
 
     /// <summary>
+    /// Back to the lists of lights Lunet carries: the newer lists an update kept go (a key on the Patch view while they
+    /// are in use). Only from the PC. Every page hears of it (LightsChanged).
+    /// </summary>
+    /// <returns>How the lists stand then.</returns>
+    public async Task<LightsInfo> UseBuiltInLights()
+    {
+        if (!IsLocal)
+            throw new HubException("The lists of lights are chosen on the PC the desk program runs on.");
+
+        if (_lights.UseBuiltIn())
+            await Clients.All.LightsChanged(_lights.Info);
+        return _lights.Info;
+    }
+
+    /// <summary>
     /// Look for newer lists: the libraries' repositories on GitHub are read again, only the files that changed,
     /// and newer lists are kept and used from then on. It takes from a few seconds to a few minutes, so it
     /// answers as a stream: how far it is, and at the end how the lists stand with a sentence for the page.

@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DeskConnection } from '../../desk/desk-connection';
 import { DeskStore } from '../../desk/desk-store';
+import type { SoundStoreView } from '../../desk/hub-contract';
 import { SoundOutput, SoundSetup } from '../sounds';
 
 /**
@@ -26,6 +27,10 @@ export class SoundOutputPanel {
   protected readonly output = signal<SoundOutput | null>(null);
   /** False until the first answer came. */
   protected readonly asked = signal(false);
+  /** The sound files the desk program keeps on the PC: how many and how big; null until asked, or elsewhere. */
+  protected readonly files = signal<SoundStoreView | null>(null);
+  /** True while Clear unused runs. */
+  protected readonly clearing = signal(false);
 
   /** The pairs of outputs of the device in use: "1 and 2", "3 and 4" ... */
   protected readonly pairs = computed(() => {
@@ -117,7 +122,39 @@ export class SoundOutputPanel {
     } catch {
       this.output.set(null);
     }
+    // the sound files kept on the PC: asked only where the sound is set up, as the PC's page; a desk program from
+    // before does not answer
+    try {
+      this.files.set(this.output() ? ((await this.connection.invoke('GetSoundStore')) ?? null) : null);
+    } catch {
+      this.files.set(null);
+    }
     this.asked.set(true);
+  }
+
+  /** The size of the sound files, as a person says it: "1.2 GB", "340 MB". */
+  protected size(bytes: number): string {
+    return bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : bytes >= 1e6 ? `${Math.round(bytes / 1e6)} MB` : `${Math.round(bytes / 1e3)} KB`;
+  }
+
+  /** Deletes the sound files nothing uses: neither the open project nor its undo steps. Saved projects keep their own. */
+  protected async clearUnused(): Promise<void> {
+    const before = this.files();
+    this.clearing.set(true);
+    try {
+      const left = await this.connection.invoke('ClearUnusedSounds');
+      this.files.set(left);
+      const went = (before?.files ?? 0) - left.files;
+      this.store.tell(
+        went > 0
+          ? `${went} sound ${went === 1 ? 'file' : 'files'} nothing used went: ${this.size((before?.bytes ?? 0) - left.bytes)}.`
+          : 'Every sound file kept is in use.',
+      );
+    } catch (error) {
+      this.store.tell((error as Error).message);
+    } finally {
+      this.clearing.set(false);
+    }
   }
 
   private async change(part: Partial<SoundSetup>): Promise<void> {

@@ -437,7 +437,10 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     the libraries still call it (HES and Claypaky work the same way), and a word may leave out spaces and
     dashes ("flatpro" finds Flat Pro). Each light says its list (OFL, QLC+ or Jahoda); a model in two is there
     twice. **Look for newer lists** asks GitHub for the lists as they are now, on the PC the desk program runs
-    on: only the files that changed are fetched, and Lunet keeps the newer lists beside its LAN password.
+    on: only the files that changed are fetched, and Lunet keeps the newer lists beside its LAN password. Newer
+    lists that have far fewer lights of a library than those in use (a tenth or more gone: a change upstream this
+    Lunet does not read) are not taken, and the line says so. While newer lists are in use, **Built-in lists**
+    beside the key goes back to those that came with Lunet.
   * **Adding:** drag a light from the list onto an address of the map, or choose it (and its mode) and press
     **Add**: it goes on the first free channels of the universe shown, named after the model or the kind and
     numbered ("RGB 1", "RGB 2"), in the next of eight colors.
@@ -1851,6 +1854,13 @@ they go on, on the device Windows takes in its place.
 
 **Over full scale** says what happens when all sounds together go over full scale: **Cut (CLIP lights)**, as
 at first, or **Rounded off softly**, a little quieter near full scale and without the harsh sound of cutting.
+
+**Sound files kept on this PC** says how many sound files Lunet keeps for the projects, and how much room they
+take: every file ever added stays there until **Clear unused**, which deletes those neither the open project nor
+its steps of Undo and Redo use. A saved project keeps its own sound files in its ZIP and brings them back when it
+is loaded. Lunet takes no new sound file that would leave less than 1 GB free on the disk (the autosave and the
+show it keeps need room); a kept file that is no longer whole gives way to a good copy when the same sound is
+added again.
 
 **LISTEN** plays what goes out once more on a second device of the PC, in stereo: headphones or the
 speakers of the PC, while the device of the sound feeds a mixing desk. Choose that device in the Sound tab

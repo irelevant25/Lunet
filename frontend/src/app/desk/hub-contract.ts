@@ -12,6 +12,7 @@ export interface DeskHubMethods {
   AddStackStepAfter(afterId: number, step: StepSent): number;
   ClaimMidi(): void;
   Clear(): void;
+  ClearUnusedSounds(): SoundStoreView;
   ContinueShow(): void;
   CopyEffect(from: number, to: number): void;
   CopyMemory(from: number, to: number): void;
@@ -50,6 +51,7 @@ export interface DeskHubMethods {
   GetSerialPorts(): string[];
   GetSoundInputs(): SoundInputChoice[];
   GetSoundOutput(): SoundOutputView;
+  GetSoundStore(): SoundStoreView;
   GetSoundToLight(): SoundToLightView;
   GetSounds(): Sound[];
   GetStack(): StackState;
@@ -159,6 +161,7 @@ export interface DeskHubMethods {
   TapTempo(bpm: number | null, first: boolean): void;
   Undo(): string;
   UpdateStackStep(id: number, step: StepSent): void;
+  UseBuiltInLights(): LightsInfo;
   UseMidiPreset(preset: string, device: string): MidiState;
   WatchMidi(on: boolean): MidiMonitorLine[];
 }
@@ -1104,6 +1107,11 @@ export interface SoundSetupSent {
   readonly listen?: boolean;
   readonly listenDevice?: string;
   readonly pulseInput?: string;
+}
+
+export interface SoundStoreView {
+  readonly files: number;
+  readonly bytes: number;
 }
 
 export interface SoundTime {

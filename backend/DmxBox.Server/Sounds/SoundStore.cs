@@ -27,6 +27,12 @@ internal sealed class SoundStore
     /// <summary>The biggest file that can be added: 1 GB, a few hours of WAV.</summary>
     public const long MaxBytes = 1L << 30;
 
+    /// <summary>
+    /// How much of the disk a new file must leave free: a full disk stopped the autosave, the kept show and Save, and a
+    /// phone with the password could send files of 1 GB until it was (the review's F9).
+    /// </summary>
+    public const long KeepFree = 1L << 30;
+
     /// <summary>The longest name a file can have.</summary>
     public const int MaxFileNameLength = 120;
 
@@ -39,11 +45,16 @@ internal sealed class SoundStore
     // The waves measured since the start, by hash: a file of a hash never changes.
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, SoundWave> _waves = new();
 
+    // The room left on the disk of the folder, in bytes; null where it cannot be told. The tests give their own.
+    private readonly Func<long?> _diskRoom;
+
     /// <summary>Keeps the files in a folder, which is made when the first file comes.</summary>
     /// <param name="folder">The folder.</param>
-    public SoundStore(string folder)
+    /// <param name="diskRoom">The room left on its disk; the disk's own unless a test gives another.</param>
+    public SoundStore(string folder, Func<long?>? diskRoom = null)
     {
         Folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
+        _diskRoom = diskRoom ?? DiskRoom;
     }
 
     /// <summary>The folder, as a full path.</summary>
@@ -168,7 +179,9 @@ internal sealed class SoundStore
         try
         {
             Directory.CreateDirectory(Folder);
+            long? room = _diskRoom() is long free ? free - KeepFree : null;
             string hash;
+            long length;
             await using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true))
             using (var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
             {
@@ -180,6 +193,11 @@ internal sealed class SoundStore
                     total += read;
                     if (total > MaxBytes)
                         throw new DeskException($"\"{name}\" is bigger than {MaxBytes >> 20} MB.");
+                    if (room is long left && total > left)
+                    {
+                        throw new DeskException(
+                            $"The disk has too little room for \"{name}\": Lunet keeps {KeepFree >> 30} GB of it free for the autosave and the show it keeps. Clear the sound files nothing uses (Settings, Sound) or make room on the disk.");
+                    }
 
                     sha.AppendData(buffer, 0, read);
                     await file.WriteAsync(buffer.AsMemory(0, read), cancel);
@@ -189,16 +207,19 @@ internal sealed class SoundStore
                     throw new DeskException($"\"{name}\" is empty.");
 
                 hash = Convert.ToHexStringLower(sha.GetHashAndReset())[..32];
+                length = total;
             }
 
+            // A kept file of this hash is used, unless it is not whole any more (cut short, damaged on the disk): then this
+            // one takes its place. A damaged file stood in front of a good copy for good.
             string path = Path.Combine(Folder, hash + ending);
+            string? kept;
             lock (_lock)
+                kept = FindPath(hash);
+            if (kept is not null && Whole(kept, hash, length))
             {
-                if (FindPath(hash) is { } kept)
-                {
-                    File.Delete(temporary);
+                lock (_lock)
                     return Info(hash, kept, name);
-                }
             }
 
             // The check reads a first piece of the sound, which takes a moment: not under the store's lock, which a sound
@@ -206,10 +227,18 @@ internal sealed class SoundStore
             SoundFileInfo info = Probe(hash, temporary, name);
             lock (_lock)
             {
-                if (FindPath(hash) is { } keptMeanwhile)
+                if (kept is null && FindPath(hash) is { } keptMeanwhile)
                     return Info(hash, keptMeanwhile, name);
 
-                File.Move(temporary, path);
+                if (kept is not null)
+                {
+                    TryDelete(kept);
+                    TryDelete(Path.ChangeExtension(kept, WaveEnding));
+                    _known.Remove(hash);
+                    _waves.TryRemove(hash, out _);
+                }
+
+                File.Move(temporary, path, overwrite: true);
                 _known[hash] = info with { Path = path };
                 return _known[hash];
             }
@@ -344,6 +373,86 @@ internal sealed class SoundStore
         return Path.Combine(Path.GetDirectoryName(full) ?? "", Path.GetFileNameWithoutExtension(full) + BesideSuffix);
     }
 
+    /// <summary>The sound files the store keeps: how many, and their bytes.</summary>
+    public SoundStoreView Size()
+    {
+        lock (_lock)
+        {
+            (string Hash, FileInfo File)[] files = KeptFiles();
+            return new SoundStoreView(files.Length, files.Sum(each => each.File.Length));
+        }
+    }
+
+    /// <summary>
+    /// Deletes every sound file (and its kept wave) whose hash "keep" does not name. A saved project keeps its own sound
+    /// files in its ZIP and gives them back to the store when it is loaded; a file in use that cannot be deleted stays.
+    /// </summary>
+    /// <param name="keep">The hashes still in use.</param>
+    /// <returns>What the store keeps then.</returns>
+    public SoundStoreView ClearUnused(IReadOnlySet<string> keep)
+    {
+        lock (_lock)
+        {
+            foreach ((string hash, FileInfo file) in KeptFiles().Where(each => !keep.Contains(each.Hash)))
+            {
+                TryDelete(file.FullName);
+                TryDelete(Path.ChangeExtension(file.FullName, WaveEnding));
+                _known.Remove(hash);
+                _waves.TryRemove(hash, out _);
+            }
+
+            (string Hash, FileInfo File)[] left = KeptFiles();
+            return new SoundStoreView(left.Length, left.Sum(each => each.File.Length));
+        }
+    }
+
+    // Call with the lock held. The sound files the store keeps, with their hashes: not the files on their way in.
+    private (string Hash, FileInfo File)[] KeptFiles()
+    {
+        if (!Directory.Exists(Folder))
+            return [];
+
+        return
+        [
+            .. new DirectoryInfo(Folder).EnumerateFiles()
+                .Where(file => Endings.Contains(file.Extension.ToLowerInvariant()) && IsHash(Path.GetFileNameWithoutExtension(file.Name)))
+                .Select(file => (Path.GetFileNameWithoutExtension(file.Name), file)),
+        ];
+    }
+
+    // True when a kept file is the one its name says: its length, and the start of its SHA-256. One that cannot be read
+    // just now (a sound plays it) counts as whole.
+    private static bool Whole(string path, string hash, long length)
+    {
+        try
+        {
+            if (new FileInfo(path).Length != length)
+                return false;
+
+            using FileStream stream = new(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            return Convert.ToHexStringLower(SHA256.HashData(stream))[..32] == hash;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return true;
+        }
+    }
+
+    // The room left on the disk of the folder; null where it cannot be told (a share of the network, say).
+    private long? DiskRoom()
+    {
+        try
+        {
+            // Windows names a disk by its root; elsewhere any folder on it will do
+            string drive = OperatingSystem.IsWindows() ? Path.GetPathRoot(Folder) ?? Folder : Folder;
+            return new DriveInfo(drive).AvailableFreeSpace;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
     // Call with the lock held. The kept file of a hash, whatever its ending.
     private string? FindPath(string hash)
     {
@@ -437,6 +546,10 @@ internal sealed class SoundStore
         }
     }
 }
+
+/// <summary>The sound files the desk program keeps on its PC, for Settings, Sound: how many, and their bytes.</summary>
+/// <remarks>Public only because the hub's answers have to be.</remarks>
+public sealed record SoundStoreView(int Files, long Bytes);
 
 /// <summary>A sound file the desk program keeps, as the UIs learn of it.</summary>
 /// <param name="Hash">What it is kept under, see <see cref="Sound.Hash"/>.</param>

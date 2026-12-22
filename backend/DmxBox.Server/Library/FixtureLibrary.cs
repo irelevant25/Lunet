@@ -125,16 +125,7 @@ internal sealed class FixtureLibrary
 
     private Lists Load()
     {
-        LightsFile? carried = null;
-        try
-        {
-            using Stream? stream = _carried();
-            carried = stream is null ? null : Read(stream);
-        }
-        catch (Exception e) when (e is IOException or JsonException or InvalidDataException)
-        {
-            _log?.LogWarning("The lists of lights Lunet carries cannot be read: {Message}", e.Message);
-        }
+        LightsFile? carried = ReadCarried();
 
         LightsFile? downloaded = null;
         try
@@ -157,6 +148,70 @@ internal sealed class FixtureLibrary
     }
 
     private static readonly LightsFile Empty = new(LightsFile.ThisFormat, LightsFile.ThisVersion, 0, [], []);
+
+    // The share of a library's lights newer lists may lose: more is no newer list but a change upstream that this
+    // Lunet does not read (the review's F10).
+    private const double MostLost = 0.1;
+
+    // The lists Lunet carries in itself; null when they cannot be read.
+    private LightsFile? ReadCarried()
+    {
+        try
+        {
+            using Stream? stream = _carried();
+            return stream is null ? null : Read(stream);
+        }
+        catch (Exception e) when (e is IOException or JsonException or InvalidDataException)
+        {
+            _log?.LogWarning("The lists of lights Lunet carries cannot be read: {Message}", e.Message);
+            return null;
+        }
+    }
+
+    // A sentence when newer lists hold far fewer lights of a library than the lists in use or those Lunet carries;
+    // null when they do not.
+    private string? Shrunk(LightsFile newer, LightsFile current)
+    {
+        LightsFile? carried = ReadCarried();
+        static int Count(LightsFile file, string library) => file.Lights.Count(light => light.Library == library);
+        foreach ((string library, string name) in new[] { (LibraryLight.Ofl, "the Open Fixture Library"), (LibraryLight.Qlc, "QLC+") })
+        {
+            int had = Math.Max(Count(current, library), carried is null ? 0 : Count(carried, library));
+            int has = Count(newer, library);
+            if (had > 0 && has < had * (1 - MostLost))
+                return $"The newer lists have only {has} of the {had} lights of {name}: they are not taken. A newer Lunet may read them.";
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Back to the lists Lunet carries: the newer lists an update kept are deleted. False when the lists in use are
+    /// those Lunet carries already.
+    /// </summary>
+    /// <exception cref="DeskException">An update runs, or the newer lists cannot be deleted.</exception>
+    public bool UseBuiltIn()
+    {
+        lock (_lock)
+        {
+            if (_updating)
+                throw new DeskException("The lists of lights are being updated: wait until that is done.");
+            if (!Current.Info.Downloaded)
+                return false;
+
+            try
+            {
+                File.Delete(_downloadedPath);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                throw new DeskException($"The newer lists of lights cannot be deleted: {e.Message}");
+            }
+
+            _lists = new Lists(ReadCarried() ?? Empty, downloaded: false, JahodaLights());
+            return true;
+        }
+    }
 
     /// <summary>Reads a file of the lists (JSON, compressed with gzip).</summary>
     /// <exception cref="InvalidDataException">It is no such file.</exception>
@@ -217,6 +272,9 @@ internal sealed class FixtureLibrary
                 yield return new LightsStep(0, 0, Info, "The lists are the newest the libraries have.");
                 yield break;
             }
+
+            if (Shrunk(newer, current) is { } lost)
+                throw new DeskException(lost);
 
             Keep(newer);
             int changed = newer.Lights.Count(light => !current.Lights.Any(old => old.Source == light.Source && old.Sha == light.Sha));

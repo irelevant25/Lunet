@@ -52,6 +52,51 @@ public sealed class SoundStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task AFileThatWouldLeaveTooLittleRoomOnTheDiskIsRefused()
+    {
+        string tone = Tone("tone.wav", 0.5);
+        long size = new FileInfo(tone).Length;
+
+        // the disk has the file's size and 1 GB besides, less a byte: refused, and nothing is left of it in the folder
+        var tight = new SoundStore(Store, () => SoundStore.KeepFree + size - 1);
+        DeskException full = await Assert.ThrowsAsync<DeskException>(() => AddAsync(tight, tone));
+        Assert.StartsWith("The disk has too little room for \"tone.wav\"", full.Message, StringComparison.Ordinal);
+        Assert.Empty(Directory.GetFiles(Store));
+
+        // with room enough, or a disk that does not say, it is taken
+        await AddAsync(new SoundStore(Store, () => SoundStore.KeepFree + size), tone);
+        await AddAsync(new SoundStore(Store, () => null), Tone("other.wav", 0.4));
+        Assert.Equal(2, new SoundStore(Store).Size().Files);
+    }
+
+    [Fact]
+    public async Task AKeptFileThatIsNotWholeGivesWayToAGoodCopyAndUnusedFilesCanBeCleared()
+    {
+        var store = new SoundStore(Store);
+        string tone = Tone("tone.wav", 0.5);
+        SoundFileInfo kept = await AddAsync(store, tone);
+        store.WaveOf(kept.Hash);
+
+        // the kept file cut short on the disk: the same file added again takes its place, whole
+        string path = store.PathOf(kept.Hash)!;
+        using (var file = new FileStream(path, FileMode.Open))
+            file.SetLength(file.Length / 2);
+        await AddAsync(new SoundStore(Store), tone);
+        Assert.Equal(new FileInfo(tone).Length, new FileInfo(path).Length);
+        Assert.False(File.Exists(Path.ChangeExtension(path, ".wave")));   // its wave goes with it, measured again when asked
+        Assert.NotNull(new SoundStore(Store).WaveOf(kept.Hash));
+
+        // Size counts the sound files; Clear unused deletes those not named, with their kept waves
+        SoundFileInfo other = await AddAsync(store, Tone("other.wav", 0.4));
+        store.WaveOf(other.Hash);
+        Assert.Equal(new SoundStoreView(2, new FileInfo(path).Length + new FileInfo(store.PathOf(other.Hash)!).Length), store.Size());
+        SoundStoreView left = store.ClearUnused(new HashSet<string> { kept.Hash });
+        Assert.Equal(1, left.Files);
+        Assert.Null(store.PathOf(other.Hash));
+        Assert.Equal([kept.Hash], Directory.GetFiles(Store, "*.wave").Select(Path.GetFileNameWithoutExtension));
+    }
+
+    [Fact]
     public async Task AWaveIsKeptBesideItsFileAndReadFromThereAfterAStart()
     {
         var store = new SoundStore(Store);
