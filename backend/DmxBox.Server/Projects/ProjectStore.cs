@@ -376,6 +376,15 @@ internal sealed class ProjectStore
     /// <returns>The project after the save.</returns>
     public ProjectInfo Save(string? name)
     {
+        return Save(name, out _);
+    }
+
+    /// <summary>As <see cref="Save(string?)"/>, and tells which sounds went without their files.</summary>
+    /// <param name="name">The name to save under, or null for the file the project has.</param>
+    /// <param name="missing">The names of the sound files the desk program has none of: they are not in the file.</param>
+    /// <returns>The project after the save.</returns>
+    public ProjectInfo Save(string? name, out string[] missing)
+    {
         lock (_work)
         {
             string path;
@@ -392,7 +401,7 @@ internal sealed class ProjectStore
 
             // the project as it is now; what changes while it is written is not in the file, and counts as unsaved
             (ProjectContent content, long changes) = _desk.GetProject();
-            WriteFile(path, saved, content);
+            missing = WriteFile(path, saved, content);
 
             lock (_lock)
             {
@@ -445,6 +454,13 @@ internal sealed class ProjectStore
                 return Opening(content, name, file);
         }
     }
+
+    /// <summary>
+    /// What the start could not bring back, and where it lies: a damaged autosave put aside, a project open last that
+    /// would not open, a kept show that could not be used. Every page that comes in hears it in its top bar; before,
+    /// only the log said it, and the owner found an empty desk.
+    /// </summary>
+    public StartNotes StartNotes { get; } = new();
 
     /// <summary>Loads one of the recent project files (<see cref="ProjectList.Recent"/>), wherever it is; no other file.</summary>
     /// <param name="path">Its path, as the list gives it.</param>
@@ -740,11 +756,12 @@ internal sealed class ProjectStore
     }
 
     // Writes the project's ZIP; a temporary file first, which then takes the place of the old one (see ProjectZip.Write).
-    private void WriteFile(string path, string name, ProjectContent content)
+    // Returns the names of the sound files there were none of.
+    private string[] WriteFile(string path, string name, ProjectContent content)
     {
         try
         {
-            ProjectZip.Write(path, name, content, _soundFiles);
+            return ProjectZip.Write(path, name, content, _soundFiles);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

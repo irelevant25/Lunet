@@ -50,17 +50,57 @@ internal static class ProjectZip
         string temporary = path + ".tmp";
         string[] missing;
         Directory.CreateDirectory(Path.GetDirectoryName(path) ?? ".");
-        using (ZipArchive? old = OpenOld(path))
+        try
         {
-            using var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None);
-            using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
-                missing = SoundPack.WriteParts(zip, name, project, [ProjectParts.Whole], [], (file, hash) => OpenSound(store, old, file, hash));
+            using (ZipArchive? old = OpenOld(path))
+            {
+                using var stream = new FileStream(temporary, FileMode.Create, FileAccess.Write, FileShare.None);
+                using (var zip = new ZipArchive(stream, ZipArchiveMode.Create, leaveOpen: true))
+                    missing = SoundPack.WriteParts(zip, name, project, [ProjectParts.Whole], [], (file, hash) => OpenSound(store, old, file, hash));
 
-            stream.Flush(flushToDisk: true);   // on the disk for sure, before the old file goes
+                stream.Flush(flushToDisk: true);   // on the disk for sure, before the old file goes
+            }
+
+            MoveInPlace(temporary, path);
+        }
+        catch
+        {
+            // a save that failed leaves no half file the size of all the sounds beside the project
+            TryDelete(temporary);
+            throw;
         }
 
-        File.Move(temporary, path, overwrite: true);
         return missing;
+    }
+
+    // The new file takes the place of the old one. A cloud drive or a virus scanner that holds the old file a moment is
+    // waited for: three tries, a quarter of a second apart.
+    private static void MoveInPlace(string temporary, string path)
+    {
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.Move(temporary, path, overwrite: true);
+                return;
+            }
+            catch (IOException) when (attempt < 3)
+            {
+                Thread.Sleep(250);
+            }
+        }
+    }
+
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // what could not be written may not go either; the next save writes over it
+        }
     }
 
     /// <summary>

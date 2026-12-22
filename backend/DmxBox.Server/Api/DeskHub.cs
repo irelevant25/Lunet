@@ -175,9 +175,11 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     /// <summary>The first call of a UI: everything it needs to draw itself.</summary>
     public HelloAnswer Hello()
     {
-        // put back after an update that did not start: the pages that come in its first ten minutes hear it
-        if (_update.FellBack is { } fellBack)
-            _ = Clients.Caller.Fault(fellBack);
+        // put back after an update that did not start: the pages that come in its first ten minutes hear it; and what
+        // the start could not bring back, with where it lies
+        string[] told = [.. new[] { _update.FellBack }.OfType<string>(), .. _projects.StartNotes.All];
+        if (told.Length > 0)
+            _ = Clients.Caller.Fault(string.Join(" ", told));
 
         return new HelloAnswer(AppInfo.Version, _desk.GetState(), _boxes.Boxes, _projects.Current, _outputs.Outputs)
         {

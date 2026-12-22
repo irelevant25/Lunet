@@ -149,7 +149,8 @@ internal partial class Desk
                 || _runs.Any(run => run.Running || run.Level > 0 || run.Moving)
                 || _soundRuns.Any(run => run.Voice || run.Level > 0 || run.Moving)
                 || _clocks.Count > 0
-                || _beatsLit.Count > 0;
+                || _beatsLit.Count > 0
+                || _liveRuns.Count > 0;
             if (!anything)
                 return null;
 
@@ -190,11 +191,7 @@ internal partial class Desk
             {
                 EffectRun run = _runs[index];
                 if (run.Running || run.Level > 0 || run.Moving)
-                {
-                    state.Effects.Add(new EffectRunState(
-                        index + 1, run.Running, run.Level, run.Moving, run.MoveFrom, run.MoveTo, run.MoveStart, run.MoveTime,
-                        run.Speed, run.Size, run.Spread, run.PhaseBase, run.PhaseAt, run.Claim, run.Beats));
-                }
+                    state.Effects.Add(StateOf(index + 1, run));
             }
 
             for (int index = 0; index < _soundRuns.Length; index++)
@@ -231,8 +228,68 @@ internal partial class Desk
             };
 
             state.Clocks = [.. _clocks.Select(clock => new ClockState(clock.Key, clock.Value.Start, clock.Value.Paused))];
+
+            // what the console's presets gave live: the copies of effects they started, the colors and positions with
+            // what stood under them, the fades of faders on their way (the review's F4: Continue lost all of it)
+            state.LiveRuns = [.. _liveRuns.Select(live => new LiveRunState(live.Effect, live.Kind, [.. live.Lights], live.Ending, StateOf(live.Effect, live.Run)))];
+            state.Gifts =
+            [
+                .. _gifts.Select(gift => new GiftState(
+                    gift.Key.Light,
+                    gift.Key.Part,
+                    [.. gift.Value.Under.Select(under => new GiftChannelState(
+                        under.Key + 1, under.Value.Under, under.Value.Claim, gift.Value.Given.TryGetValue(under.Key, out byte given) ? given : null))],
+                    [.. gift.Value.Left.Select(left => _liveRuns.IndexOf(left))])),
+            ];
+            state.Fades = [.. _fades.Select(fade => new ChannelFadeState(fade.Key + 1, fade.Value.Start, fade.Value.Seconds, fade.Value.From, fade.Value.To, fade.Value.Fine))];
+
+            // the sequences paused, and the one being learned: in the time of the sequence, which needs no gap
+            for (int index = 0; index < MemoryCount; index++)
+            {
+                if (_sequencePauses[index] is double held)
+                    state.SequencesPaused[index + 1] = held;
+                if (_sequenceCuts[index] is double cut)
+                    state.SequenceCuts[index + 1] = cut;
+            }
+
+            state.SequenceLearn = _sequenceLearn is { } learn ? new SequenceLearnState(learn.Memory, learn.Step, learn.StepStart, learn.HoldAt) : null;
             return state;
         }
+    }
+
+    // How an effect, or a copy of one, plays: for the kept state.
+    private static EffectRunState StateOf(int number, EffectRun run)
+    {
+        return new EffectRunState(
+            number, run.Running, run.Level, run.Moving, run.MoveFrom, run.MoveTo, run.MoveStart, run.MoveTime,
+            run.Speed, run.Size, run.Spread, run.PhaseBase, run.PhaseAt, run.Claim, run.Beats)
+        {
+            StartPhase = run.StartPhase,
+            PositionGiven = run.PositionGiven is { Count: > 0 } moved ? [.. moved.Order()] : null,
+            ColorGiven = run.ColorGiven is { Count: > 0 } colored ? [.. colored.Order()] : null,
+        };
+    }
+
+    // How an effect, or a copy of one, played: back on its run, its times moved on by the gap.
+    private static void PutRun(EffectRun run, EffectRunState kept, double gap)
+    {
+        run.Running = kept.Running;
+        run.Level = kept.Level;
+        run.Moving = kept.Moving;
+        run.MoveFrom = kept.MoveFrom;
+        run.MoveTo = kept.MoveTo;
+        run.MoveStart = kept.MoveStart + gap;
+        run.MoveTime = kept.MoveTime;
+        run.Speed = kept.Speed;
+        run.Beats = kept.Beats;
+        run.Size = kept.Size;
+        run.Spread = kept.Spread;
+        run.PhaseBase = kept.PhaseBase;
+        run.PhaseAt = kept.PhaseAt + gap;
+        run.Claim = kept.Claim;
+        run.StartPhase = kept.StartPhase;
+        run.PositionGiven = kept.PositionGiven is { Length: > 0 } moved ? [.. moved] : null;
+        run.ColorGiven = kept.ColorGiven is { Length: > 0 } colored ? [.. colored] : null;
     }
 
     /// <summary>
@@ -294,23 +351,21 @@ internal partial class Desk
             // the effects where they stood in their cycles
             _effectStarts = Math.Max(_effectStarts, state.EffectStarts);
             foreach (EffectRunState kept in state.Effects.Where(kept => kept.Number >= 1 && kept.Number <= Effect.MaxEffects && _effects[kept.Number - 1] is not null))
-            {
-                EffectRun run = _runs[kept.Number - 1];
-                run.Running = kept.Running;
-                run.Level = kept.Level;
-                run.Moving = kept.Moving;
-                run.MoveFrom = kept.MoveFrom;
-                run.MoveTo = kept.MoveTo;
-                run.MoveStart = kept.MoveStart + gap;
-                run.MoveTime = kept.MoveTime;
-                run.Speed = kept.Speed;
-                run.Beats = kept.Beats;
-                run.Size = kept.Size;
-                run.Spread = kept.Spread;
-                run.PhaseBase = kept.PhaseBase;
-                run.PhaseAt = kept.PhaseAt + gap;
-                run.Claim = kept.Claim;
-            }
+                PutRun(_runs[kept.Number - 1], kept, gap);
+
+            RestoreGiven(state, gap);
+
+            // the sequences paused and learned, of memories that still hold a sequence
+            Array.Clear(_sequencePauses);
+            foreach ((int memory, double held) in state.SequencesPaused.Where(entry => entry.Key >= 1 && entry.Key <= MemoryCount && _sequences[entry.Key - 1] is not null))
+                _sequencePauses[memory - 1] = held;
+            Array.Clear(_sequenceCuts);
+            foreach ((int memory, double cut) in state.SequenceCuts.Where(entry => entry.Key >= 1 && entry.Key <= MemoryCount && _sequences[entry.Key - 1] is not null))
+                _sequenceCuts[memory - 1] = cut;
+            _sequenceLearn = state.SequenceLearn is { } learn && learn.Memory >= 1 && learn.Memory <= MemoryCount
+                && _sequences[learn.Memory - 1] is { } learned && learn.Step < learned.Steps.Length
+                    ? new SequenceLearn(learn.Memory, learn.Step, learn.StepStart, learn.HoldAt)
+                    : null;
 
             RestoreSounds(state, gap, soundFade, now);
             RestoreStack(state.Stack, gap);
@@ -324,6 +379,55 @@ internal partial class Desk
             ForgetMoved();
             _outputChanges++;
             _stackChanges++;
+        }
+    }
+
+    // Call with the lock held. What the console's presets gave live: the copies of effects they started (of effects the
+    // project still has, on lights it still has), the colors and positions with what stood under them, and the fades of
+    // faders on their way, moved on by the gap.
+    private void RestoreGiven(ShowState state, double gap)
+    {
+        _liveRuns.Clear();
+        var copies = new List<LiveRun?>();
+        foreach (LiveRunState kept in state.LiveRuns)
+        {
+            int[] lights = [.. kept.Lights.Where(id => _stage.Lights.Any(light => light.Id == id)).Distinct()];
+            bool known = kept.Effect >= 1 && kept.Effect <= Effect.MaxEffects && _effects[kept.Effect - 1] is { } effect && effect.Kind == kept.Kind;
+            if (!known || lights.Length == 0)
+            {
+                copies.Add(null);
+                continue;
+            }
+
+            var live = new LiveRun(kept.Effect, kept.Kind, lights) { Ending = kept.Ending };
+            PutRun(live.Run, kept.Run, gap);
+            _liveRuns.Add(live);
+            copies.Add(live);
+        }
+
+        _gifts.Clear();
+        int channels = Channels;
+        foreach (GiftState kept in state.Gifts.Where(kept => kept.Part is ConsolePreset.ColorKind or ConsolePreset.PositionKind))
+        {
+            var gift = new Gift();
+            foreach (GiftChannelState channel in kept.Channels.Where(channel => channel.Channel >= 1 && channel.Channel <= channels))
+            {
+                gift.Under[channel.Channel - 1] = ((byte)Math.Clamp(channel.Under, 0, MaxLevel), channel.Claim);
+                if (channel.Given is int given)
+                    gift.Given[channel.Channel - 1] = (byte)Math.Clamp(given, 0, MaxLevel);
+            }
+
+            gift.Left.AddRange(kept.Left.Where(at => at >= 0 && at < copies.Count).Select(at => copies[at]).OfType<LiveRun>());
+            _gifts[(kept.Light, kept.Part)] = gift;
+        }
+
+        _fades.Clear();
+        foreach (ChannelFadeState fade in state.Fades.Where(fade => fade.Channel >= 1 && fade.Channel <= channels && fade.Seconds > 0))
+        {
+            // with a fine channel, a fade goes in 16 bits
+            int fine = fade.Fine >= 0 && fade.Fine < channels ? fade.Fine : -1;
+            int top = fine >= 0 ? (MaxLevel << 8) | MaxLevel : MaxLevel;
+            _fades[fade.Channel - 1] = new ChannelFade(fade.Start + gap, fade.Seconds, Math.Clamp(fade.From, 0, top), Math.Clamp(fade.To, 0, top), fine);
         }
     }
 

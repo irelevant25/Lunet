@@ -903,6 +903,7 @@ export interface ProjectInfo {
   readonly name: string;
   readonly path: string | null;
   readonly unsaved: boolean;
+  readonly missing?: string[] | null;
 }
 
 export interface ProjectList {

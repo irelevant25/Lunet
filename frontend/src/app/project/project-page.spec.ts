@@ -696,6 +696,13 @@ describe('the desk page: the project', () => {
     await until(() => connection.last('SaveProject')?.[0] === 'Concert copy');
   });
 
+  it('a save that went without the files of some sounds names them in a longer notice', async () => {
+    connection.savedWithout = ['rain.wav', 'bell.mp3'];
+    await store.saveProject('Show');
+    expect(store.notice()).toBe('Project "Show" saved without the files of these sounds: rain.wav, bell.mp3');
+    expect(store.project()).toEqual({ name: 'Show', path: 'C:\\Lunet\\Show.json', unsaved: false }); // no list kept with it
+  });
+
   it('LAN lit shows the address and the password under the box light; off shows neither', async () => {
     const line = () => page.querySelector('lm-top-bar .lan');
     expect(button('LAN').getAttribute('aria-pressed')).toBe('false');

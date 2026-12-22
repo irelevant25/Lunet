@@ -34,6 +34,11 @@ internal sealed class ShowRecovery
     // How often the state is kept at least while something runs, besides after every move of the stack.
     private static readonly TimeSpan Every = TimeSpan.FromSeconds(1);
 
+    // How often a state that did not change is written again while nothing moves: only for the time it was kept, by
+    // which a box that restarted since is told from one that held the look. Every second, a Raspberry Pi's SD card
+    // took some 86,000 writes a day of the same state.
+    private static readonly TimeSpan Unchanged = TimeSpan.FromMinutes(1);
+
     // How long a show that continues by itself waits at the start, with the output held, for the boxes to be
     // found: one that restarted meanwhile is dark, and its light comes back in.
     private static readonly TimeSpan FindBoxes = TimeSpan.FromSeconds(3);
@@ -62,10 +67,12 @@ internal sealed class ShowRecovery
     // When a show that continues by itself does (the start options "continue"); null otherwise.
     private TimeSpan? _continueAt;
 
-    // The file holds a state of this run; the stack's count and when it was written.
+    // The file holds a state of this run; the stack's count, when it was written, and the state as it was (its time
+    // left out).
     private bool _written;
     private long _writtenStack = -1;
     private TimeSpan _writtenAt;
+    private string? _writtenState;
     private bool _writeFailed;
 
     /// <summary>Puts the recovery together; nothing is read before <see cref="Begin"/>.</summary>
@@ -175,8 +182,9 @@ internal sealed class ShowRecovery
     }
 
     /// <summary>
-    /// Keeps the live state in the file: after every move of the stack, and every second while something
-    /// runs; takes the file away once nothing runs. Nothing while a show waits for the owner's choice.
+    /// Keeps the live state in the file: after every move of the stack, every second while something moves and
+    /// when the state changed, else once a minute; takes the file away once nothing runs. Nothing while a show waits
+    /// for the owner's choice.
     /// </summary>
     public void Keep()
     {
@@ -202,12 +210,29 @@ internal sealed class ShowRecovery
                 return;
             }
 
+            // While nothing moves (no fade, no sequence, no effect, no sound), the state does not hang on the time: one
+            // that did not change waits a minute
+            string shape = Shape(state);
+            if (_written && stack == _writtenStack && shape == _writtenState && !_desk.Animating && now - _writtenAt < Unchanged)
+                return;
+
             ProjectInfo project = _projects.Current;
             Write(new FileShape { Format = Format, Version = Version, Kept = _time.GetLocalNow(), Project = project.Name, Path = project.Path, State = state });
             _written = true;
             _writtenStack = stack;
             _writtenAt = now;
+            _writtenState = shape;
         }
+    }
+
+    // A state as text without the moment it was taken, to tell whether it changed.
+    private static string Shape(ShowState state)
+    {
+        double taken = state.Now;
+        state.Now = 0;
+        string text = JsonSerializer.Serialize(state, Options);
+        state.Now = taken;
+        return text;
     }
 
     /// <summary>The desk program is quit as it should be: the file goes, unless a show still waits for the owner's choice.</summary>
@@ -263,8 +288,9 @@ internal sealed class ShowRecovery
         return opened;
     }
 
-    // Call with the lock held. The show's project, unless it is open: from its file in the projects folder,
-    // or the example of its name. One the autosave brought back is open already.
+    // Call with the lock held. The show's project, unless it is open: from its file in the projects folder, from its
+    // file elsewhere on the PC when that is among the recent ones (opened through Windows' Open window), or the
+    // example of its name. One the autosave brought back is open already.
     private bool OpenProjectOf(KeptShow show)
     {
         ProjectInfo current = _projects.Current;
@@ -280,6 +306,13 @@ internal sealed class ShowRecovery
             && File.Exists(path))
         {
             _projects.Load(Path.GetFileNameWithoutExtension(path));
+            return true;
+        }
+
+        if (show.Path is { } elsewhere && File.Exists(elsewhere)
+            && _projects.List().Recent.Any(recent => string.Equals(recent.Path, elsewhere, StringComparison.OrdinalIgnoreCase)))
+        {
+            _projects.LoadRecent(elsewhere);
             return true;
         }
 
@@ -310,6 +343,7 @@ internal sealed class ShowRecovery
         {
             string aside = Path.ChangeExtension(_path, ".damaged.json");
             _log.LogWarning("The kept show {File} cannot be used ({Reason}): the desk starts clean. It is kept as {Aside}.", _path, e.Message, aside);
+            _projects.StartNotes.Add($"The show that ran when Lunet stopped could not continue: what was kept of it is damaged. It is kept as {aside}.");
             try
             {
                 File.Move(_path, aside, overwrite: true);

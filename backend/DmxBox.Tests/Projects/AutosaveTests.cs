@@ -111,6 +111,9 @@ public sealed class AutosaveTests : IDisposable
         Assert.False(File.Exists(AutosaveFile));
         Assert.True(File.Exists(Path.Combine(_folder.FullName, "autosave.damaged.json")));
         Assert.False(projects.Current.Unsaved);
+
+        // the pages hear of it, and where it lies: before, only the log said so
+        Assert.Contains("autosave.damaged.json", Assert.Single(projects.StartNotes.All), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -159,6 +159,7 @@ internal sealed class Autosave : BackgroundService
                     e.Message,
                     aside);
                 TryMove(_file, aside);
+                _projects.StartNotes.Add($"The unsaved work of the last run could not be brought back: its file is damaged. It is kept as {aside}.");
                 return false;
             }
         }

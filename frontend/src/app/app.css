@@ -122,4 +122,5 @@ router-outlet {
   background: var(--panel-raised);
   box-shadow: 0 6px 24px rgb(0 0 0 / 50%);
   font-size: 15px;
+  overflow-wrap: break-word; /* a path of a file breaks inside the notice, on a phone too, and the notice keeps its width */
 }

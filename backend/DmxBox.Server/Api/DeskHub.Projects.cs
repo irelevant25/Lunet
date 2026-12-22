@@ -186,9 +186,9 @@ internal partial class DeskHub
     {
         yield return await SayingRefusalsAsync(async () =>
         {
-            ProjectInfo project = _projects.Save(name);
+            ProjectInfo project = _projects.Save(name, out string[] missing);
             await TellProjectAsync();
-            return project;
+            return missing.Length > 0 ? project with { Missing = missing } : project;
         });
     }
 

@@ -45,6 +45,46 @@ public sealed class ShowStateTests
     private static string CueOf(Desk desk, int? id) => desk.GetStack().Steps.Single(step => step.Id == id).Cue;
 
     [Fact]
+    public void WhatPresetsGaveLiveAndPausedAndLearnedSequencesComeBack()
+    {
+        // two heads at 31-33 and 41-43 and a PAR at 1-4, a swing of the pan, two sequences of two steps
+        _desk.SetStage(Effects.EffectRuleTests.Plan(Effects.EffectRuleTests.Head(3, 31), Effects.EffectRuleTests.Head(6, 41), Effects.EffectRuleTests.Par()));
+        _desk.SetEffect(new Effect(1, "Pan swing", Effect.MovementKind, "pan") { Size = 40, Speed = 60, Spread = 0 });
+        _desk.SetSequence(5, loop: true, [new Step(Step.Channel, 20, 255, 0, 1, 0), new Step(Step.Channel, 21, 255, 0, 1, 0)]);
+        _desk.SetSequence(6, loop: true, [new Step(Step.Channel, 22, 255, 0, 1, 0), new Step(Step.Channel, 23, 255, 0, 1, 0)]);
+
+        // a copy of the swing on head 3; the PAR given red; head 6 given a place in 2 s; memory 5's sequence paused,
+        // memory 6's learned
+        _desk.GiveLiveEffect(1, [3]);
+        _desk.GiveLights([1], ConsolePreset.ColorKind, [1, 2, 3, 4], [255, 255, 0, 0], 0);
+        _desk.GiveLights([6], ConsolePreset.PositionKind, [41, 42], [200, 60], 2);
+        _desk.SetMemoryLevel(5, 255);
+        _time.Pass(0.5);
+        _desk.SequencePause(5);
+        _desk.LearnSequence(6, true);
+        _desk.SequenceGo(6);
+        _time.Pass(1);
+        _desk.Tick();
+        byte[] output = _desk.GetOutput();
+
+        ShowState state = ThroughJson(_desk.TakeShowState());
+        (Desk desk, ManualTime time, _) = Restart();
+        desk.RestoreShowState(state, soundFade: 0);
+
+        Assert.Equal(output, desk.GetOutput());   // the copy where its swing stood, the red, the head on its way, the sequences
+        Assert.Equal([(1, [3])], desk.LiveEffects.Select(given => (given.Effect, given.Lights)));
+        Assert.Equal([5], desk.GetPlayback().SequencesPaused ?? []);
+        Assert.Equal(6, desk.SequenceLearning?.Memory);
+
+        // the head goes on to its place; Release hands the PAR back to what held it
+        time.Pass(1.5);
+        desk.Tick();
+        Assert.Equal([200, 60], desk.GetOutput()[40..42]);
+        Assert.True(desk.ReleaseLights([1], 0));
+        Assert.Equal([0, 0, 0, 0], desk.GetOutput()[0..4]);
+    }
+
+    [Fact]
     public void ADeskWithNothingUpAndTheStackOffHasNothingToContinue()
     {
         _desk.AddStackStep(ChannelStep(1));

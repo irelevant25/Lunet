@@ -3,6 +3,7 @@ using System.IO.Compression;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace DmxBox.Tests.Api;
 
@@ -262,6 +263,15 @@ public sealed class HubTests
         Assert.Equal([0, 0, 120], look[..3]);
 
         await AssertRefusedAsync("The channel must be from 1 to 512, not 513.", ui, "SetMemoryChannel", 5, 513, 1);
+    }
+
+    [Fact]
+    public async Task APageThatComesInHearsWhatTheStartCouldNotBringBack()
+    {
+        await using TestServer server = await TestServer.StartAsync();
+        server.Services.GetRequiredService<ProjectStore>().StartNotes.Add("The project open last could not be opened: its file is gone.");
+        await using HubClient ui = await server.ConnectAsync();
+        await AssertNextAsync(ui, "Fault", """["The project open last could not be opened: its file is gone."]""");
     }
 
     [Fact]

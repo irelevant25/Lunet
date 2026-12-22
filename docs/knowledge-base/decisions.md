@@ -541,6 +541,12 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   wait still counts from the end of the up time. Pause holds the heads; Next, Back and a jump of a sound glide
   nothing. Not on a cue of an effect or a sound, nor on a step of a sequence. A new cue made after one copies its
   time, as it copies the others. Moving heads while their light is out ("move in black") is not built.
+- **The way back into a show and the files (F4, F6, F7, F8, F12), decided here:** Continue keeps what presets gave
+  live, fades on their way, paused, cut and learned sequences; it leaves out heads gliding, Black out on its way, a
+  begin on the next beat (it begins at once), the held keys and Learn of the stack (a rehearsal). An unchanged kept
+  show is written once a minute while nothing moves, not never: the time it was kept tells a restarted box. What the
+  start could not bring back is said in a notice at the foot of every page that comes in, for the whole run. Save names the
+  sound files it went without in a longer notice.
 - **Costs that grow with the show (C8), decided here:** the clock's playback carries only the effects and sounds
   that changed, whole once a second (every 30th round) so a page that missed one has it then; the channel faders
   of a round go in one message when more than one moved; a level from the Memories table goes alone, not as the

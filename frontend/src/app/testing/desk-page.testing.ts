@@ -153,6 +153,9 @@ export class FakeConnection {
   /** The desk's message when Windows was asked to let devices in and the owner said no; '' for yes. */
   allowRefusal = '';
 
+  /** The sound files a save answers that it had none of: they are not in the file. */
+  savedWithout: string[] = [];
+
   /** What the backend answers to "ImportProject", or the message it refuses it with. */
   importAnswer: ImportAnswer = {
     project: { name: 'Hamlet', path: null, unsaved: true },
@@ -327,14 +330,17 @@ export class FakeConnection {
     if (method === 'ExportProject') return this.projectFile;
     if (method === 'ImportProjectFile') return { name: args[0], path: null, unsaved: true };
     if (method === 'GetProjects') return this.projectList;
-    if (method === 'SaveProject')
-      return args[0] === null
-        ? { name: 'Saved to its file', path: null, unsaved: false } // to the file the project has
-        : {
-            name: args[0],
-            path: `${this.projectList.folder}\\${String(args[0])}.json`,
-            unsaved: false,
-          };
+    if (method === 'SaveProject') {
+      const saved =
+        args[0] === null
+          ? { name: 'Saved to its file', path: null, unsaved: false } // to the file the project has
+          : {
+              name: args[0],
+              path: `${this.projectList.folder}\\${String(args[0])}.json`,
+              unsaved: false,
+            };
+      return this.savedWithout.length > 0 ? { ...saved, missing: this.savedWithout } : saved;
+    }
     if (method === 'OpenProjectFile' || method === 'LoadRecentProject') {
       const file = method === 'OpenProjectFile' ? await this.openedFile : (args[0] as string);
       return (

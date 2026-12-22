@@ -37,7 +37,8 @@ public sealed class ShowRecoveryTests : IDisposable
     {
         var time = new ManualTime();
         var desk = new Desk(time);
-        var projects = new ProjectStore(desk, Path.Combine(_folder.FullName, "projects"));
+        var projects = new ProjectStore(
+            desk, Path.Combine(_folder.FullName, "projects"), recentFile: Path.Combine(_folder.FullName, "data", "recent-projects.json"));
         var options = new StartOptionsStore(Path.Combine(_folder.FullName, "data", StartOptionsStore.FileName), NullLogger.Instance);
         var recovery = new ShowRecovery(StateFile, desk, projects, options, () => _uptimes, NullLogger.Instance, time);
         return new Program(desk, time, projects, options, recovery);
@@ -198,5 +199,54 @@ public sealed class ShowRecoveryTests : IDisposable
         Assert.False(next.Desk.OutputHeld);
         Assert.Null(next.Recovery.Offer);
         Assert.True(File.Exists(Path.ChangeExtension(StateFile, ".damaged.json")));
+
+        // the pages hear of it, and where the file lies
+        Assert.Contains(".damaged.json", Assert.Single(next.Projects.StartNotes.All), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AStateThatDidNotChangeIsWrittenOnceAMinuteWhileNothingMoves()
+    {
+        // every second, a Raspberry Pi's SD card took some 86,000 writes a day of the same state
+        Program run = Start();
+        run.Desk.SetChannel(3, 50);
+        run.Recovery.Keep();
+        string? Kept() => System.Text.Json.JsonDocument.Parse(File.ReadAllText(StateFile)).RootElement.GetProperty("kept").GetString();
+        string? first = Kept();
+
+        run.Time.Pass(5);
+        run.Recovery.Keep();
+        Assert.Equal(first, Kept());       // the same state, nothing moves: not written again
+
+        run.Desk.SetChannel(3, 60);
+        run.Recovery.Keep();
+        string? second = Kept();
+        Assert.NotEqual(first, second);    // it changed: written
+
+        run.Time.Pass(61);
+        run.Recovery.Keep();
+        Assert.NotEqual(second, Kept());   // once a minute all the same, for the time it was kept
+    }
+
+    [Fact]
+    public void AShowOfAProjectOpenedFromElsewhereOnThePcContinuesWithIt()
+    {
+        // a project saved in a folder of its own, and opened from there (Windows' Open window): among the recent ones
+        string elsewhere = Path.Combine(_folder.FullName, "elsewhere", "Tour.zip");
+        Program run = Start();
+        run.Desk.AddStackStep(ChannelStep(1));
+        run.Projects.Save("Tour");
+        Directory.CreateDirectory(Path.GetDirectoryName(elsewhere)!);
+        File.Move(Path.Combine(_folder.FullName, "projects", "Tour.zip"), elsewhere);
+        run.Projects.LoadFile(elsewhere);
+        run.Desk.SetStackLive(true);
+        run.Desk.Tick();
+        run.Recovery.Keep();
+
+        Program next = Start();
+        next.Recovery.Begin();
+        Assert.True(next.Recovery.Continue());
+        Assert.Equal(Path.GetFullPath(elsewhere), next.Projects.Current.Path);
+        Assert.Equal(run.Desk.GetOutput(), next.Desk.GetOutput());
     }
 }

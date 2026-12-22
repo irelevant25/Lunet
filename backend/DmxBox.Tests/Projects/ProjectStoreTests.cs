@@ -586,6 +586,20 @@ public sealed class ProjectStoreTests : IDisposable
     }
 
     [Fact]
+    public void SaveSaysWhichSoundsWentWithoutTheirFilesAndAFailedSaveLeavesNoHalfFile()
+    {
+        // a sound whose file the desk program does not have: Export and Backup said so, Save did not
+        _desk.SetSound(new Sound(1, "Rain", "rain.wav", "0123456789abcdef0123456789abcdef") { Seconds = 1 });
+        _store.Save("Show", out string[] missing);
+        Assert.Equal(["rain.wav"], missing);
+
+        // a save that cannot put its file in place leaves no temporary file, the size of all the sounds, beside it
+        Directory.CreateDirectory(Path.Combine(_folder.FullName, "Blocked.zip"));
+        Assert.Throws<DeskException>(() => _store.Save("Blocked"));
+        Assert.False(File.Exists(Path.Combine(_folder.FullName, "Blocked.zip.tmp")));
+    }
+
+    [Fact]
     public void FileOfANewerVersionIsRefused()
     {
         AssertRefused("version 28", """{ "format": "lumenet-project", "version": 28, "memories": [] }""");

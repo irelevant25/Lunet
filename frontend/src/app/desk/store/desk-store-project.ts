@@ -13,7 +13,7 @@ import {
 } from '../desk-types';
 import type { LanReach, QlcKindSent } from '../hub-contract';
 import { IDLE } from '../function-mode';
-import { RECOVERED_NOTICE_MS } from './desk-store-helpers';
+import { FAULT_MS, RECOVERED_NOTICE_MS } from './desk-store-helpers';
 import { DeskStoreStack } from './desk-store-stack';
 
 /**
@@ -251,12 +251,19 @@ export abstract class DeskStoreProject extends DeskStoreStack {
     return this.connection.invoke('GetProjects');
   }
 
-  /** Saves the project under a name in the projects folder; null saves it to the file it has, wherever that is. */
+  /**
+   * Saves the project under a name in the projects folder; null saves it to the file it has, wherever that is. A sound
+   * whose file the desk program does not have is not in the file: the notice names it, for longer.
+   */
   async saveProject(name: string | null): Promise<void> {
     // Save, Load and their kind answer as streams of one: they run beside the page's other calls, so its faders and
     // keys go on while a gigabyte of sounds is written
-    this.takeProject(await this.connection.ask('SaveProject', name));
-    this.say(`Project "${name ?? this.project().name}" saved`);
+    const saved = await this.connection.ask('SaveProject', name);
+    const missing = saved?.missing ?? [];
+    this.takeProject(saved && { name: saved.name, path: saved.path, unsaved: saved.unsaved });
+    const said = `Project "${name ?? this.project().name}" saved`;
+    if (missing.length > 0) this.say(`${said} without the files of these sounds: ${missing.join(', ')}`, FAULT_MS);
+    else this.say(said);
   }
 
   // The project the desk program answers with; none, of a stream that ended without its item, changes nothing.

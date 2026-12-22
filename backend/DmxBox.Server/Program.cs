@@ -936,6 +936,7 @@ internal static class Program
         catch (DeskException e)
         {
             log.LogWarning("The project that was open last could not be opened: {Reason}", e.Message);
+            projects.StartNotes.Add($"The project open last could not be opened: {e.Message}");
         }
     }
 }

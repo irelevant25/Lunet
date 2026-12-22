@@ -186,18 +186,26 @@ should be (Exit in the tray), it keeps nothing.
   and the log in `logs` beside it why: the error that ended it is written there first). On a Raspberry Pi
   systemd starts it again.
 * **Work in the background that fails** (the autosave, the look for boxes, an output, a sound file that
-  cannot be read further) never ends the desk program: that part goes on as best it can, and the top bar of
-  every page says what failed (see [A report](#a-report-when-something-goes-wrong)).
+  cannot be read further) never ends the desk program: that part goes on as best it can, and a notice at the
+  foot of every page says what failed (see [A report](#a-report-when-something-goes-wrong)).
 * **As it starts** it opens the show's project (the autosave brings unsaved work back first) and sends
   nothing to the lights. Every page asks: **The show stopped**, with the project, the time it was kept and the
   cue the stack stood at. **Continue the show** brings everything back as it stood: every fader, the master
   and blackout, the rate, the stack live at its cue with the fade or wait that ran going on, the sequences and
-  effects where they were in their rounds (with their live speed, size and spread), the console's clocks and
+  effects where they were in their rounds (with their live speed, size and spread), a sequence paused or
+  being learned, what the console's presets gave the chosen lights (copies of effects, colors and positions, with
+  Release still able to hand them back, and a preset still on its way in its time), the console's clocks and
   beat buttons, and the sounds where they stopped (Settings, Start: coming in over 1 second at first). A box
   that kept its power gets the same look again, so nothing changes on stage; on one that restarted (the PC
   went off) the light comes back in over 2 seconds. **Start clean** goes on with every fader at zero and the
   stack off, as a start always did. Settings, Start, can also let it continue by itself, or start clean
-  without asking.
+  without asking. A project opened from elsewhere on the PC (Open file) is found again there. While the show
+  runs, what it needs is kept every second while something moves, and at once when the stack moves or something
+  changes; while nothing moves and nothing changes, once a minute (the card of a Raspberry Pi is spared).
+* **What the start could not bring back** (unsaved work whose file is damaged, a project open last that would
+  not open, a kept show that cannot be used) is said in a notice at the foot of every page that comes in, for
+  longer than other notices, with where its file now lies (beside the autosave, its name ending in
+  ".damaged.json").
 * **A desk program that does not respond** (it runs, but stopped answering): after 3 seconds every page says
   so. On the PC a countdown of 7 seconds runs, after which the guard ends it and it starts again, and the
   show comes back as above. **Keep waiting** gives it 10 seconds more, every time it is pressed; **Restart
@@ -755,7 +763,9 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   file from anywhere: it keeps its place, so **Save** writes back there while its name stays (a project file of
   before gets its ZIP beside it), its sounds play, and it is among the recent ones; Save under another name puts a copy in `Documents\Lunet`. Phones
   and tablets have no Open file. The project open last opens again at the next start (Settings, Start), also
-  one from elsewhere. It holds the memories (looks and sequences), the effects, the stack, the notes under
+  one from elsewhere. Save says when a sound went without its file (the desk program does not have it): its
+  notice names those files, for longer, as Backup does. A save that fails leaves the old file as it was, and no
+  half file beside it. It holds the memories (looks and sequences), the effects, the stack, the notes under
   the faders and of the Notes view, the stage plan and what the independent keys are bound to, not the fader
   positions or what runs, so loading a project never switches a light on by itself. New empties the desk; it asks first.
   A project keeps 32 channel keys, 32 memory keys, 32 effect keys and 32 sound keys of the independents, however many the
@@ -2341,8 +2351,8 @@ project without its sound files: send it with a question. It goes nowhere by its
 backups: the log names the PC's folders and addresses.
 
 When work of the desk program in the background fails (the autosave, an output, a sound file that cannot be
-read further), the desk goes on and the top bar of every page says what failed, for 15 seconds; the log says
-more.
+read further), the desk goes on and a notice at the foot of every page says what failed, for 15 seconds; the log
+says more.
 
 ## Keyboard
 
