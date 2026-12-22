@@ -57,6 +57,33 @@ internal partial class DeskHub
         await _lan.TellPcAsync();
     }
 
+    /// <summary>
+    /// The devices of the network that gave the LAN password, and how many pages of each are connected now: the LAN tab
+    /// lists them, each with Cut off. Only a UI on this PC can ask.
+    /// </summary>
+    public LanDeviceView[] GetLanDevices()
+    {
+        if (!IsLocal)
+            throw new DeskException("Only the PC lists the devices of LAN.");
+
+        return _lan.Devices();
+    }
+
+    /// <summary>
+    /// Cuts one device off: its pages lose the desk at once, and it has to give the password again (the others stay in).
+    /// Only a UI on this PC can do this.
+    /// </summary>
+    /// <param name="id">The device, as <see cref="GetLanDevices"/> gives it.</param>
+    /// <returns>The devices after it.</returns>
+    public LanDeviceView[] CutLanDevice(string id)
+    {
+        if (!IsLocal)
+            throw new DeskException("Only the PC cuts devices off.");
+
+        _lan.Cut(id);
+        return _lan.Devices();
+    }
+
     /// <summary>Makes a new random LAN password, as <see cref="SetLanPassword"/> does with a typed one.</summary>
     public async Task NewLanPassword()
     {

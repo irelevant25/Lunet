@@ -6,6 +6,8 @@
 #   sudo ./install.sh            the desk as a service that starts with the computer, LAN on
 #   sudo ./install.sh --screen   and the desk full screen on the computer's own screen (Chromium)
 #   sudo ./install.sh --remove   takes Lunet away again, and its users; the shows, settings and sounds stay
+#   sudo ./install.sh --password       says the LAN password and the addresses (a desk without a screen)
+#   sudo ./install.sh --new-password   makes a new LAN password: every phone gives it again
 #
 # The program goes to /opt/lunet, the shows, settings and sounds to /var/lib/lunet, the home of the
 # user "lunet" the service runs as. Phones, tablets and PCs in the network open the desk at port 5080
@@ -31,8 +33,10 @@ for arg in "$@"; do
     case "$arg" in
         --screen) screen=yes ;;
         --remove) mode=remove ;;
-        -h|--help) sed -n '2,13p' "$0"; exit 0 ;;
-        *) fail "Not known: $arg. It takes --screen or --remove." ;;
+        --password) mode=password ;;
+        --new-password) mode=new-password ;;
+        -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+        *) fail "Not known: $arg. It takes --screen, --remove, --password or --new-password." ;;
     esac
 done
 
@@ -49,14 +53,69 @@ if [ "$mode" = remove ]; then
     systemctl daemon-reload
     rm -rf "$target" "$screen_bin"
     rm -f "$autostart"
-    # its two users go too; the home of "lunet" stays (the shows), that of the screen's browser goes
+    # its two users go too. The home of "lunet" stays (the shows), given to root and closed first: a user made
+    # later may get the number "lunet" had, and with it the LAN password and the key of the cookies. That of the
+    # screen's browser goes.
     if id -u lunet-screen >/dev/null 2>&1; then
         userdel -r lunet-screen >/dev/null 2>&1 || userdel lunet-screen || true
+    fi
+    rm -rf /var/lib/lunet-screen
+    if [ -d "$data" ]; then
+        chown -R root:root "$data"
+        chmod 0700 "$data"
     fi
     if id -u lunet >/dev/null 2>&1; then
         userdel lunet || true
     fi
-    say "Lunet is gone. The shows, settings and sounds stay in $data; delete it to have them gone too."
+    say "Lunet is gone. The shows, settings and sounds stay in $data, which only root can read now; delete it to have them gone too."
+    exit 0
+fi
+
+# ---- the password of a desk without a screen ----
+
+# The addresses of the desk in the network and its LAN password, as at the end of an install.
+tell_password() {
+    say "In this network, open the desk on a phone, tablet or PC:"
+    for address in $(hostname -I 2>/dev/null || true); do
+        case "$address" in
+            *:*) ;;   # IPv6: the IPv4 addresses are easier to type
+            192.168.7.*|10.1.*) ;;   # the cable of a dmxbox
+            *) say "    http://$address:5080" ;;
+        esac
+    done
+    password=$(head -n 1 "$password_file" 2>/dev/null || true)
+    if [ -n "$password" ]; then
+        say "LAN password: $password"
+    else
+        say "The desk has made no LAN password yet: it makes one when it starts."
+    fi
+}
+
+if [ "$mode" = password ]; then
+    tell_password
+    exit 0
+fi
+
+if [ "$mode" = new-password ]; then
+    [ -f "$password_file" ] || fail "There is no LAN password yet: the desk makes one when it starts."
+    # The desk makes a new password, and a new key for the cookies, when the file has none: the address chosen for
+    # LAN (its third line) stays. Every phone gives the new password.
+    systemctl stop lunet.service >/dev/null 2>&1 || true
+    chosen=$(sed -n '3p' "$password_file")
+    printf '%s
+%s
+%s
+' "-" "-" "$chosen" > "$password_file"
+    rm -f "$(dirname "$password_file")/lan-devices.json"
+    systemctl start lunet.service
+    tries=0
+    until [ "$(head -n 1 "$password_file" 2>/dev/null)" != "-" ]; do
+        tries=$((tries + 1))
+        [ "$tries" -lt 60 ] || fail "The desk did not make a new password within a minute: journalctl -u lunet says why."
+        sleep 1
+    done
+    say "A new LAN password: every phone and tablet gives it again."
+    tell_password
     exit 0
 fi
 
@@ -216,15 +275,6 @@ until answers; do
     sleep 1
 done
 
-password=$(head -n 1 "$password_file" 2>/dev/null || true)
-say "The desk runs. In this network, open it on a phone, tablet or PC:"
-for address in $(hostname -I 2>/dev/null || true); do
-    case "$address" in
-        *:*) ;;   # IPv6: the IPv4 addresses are easier to type
-        192.168.7.*|10.1.*) ;;   # the cable of a dmxbox
-        *) say "    http://$address:5080" ;;
-    esac
-done
-if [ -n "$password" ]; then
-    say "LAN password: $password (the LAN key of a page on this computer changes it)"
-fi
+say "The desk runs."
+tell_password
+say "sudo ./install.sh --password says it again, --new-password makes a new one (so does a page on this computer)."

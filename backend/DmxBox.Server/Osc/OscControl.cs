@@ -32,7 +32,7 @@ internal sealed class OscControl : IHostedService, IDisposable
     private readonly Lock _lock = new();
     private readonly OscSetupFile _file;
     private readonly MidiControl _midi;
-    private readonly Func<IPAddress, bool> _isLocal;
+    private readonly Func<IPAddress?, IPAddress?, bool> _isThisPc;
     private readonly Func<bool> _lanOn;
     private readonly IPAddress _bind;
     private readonly ILogger _log;
@@ -45,15 +45,15 @@ internal sealed class OscControl : IHostedService, IDisposable
     /// <summary>Puts OSC together; nothing listens until it starts.</summary>
     /// <param name="file">osc.json.</param>
     /// <param name="midi">The MIDI, which does what the messages name and lists them.</param>
-    /// <param name="isLocal">True for an address of this PC.</param>
+    /// <param name="isThisPc">True for a packet of this PC itself, by the address it came in at and the one it came from.</param>
     /// <param name="lanOn">True while devices in the network may use the desk.</param>
     /// <param name="bind">The address to listen at: every one of the PC, or 127.0.0.1 for a test desk.</param>
     /// <param name="log">The log.</param>
-    public OscControl(OscSetupFile file, MidiControl midi, Func<IPAddress, bool> isLocal, Func<bool> lanOn, IPAddress bind, ILogger log)
+    public OscControl(OscSetupFile file, MidiControl midi, Func<IPAddress?, IPAddress?, bool> isThisPc, Func<bool> lanOn, IPAddress bind, ILogger log)
     {
         _file = file;
         _midi = midi;
-        _isLocal = isLocal;
+        _isThisPc = isThisPc;
         _lanOn = lanOn;
         _bind = bind;
         _log = log;
@@ -168,7 +168,8 @@ internal sealed class OscControl : IHostedService, IDisposable
     /// <summary>A packet came in: each of its messages works what it names, if its sender may.</summary>
     /// <param name="packet">The packet.</param>
     /// <param name="from">The address it came from.</param>
-    internal void Take(ReadOnlySpan<byte> packet, IPAddress from)
+    /// <param name="to">The address of this PC it came in at: only the loopback is this PC (a packet can say any sender).</param>
+    internal void Take(ReadOnlySpan<byte> packet, IPAddress from, IPAddress? to)
     {
         List<OscMessage> messages = OscPacket.Read(packet);
         if (messages.Count == 0)
@@ -180,7 +181,7 @@ internal sealed class OscControl : IHostedService, IDisposable
         lock (_lock)
             (setup, senders) = (_setup, _senders);
 
-        string? refused = _isLocal(sender) ? null
+        string? refused = _isThisPc(to, sender) ? null
             : !setup.Network ? NetworkOff
             : !_lanOn() ? LanOff
             : senders.Count > 0 && !senders.Contains(sender.ToString()) ? NotASender
@@ -206,6 +207,9 @@ internal sealed class OscControl : IHostedService, IDisposable
             // "From the network" only the PC's own address is listened on: the network cannot even reach the port.
             udp.Client.ExclusiveAddressUse = true;
             udp.Client.Bind(new IPEndPoint(_setup.Network ? _bind : IPAddress.Loopback, _setup.Port));
+
+            // each packet with the address it came in at: only the loopback is this PC
+            udp.Client.SetSocketOption(SocketOptionLevel.IP, SocketOptionName.PacketInformation, true);
         }
         catch (SocketException e)
         {
@@ -238,12 +242,14 @@ internal sealed class OscControl : IHostedService, IDisposable
 
     private async Task ReceiveAsync(UdpClient udp, CancellationToken stop)
     {
+        byte[] buffer = new byte[65_536];
+        var anyone = new IPEndPoint(IPAddress.Any, 0);
         while (!stop.IsCancellationRequested)
         {
-            UdpReceiveResult received;
+            SocketReceiveMessageFromResult received;
             try
             {
-                received = await udp.ReceiveAsync(stop);
+                received = await udp.Client.ReceiveMessageFromAsync(buffer, SocketFlags.None, anyone, stop);
             }
             catch (Exception e) when (e is OperationCanceledException or ObjectDisposedException)
             {
@@ -261,7 +267,7 @@ internal sealed class OscControl : IHostedService, IDisposable
 
             try
             {
-                Take(received.Buffer, received.RemoteEndPoint.Address);
+                Take(buffer.AsSpan(0, received.ReceivedBytes), ((IPEndPoint)received.RemoteEndPoint).Address, received.PacketInformation.Address);
             }
             catch (Exception e) when (e is not OutOfMemoryException)
             {

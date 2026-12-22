@@ -136,6 +136,9 @@ internal sealed class RecordingClient : IDeskClient
     public Task LanAccessChanged(LanState lan) => throw new NotSupportedException();
 
     /// <inheritdoc />
+    public Task LanDevicesChanged(LanDeviceView[] devices) => throw new NotSupportedException();
+
+    /// <inheritdoc />
     public Task NotesChanged(string notes) => throw new NotSupportedException();
 
     /// <inheritdoc />

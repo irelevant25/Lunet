@@ -111,6 +111,28 @@ h4 {
   text-transform: uppercase;
 }
 
+.devices {
+  display: grid;
+  gap: 6px;
+  max-width: 80ch;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.devices li {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.devices .seen {
+  color: var(--legend-dim);
+}
+
 .reach {
   display: grid;
   gap: 8px;

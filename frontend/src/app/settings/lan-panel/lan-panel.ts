@@ -2,7 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
 import { lanAddressInUse } from '../../desk/desk-types';
-import type { LanReach } from '../../desk/hub-contract';
+import type { LanDeviceView, LanReach } from '../../desk/hub-contract';
 
 /**
  * The LAN tab of Settings: while LAN is on, the address of this PC that phones and tablets come in
@@ -34,11 +34,24 @@ export class LanPanel {
   /** A check was asked for while one ran: once more after it, as things may have changed meanwhile. */
   private checkAgain = false;
 
+  /** The devices that gave the password, each with Cut off. */
+  protected readonly devices = this.store.lanDevices;
+
   constructor() {
     // Asked when the tab opens, and again when LAN changes (another address, on or off).
     effect(() => {
-      if (this.lan()) untracked(() => this.checkReach());
+      if (this.lan()) {
+        untracked(() => {
+          this.checkReach();
+          void this.store.loadLanDevices();
+        });
+      }
     });
+  }
+
+  /** Cuts one device off: it loses the desk and gives the password again. */
+  protected cut(device: LanDeviceView): void {
+    void this.store.cutLanDevice(device.id);
   }
 
   /**

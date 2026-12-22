@@ -266,7 +266,7 @@ public sealed class AppUpdateTests : IDisposable
 
         public List<string> Replaced { get; } = [];
 
-        public void ReplaceAndRestart(string newExe)
+        public void ReplaceAndRestart(string newExe, string version)
         {
             Replaced.Add(File.ReadAllText(newExe));
             File.Delete(newExe);

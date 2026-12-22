@@ -153,9 +153,12 @@ sudo ./install.sh            # or: sudo ./install.sh --screen
   it). On Raspberry Pi OS Lite it runs alone on the screen; on a desktop it opens when the desktop starts. It
   shows when a screen is connected as the computer starts.
 * **Updates:** unpack the newer release and run `sudo ./install.sh` in it again; the shows and the settings
-  stay. The About tab of Settings says when one is out.
-* `sudo ./install.sh --remove` takes Lunet away; /var/lib/lunet stays. What the desk writes to its log:
-  `journalctl -u lunet`.
+  stay. The About tab of Settings says when one is out, on any phone or tablet too. `SHA256SUMS.txt` of the
+  release checks the download: `sha256sum -c SHA256SUMS.txt --ignore-missing`.
+* **Without a screen:** `sudo ./install.sh --password` says the addresses and the LAN password again, and
+  `--new-password` makes a new password (every phone gives it again).
+* `sudo ./install.sh --remove` takes Lunet away, with its two users; /var/lib/lunet stays, for root alone. What
+  the desk writes to its log: `journalctl -u lunet`.
 
 What Linux has of the desk:
 
@@ -2118,8 +2121,15 @@ The desk can be used from another device in the same network as the PC.
 * Press **LAN** in the page on the PC. It is lit, and under the boxes a line appears with the address and
   the password, for example `LAN 192.168.1.20:5080 Password K7M2Q`.
 * On the phone, open that address in the browser (`http://192.168.1.20:5080`). The page asks for the
-  password once; the phone remembers it. Small letters, spaces and dashes do not matter, and the field takes
+  password once; the phone remembers it (each device gets a key of its own). Small letters, spaces and dashes do not matter, and the field takes
   the longest password (20) with a space or a dash between any two of its characters.
+* **Devices in**, on the LAN tab of Settings, lists the devices that gave the password, by their system and
+  browser ("iPhone, Safari"), whether they are connected or when they were seen, and their address. **Cut off**
+  shuts one out alone: it loses the desk and gives the password again; the others stay in. A phone that got in
+  before December 2026 is one of "Devices from before", which are cut off together.
+* "This PC" is what reaches the desk at `localhost` (or 127.0.0.1): the page of the PC itself. Opened at the
+  PC's address in the network (`http://192.168.1.20:5080`), even on the PC, it is a device like a phone, and
+  asks for the password.
 * Press LAN again and it is off: every other device loses the desk at once, its connections are refused, and
   no password is shown. LAN is off whenever the desk starts. Only the PC can switch it; the page on a phone
   has no LAN key.
@@ -2290,13 +2300,16 @@ otherwise. A newer one shows what it brings (the messages of its commits) and **
 after a question, Lunet.exe downloads it, checks it against the size and the SHA-256 that GitHub gives,
 puts it in its own place and starts it, and the page loads again once the new one answers. The desk stops
 for a few seconds and starts with every fader down, so the lights go out: update between shows, with the
-project saved. The file of the old version stays beside it as `Lunet.exe.old` until the new one runs.
+project saved. The file of the old version stays beside it as `Lunet.exe.old` until the new one runs. A new
+version that does not start within two minutes, or stops before it runs, is taken away again: the old one is
+put back and started, and the page says that the update did not start.
 
 * The desk of run.cmd says that it runs from the source code: git pull and run.cmd bring the new version.
 * A Lunet.exe made on a PC (publish.cmd) does not know where its releases are, and says so.
 * A Lunet.exe in a folder it may not write (Program Files) says so; the new file then goes there by hand.
 
-On the PC only. The tab also lists what Lunet is made with and their licenses. Lunet itself keeps all rights
+An update is installed on the PC only; whether one is out, a phone or a tablet hears too (a desk on a
+Raspberry Pi without a screen has no other page). The tab also lists what Lunet is made with and their licenses. Lunet itself keeps all rights
 (the file LICENSE): it is not free to copy, change, pass on or sell.
 
 ### A report, when something goes wrong

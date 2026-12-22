@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Windows.Forms;
 
 namespace Lunet;
 
@@ -8,13 +9,20 @@ namespace Lunet;
 /// (Windows lets the file of a running program be renamed, not deleted), the new one takes its name and
 /// is started with the same command line and "--Update:WaitFor=" this process; this one ends a moment
 /// later. The new one waits for it to end before it takes the port and the icon
-/// (<see cref="WaitForTheOneBefore"/>), and deletes the old file once it runs (<see cref="CleanUp"/>):
-/// one that does not start leaves it, to be put back by hand.
+/// (<see cref="WaitForTheOneBefore"/>), says that it runs once its desk has the port (<see cref="SayReady"/>),
+/// and deletes the old file (<see cref="CleanUp"/>). A watcher started from the old file meanwhile
+/// (<see cref="Watch"/>, UpdateWatch) puts the one before back, and starts it, when the new one does not say so.
 /// </summary>
 internal sealed class SelfReplace : ISelfReplace
 {
     private const string WaitForArgument = "--Update:WaitFor=";
     private const string OpenPageArgument = "--Tray:OpenPage=";
+    private const string WatchArgument = "--Update:Watch=";
+    private const string VersionArgument = "--Update:Version=";
+    private const string FellBackArgument = "--Update:FellBack=";
+
+    // The word of a new Lunet that it runs: held for as long as it runs, so that a watcher that opens it late finds it.
+    private static EventWaitHandle? s_ready;
 
     // How long a new Lunet waits for the one before it to end.
     private static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(30);
@@ -85,6 +93,106 @@ internal sealed class SelfReplace : ISelfReplace
         }
     }
 
+    /// <summary>True when Lunet was started as the watcher of an update.</summary>
+    /// <param name="args">The command line.</param>
+    public static bool IsWatch(string[] args)
+    {
+        return args.Any(argument => argument.StartsWith(WatchArgument, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    /// The watcher of an update, run from the file of the Lunet before ("Lunet.exe.old"): waits for the new one to say
+    /// that it runs. Without that word in two minutes, or when it ends before, the new one goes, and the one before
+    /// takes its place again and is started, saying so (UpdateWatch).
+    /// </summary>
+    /// <param name="args">The command line: the one Lunet was started with, and the new one's process and version.</param>
+    /// <returns>The exit code.</returns>
+    public static int Watch(string[] args)
+    {
+        if (Value(args, WatchArgument) is not { } given || !int.TryParse(given, out int id))
+            return 1;
+
+        string self = Environment.ProcessPath ?? "";
+        if (!self.EndsWith(".old", StringComparison.OrdinalIgnoreCase))
+            return 1;   // only the file of the Lunet before watches
+
+        string exe = self[..^".old".Length];
+        Process? next;
+        try
+        {
+            next = Process.GetProcessById(id);
+        }
+        catch (ArgumentException)
+        {
+            next = null;   // it has ended already
+        }
+
+        var clock = Stopwatch.StartNew();
+        using (next)
+        using (var ready = new EventWaitHandle(false, EventResetMode.ManualReset, UpdateWatch.ReadyName(id)))
+        {
+            bool said = UpdateWatch.WaitForWord(
+                () => ready.WaitOne(0),
+                () => next is null || next.HasExited,
+                UpdateWatch.ReadyLimit,
+                () => clock.Elapsed,
+                Thread.Sleep);
+            if (said)
+                return 0;   // it runs; it deletes this file once this one has ended
+
+            try
+            {
+                if (next is { HasExited: false })
+                {
+                    next.Kill(entireProcessTree: true);
+                    next.WaitForExit(10_000);
+                }
+            }
+            catch (Exception e) when (e is InvalidOperationException or Win32Exception)
+            {
+                // it ended meanwhile
+            }
+        }
+
+        try
+        {
+            UpdateWatch.PutBack(self, exe, Thread.Sleep);
+            var start = new ProcessStartInfo(exe) { UseShellExecute = false, WorkingDirectory = Environment.CurrentDirectory };
+            foreach (string argument in args.Where(argument => !IsUpdateArgument(argument)))
+                start.ArgumentList.Add(argument);
+            start.ArgumentList.Add(FellBackArgument + (Value(args, VersionArgument) ?? ""));
+            using Process? back = Process.Start(start);
+            return 0;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or Win32Exception)
+        {
+            MessageBox.Show(
+                $"The new Lunet did not start after the update, and the one before could not be put back: {e.Message}\n\n"
+                + $"Rename {Path.GetFileName(self)} to {Path.GetFileName(exe)} by hand.",
+                "Lunet",
+                MessageBoxButtons.OK,
+                MessageBoxIcon.Error);
+            return 1;
+        }
+    }
+
+    /// <summary>
+    /// Lunet runs (its desk has the port): it says so to the watcher of the update that started it, if any. Harmless
+    /// when there is none.
+    /// </summary>
+    public static void SayReady()
+    {
+        s_ready = new EventWaitHandle(true, EventResetMode.ManualReset, UpdateWatch.ReadyName(Environment.ProcessId));
+        s_ready.Set();
+    }
+
+    /// <summary>The version a watcher put this Lunet back from (the new one did not start); null for a start of the usual kind.</summary>
+    /// <param name="args">The command line.</param>
+    public static string? FellBackFrom(string[] args)
+    {
+        return Value(args, FellBackArgument);
+    }
+
     /// <summary>How Lunet ends: the tray's Exit, once it is there.</summary>
     /// <param name="exit">Ends Lunet from any thread.</param>
     public void UseExit(Action exit)
@@ -102,7 +210,8 @@ internal sealed class SelfReplace : ISelfReplace
         {
             foreach (string leftOver in new[] { _exe + ".old", _exe + ".new" })
             {
-                for (int attempt = 0; attempt < 10 && File.Exists(leftOver); attempt++)
+                // the old one may still be held for a moment by the watcher of the update
+                for (int attempt = 0; attempt < 40 && File.Exists(leftOver); attempt++)
                 {
                     try
                     {
@@ -118,7 +227,7 @@ internal sealed class SelfReplace : ISelfReplace
     }
 
     /// <inheritdoc/>
-    public void ReplaceAndRestart(string newExe)
+    public void ReplaceAndRestart(string newExe, string version)
     {
         Action exit = _exit ?? throw new DeskException("Lunet is still starting.");
         string old = _exe + ".old";
@@ -143,19 +252,32 @@ internal sealed class SelfReplace : ISelfReplace
                 UseShellExecute = false,
                 WorkingDirectory = Environment.CurrentDirectory,
             };
-            foreach (string argument in _args)
-            {
-                if (!argument.StartsWith(WaitForArgument, StringComparison.OrdinalIgnoreCase)
-                    && !argument.StartsWith(OpenPageArgument, StringComparison.OrdinalIgnoreCase))
-                {
-                    start.ArgumentList.Add(argument);
-                }
-            }
+            foreach (string argument in _args.Where(argument => !IsUpdateArgument(argument)))
+                start.ArgumentList.Add(argument);
 
             // the pages are open already: they connect to the new one by themselves
             start.ArgumentList.Add(WaitForArgument + Environment.ProcessId);
             start.ArgumentList.Add(OpenPageArgument + "false");
             using Process? started = Process.Start(start);
+
+            // the watcher, from the file of this one: it puts this one back when the new one does not say it runs
+            if (started is not null)
+            {
+                try
+                {
+                    var watch = new ProcessStartInfo(old) { UseShellExecute = false, WorkingDirectory = Environment.CurrentDirectory };
+                    foreach (string argument in _args.Where(argument => !IsUpdateArgument(argument)))
+                        watch.ArgumentList.Add(argument);
+                    watch.ArgumentList.Add(OpenPageArgument + "false");
+                    watch.ArgumentList.Add(WatchArgument + started.Id);
+                    watch.ArgumentList.Add(VersionArgument + version);
+                    using Process? watcher = Process.Start(watch);
+                }
+                catch (Exception e) when (e is Win32Exception or InvalidOperationException or IOException)
+                {
+                    // the update goes on without one: as before, a new one that does not start is put back by hand
+                }
+            }
         }
         catch (Exception e) when (e is Win32Exception or InvalidOperationException or IOException)
         {
@@ -166,5 +288,18 @@ internal sealed class SelfReplace : ISelfReplace
         }
 
         _ = Task.Delay(ExitDelay).ContinueWith(_ => exit(), TaskScheduler.Default);
+    }
+
+    // The arguments an update adds, which a start of the usual kind does not get again.
+    private static bool IsUpdateArgument(string argument)
+    {
+        return argument.StartsWith("--Update:", StringComparison.OrdinalIgnoreCase)
+            || argument.StartsWith(OpenPageArgument, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string? Value(string[] args, string name)
+    {
+        string? given = args.LastOrDefault(argument => argument.StartsWith(name, StringComparison.OrdinalIgnoreCase));
+        return given?[name.Length..];
     }
 }

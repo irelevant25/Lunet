@@ -608,7 +608,7 @@ describe('the desk page: Settings', () => {
     }
   });
 
-  it('Backup and About belong to the PC: a phone sets and updates nothing', async () => {
+  it('Backup and About belong to the PC: a phone sets and updates nothing, but hears that a newer Lunet is out', async () => {
     connection.emit('LanAccessChanged', { ...connection.lan, local: false });
     await show('/settings#backup');
     await until(() => textOf('lm-backup-panel .hint') !== undefined);
@@ -617,11 +617,14 @@ describe('the desk page: Settings', () => {
     );
     expect(page.querySelector('#backup-folder')).toBeNull();
 
+    connection.update = { ...connection.update!, latest: '0.1.45', newer: true };
     await show('/settings#about');
-    expect(textOf('lm-about-panel .hint')).toBe(
-      'Lunet is updated on the PC the desk program runs on.',
+    await until(() => connection.calls.some((call) => call.method === 'CheckUpdate'));
+    await until(() => textOf('lm-about-panel .done') !== undefined);
+    expect(textOf('lm-about-panel .done')).toBe(
+      'Lunet 0.1.45 is out. It is installed on the computer the desk program runs on.',
     );
-    expect(connection.calls.map((call) => call.method)).not.toContain('CheckUpdate');
+    expect(page.querySelector('lm-about-panel button.install, lm-about-panel [data-action="update"]')).toBeNull();
   });
 
   it('About: the version, the newest one with what it brings, and an update after a question', async () => {
@@ -882,6 +885,31 @@ describe('the desk page: Settings', () => {
     await press(button('Check again'));
     await until(() => said()?.startsWith('The check did not work') ?? false);
     expect(said()).toBe('The check did not work: The desk program stopped answering.');
+  });
+
+  it('the LAN tab lists the devices that gave the password, and cuts one off alone', async () => {
+    connection.lanDevices = [
+      { id: 'a1', name: 'iPhone, Safari', address: '192.168.1.40', since: Date.UTC(2026, 11, 20, 19), lastSeen: Date.UTC(2026, 11, 22, 20, 5), connections: 1 },
+      { id: 'b2', name: 'Android, Chrome', address: '192.168.1.41', since: Date.UTC(2026, 11, 20, 19), lastSeen: Date.UTC(2026, 11, 21, 18, 30), connections: 0 },
+    ];
+    await show('/settings#lan');
+    const rows = () =>
+      [...page.querySelectorAll('lm-lan-panel ul.devices li')].map((row) => row.textContent?.replace(/\s+/g, ' ').trim());
+    await until(() => rows().length === 2);
+    expect(rows()[0]).toBe('iPhone, Safari connected · 192.168.1.40 Cut off');
+    expect(rows()[1]).toContain('Android, Chrome seen');
+
+    await press(page.querySelector<HTMLButtonElement>('lm-lan-panel button[aria-label="Cut off iPhone, Safari"]'));
+    expect(connection.last('CutLanDevice')).toEqual(['a1']);
+    await until(() => rows().length === 1);
+
+    // the desk program tells each change: one more comes in
+    connection.emit('LanDevicesChanged', [
+      ...connection.lanDevices,
+      { id: 'c3', name: 'iPad, Safari', address: '192.168.1.42', since: 0, lastSeen: 0, connections: 2 },
+    ]);
+    await fixture.whenStable();
+    expect(rows()[1]).toBe('iPad, Safari connected (2 pages) · 192.168.1.42 Cut off');
   });
 
   // ---------------------------------------------------------------- effects

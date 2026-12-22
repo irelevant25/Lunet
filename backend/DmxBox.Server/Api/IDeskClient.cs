@@ -105,6 +105,12 @@ public interface IDeskClient
     Task LanAccessChanged(LanState lan);
 
     /// <summary>
+    /// A device of the network gave the password, connected, went, or was cut off. Only the UIs on this PC get it.
+    /// </summary>
+    /// <param name="devices">The devices that gave the password, as <see cref="DeskHub.GetLanDevices"/> lists them.</param>
+    Task LanDevicesChanged(LanDeviceView[] devices);
+
+    /// <summary>
     /// The notes of the project were changed in a UI. (After undo, redo, a load, a new project or
     /// an import the UIs get the whole desk instead, and ask for the notes with it.)
     /// </summary>

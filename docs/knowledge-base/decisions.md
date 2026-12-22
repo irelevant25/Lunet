@@ -512,6 +512,15 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   Allow again; Take back removes them. Also (the automatic review of the sound batch): a sound file that says it
   has fewer than 1000 or more than 384,000 samples a second, or more than 32 channels, is refused; samples that
   are no number play as silence, huge ones as 64 times full scale; the read-ahead keeps at most 0.3 s in pieces.
+- **Built for the second half of the security batch, decided here** (S13, S14, S15): "this PC" is what came in at
+  its own loopback; the PC's page opened at its network address is a device and gives the password. An update
+  that does not say it runs within two minutes (or ends before) is taken away and the version before is started
+  again; the pages that connect in its first ten minutes hear it; a new version that runs and stops later is the
+  guard's, as before. Each device gets a cookie of its own, named by its system and browser, at most 100 kept;
+  a phone of before is one of "Devices from before", cut off together. Any page hears whether a newer Lunet is
+  out (installing stays on the PC); install.sh has --password and --new-password for a desk without a screen.
+  Not built: listening on the network only while LAN is lit, asked first (testing it may bring up Windows'
+  firewall question on the owner's screen).
 
 ## Waiting for the owner
 

@@ -216,6 +216,24 @@ export abstract class DeskStoreProject extends DeskStoreStack {
     return reach;
   }
 
+  /** The devices that gave the LAN password, asked anew (the LAN tab on the PC); then the desk program tells each change. */
+  async loadLanDevices(): Promise<void> {
+    try {
+      this.lanDevices.set((await this.connection.invoke('GetLanDevices')) ?? []);
+    } catch {
+      this.lanDevices.set([]); // another device, or a desk program from before the list
+    }
+  }
+
+  /** Cuts one device off: it loses the desk and gives the password again; the others stay in. */
+  async cutLanDevice(id: string): Promise<void> {
+    try {
+      this.lanDevices.set((await this.connection.invoke('CutLanDevice', id)) ?? []);
+    } catch (error) {
+      this.say(error instanceof Error ? error.message : String(error));
+    }
+  }
+
   /** Takes the desk program's rules out of Windows Firewall again (Windows asks the owner on the PC first). */
   async takeBackFromFirewall(): Promise<LanReach> {
     const reach = await this.connection.ask('TakeBackFromFirewall');

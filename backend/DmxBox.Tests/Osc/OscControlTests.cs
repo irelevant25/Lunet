@@ -12,6 +12,12 @@ public sealed class OscControlTests : IDisposable
 {
     private static readonly IPAddress Phone = IPAddress.Parse("192.168.7.23");
 
+    // This PC's address in the network, which the phone's packets come in at.
+    private static readonly IPAddress Home = IPAddress.Parse("192.168.7.10");
+
+    // This PC, as the desk has it: in at the loopback, from it (ThisPc.CameFromHere).
+    private static bool CameFromHere(IPAddress? local, IPAddress? remote) => new ThisPc().CameFromHere(local, remote);
+
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("lumenet-osc-");
     private readonly PretendMidiDesk _desk = new();
     private readonly PretendMidiPages _pages = new();
@@ -43,7 +49,7 @@ public sealed class OscControlTests : IDisposable
 
     private async Task<OscControl> StartAsync()
     {
-        var osc = new OscControl(new OscSetupFile(SetupFile, NullLogger.Instance), _midi, IPAddress.IsLoopback, () => _lan, IPAddress.Loopback, NullLogger.Instance);
+        var osc = new OscControl(new OscSetupFile(SetupFile, NullLogger.Instance), _midi, CameFromHere, () => _lan, IPAddress.Loopback, NullLogger.Instance);
         _made.Add(osc);
         await osc.StartAsync(CancellationToken.None);
         return osc;
@@ -102,13 +108,13 @@ public sealed class OscControlTests : IDisposable
     [Fact]
     public void AMessageOfAnotherDeviceCountsOnlyFromTheNetworkWhileLanIsOnAndFromASenderNamed()
     {
-        var osc = new OscControl(new OscSetupFile(SetupFile, NullLogger.Instance), _midi, IPAddress.IsLoopback, () => _lan, IPAddress.Loopback, NullLogger.Instance);
+        var osc = new OscControl(new OscSetupFile(SetupFile, NullLogger.Instance), _midi, CameFromHere, () => _lan, IPAddress.Loopback, NullLogger.Instance);
         _made.Add(osc);
         byte[] go = OscPacket.Write("/lunet/stack/play");
 
         // at first OSC takes nothing from the network, LAN or not: UDP has no password
         _lan = true;
-        osc.Take(go, Phone);
+        osc.Take(go, Phone, Home);
         MidiMonitorLine refused = Assert.Single(Lines());
         Assert.Equal(("OSC from 192.168.7.23", "stack.play", "refused", OscControl.NetworkOff), (refused.Device, refused.Target, refused.Result, refused.Reason));
         Assert.Empty(_pages.Keys);
@@ -116,30 +122,36 @@ public sealed class OscControlTests : IDisposable
         // From the network on: while LAN is on, from any device, or from the senders named
         _lan = false;
         Assert.True(osc.SetNetwork(true, "").Osc!.Network);
-        osc.Take(go, Phone);
+        osc.Take(go, Phone, Home);
         Assert.Equal(OscControl.LanOff, Lines()[^1].Reason);
         _lan = true;
-        osc.Take(go, Phone);
+        osc.Take(go, Phone, Home);
         Assert.Equal(["stack.play"], _desk.Pressed.Select(pressed => pressed.Key));
         Assert.Equal("192.168.7.99, 10.0.0.5", osc.SetNetwork(true, "192.168.7.99,10.0.0.5  192.168.7.99").Osc!.Senders);
-        osc.Take(go, Phone);
+        osc.Take(go, Phone, Home);
         Assert.Equal(OscControl.NotASender, Lines()[^1].Reason);
         osc.SetNetwork(true, "192.168.7.23");
-        osc.Take(go, Phone);
+        osc.Take(go, Phone, Home);
         Assert.Equal(2, _desk.Pressed.Count);
 
         // a sender must be an address, and the setup is kept for the next start
         Assert.Contains("is no address", Assert.Throws<DeskException>(() => osc.SetNetwork(true, "192.168.7")).Message, StringComparison.Ordinal);
         Assert.Throws<DeskException>(() => osc.SetNetwork(true, "the phone"));
-        var again = new OscControl(new OscSetupFile(SetupFile, NullLogger.Instance), _midi, IPAddress.IsLoopback, () => _lan, IPAddress.Loopback, NullLogger.Instance);
+        var again = new OscControl(new OscSetupFile(SetupFile, NullLogger.Instance), _midi, CameFromHere, () => _lan, IPAddress.Loopback, NullLogger.Instance);
         _made.Add(again);
         Assert.Equal((true, "192.168.7.23"), (_midi.State.Osc!.Network, _midi.State.Osc.Senders));
         _desk.Pressed.Clear();
 
+        // a packet that only says it comes from this PC, in at its address in the network, is no packet of this PC: the
+        // loopback alone is (a sender's address was compared with this PC's before)
+        osc.SetNetwork(false, "");
+        osc.Take(go, Home, Home);
+        Assert.Equal(OscControl.NetworkOff, Lines()[^1].Reason);
+
         // this PC always: also written as IPv6
         _lan = false;
         osc.SetNetwork(false, "");
-        osc.Take(go, IPAddress.Loopback.MapToIPv6());
+        osc.Take(go, IPAddress.Loopback.MapToIPv6(), IPAddress.Loopback);
         Assert.Single(_desk.Pressed);
         Assert.Equal("OSC from 127.0.0.1", Lines()[^1].Device);
     }

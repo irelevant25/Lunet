@@ -1054,7 +1054,16 @@ state as soon as a box answers.
   (`backend/Lunet/SelfReplace.cs`): it renames the running exe to `.old` (Windows lets a running program's
   file be renamed), moves the new one in, starts it with the same command line and `--Update:WaitFor=<pid>
   --Tray:OpenPage=false`, and ends a second later; the new one waits for that process before it takes the
-  signal of the first Lunet and the port, and deletes `.old` once it runs. The repository comes from the
+  signal of the first Lunet and the port, and deletes `.old` once it runs. Since 2026-12-22 (the review's S14)
+  it also starts a watcher from `.old` (`--Update:Watch=<pid of the new one> --Update:Version=<its version>`,
+  `SelfReplace.Watch`, its logic in `Update/UpdateWatch.cs`, which the tests reach): the new one says that it
+  runs once its desk has the port (`SelfReplace.SayReady`, the named signal `Local\Lunet.Ready.<pid>`, held
+  for its whole life). Without that word in `UpdateWatch.ReadyLimit` (2 minutes), or when the new one ends
+  before it, the watcher ends the new one, deletes its file, renames `.old` back (Windows lets a running
+  program's file be renamed) and starts it with `--Update:FellBack=<version>`: that one logs it and tells
+  every page that connects in its first ten minutes (`AppUpdate.FellBack`, a `Fault` at Hello). `CheckUpdate`
+  answers any page since then (a desk on a Raspberry Pi without a screen has only other devices); `InstallUpdate`
+  stays on the PC. The repository comes from the
   release build: `Lunet.csproj` writes `$(GITHUB_REPOSITORY)` into the exe as AssemblyMetadata "Repository"
   (`BuiltIn.Adjust` makes it the setting), so the sources name no owner; `--Update:Repository=owner/name`
   gives one by hand. A page that finds a desk program of another version after a reconnect loads itself again
@@ -1777,7 +1786,8 @@ OSC from other programs (`backend/DmxBox.Server/Osc`) works the same targets as 
   key").
 * **`OscControl.cs`** (a hosted service) holds the UDP port while OSC is on (exclusively, so that no other
   program shares it), with `osc.json` beside `midi.json` (`OscSetupFile`, off and port 8000 at first). A
-  message of this PC (`LanAccess.IsLocal`) always counts. One of another device counts only with
+  message of this PC (`LanAccess.IsThisPc` by the address it came in at, `SocketOptionName.PacketInformation`
+  with `ReceiveMessageFromAsync`: only the loopback is this PC) always counts. One of another device counts only with
   `OscSetup.Network` on ("From the network"; until then the socket is bound to 127.0.0.1, since 2026-12-22, the
   review's S2: UDP has no password), while LAN is on, and from one of `OscSetup.Senders` when some are named
   (addresses parted by commas, written the one way by `AddressesOf`, at most 32); the others are listed as
@@ -1843,6 +1853,30 @@ boxes the desk knows (a page cannot make it send to another address), off the hu
 * **The page** reads the lights one after the other, so a box answers each between its DMX frames and the
   table fills in as they come; it asks again every 600 ms while a box searches, says where two lights take the
   same channels, and switches Identify off for the lights it lit when the tab is left.
+
+### This PC and the devices of the network
+
+* **One rule for "this PC"** (since 2026-12-22, the review's S13): what came in at the PC's own loopback, from
+  it (`ThisPc.CameFromHere(local, remote)`, asked through `LanAccess.IsThisPc`), for every way in: the gate of
+  the pages and files (`LanGate`), Kestrel's filter of connections (`MayConnect`), the hub (`RequireLocal`, the
+  group of the PC), the report and the backups (`/api/report`, `/api/backup`) and OSC (the packet's destination).
+  The sender's address was compared with the PC's own before, which a UDP packet that only said it came from the
+  PC passed. The PC's page at its own network address is a device now, asked for the password. The tests'
+  `PretendPc.LoopbackIsAnotherDevice` overrides `CameFromHere`. `ThisPc.Owns` stays for host names
+  (`AllowedHosts`).
+* **Devices with a cookie each** (S15): the right password gives a device a new random key of 256 bits
+  (`LanAccess.NewDeviceCookie`), noted with a name from its User-Agent (`LanDevices.NameOf`: "iPhone, Safari"),
+  the address and when it came in and was seen last, in `lan-devices.json` beside the password (the SHA-256 of
+  the cookie only; at most 100, the one seen longest ago goes). The key of before, one for all, still counts
+  (`LanAccess.FromBefore`, "Devices from before"). `GetLanDevices` and `CutLanDevice(id)` (PC only) list them
+  with the pages each has connected (`_deviceOf` of the tracked hub connections) and cut one off: its cookie
+  goes and its connections are aborted; for those from before the shared key is made new. The PC's pages hear
+  `LanDevicesChanged`. A new password forgets every device.
+* **A desk without a screen:** `install.sh --password` says the addresses and the password again, `--new-password`
+  stops the service, puts "-" in the password's and the key's lines (the chosen address stays), deletes
+  `lan-devices.json`, starts it, and says the new one the desk made.
+* Not built yet (it waits for the owner's word, as testing it may bring up Windows' firewall question): listening
+  on the network only while LAN is lit.
 
 ### The way back into a show
 
@@ -2029,7 +2063,8 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
   not MemoryDenyWriteExecute: the JIT needs it. The installer `chown -R`s the data (a user made anew may have
   another number). It waits for /api/health (curl or wget) and prints the addresses (`hostname -I`, without the
   cables of the boxes) and the first line of `~lunet/.local/share/Lunet/lan-password.txt`. `--remove` disables
-  the units, removes /opt/lunet and the users lunet and lunet-screen (with the screen's home), leaving the data.
+  the units, removes /opt/lunet and the users lunet and lunet-screen (with the screen's home), leaving the data to
+  root, closed (a user made later could get the number lunet had, and its secrets with it).
   The README says how to check a download against `SHA256SUMS.txt`. None of this could be tried on Linux here. The folders of the user are asked with `SpecialFolderOption.DoNotVerify`:
   a new user has no `~/.local/share`, and .NET gave an empty path for it (the files went beside the program).
 * **The screen:** `--screen` installs Chromium (`chromium-browser` on Raspberry Pi OS, `chromium` on Debian) and,

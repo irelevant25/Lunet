@@ -24,7 +24,7 @@ internal static class LanGate
     public static async Task InvokeAsync(HttpContext context, LanAccess lan, RequestDelegate next)
     {
         IPAddress? remote = context.Connection.RemoteIpAddress;
-        if (lan.IsLocal(remote))
+        if (lan.IsThisPc(context.Connection.LocalIpAddress, remote))
         {
             await next(context);
             return;
@@ -69,7 +69,7 @@ internal static class LanGate
         switch (lan.LogIn(remote, form["password"].ToString()))
         {
             case LanAccess.Answer.Welcome:
-                context.Response.Cookies.Append(LanAccess.CookieName, lan.CookieValue, new CookieOptions
+                context.Response.Cookies.Append(LanAccess.CookieName, lan.NewDeviceCookie(remote, request.Headers.UserAgent), new CookieOptions
                 {
                     HttpOnly = true,                 // the pages' scripts never see it
                     SameSite = SameSiteMode.Strict,  // and no other site's page can send it along

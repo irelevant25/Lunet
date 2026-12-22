@@ -29,6 +29,10 @@ internal static class TrayProgram
         if (DmxBox.Server.Guard.DeskGuard.IsGuard(args))
             return DmxBox.Server.Guard.DeskGuard.Run(args);
 
+        // Started as the watcher of an update: waits for the new Lunet's word, and puts this one back without it.
+        if (SelfReplace.IsWatch(args))
+            return SelfReplace.Watch(args);
+
         // Started by an update: the Lunet before ends first, and leaves its port, icon and signal.
         SelfReplace.WaitForTheOneBefore(args);
 
@@ -82,12 +86,20 @@ internal static class TrayProgram
             return Refuse(e.Message);
         }
 
+        // the desk has its port: the watcher of an update hears that this Lunet runs
+        SelfReplace.SayReady();
         string page = PageAddress(desk);
         log.Add(LogLevel.Information, BuiltIn.LogName, $"Lunet {AppInfo.Version} runs; the page is at {page}");
+        if (SelfReplace.FellBackFrom(args) is { } fellBackFrom)
+        {
+            AppUpdate update = desk.Services.GetRequiredService<AppUpdate>();
+            update.TellFellBack(fellBackFrom);
+            log.Add(LogLevel.Warning, BuiltIn.LogName, update.FellBack ?? "");
+        }
 
         // A guard beside it starts Lunet again after a crash, and after it stopped answering (with the
         // countdown on the page). Started again, it is started without the update's waiting.
-        DmxBox.Server.Program.StartGuard(desk, [.. args.Where(arg => !arg.StartsWith("--Update:WaitFor=", StringComparison.OrdinalIgnoreCase))], restartsDesk: true);
+        DmxBox.Server.Program.StartGuard(desk, [.. args.Where(arg => !arg.StartsWith("--Update:", StringComparison.OrdinalIgnoreCase))], restartsDesk: true);
         self.CleanUp();
 
         using (var tray = new Tray(page, AppInfo.Version, log))

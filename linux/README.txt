@@ -22,6 +22,12 @@ Take it away again, with its users (the shows, settings and sounds stay in /var/
     sudo ./install.sh --remove
 
 At its end the script says the addresses of the desk (http://<address>:5080) and the LAN password.
+A desk without a screen says them again, or makes a new password, with:
+
+    sudo ./install.sh --password
+    sudo ./install.sh --new-password
+
+Whether a newer Lunet is out, the About tab of Settings says, on any phone or tablet.
 LAN is on from the start; only a page on this computer itself, on its own screen, switches it off or
 changes the password. What the desk writes to its log: journalctl -u lunet
 

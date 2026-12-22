@@ -7,7 +7,7 @@ import {
   SoundToLightView,
 } from '../../sounds/sound-to-light';
 import { DEFAULT_BPM } from '../tempo';
-import type { LightsInfo } from '../hub-contract';
+import type { LanDeviceView, LightsInfo } from '../hub-contract';
 import { channelMarks } from '../../patch/patch';
 import {
   AutosaveOptions,
@@ -211,6 +211,8 @@ export abstract class DeskStoreState {
    * before LAN.
    */
   readonly lan = signal<LanAccess | null>(null);
+  /** The devices of the network that gave the LAN password (on the PC only; asked when the LAN tab opens). */
+  readonly lanDevices = signal<readonly LanDeviceView[]>([]);
   /** What undo and redo would do now. */
   readonly history = signal<HistoryState>(NO_HISTORY);
 

@@ -59,6 +59,30 @@
     </p>
   }
 
+  <!-- the devices that gave the password, each to be cut off alone -->
+  @if (devices().length > 0) {
+    <h4 id="lan-devices-title">Devices in</h4>
+    <ul class="devices" aria-labelledby="lan-devices-title">
+      @for (device of devices(); track device.id) {
+        <li>
+          <span class="name">{{ device.name }}</span>
+          <span class="seen">
+            @if (device.connections > 0) {
+              connected{{ device.connections > 1 ? ' (' + device.connections + ' pages)' : '' }}
+            } @else if (device.lastSeen) {
+              seen {{ device.lastSeen | date: 'd MMM, HH:mm' }}
+            }
+            @if (device.address) {
+              · {{ device.address }}
+            }
+          </span>
+          <button type="button" [attr.aria-label]="'Cut off ' + device.name" (click)="cut(device)">Cut off</button>
+        </li>
+      }
+    </ul>
+    <p class="hint">Cut off: that device loses the desk and gives the password again; the others stay in.</p>
+  }
+
   <!-- whether phones and tablets can reach this PC, as Windows has it -->
   <h4 id="lan-reach-title">Phones and tablets</h4>
   @if (reach(); as reach) {

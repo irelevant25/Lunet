@@ -25,7 +25,8 @@ internal partial class DeskHub
     /// <summary>
     /// The version of Lunet, and the newest release on GitHub: whether it is newer, what it brings, and
     /// whether this Lunet can update itself (Lunet.exe can; the desk of run.cmd cannot). Asked only when
-    /// the About tab opens. Only on the PC. GitHub may take its time: the answer comes as a stream of one,
+    /// the About tab opens, by any page (since 2026-12-22; installing stays on the PC). GitHub may take its time:
+    /// the answer comes as a stream of one,
     /// which runs beside the page's other calls (see FindArtNetNodes).
     /// </summary>
     /// <param name="cancel">The page stopped asking.</param>
@@ -34,7 +35,8 @@ internal partial class DeskHub
         UpdateInfo info;
         try
         {
-            RequireLocal("Lunet can only be updated on the PC.");
+            // asked from any page: a desk without a screen (a Raspberry Pi) has only the pages of other devices to say
+            // that a newer Lunet is out; it is installed on the computer of the desk program (InstallUpdate)
             info = await _update.CheckAsync(cancel);
         }
         catch (DeskException e)

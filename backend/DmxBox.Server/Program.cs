@@ -232,7 +232,7 @@ internal static class Program
     {
         app.MapGet("/api/report", (HttpContext context, LanAccess lan, Desk desk, ProjectStore projects, LogFile log) =>
         {
-            if (!lan.IsLocal(context.Connection.RemoteIpAddress))
+            if (!lan.IsThisPc(context.Connection.LocalIpAddress, context.Connection.RemoteIpAddress))
                 return Results.Json(new { message = "A report is made on the PC." }, statusCode: StatusCodes.Status403Forbidden);
 
             using var zip = new MemoryStream();
@@ -379,7 +379,7 @@ internal static class Program
         // with what it wrote. Not from another device: the backups belong to the PC.
         app.MapPost("/api/backup", async (HttpContext context, Backups backups, LanAccess lan) =>
         {
-            if (!lan.IsLocal(context.Connection.RemoteIpAddress))
+            if (!lan.IsThisPc(context.Connection.LocalIpAddress, context.Connection.RemoteIpAddress))
                 return Results.Json(new { message = "The backups are made on the PC." }, statusCode: StatusCodes.Status403Forbidden);
             if (context.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } limit)
                 limit.MaxRequestBodySize = SoundPack.MaxJsonBytes;
@@ -663,7 +663,7 @@ internal static class Program
         {
             ILogger log = provider.GetRequiredService<ILoggerFactory>().CreateLogger<OscControl>();
             LanAccess lan = provider.GetRequiredService<LanAccess>();
-            return new OscControl(new OscSetupFile(file, log), provider.GetRequiredService<MidiControl>(), lan.IsLocal, () => lan.On, bind, log);
+            return new OscControl(new OscSetupFile(file, log), provider.GetRequiredService<MidiControl>(), lan.IsThisPc, () => lan.On, bind, log);
         });
 
         // The same OSC: the host starts and stops it, the hub switches it.

@@ -52,10 +52,11 @@ public interface ISelfReplace
     /// in its place.
     /// </summary>
     /// <param name="newExe">The new file, whole and checked, in the same folder.</param>
+    /// <param name="version">Its version, for the word of the one before when it is put back (see UpdateWatch).</param>
     /// <exception cref="IOException">The files could not be moved.</exception>
     /// <exception cref="UnauthorizedAccessException">The folder may not be written.</exception>
     /// <exception cref="DeskException">The new one could not be started.</exception>
-    void ReplaceAndRestart(string newExe);
+    void ReplaceAndRestart(string newExe, string version);
 }
 
 /// <summary>
@@ -176,7 +177,7 @@ internal sealed partial class AppUpdate
             await DownloadAsync(asset, target, progress, cancel);
             try
             {
-                _self.ReplaceAndRestart(target);
+                _self.ReplaceAndRestart(target, release.Version);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
@@ -196,6 +197,24 @@ internal sealed partial class AppUpdate
             lock (_lock)
                 _installing = false;
         }
+    }
+
+    /// <summary>
+    /// What this Lunet says when it was put back because the new one did not start after an update (see UpdateWatch),
+    /// for the ten minutes after; null for none. The pages that connect meanwhile hear it.
+    /// </summary>
+    public string? FellBack => _fellBack is { } said && Environment.TickCount64 - _fellBackAt < FellBackTold ? said : null;
+
+    private static readonly long FellBackTold = (long)TimeSpan.FromMinutes(10).TotalMilliseconds;
+    private string? _fellBack;
+    private long _fellBackAt;
+
+    /// <summary>This Lunet was put back by the watcher of an update: the new one, of this version, did not start.</summary>
+    /// <param name="version">The version that did not start.</param>
+    public void TellFellBack(string version)
+    {
+        _fellBackAt = Environment.TickCount64;
+        _fellBack = UpdateWatch.FellBackMessage(version, _current);
     }
 
     /// <summary>True when <paramref name="latest"/> is a version after <paramref name="current"/>.</summary>

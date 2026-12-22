@@ -117,7 +117,8 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     }
 
     // True when the UI that calls runs on this PC, not on another device in the network.
-    private bool IsLocal => _lan.IsLocal(Context.GetHttpContext()?.Connection.RemoteIpAddress);
+    private bool IsLocal => Context.GetHttpContext()?.Connection is { } connection
+        && _lan.IsThisPc(connection.LocalIpAddress, connection.RemoteIpAddress);
 
     /// <summary>
     /// A UI connected. One on this PC joins the group that hears about LAN; the connection of
@@ -174,6 +175,10 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     /// <summary>The first call of a UI: everything it needs to draw itself.</summary>
     public HelloAnswer Hello()
     {
+        // put back after an update that did not start: the pages that come in its first ten minutes hear it
+        if (_update.FellBack is { } fellBack)
+            _ = Clients.Caller.Fault(fellBack);
+
         return new HelloAnswer(AppInfo.Version, _desk.GetState(), _boxes.Boxes, _projects.Current, _outputs.Outputs)
         {
             Listen = _sound.ListenNow(),

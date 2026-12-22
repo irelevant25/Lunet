@@ -78,8 +78,9 @@ export class AboutPanel {
 
   constructor() {
     // asked when the tab opens, and again after the desk program was away (not while it starts anew)
+    // (on another device too: a desk without a screen has only those to say that a newer Lunet is out)
     effect(() => {
-      if (this.connection.online() && !this.elsewhere() && untracked(this.restarting) === null) {
+      if (this.connection.online() && untracked(this.restarting) === null) {
         untracked(() => void this.check());
       }
     });

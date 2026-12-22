@@ -43,6 +43,7 @@ import type {
   BackupView,
   ConsoleClock,
   ConsolePlan,
+  LanDeviceView,
   LanReach,
   RdmBoxView,
   SoundInputChoice,
@@ -221,6 +222,8 @@ export class FakeConnection {
   effects: Effect[] = [];
   /** The sounds of the project, as the backend answers "GetSounds": none at first. */
   sounds: Sound[] = [];
+  /** The devices that gave the LAN password, as the backend answers "GetLanDevices". */
+  lanDevices: LanDeviceView[] = [];
   /** What the backend answers to "MatchSoundLevel": the sound with its level matched. */
   soundMatch: Sound | null = null;
   /** The device of the sound, as the backend answers "GetSoundOutput": none (a page not on the PC) unless a test gives it. */
@@ -303,6 +306,9 @@ export class FakeConnection {
       if (this.allowRefusal) throw new Error(this.allowRefusal);
       return (this.lanReach = this.lanReach && { ...this.lanReach, firewall: 'allowed' });
     }
+    if (method === 'GetLanDevices') return this.lanDevices;
+    if (method === 'CutLanDevice')
+      return (this.lanDevices = this.lanDevices.filter((device) => device.id !== args[0]));
     if (method === 'TakeBackFromFirewall') {
       if (this.allowRefusal) throw new Error(this.allowRefusal);
       return (this.lanReach = this.lanReach && { ...this.lanReach, firewall: 'ask' });

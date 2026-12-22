@@ -50,8 +50,21 @@ internal class ThisPc : IDisposable
     public virtual IReadOnlyList<PcNetwork> Networks => _addresses.Networks;
 
     /// <summary>
+    /// True for a connection or a packet that came in at this PC's own loopback, from it: the one way in that nothing
+    /// from the network can take, so it is this PC itself. The one rule of every way in (the page, the hub, the
+    /// files, OSC), since 2026-12-22: a sender's address was compared with this PC's before, which a UDP packet that
+    /// only said it came from this PC passed.
+    /// </summary>
+    /// <param name="local">The address of this PC it came in at; null when it is not known.</param>
+    /// <param name="remote">The address it came from; null when it is not known.</param>
+    public virtual bool CameFromHere(IPAddress? local, IPAddress? remote)
+    {
+        return local is not null && remote is not null && IPAddress.IsLoopback(Plain(local)) && IPAddress.IsLoopback(Plain(remote));
+    }
+
+    /// <summary>
     /// True for an address of this PC itself: a loopback address, or the address of one of
-    /// its network cards. A connection that comes from such an address comes from this PC.
+    /// its network cards. A host name of a request that is such an address names this PC.
     /// </summary>
     /// <param name="address">The address; an IPv4 address written as IPv6 counts as the IPv4 one.</param>
     public virtual bool Owns(IPAddress address)

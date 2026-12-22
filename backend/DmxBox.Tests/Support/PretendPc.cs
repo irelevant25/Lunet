@@ -34,6 +34,12 @@ internal sealed class PretendPc : ThisPc
         [.. _lan.Select((address, index) => new PcNetwork(address, 24, $"Pretend {index + 1}", Router: index == 0))];
 
     /// <inheritdoc />
+    public override bool CameFromHere(IPAddress? local, IPAddress? remote)
+    {
+        return !LoopbackIsAnotherDevice && base.CameFromHere(local, remote);
+    }
+
+    /// <inheritdoc />
     public override bool Owns(IPAddress address)
     {
         IPAddress plain = address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address;

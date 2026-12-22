@@ -164,8 +164,11 @@ library.
   so a new default never reaches a browser that saved its settings before); the stage, notes, universes, boxes and
   outputs in the project; the PC's own in `%LOCALAPPDATA%\Lunet` (Linux `~/.local/share/Lunet`), and projects in a
   Lunet folder in Documents.
-- LAN: while it is off, a connection filter drops other devices unread. The cookie holds a 256-bit key, never the
-  password; wrong passwords: 5 a minute per device, 20 overall. Only the PC itself switches LAN on. Phones always get
+- LAN: while it is off, a connection filter drops other devices unread. "This PC" is one rule for every way in:
+  what came in at the PC's own loopback (`ThisPc.CameFromHere`, `LanAccess.IsThisPc`), never a comparison of the
+  sender's address. Each device gets a cookie of its own (a 256-bit key, never the password), listed on the LAN tab
+  and cut off alone (`lan-devices.json`, hashes only; the shared key of before still counts as "Devices from
+  before"); wrong passwords: 5 a minute per device, 20 overall. Only the PC itself switches LAN on. Phones always get
   the page the desk program serves; `index.html` is not cached. Allow on the LAN tab gives Windows Firewall rules for
   private networks only, at the page's port (TCP) and Art-Net's and OSC's (UDP), through one elevated cmd with the
   netsh commands as arguments; Take back deletes them. OSC from the network needs a switch of its own and LAN (the

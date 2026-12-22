@@ -121,9 +121,13 @@ public sealed class LanReachTests
     [Fact]
     public void AllowRunsItsCommandsAsArgumentsForThePagesPortAndPrivateNetworksOnly()
     {
-        if (!OperatingSystem.IsWindows())
-            return;   // Windows' own
+        if (OperatingSystem.IsWindows())
+            AssertAllowCommandLine();   // Windows' own
+    }
 
+    [System.Runtime.Versioning.SupportedOSPlatform("windows")]
+    private static void AssertAllowCommandLine()
+    {
         string line = WindowsLanProbe.AllowCommandLine(@"C:\Shows\A & B\Lunet.exe", 5080, [8000, 6454, 8000]);
         Assert.StartsWith("/d /s /c \"\"", line);
         Assert.Contains("""delete rule name=all dir=in program="C:\Shows\A & B\Lunet.exe" & """, line);

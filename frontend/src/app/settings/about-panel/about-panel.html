@@ -4,7 +4,14 @@
 </p>
 
 @if (elsewhere()) {
-  <p class="hint">Lunet is updated on the PC the desk program runs on.</p>
+  <!-- a desk without a screen has only other devices to say that a newer Lunet is out -->
+  @if (info()?.newer) {
+    <p class="done" role="status">
+      Lunet {{ info()?.latest }} is out. It is installed on the computer the desk program runs on.
+    </p>
+  } @else {
+    <p class="hint">Lunet is updated on the computer the desk program runs on.</p>
+  }
 } @else if (restarting(); as version) {
   <p class="done" role="status">
     Lunet starts again as {{ version }}. This page loads again by itself when it is back.

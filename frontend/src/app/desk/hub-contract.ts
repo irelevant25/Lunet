@@ -16,6 +16,7 @@ export interface DeskHubMethods {
   CopyEffect(from: number, to: number): void;
   CopyMemory(from: number, to: number): void;
   CopySound(from: number, to: number): void;
+  CutLanDevice(id: string): LanDeviceView[];
   DeleteEffect(number: number): void;
   DeleteMemory(memory: number): void;
   DeleteSound(number: number): void;
@@ -30,6 +31,7 @@ export interface DeskHubMethods {
   GetEffects(): Effect[];
   GetHistory(): HistoryState;
   GetLanAccess(): LanState;
+  GetLanDevices(): LanDeviceView[];
   GetLanReach(): LanReach;
   GetLightsInfo(): LightsInfo;
   GetMemories(): Record<number, number[]>;
@@ -194,6 +196,7 @@ export interface DeskClientEvents {
   HistoryChanged(history: HistoryState): void;
   IndependentChanged(index: number, channel: number): void;
   LanAccessChanged(lan: LanState): void;
+  LanDevicesChanged(devices: LanDeviceView[]): void;
   LightsChanged(info: LightsInfo): void;
   LiveEffectsChanged(effects: LiveEffectView[]): void;
   MasterChanged(value: number): void;
@@ -628,6 +631,15 @@ export interface HistoryState {
 export interface ImportAnswer {
   readonly project: ProjectInfo;
   readonly report: string[];
+}
+
+export interface LanDeviceView {
+  readonly id: string;
+  readonly name: string;
+  readonly address: string;
+  readonly since: number;
+  readonly lastSeen: number;
+  readonly connections: number;
 }
 
 export interface LanReach {

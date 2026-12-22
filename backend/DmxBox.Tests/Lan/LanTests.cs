@@ -200,6 +200,54 @@ public sealed class LanTests
     // ---------------------------------------------------------------- switching
 
     [Fact]
+    public async Task EachDeviceHasACookieOfItsOwnIsListedOnThePcAndCanBeCutOffAlone()
+    {
+        await using TestServer server = await TestServer.StartAsync();
+        await using HubClient pc = await server.ConnectAsync();   // the PC, before loopback counts as another device
+        server.Lan.Switch(true);
+        server.Pc.LoopbackIsAnotherDevice = true;
+        var phoneCookies = new CookieContainer();
+        var tabletCookies = new CookieContainer();
+        using HttpClient phone = server.CreateBrowser(phoneCookies);
+        using HttpClient tablet = server.CreateBrowser(tabletCookies);
+        phone.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1");
+        tablet.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Linux; Android 15) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36");
+        await LogInAsync(phone, server.Lan.Password, back: "/");
+        await LogInAsync(tablet, server.Lan.Password, back: "/");
+        await using HubClient tabletPage = await server.ConnectAsync(tabletCookies);
+
+        // two cookies, two devices; the tablet with its page connected
+        string Cookie(CookieContainer jar) => jar.GetAllCookies()[LanAccess.CookieName]!.Value;
+        Assert.NotEqual(Cookie(phoneCookies), Cookie(tabletCookies));
+        LanDeviceView[] devices = server.Lan.Devices();
+        Assert.Equal(["Android, Chrome", "iPhone, Safari"], devices.Select(device => device.Name).Order());
+        Assert.Equal(1, devices.Single(device => device.Name == "Android, Chrome").Connections);
+        Assert.DoesNotContain(Cookie(phoneCookies), File.ReadAllText(Path.Combine(server.ProjectsFolder, LanDevices.FileName)));   // its hash only
+
+        // the phone is cut off alone; the tablet stays in
+        string phoneId = devices.Single(device => device.Name == "iPhone, Safari").Id;
+        server.Lan.Cut(phoneId);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await phone.GetAsync("/api/health")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await tablet.GetAsync("/api/health")).StatusCode);
+        Assert.Equal(JsonValueKind.Object, (await tabletPage.InvokeAsync("Hello")).ValueKind);
+
+        // a device from before cookies of their own, with the key they share: in, and listed as such while connected
+        var before = new CookieContainer();
+        before.Add(server.Address, new Cookie(LanAccess.CookieName, server.Lan.CookieValue));
+        await using HubClient old = await server.ConnectAsync(before);
+        Assert.Contains(server.Lan.Devices(), device => device is { Id: LanAccess.FromBefore, Name: "Devices from before", Connections: 1 });
+        Assert.Throws<DeskException>(() => server.Lan.Cut("nothing"));
+
+        // a new password: every device gives it again
+        server.Lan.RenewPassword();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await tablet.GetAsync("/api/health")).StatusCode);
+        Assert.Empty(server.Lan.Devices().Where(device => device.Id != LanAccess.FromBefore));
+        Assert.Equal("iPad, Safari", LanDevices.NameOf("Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) Version/17.0 Safari/605.1.15"));
+        Assert.Equal("Windows, Edge", LanDevices.NameOf("Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/141.0 Safari/537.36 Edg/141.0"));
+        Assert.Equal("A device", LanDevices.NameOf(null));
+    }
+
+    [Fact]
     public async Task LanOffCutsADeviceThatIsConnected()
     {
         await using TestServer server = await TestServer.StartAsync();
@@ -324,7 +372,8 @@ public sealed class LanTests
         Assert.False(server.Lan.MayConnect(phone, cable));
         Assert.True(server.Lan.MayConnect(phone, wifi));
         Assert.True(server.Lan.MayConnect(phone, IPAddress.Parse("::ffff:192.168.50.2")));   // the same address, as IPv6 sees it
-        Assert.True(server.Lan.MayConnect(IPAddress.Loopback, cable));                        // this PC is never asked
+        Assert.True(server.Lan.MayConnect(IPAddress.Loopback, IPAddress.Loopback));           // this PC, at its loopback, is never asked
+        Assert.False(server.Lan.MayConnect(cable, cable));   // at another address than the one chosen, as a device, the PC's own too
         Assert.Equal("192.168.50.2", server.Lan.StateFor(local: true).Chosen);
         Assert.Equal("192.168.50.2", File.ReadAllLines(server.PasswordFile)[2]);   // kept for the next start
 
@@ -435,8 +484,8 @@ public sealed class LanTests
         Assert.Contains("The backups can only be set on the PC.", backups.Message);
         HttpResponseMessage backup = await browser.PostAsync("/api/backup?name=Show", new StringContent("{}"));
         Assert.Equal(HttpStatusCode.Forbidden, backup.StatusCode);
-        var update = await Assert.ThrowsAsync<HubCallException>(async () => await phone.StreamResultAsync(await phone.StartStreamAsync("CheckUpdate")));
-        Assert.Contains("Lunet can only be updated on the PC.", update.Message);
+        // whether a newer Lunet is out is told to any page (a desk without a screen has no other), installing on the PC only
+        Assert.Equal(JsonValueKind.Object, (await phone.AskAsync("CheckUpdate")).ValueKind);
         var install = await Assert.ThrowsAsync<HubCallException>(async () => await phone.StreamResultAsync(await phone.StartStreamAsync("InstallUpdate")));
         Assert.Contains("Lunet can only be updated on the PC.", install.Message);
     }

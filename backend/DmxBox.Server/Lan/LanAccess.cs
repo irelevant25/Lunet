@@ -77,8 +77,13 @@ internal sealed class LanAccess : IDisposable
     private readonly TimeProvider _time;
     private readonly Lock _lock = new();
 
-    // The hub connections of other devices, so that they can be cut off when LAN goes off.
+    // The hub connections of other devices, so that they can be cut off when LAN goes off; and the device of each
+    // ("" for one of before cookies of their own).
     private readonly ConcurrentDictionary<string, HubCallerContext> _devices = new();
+    private readonly ConcurrentDictionary<string, string> _deviceOf = new();
+
+    // The devices that gave the password, each with a cookie of its own (lan-devices.json); under _lock.
+    private readonly LanDevices _known;
 
     // The wrong passwords of each device, and of all together: since when counted, and how many.
     private readonly Dictionary<IPAddress, (DateTimeOffset Since, int Count)> _wrong = [];
@@ -112,7 +117,95 @@ internal sealed class LanAccess : IDisposable
         _hub = hub;
         _log = log;
         _time = time ?? TimeProvider.System;
+        _known = new LanDevices(Path.Combine(Path.GetDirectoryName(passwordFile) ?? ".", LanDevices.FileName), log);
         _pc.Changed += OnNetworkChanged;
+    }
+
+    /// <summary>
+    /// A device gave the right password: it gets a cookie of its own (a new random key of 256 bits), and is noted with
+    /// its name and address, so that it can be cut off alone.
+    /// </summary>
+    /// <param name="remote">The address it came from.</param>
+    /// <param name="userAgent">What its browser says it is.</param>
+    /// <returns>Its cookie's value.</returns>
+    public string NewDeviceCookie(IPAddress? remote, string? userAgent)
+    {
+        string cookie = NewCookieKey();
+        lock (_lock)
+            _known.Add(cookie, remote, userAgent, _time.GetUtcNow());
+
+        TellDevices();
+        return cookie;
+    }
+
+    /// <summary>The devices that gave the password, and how many pages of each are connected now, for the LAN tab.</summary>
+    public LanDeviceView[] Devices()
+    {
+        Dictionary<string, int> connected = _deviceOf.Values.GroupBy(id => id).ToDictionary(group => group.Key, group => group.Count());
+        lock (_lock)
+        {
+            var devices = _known.All
+                .Select(device => new LanDeviceView(
+                    device.Id,
+                    device.Name,
+                    device.Address,
+                    device.Since.ToUnixTimeMilliseconds(),
+                    device.LastSeen.ToUnixTimeMilliseconds(),
+                    connected.GetValueOrDefault(device.Id)))
+                .ToList();
+            if (connected.GetValueOrDefault(FromBefore) is > 0 and int before)
+                devices.Add(new LanDeviceView(FromBefore, "Devices from before", "", 0, 0, before));
+
+            return [.. devices];
+        }
+    }
+
+    /// <summary>
+    /// Cuts one device off: its cookie counts no more and its pages lose the desk; it has to give the password again.
+    /// The devices from before (<see cref="FromBefore"/>) all go at once: the key they share is made new.
+    /// </summary>
+    /// <param name="id">The device, as <see cref="Devices"/> gives it.</param>
+    /// <exception cref="DeskException">No such device.</exception>
+    public void Cut(string id)
+    {
+        HubCallerContext[] cut;
+        lock (_lock)
+        {
+            if (id == FromBefore)
+            {
+                Load();
+                _cookieKey = NewCookieKey();
+                Keep();
+            }
+            else if (!_known.Remove(id))
+            {
+                throw new DeskException("That device is not among those that gave the password (any more).");
+            }
+
+            cut = [.. _devices.Where(pair => _deviceOf.TryGetValue(pair.Key, out string? of) && of == id).Select(pair => pair.Value)];
+        }
+
+        foreach (HubCallerContext device in cut)
+            device.Abort();
+
+        _log.LogInformation("A device of LAN was cut off: it gives the password again.");
+        TellDevices();
+    }
+
+    /// <summary>The id of the devices from before cookies of their own, which share one key.</summary>
+    public const string FromBefore = "";
+
+    // The pages on this PC hear the devices anew; any thread, and never in the way.
+    private void TellDevices()
+    {
+        try
+        {
+            _ = _hub.Clients.Group(PcGroup).LanDevicesChanged(Devices());
+        }
+        catch (Exception e) when (e is ObjectDisposedException or InvalidOperationException)
+        {
+            // the server stops
+        }
     }
 
     /// <summary>What a device that sent a password gets.</summary>
@@ -165,11 +258,15 @@ internal sealed class LanAccess : IDisposable
         }
     }
 
-    /// <summary>True if a connection from this address comes from this PC itself.</summary>
+    /// <summary>
+    /// True for a connection or a packet of this PC itself: it came in at the PC's own loopback (see
+    /// <see cref="ThisPc.CameFromHere"/>). The one answer of every way in to "is this the PC?".
+    /// </summary>
+    /// <param name="local">The address of this PC it came in at; null when it is not known.</param>
     /// <param name="remote">The address of the other end; null when it is not known.</param>
-    public bool IsLocal(IPAddress? remote)
+    public bool IsThisPc(IPAddress? local, IPAddress? remote)
     {
-        return remote is not null && _pc.Owns(remote);
+        return _pc.CameFromHere(local, remote);
     }
 
     /// <summary>
@@ -180,7 +277,7 @@ internal sealed class LanAccess : IDisposable
     /// <param name="local">The address of this PC the connection came in at; null when it is not known.</param>
     public bool MayConnect(IPAddress? remote, IPAddress? local)
     {
-        if (IsLocal(remote))
+        if (IsThisPc(local, remote))
             return true;
 
         lock (_lock)
@@ -322,7 +419,20 @@ internal sealed class LanAccess : IDisposable
         lock (_lock)
         {
             Load();
-            return Matches(cookie, _cookieKey!);
+            return Matches(cookie, _cookieKey!) || _known.Seen(cookie, _time.GetUtcNow()) is not null;
+        }
+    }
+
+    // The device of a cookie: its id, FromBefore for the key shared by the devices from before, null for none.
+    private string? DeviceOf(string? cookie)
+    {
+        if (cookie is null)
+            return null;
+
+        lock (_lock)
+        {
+            Load();
+            return Matches(cookie, _cookieKey!) ? FromBefore : _known.Seen(cookie, _time.GetUtcNow());
         }
     }
 
@@ -331,6 +441,9 @@ internal sealed class LanAccess : IDisposable
     public void Track(HubCallerContext connection)
     {
         _devices[connection.ConnectionId] = connection;
+        if (DeviceOf(connection.GetHttpContext()?.Request.Cookies[CookieName]) is { } device)
+            _deviceOf[connection.ConnectionId] = device;
+        TellDevices();
 
         // LAN may have gone off between the device's request and this moment.
         if (!On)
@@ -342,6 +455,8 @@ internal sealed class LanAccess : IDisposable
     public void Untrack(string connectionId)
     {
         _devices.TryRemove(connectionId, out _);
+        if (_deviceOf.TryRemove(connectionId, out _))
+            TellDevices();
     }
 
     /// <summary>LAN as a UI sees it.</summary>
@@ -441,6 +556,7 @@ internal sealed class LanAccess : IDisposable
             Load();
             _password = password;
             _cookieKey = NewCookieKey();
+            _known.Clear();   // every device gives the new password
             _wrong.Clear();
             _wrongFromAll = default;
             Keep();

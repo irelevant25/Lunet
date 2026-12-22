@@ -56,6 +56,7 @@ export class DeskStore extends DeskStoreConsole {
     connection.on('StackChanged', (stack) => this.stack.set(stack));
     connection.on('PlaybackChanged', (playback) => this.takePlayback(playback));
     connection.on('LanAccessChanged', (lan) => this.lan.set(lan));
+    connection.on('LanDevicesChanged', (devices) => this.lanDevices.set(devices));
     connection.on('HistoryChanged', (history) => this.history.set(history));
     connection.on('RateChanged', (on, bpm) => {
       this.rateOn.set(on);
