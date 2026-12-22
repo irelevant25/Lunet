@@ -547,6 +547,9 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   show is written once a minute while nothing moves, not never: the time it was kept tells a restarted box. What the
   start could not bring back is said in a notice at the foot of every page that comes in, for the whole run. Save names the
   sound files it went without in a longer notice.
+- **Listening in the network (S15's last part, the owner's "Build, test on test desk"), decided here:** only while LAN
+  is lit, at the address chosen for LAN or at all of the PC's; this PC's own always. The setting is now "Listen" in
+  appsettings.json; "Urls" of before still works.
 - **F14, decided here:** the Load list opens a ZIP again only when it changed. The backups keep one ZIP each, with its
   sound files, as the owner chose: keeping each sound once beside them would make a backup depend on that folder
   (Import needs the files in the ZIP), so it waits for the owner's word.

@@ -232,6 +232,22 @@ internal sealed class LanAccess : IDisposable
         TooMany,
     }
 
+    /// <summary>Raised after LAN was switched, or another address chosen for it. It may come on any thread.</summary>
+    public event Action? Changed;
+
+    /// <summary>The address chosen for LAN while this PC has it; null while the desk chooses by itself.</summary>
+    public IPAddress? Chosen
+    {
+        get
+        {
+            lock (_lock)
+            {
+                Load();
+                return ChosenNow();
+            }
+        }
+    }
+
     /// <summary>True while devices in the network may use the desk.</summary>
     public bool On
     {
@@ -328,6 +344,7 @@ internal sealed class LanAccess : IDisposable
             _log.LogInformation("LAN is on: devices in the same network may use the desk, with the password.");
         else
             _log.LogInformation("LAN is off: only this PC can use the desk.");
+        Changed?.Invoke();
     }
 
     /// <summary>
@@ -364,6 +381,7 @@ internal sealed class LanAccess : IDisposable
             device.Abort();
 
         _log.LogInformation("LAN address: {Address}.", chosen?.ToString() ?? "chosen by the desk");
+        Changed?.Invoke();
     }
 
     /// <summary>

@@ -2188,8 +2188,11 @@ The desk can be used from another device in the same network as the PC.
   has to wait, and after 20 from all devices together every device has to wait. So someone in the network
   who keeps sending wrong passwords can stop a new phone from getting in; a phone that got in before is not
   asked again, and the PC never needs the password.
-* The first time the desk program starts, Windows asks whether it (`Lunet.exe`, or `DmxBox.Server` with
-  run.cmd) may use the network; the window is easily missed. Settings, LAN, **Phones and tablets** says how
+* The desk program listens in the network only while LAN is lit: before that only this PC reaches it. So Windows
+  asks whether it (`Lunet.exe`, or `DmxBox.Server` with run.cmd) may use the network the first time LAN is lit,
+  not at its first start (outputs to Art-Net or sACN and a box can make it ask too); the window is easily missed.
+  The setting "Listen" in appsettings.json ("Urls" before) says the addresses: "http://localhost:5080" keeps the desk
+  on this PC for good. Settings, LAN, **Phones and tablets** says how
   it stands, as Windows has it: the network the phones come in through, **private** (other devices in it can
   find the PC) or **public** (Windows hides the PC there; **Network settings** opens Windows' settings of that
   network, where its Network profile type is made private), and whether **Windows Firewall** lets them in to

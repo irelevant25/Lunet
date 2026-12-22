@@ -117,16 +117,31 @@ internal static class Program
     public static WebApplication Build(
         string[] args, IBox? box = null, ThisPc? pc = null, Action<WebApplicationBuilder>? adjust = null)
     {
+        // The addresses to listen on come out of the command line before the host is made: it keeps a copy of them from
+        // its start and falls back to it, and Kestrel then said at every start that it binds other addresses (it binds
+        // those of PageEndpoints).
+        (string[] hostArgs, string? listen) = TakeUrls(args);
+
         // The program's own folder counts, not the folder it was started from: that is where
         // appsettings.json is, and "wwwroot" with the UI's files.
         WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
         {
-            Args = args,
+            Args = hostArgs,
             ContentRootPath = AppContext.BaseDirectory,
         });
         adjust?.Invoke(builder);
         AllowedHosts hosts = ReadAllowedHosts(builder.Configuration);
         ApplyDefaults(builder.Configuration);
+
+        // The addresses to listen on become endpoints of Kestrel that follow LAN: this PC's own always, the network only
+        // while LAN is lit (PageEndpoints); Kestrel binds them again when they change. They come from "--urls" of the
+        // command line, else the setting "Listen", else "Urls" as it was named before (a settings file of before may still
+        // have it: then Kestrel says once that it binds the endpoints instead), else every address.
+        listen ??= NonEmpty(builder.Configuration["Listen"]) ?? NonEmpty(builder.Configuration[WebHostDefaults.ServerUrlsKey]) ?? DefaultUrl;
+        var endpoints = new PageEndpoints(listen);
+        ((IConfigurationBuilder)builder.Configuration).Add(endpoints);
+        builder.Configuration[WebHostDefaults.ServerUrlsKey] = "";
+        builder.Services.AddSingleton(endpoints);
         AllowedOrigins origins = ReadAllowedOrigins(builder.Configuration);
         string passwordFile = Setting(builder.Configuration, "Lan:PasswordFile", DefaultPasswordFile);
         AddLogs(builder);
@@ -153,6 +168,14 @@ internal static class Program
         builder.Services.AddHostedService<ExitFade>();
 
         WebApplication app = builder.Build();
+
+        // The network is listened at while LAN is lit, at the address chosen for it or at all of the PC's; their changes
+        // follow (a laptop that joins another network).
+        LanAccess listenLan = app.Services.GetRequiredService<LanAccess>();
+        ThisPc listenPc = app.Services.GetRequiredService<ThisPc>();
+        void FollowLan() => endpoints.ListenAt(!listenLan.On ? [] : listenLan.Chosen is { } chosen ? [chosen] : listenPc.LanAddresses);
+        listenLan.Changed += FollowLan;
+        listenPc.Changed += FollowLan;
 
         // A desk that other devices use, without a page of its own open (a Raspberry Pi in a venue): LAN
         // is on from the start. Only a page on the desk's own computer can switch it off, as always.
@@ -443,20 +466,48 @@ internal static class Program
         };
     }
 
-    // The address to listen on ("urls") gets its default here, for the case that no settings
-    // file, environment variable or command line gives one.
-    //
     // ASP.NET Core checks the setting "AllowedHosts" by itself, against a fixed list. This
     // program does that check itself (RefuseForeignHosts), because it also answers to this PC's
     // own addresses, which can change while it runs. So ASP.NET Core's check is switched off,
     // after ReadAllowedHosts has taken the setting over.
     private static void ApplyDefaults(ConfigurationManager settings)
     {
-        if (string.IsNullOrEmpty(settings[WebHostDefaults.ServerUrlsKey]))
-            settings[WebHostDefaults.ServerUrlsKey] = DefaultUrl;
-
         settings[AllowedHostsKey] = "*";
     }
+
+    /// <summary>
+    /// Takes "--urls" out of a command line ("--urls=http://*:5080", "--Urls value", "/urls=..."), as the setting of the
+    /// addresses to listen on; the rest is the command line the host gets.
+    /// </summary>
+    /// <param name="args">The command line.</param>
+    /// <returns>The rest of it, and the addresses; null when it names none.</returns>
+    internal static (string[] Args, string? Urls) TakeUrls(string[] args)
+    {
+        var rest = new List<string>();
+        string? urls = null;
+        for (int index = 0; index < args.Length; index++)
+        {
+            string arg = args[index];
+            string name = arg.TrimStart('-', '/');
+            int equals = name.IndexOf('=');
+            string key = equals >= 0 ? name[..equals] : name;
+            bool flagged = arg.StartsWith('-') || arg.StartsWith('/');
+            if (!string.Equals(key, WebHostDefaults.ServerUrlsKey, StringComparison.OrdinalIgnoreCase) || (!flagged && equals < 0))
+            {
+                rest.Add(arg);
+                continue;
+            }
+
+            if (equals >= 0)
+                urls = name[(equals + 1)..];
+            else if (index + 1 < args.Length)
+                urls = args[++index];
+        }
+
+        return ([.. rest], urls);
+    }
+
+    private static string? NonEmpty(string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
 
     private static AllowedHosts ReadAllowedHosts(IConfiguration settings)
     {
