@@ -43,7 +43,7 @@
     }
   </select>
 </td>
-<td class="note" [attr.title]="note() || null">
+<td class="note" [attr.title]="(textField() && step().text) || note() || null">
   @if (lights()) {
     <button
       type="button"
@@ -55,7 +55,21 @@
       (click)="colorPick.emit()"
     ></button>
   }
-  {{ note() }}
+  @if (textField()) {
+    <!-- the cue's own text, what it is called on; empty, the note of what it plays shows in it -->
+    <input
+      class="cue-text"
+      type="text"
+      [value]="step().text ?? ''"
+      [placeholder]="note()"
+      [maxLength]="textMax"
+      [attr.aria-label]="label() + ', text'"
+      (change)="onText($event)"
+      (keydown.enter)="onText($event)"
+    />
+  } @else {
+    {{ note() }}
+  }
 </td>
 @if (release()) {
   <!-- a release has no value and no way up: it takes its step down in its own down time -->

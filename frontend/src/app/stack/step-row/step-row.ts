@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import {
+  CUE_TEXT_MAX,
   MAX_LEVEL,
   MAX_STEP_SECONDS,
   MEMORY_COUNT,
@@ -101,6 +102,13 @@ export class StepRow {
   readonly self = input<number | null>(null);
   /** The note under the fader of the step's channel or memory, as one line. It is shown, not changed here. */
   readonly note = input('');
+  /**
+   * True for a cue of the stack: the note's cell is a field for the cue's own text, with the note in it while it is
+   * empty; it can be changed while the stack is live too.
+   */
+  readonly textField = input(false);
+  /** The cue's text as typed: whoever uses the row stores it. */
+  readonly textChange = output<string>();
   /** True while the step cannot be changed: the stack is live. */
   readonly locked = input(false);
   /** The step with one field changed. */
@@ -109,6 +117,12 @@ export class StepRow {
   readonly colorPick = output<void>();
 
   protected readonly maxSeconds = MAX_STEP_SECONDS;
+  protected readonly textMax = CUE_TEXT_MAX;
+
+  /** A text typed for the cue, once the field is left or Enter is pressed. */
+  protected onText(event: Event): void {
+    this.textChange.emit((event.target as HTMLInputElement).value);
+  }
 
   /** True while this row's field for the number holds the whole list. */
   protected readonly listed = computed(() => rowWithList() === this);

@@ -2,7 +2,15 @@
   <div class="brand">
     <div class="title">
       <h1>Lunet</h1>
-      @if (store.version()) {
+      @if (alive.slowLink(); as ms) {
+        <!-- the desk takes long to answer this device: in the version's place, so that nothing moves -->
+        <span
+          class="slow"
+          role="status"
+          [attr.title]="'The desk takes ' + ms + ' ms to answer this device: faders may lag. A stronger Wi-Fi, or a cable, helps.'"
+          >Slow {{ ms }} ms</span
+        >
+      } @else if (store.version()) {
         <span class="version">v{{ store.version() }}</span>
       }
     </div>

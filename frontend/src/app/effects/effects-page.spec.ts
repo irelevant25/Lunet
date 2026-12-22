@@ -115,6 +115,27 @@ describe('the desk page: effects', () => {
     expect(speed.value).toBe('128');
   });
 
+  it('a change of an effect goes out at once and the newest a moment later, so that a running effect follows the hand; what the desk tells of one before does not put it back', async () => {
+    connection.emit('EffectsChanged', [anEffect(1)]);
+    await show('/effects');
+    const sends = () => connection.methods().filter((method) => method === 'SetEffect').length;
+    const before = sends();
+    for (const speed of [100, 110, 120, 130]) store.setEffect({ ...store.effectsByNumber().get(1)!, speed });
+    expect(sends()).toBe(before + 1);
+    expect(sent().speed).toBe(100);
+    // the desk tells the first change back while the newest waits: the page keeps its own
+    connection.emit('EffectsChanged', [anEffect(1, { speed: 100 })]);
+    await fixture.whenStable();
+    expect(store.effectsByNumber().get(1)?.speed).toBe(130);
+    await until(() => sends() === before + 2); // a moment later (EFFECT_SEND_MS)
+    expect(sent().speed).toBe(130);
+    // once every send is out and answered, what the desk tells counts again (another device changed it)
+    await wait(150);
+    connection.emit('EffectsChanged', [anEffect(1, { speed: 90 })]);
+    await fixture.whenStable();
+    expect(store.effectsByNumber().get(1)?.speed).toBe(90);
+  });
+
   it('+ Color adds pure red, then pure blue, as the color window has them: a red gives a light no green', async () => {
     connection.emit('EffectsChanged', [anEffect(1, { kind: 'pixel', shape: 'gradient', colors: [], blend: '' })]);
     await show('/effects');

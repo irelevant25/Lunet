@@ -31,6 +31,37 @@ td {
   white-space: nowrap;
 }
 
+/* the text of a cue of the stack: lettering until it is pointed at or typed in; the note of what the cue plays
+   shows in it, dimmer, while it is empty */
+.cue-text {
+  box-sizing: border-box;
+  width: calc(100% - 24px);
+  min-width: 0;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--legend);
+  font: inherit;
+  text-overflow: ellipsis;
+  vertical-align: middle;
+}
+
+.note > .cue-text:only-child {
+  width: 100%;
+}
+
+.cue-text::placeholder {
+  color: var(--legend-dim);
+  opacity: 1;
+}
+
+.cue-text:hover,
+.cue-text:focus {
+  border-color: var(--edge);
+  background: var(--well);
+}
+
 /* the color of a step of a fixture or a group: a press asks for another */
 .swatch {
   box-sizing: border-box;

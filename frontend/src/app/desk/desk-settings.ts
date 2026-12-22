@@ -1,4 +1,4 @@
-import { Service, computed, effect, signal } from '@angular/core';
+import { DestroyRef, Service, computed, effect, inject, signal } from '@angular/core';
 import { CHANNEL_INDEPENDENT_COUNT, MEMORY_INDEPENDENT_COUNT } from './desk-types';
 import { EFFECT_INDEPENDENT_COUNT } from '../effects/effects';
 import { SOUND_INDEPENDENT_COUNT } from '../sounds/sounds';
@@ -252,6 +252,19 @@ export function parseSettings(text: string | null): DeskSettingsData {
   return settingsOf(raw);
 }
 
+/**
+ * What a device keeps of its settings: only what differs from the defaults (a setting left out is its default), so that
+ * a default changed in a later Lunet reaches a device that kept its settings before (the wheel of 7 cues, Notes hidden
+ * at first).
+ */
+export function keptSettings(settings: DeskSettingsData): Partial<DeskSettingsData> {
+  const kept: Partial<Record<keyof DeskSettingsData, unknown>> = {};
+  for (const key of Object.keys(settings) as (keyof DeskSettingsData)[]) {
+    if (JSON.stringify(settings[key]) !== JSON.stringify(DEFAULT_SETTINGS[key])) kept[key] = settings[key];
+  }
+  return kept as Partial<DeskSettingsData>;
+}
+
 /** The settings from an object, a project's for example: as parseSettings, without the text. */
 export function settingsOf(raw: unknown): DeskSettingsData {
   if (typeof raw !== 'object' || raw === null) return DEFAULT_SETTINGS;
@@ -408,6 +421,18 @@ export class DeskSettings {
   });
 
   constructor() {
+    // Another window of this browser changed the settings (Main on one screen, Stage on another): this one takes them,
+    // so that its next change does not write over them.
+    if (typeof window !== 'undefined') {
+      const taken = (event: StorageEvent) => {
+        if (event.key !== null && event.key !== SETTINGS_STORAGE_KEY) return;
+        this.data.set(DeskSettings.read());
+        this.fresh.set(DeskSettings.isFresh());
+      };
+      window.addEventListener('storage', taken);
+      inject(DestroyRef).onDestroy(() => window.removeEventListener('storage', taken));
+    }
+
     effect(() => {
       const zoom = this.data().zoom;
       if (typeof document === 'undefined') return;
@@ -632,7 +657,7 @@ export class DeskSettings {
   private keep(): void {
     this.fresh.set(false);
     try {
-      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(this.data()));
+      localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(keptSettings(this.data())));
     } catch {
       // A browser that keeps nothing (a private window, storage switched off): the settings
       // last until the page is closed.

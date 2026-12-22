@@ -95,7 +95,7 @@ export class DeskStore extends DeskStoreConsole {
         all[memory] ? { ...all, [memory]: { ...all[memory], speed } } : all,
       ),
     );
-    connection.on('EffectsChanged', (effects) => this.effects.set(effects ?? []));
+    connection.on('EffectsChanged', (effects) => this.takeEffects(effects ?? []));
     connection.on('EffectPlaybackChanged', (playback) =>
       this.takeEffectPlaybacks([playback], false),
     );

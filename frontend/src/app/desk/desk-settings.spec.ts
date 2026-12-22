@@ -1,8 +1,14 @@
+import { TestBed } from '@angular/core/testing';
 import {
   DEFAULT_SETTINGS,
   DEFAULT_SHORTCUTS,
+  DeskSettings,
+  DeskSettingsData,
+  SETTINGS_STORAGE_KEY,
+  keptSettings,
   keyCount,
   parseSettings,
+  settingsOf,
   settingsPart,
   zoomOf,
 } from './desk-settings';
@@ -274,6 +280,38 @@ describe('the settings this browser keeps', () => {
     expect(parseSettings(JSON.stringify({ memoryCount: 8, soundCount: 256 }))).toEqual(
       expect.objectContaining({ memoryCount: 8, effectCount: 64, soundCount: 256 }),
     );
+  });
+
+  it('are kept as what differs from the defaults, so that a default changed later reaches a device that kept its settings', () => {
+    expect(settingsOf({})).toEqual(DEFAULT_SETTINGS); // a setting left out is its default
+    expect(keptSettings(DEFAULT_SETTINGS)).toEqual({});
+    const mine: DeskSettingsData = { ...DEFAULT_SETTINGS, wheelSize: 3, hiddenViews: [], zoom: 1.2 };
+    expect(keptSettings(mine)).toEqual({ wheelSize: 3, hiddenViews: [], zoom: 1.2 });
+    expect(parseSettings(JSON.stringify(keptSettings(mine)))).toEqual(mine);
+  });
+
+  it('of another window of this browser are taken when it changes them, so that a change here does not write over them', () => {
+    localStorage.removeItem(SETTINGS_STORAGE_KEY);
+    const settings = TestBed.inject(DeskSettings);
+    try {
+      // the other window keeps a wheel of 3 cues
+      const theirs = JSON.stringify({ wheelSize: 3 });
+      localStorage.setItem(SETTINGS_STORAGE_KEY, theirs);
+      window.dispatchEvent(new StorageEvent('storage', { key: SETTINGS_STORAGE_KEY, newValue: theirs }));
+      expect(settings.wheelSize()).toBe(3);
+      expect(settings.fresh()).toBe(false);
+
+      // this one changes the zoom: the wheel of the other stays
+      settings.stepZoom(1);
+      expect(JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY)!)).toEqual({ wheelSize: 3, zoom: 1.1 });
+
+      // a change of something else in the browser's storage is not theirs
+      window.dispatchEvent(new StorageEvent('storage', { key: 'another-key', newValue: '1' }));
+      expect(settings.zoom()).toBe(1.1);
+    } finally {
+      localStorage.removeItem(SETTINGS_STORAGE_KEY);
+      document.documentElement.style.removeProperty('zoom');
+    }
   });
 
   it('keep the zoom between 50 and 200 per cent, in steps of 10', () => {

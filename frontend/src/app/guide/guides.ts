@@ -1170,6 +1170,11 @@ export const GUIDES: readonly Guide[] = [
         text: 'What the cue brings up.',
       },
       {
+        target: `${CUE_ROW} td.note`,
+        title: 'Notes',
+        text: 'What the cue is called on, a text of its own, also while live; empty, the note of what it plays.',
+      },
+      {
         target: [`${CUE_ROW} > td:nth-child(10)`, `${CUE_ROW} > td:nth-child(13)`],
         frame: true,
         title: 'Value and times',

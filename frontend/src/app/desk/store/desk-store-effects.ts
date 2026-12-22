@@ -8,7 +8,7 @@ import {
   MAX_EFFECTS,
 } from '../../effects/effects';
 import {
-  EFFECT_SEND_DELAY_MS,
+  EFFECT_SEND_MS,
   EFFECT_TOUCH_MS,
   emptyPlayback,
   withItem,
@@ -37,33 +37,89 @@ export abstract class DeskStoreEffects extends DeskStoreFaders {
   }
 
   /**
-   * Stores an effect, new or changed. The page shows it at once; changes of one effect that follow
-   * each other quickly (a number typed, a list gone through) go out together.
+   * Stores an effect, new or changed. The page shows it at once; it goes to the desk program at once too, and
+   * changes that follow quickly (a knob dragged) at most every EFFECT_SEND_MS, the newest each time, so that a
+   * running effect follows the hand instead of jumping when it stops.
    */
   setEffect(effect: Effect): void {
+    this.putEffect(effect);
+    const sending = this.effectSends.get(effect.number);
+    if (sending) sending.waiting = effect;
+    else this.sendEffect(effect);
+  }
+
+  /** Takes an effect out of the project; it stops. A change of it that waits goes with it. */
+  deleteEffect(number: number): void {
+    const sending = this.effectSends.get(number);
+    if (sending) clearTimeout(sending.timer);
+    this.effectSends.delete(number);
+    this.effects.update((all) => all.filter((item) => item.number !== number));
+    this.run('DeleteEffect', number);
+  }
+
+  /**
+   * The effects the desk program tells. One this page is still sending, or whose sending the desk program has not
+   * answered yet, stays as the page has it: what comes may be a step behind the hand.
+   */
+  protected takeEffects(told: readonly Effect[]): void {
+    const own = new Set(
+      [...this.effectSends.keys(), ...this.effectsUnanswered.keys()].filter((number) =>
+        this.effectsByNumber().has(number),
+      ),
+    );
+    if (own.size === 0) {
+      this.effects.set([...told]);
+      return;
+    }
+    this.effects.set(
+      [
+        ...told.filter((effect) => !own.has(effect.number)),
+        ...this.effects().filter((effect) => own.has(effect.number)),
+      ].sort((a, b) => a.number - b.number),
+    );
+  }
+
+  // Sends an effect, and holds the next change of it back for EFFECT_SEND_MS. The answer is the effect as the desk
+  // program keeps it: the page takes it once every send of it is answered and none waits.
+  private sendEffect(effect: Effect): void {
+    const entry = {
+      waiting: null as Effect | null,
+      timer: setTimeout(() => {
+        this.effectSends.delete(effect.number);
+        if (entry.waiting) this.sendEffect(entry.waiting);
+      }, EFFECT_SEND_MS),
+    };
+    this.effectSends.set(effect.number, entry);
+    const unanswered = (change: number) => {
+      const left = (this.effectsUnanswered.get(effect.number) ?? 0) + change;
+      if (left > 0) this.effectsUnanswered.set(effect.number, left);
+      else this.effectsUnanswered.delete(effect.number);
+      return left;
+    };
+    unanswered(1);
+    this.connection
+      .invoke('SetEffect', effect)
+      .then((kept) => {
+        if (unanswered(-1) === 0 && !this.effectSends.has(effect.number) && kept) this.putEffect(kept);
+      })
+      .catch((error: Error) => {
+        // refused: what waits goes too, and the page shows the effect as the desk program has it
+        unanswered(-1);
+        const sending = this.effectSends.get(effect.number);
+        if (sending) clearTimeout(sending.timer);
+        this.effectSends.delete(effect.number);
+        this.say(error.message);
+        void this.fetchEffects();
+      });
+  }
+
+  // One effect in the page's list, in place of the one under its number.
+  private putEffect(effect: Effect): void {
     this.effects.update((all) =>
       [...all.filter((item) => item.number !== effect.number), effect].sort(
         (a, b) => a.number - b.number,
       ),
     );
-    const waiting = this.effectTimers.get(effect.number);
-    if (waiting !== undefined) clearTimeout(waiting);
-    this.effectTimers.set(
-      effect.number,
-      setTimeout(() => {
-        this.effectTimers.delete(effect.number);
-        this.connection.invoke('SetEffect', effect).catch((error: Error) => {
-          this.say(error.message);
-          void this.fetchEffects();
-        });
-      }, EFFECT_SEND_DELAY_MS),
-    );
-  }
-
-  /** Takes an effect out of the project; it stops. */
-  deleteEffect(number: number): void {
-    this.effects.update((all) => all.filter((item) => item.number !== number));
-    this.run('DeleteEffect', number);
   }
 
   /** Stores a copy of an effect under another number. */

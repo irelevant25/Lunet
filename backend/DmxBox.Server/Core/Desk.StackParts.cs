@@ -93,6 +93,7 @@ internal partial class Desk
                 Muted = Step.Muted,
                 At = Step.At,
                 Move = Step.Move,
+                Text = Step.Text,
             };
         }
     }

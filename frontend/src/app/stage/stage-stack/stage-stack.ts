@@ -51,9 +51,9 @@ export class StageStack {
     });
   }
 
-  /** The note under the fader of the step's channel or memory, or the name of its fixture or group. */
+  /** The cue's own text, else the note under the fader of its channel or memory, or the name of its fixture or group. */
   protected noteOf(step: TimedStep): string {
-    return this.store.stepNote(step);
+    return step.text || this.store.stepNote(step);
   }
 
   protected seconds(value: number): string {

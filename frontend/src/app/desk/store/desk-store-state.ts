@@ -664,9 +664,15 @@ export abstract class DeskStoreState {
 
   /** Fader moves waiting to be sent: one entry per fader, so only its newest value goes out. */
   protected readonly outbox = new Map<string, { method: HubMethod; args: unknown[] }>();
-  // Effects waiting to be stored, by number; and when this page last moved a fader or live value of
-  // an effect, by "3 level", "3 speed" and so on.
-  protected readonly effectTimers = new Map<number, ReturnType<typeof setTimeout>>();
+  // Effects: by number, the one that went to the desk program a moment ago (until EFFECT_SEND_MS is over) with the
+  // change that waits for its turn; how many of this page's sends of each the desk program has not answered yet
+  // (while any is out, the page's own copy counts over what the desk program tells, which may be an older one); and
+  // when this page last moved a fader or live value of an effect, by "3 level", "3 speed" and so on.
+  protected readonly effectSends = new Map<
+    number,
+    { waiting: Effect | null; timer: ReturnType<typeof setTimeout> }
+  >();
+  protected readonly effectsUnanswered = new Map<number, number>();
   protected readonly effectTouched = new Map<string, number>();
   // Sounds: by number, the one that went to the desk program a moment ago (until SOUND_SEND_MS is
   // over) with the change that waits for its turn; how many times this page changed each; and when

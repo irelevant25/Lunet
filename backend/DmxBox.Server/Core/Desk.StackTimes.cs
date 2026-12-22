@@ -68,14 +68,39 @@ internal partial class Desk
         }
     }
 
+    /// <summary>
+    /// The text of a cue of the stack (<see cref="Step.Text"/>), or none (null or empty). Also while the stack is live:
+    /// it changes nothing that plays.
+    /// </summary>
+    /// <param name="id">The name of the cue.</param>
+    /// <param name="text">Its text; null or empty for none.</param>
+    /// <returns>True when the cue changed.</returns>
+    /// <exception cref="DeskException">The cue is not in the stack, or the text is too long.</exception>
+    public bool SetStackStepText(int id, string? text)
+    {
+        string? kept = Step.CheckedText(text);
+        lock (_lock)
+        {
+            StackEntry entry = EntryWithId(id);
+            if (entry.Step.Text == kept)
+                return false;
+
+            entry.Step = entry.Step with { Text = kept };
+            _projectChanges++;
+            return true;
+        }
+    }
+
     // A step of a sequence: it has no moment of a sound, which only the cues of the stack come at, and no time for pan
-    // and tilt, which only a cue of the stack has.
+    // and tilt or text, which only a cue of the stack has.
     private static Step AsSequenceStep(Step step)
     {
         if (step.At is not null)
             throw new DeskException("A step of a sequence cannot come at a moment of a sound: only a cue of the stack can.");
         if (step.Move is not null)
             throw new DeskException("A step of a sequence has no time for pan and tilt: only a cue of the stack has one.");
+        if (step.Text is not null)
+            throw new DeskException("A step of a sequence has no text of its own: only a cue of the stack has one.");
         return step;
     }
 

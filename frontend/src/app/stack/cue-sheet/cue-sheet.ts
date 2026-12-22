@@ -17,6 +17,8 @@ interface SheetLine {
   readonly down: string;
   /** The moment of a sound the cue comes at, "0:31.25 of Thunder"; empty for none. */
   readonly at: string;
+  /** The cue's own text, what it is called on; empty for none, for the pen. */
+  readonly calledOn: string;
   readonly skipped: boolean;
 }
 
@@ -79,6 +81,7 @@ export class CueSheet {
       wait: step.wait > 0 ? seconds(step.wait) : 'GO',
       down: seconds(step.down),
       at: step.at ? momentWords(step.at, this.store.soundsByNumber()) : '',
+      calledOn: step.text ?? '',
       skipped: step.disabled === true,
     };
   }

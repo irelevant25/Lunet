@@ -48,6 +48,10 @@ public sealed record StackStep(int Id, string Cue, string Target, int Number, in
     /// <summary>The seconds the cue's heads take to where it points them, see <see cref="Step.Move"/>. Sent only when it has one.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public double? Move { get; init; }
+
+    /// <summary>The cue's own text, what it is called on, see <see cref="Step.Text"/>. Sent only when it has one.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Text { get; init; }
 }
 
 /// <summary>The stack as the UI gets it.</summary>

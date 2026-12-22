@@ -66,6 +66,14 @@ h1 {
   line-height: 1;
 }
 
+/* a slow link to the desk (DeskAlive.slowLink), in the version's place: amber, as a warning */
+.slow {
+  color: var(--system);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
 /* the version and the LAN line: small and dim (the outputs under the name look the same, see outputs-status) */
 .version,
 .lan {

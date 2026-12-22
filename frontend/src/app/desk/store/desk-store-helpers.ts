@@ -38,8 +38,11 @@ export const RECOVERED_NOTICE_MS = 15000;
 /** How long the top bar says that work of the desk program in the background failed: as long, it matters too. */
 export const FAULT_MS = 15000;
 
-/** Changes of one effect in the editor are collected for this long and then stored together. */
-export const EFFECT_SEND_DELAY_MS = 150;
+/**
+ * An effect that keeps changing (a knob, a fader or the center on the map dragged in the editor) goes to the desk
+ * program at once and then at most this often, the newest each time, so that a running effect follows the hand.
+ */
+export const EFFECT_SEND_MS = 60;
 
 /** A fader or live value of an effect that the page moved keeps the page's value for this long. */
 export const EFFECT_TOUCH_MS = 600;

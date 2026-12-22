@@ -576,6 +576,19 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   Wi-Fi waited at the first press of a view in a show), and one that cannot be fetched says so at the foot.
 - **Budgets of the build (P4), decided here:** the first download may be 800 kB before a warning and 1.2 MB before an
   error, a component's style 6 kB and 10 kB (the build was past the old ones).
+- **The text of a cue (V8), decided here:** the Notes cell of a cue on the Stack view is the field for it (no new
+  column: the table is full at 1366), with the note of what the cue plays in it while it is empty; a text shows in
+  the note's place on Main's stack and the Stage view's stack, and on the cue sheet under Called on (the Note
+  column keeps the note). It can be changed while the stack is live, as Disabled and At can. At most 200
+  characters, one line. A step of a sequence has none. File version 28.
+- **A slow link (PG14), decided here:** the top bar says "Slow 340 ms" in the place of the version once the middle of
+  the desk's last three answers takes 200 ms or more, and goes under 150 ms: in the version's place, so that nothing
+  on the page moves under a finger when it comes and goes. The page can be put on a tablet's home screen (a
+  manifest, the icon's 256-pixel picture); on Android a page without https still opens in the browser.
+- **Two windows of one browser (PG7), decided here:** each takes what the other writes, and the browser keeps only
+  what differs from the usual settings: a device whose choice equals the usual one now follows a later change of it.
+- **The effect editor (W7), decided here:** an effect goes out as a sound does, at once and then the newest every
+  60 ms; the preview asks at once and then every 100 ms while it changes.
 - **Earlier versions (F13), decided here:** the last three versions of each project, in "Earlier versions" beside its
   file (the review's own suggestion), set aside as the new file takes their place; the Earlier tab of Load brings one
   back as its project, not saved, so that Save makes it the project again.

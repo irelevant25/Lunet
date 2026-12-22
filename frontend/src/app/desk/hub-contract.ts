@@ -145,6 +145,7 @@ export interface DeskHubMethods {
   SetStackStepAt(id: number, at: SoundTime | null): void;
   SetStackStepDisabled(id: number, disabled: boolean): void;
   SetStackStepMuted(id: number, muted: boolean): void;
+  SetStackStepText(id: number, text: string | null): void;
   SetStage(plan: StagePlanSent): void;
   SetStagePicture(picture: string | null): void;
   SetStartOptions(options: StartOptionsSent): StartOptions;
@@ -1163,6 +1164,7 @@ export interface StackStep {
   readonly muted?: boolean;
   readonly at?: SoundTime | null;
   readonly move?: number | null;
+  readonly text?: string | null;
 }
 
 export interface StageLight {
@@ -1298,6 +1300,7 @@ export interface Step {
   readonly muted?: boolean;
   readonly at?: SoundTime | null;
   readonly move?: number | null;
+  readonly text?: string | null;
 }
 
 export interface StepSent {
@@ -1315,6 +1318,7 @@ export interface StepSent {
   readonly muted?: boolean;
   readonly at?: SoundTime | null;
   readonly move?: number | null;
+  readonly text?: string | null;
 }
 
 export interface TimecodeView {

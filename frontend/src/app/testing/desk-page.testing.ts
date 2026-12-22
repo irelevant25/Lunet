@@ -78,6 +78,8 @@ export class FakeNetwork {
   guard: { port: number; token: string } | null = null;
   /** What the guard says. */
   guardState: GuardView = { state: 'answering', secondsLeft: null };
+  /** How long /api/alive takes to answer, in ms (a slow link). */
+  answerMs = 0;
   /** What was asked, "GET /api/alive", "POST http://127.0.0.1:5079/guard/wait?token=t". */
   readonly asked: string[] = [];
 
@@ -85,9 +87,11 @@ export class FakeNetwork {
     const url = String(input);
     this.asked.push(`${init?.method ?? 'GET'} ${url}`);
     if (url === '/api/alive') {
-      return this.answers
-        ? Promise.resolve(new Response(JSON.stringify({ alive: true, guard: this.guard }), { status: 200 }))
-        : Promise.reject(new Error('no answer'));
+      if (!this.answers) return Promise.reject(new Error('no answer'));
+      const answer = () => new Response(JSON.stringify({ alive: true, guard: this.guard }), { status: 200 });
+      return this.answerMs > 0
+        ? new Promise((resolve) => setTimeout(() => resolve(answer()), this.answerMs))
+        : Promise.resolve(answer());
     }
     if (this.guard && url.startsWith(`http://127.0.0.1:${this.guard.port}/guard`)) {
       return Promise.resolve(new Response(JSON.stringify(this.guardState), { status: 200 }));

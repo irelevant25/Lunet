@@ -717,11 +717,10 @@ describe('the desk page: sounds', () => {
         'input[aria-label="Cue 2.0 plays its sound on through the cues after it"]',
       ),
     ).toBeNull();
+    // the note of the sound shows in the cue's text field while the cue has no text of its own
     expect(
-      page
-        .querySelectorAll('lm-stack-view tbody tr')[0]
-        .querySelector('td.note')
-        ?.textContent?.trim(),
+      page.querySelectorAll('lm-stack-view tbody tr')[0].querySelector<HTMLInputElement>('td.note input.cue-text')
+        ?.placeholder,
     ).toBe('Rain');
 
     await press(box);

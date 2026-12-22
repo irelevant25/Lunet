@@ -1,0 +1,11 @@
+{
+  "name": "Lunet",
+  "short_name": "Lunet",
+  "description": "The Lunet lighting desk",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1c1f24",
+  "theme_color": "#1c1f24",
+  "icons": [{ "src": "icon-256.png", "sizes": "256x256", "type": "image/png", "purpose": "any" }]
+}

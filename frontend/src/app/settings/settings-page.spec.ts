@@ -295,7 +295,7 @@ describe('the desk page: Settings', () => {
     expect(sentColors()).toEqual({ channel: '#4aa3ff' });
     await press(button('All the usual colors'));
     expect(shown('--channel')).toBe('');
-    expect(sentColors()).toEqual({});
+    expect(sentColors()).toBeUndefined(); // the usual colors: nothing of them is kept, they are the default
     expect(button('All the usual colors').disabled).toBe(true);
 
     // Settings from a file (Import) bring theirs; what makes no sense is left out.

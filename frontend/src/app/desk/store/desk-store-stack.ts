@@ -333,6 +333,18 @@ export abstract class DeskStoreStack extends DeskStoreSolo {
    * Skips a step of the stack or takes it back (Disabled): the stack passes over a skipped step.
    * This works while the stack is live too; the desk refuses it for the step that is on.
    */
+  /** The text of a cue (what it is called on), or none for an empty one. Also while the stack is live. */
+  setStackStepText(id: number, text: string): void {
+    const kept = text.trim();
+    this.stack.update((stack) => ({
+      steps: stack.steps.map((old) => (old.id === id ? { ...old, text: kept || undefined } : old)),
+    }));
+    this.connection.invoke('SetStackStepText', id, kept || null).catch((error: Error) => {
+      this.say(error.message);
+      void this.fetchSequencesAndStack();
+    });
+  }
+
   setStackStepDisabled(id: number, disabled: boolean): void {
     this.stack.update((stack) => ({
       steps: stack.steps.map((old) =>

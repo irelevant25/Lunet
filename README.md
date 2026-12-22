@@ -255,7 +255,8 @@ each change times the steps by hand), and its steps, numbered, moved and played 
 ![The Stack view, live on cue 5.0 of example 8: the previous, the current and the next cue over the table of its 14 cues](docs/screenshots/stack.png)
 
 The cues of a show, played with GO: the previous, current and next cue over the table of all of them, with what
-each plays, its value, its times and the moment of a sound it may wait for.
+each plays, its value, its times, the moment of a sound it may wait for, and what it is called on (a text of its
+own, which a cue sheet prints for whoever calls the cues).
 
 ### Patch
 

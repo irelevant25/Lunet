@@ -84,12 +84,13 @@ export class StackSection {
   }
 
   /**
-   * The note beside a step's number: the note of its channel or memory, the name of its fixture
-   * or group, what a release takes down; for a step without one, what it is ("Channel 5 (U1)").
+   * The note beside a step's number: the cue's own text (what it is called on), else the note of its channel or
+   * memory, the name of its fixture or group, what a release takes down; for a step without one, what it is
+   * ("Channel 5 (U1)").
    */
   protected noteOf(place: WheelPlace): string {
     if (!place.step) return '';
-    return this.store.stepNote(place.step) || this.store.stepName(place.step);
+    return place.step.text || this.store.stepNote(place.step) || this.store.stepName(place.step);
   }
 
   /** A double click on a cue of the wheel: the stack goes straight to it (live at it, while it is off). */

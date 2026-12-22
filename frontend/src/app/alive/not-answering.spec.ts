@@ -64,6 +64,26 @@ describe('the desk page: a desk program that does not respond', () => {
     expect(document.activeElement).toBe(key); // and gives it back
   });
 
+  it('a desk that takes a fifth of a second or more to answer is a slow link: the top bar says so in the version\'s place, until it is quick again', async () => {
+    const version = () => page.querySelector('lm-top-bar .title')?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+    expect(version()).not.toContain('Slow');
+    connection.network.answerMs = 230;
+    await askAt(0);
+    await askAt(1);
+    expect(version()).not.toContain('Slow'); // two answers: one late answer is no slow link
+    await askAt(2);
+    expect(version()).toMatch(/Slow 2[3-9]0 ms/); // to tens of ms, as long as the answers took
+    expect(page.querySelector('lm-top-bar .slow')?.getAttribute('title')).toContain('faders may lag');
+
+    // quick again: one quick answer is not enough, two of the last three are
+    connection.network.answerMs = 0;
+    await askAt(3);
+    expect(version()).toContain('Slow');
+    await askAt(4);
+    expect(version()).not.toContain('Slow');
+    expect(version()).toContain('v0.1.0');
+  });
+
   it('another device, or a desk program without a guard, only waits', async () => {
     connection.network.answers = false;
     await askAt(0);

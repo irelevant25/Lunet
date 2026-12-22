@@ -493,7 +493,17 @@ export interface TimedStep {
    * attribute does. A step of a sequence has none.
    */
   move?: number | null;
+  /**
+   * Only for a cue of the stack: a text of its own, what it is called on ("On Good night"), in one line of at most
+   * CUE_TEXT_MAX characters. The stack shows it in place of the note of what the cue plays, and the cue sheet writes
+   * it under Called on; it can be changed while the stack is live. Missing or null for none; a step of a sequence has
+   * none.
+   */
+  text?: string | null;
 }
+
+/** The most characters the text of a cue can have. */
+export const CUE_TEXT_MAX = 200;
 
 /** A sequence, stored in a memory: its steps run one after the other while the memory's fader is up. */
 export interface Sequence {

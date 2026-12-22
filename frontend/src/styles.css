@@ -560,6 +560,12 @@ table.steps input {
   text-align: right;
 }
 
+/* the text of a cue (its Notes cell): words, from the left, in the lettering of the notes it stands for */
+table.steps input.cue-text {
+  font-variant-numeric: normal;
+  text-align: left;
+}
+
 table.steps select {
   cursor: pointer;
 }

@@ -131,6 +131,19 @@ public sealed record Step(string Target, int Number, int Value, double Up, doubl
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public double? Move { get; init; }
 
+    /// <summary>
+    /// Only for a cue of the stack: a text of its own, what the one who calls the show calls it on ("on Good night",
+    /// "when the door closes"), in one line of at most <see cref="MaxTextLength"/> characters. The stack shows it in
+    /// place of the note of what the cue plays, and the cue sheet writes it under Called on. It can be changed while
+    /// the stack is live too (<see cref="Desk.SetStackStepText"/>), as it changes nothing that plays. Null for none; a
+    /// step of a sequence has none. The UIs get the field only when it is set.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Text { get; init; }
+
+    /// <summary>The most characters the text of a cue can have.</summary>
+    public const int MaxTextLength = 200;
+
     /// <summary>True for a step that stands for a memory.</summary>
     internal bool IsMemory => Target == Memory;
 
@@ -201,7 +214,27 @@ public sealed record Step(string Target, int Number, int Value, double Up, doubl
         {
             Up = Seconds(Up, "up"), Wait = Seconds(Wait, "wait"), Down = Seconds(Down, "down"), Color = color, Add = Add && !IsRelease,
             Continue = Continue && IsSound, Muted = Muted && IsSound, At = At?.Checked(), Move = MoveSeconds(),
+            Text = CheckedText(Text),
         };
+    }
+
+    /// <summary>
+    /// The text of a cue as the desk keeps it: in one line (breaks and tabs become spaces), without spaces around it;
+    /// null for an empty one.
+    /// </summary>
+    /// <param name="text">The text as it came.</param>
+    /// <returns>The text kept; null for none.</returns>
+    /// <exception cref="DeskException">It is longer than <see cref="MaxTextLength"/>.</exception>
+    internal static string? CheckedText(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            return null;
+
+        string line = string.Join(' ', text.Split(['\r', '\n', '\t'], StringSplitOptions.RemoveEmptyEntries)).Trim();
+        if (line.Length > MaxTextLength)
+            throw new DeskException($"The text of a cue can have at most {MaxTextLength} characters, not {line.Length}.");
+
+        return line.Length == 0 ? null : line;
     }
 
     // A time for pan and tilt of 0 is none: the heads jump. Only a step that gives light, or releases one, points heads.

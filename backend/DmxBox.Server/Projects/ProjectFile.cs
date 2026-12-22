@@ -777,6 +777,10 @@ internal sealed class ProjectFileStep
     /// <summary>Only for a cue of the stack whose heads glide where it points them: the seconds. Written only then (since version 27).</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? Move { get; set; }
+
+    /// <summary>Only for a cue of the stack with a text of its own (what it is called on). Written only then (since version 28).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Text { get; set; }
 }
 
 /// <summary>

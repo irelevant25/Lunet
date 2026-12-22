@@ -13,6 +13,12 @@ export const PATIENCE_MS = 3000;
 /** How often the page asks the desk program whether it answers. */
 const ASK_EVERY_MS = 1000;
 
+/** An answer of the desk program that takes this long, in ms, or longer marks the link as slow (a fifth of a second). */
+const SLOW_MS = 200;
+
+/** A slow link is fine again once the answers take less than this, in ms: no mark that comes and goes at the edge. */
+const FAST_AGAIN_MS = 150;
+
 /** What the guard of the desk program says (DeskGuard in the desk program), read from its server on this PC. */
 export interface GuardView {
   /** "answering", "silent", "countdown" (secondsLeft runs) or "restarting". */
@@ -51,6 +57,14 @@ export class DeskAlive {
   readonly guarded = signal(false);
 
   private address: GuardAddress | null = null;
+  /**
+   * While the desk takes long to answer this device (weak Wi-Fi), how long, in ms rounded to tens: the middle of its
+   * last three answers once it is SLOW_MS or more, until it is under FAST_AGAIN_MS; null while it answers quickly.
+   * The top bar shows it, so that an operator is warned before a fader lags.
+   */
+  readonly slowLink = signal<number | null>(null);
+  private readonly answerTimes: number[] = [];
+
   private lastAnswer = Date.now();
   private asking = false;
   private timer: ReturnType<typeof setInterval> | null = null;
@@ -73,6 +87,8 @@ export class DeskAlive {
         this.lastAnswer = now;
         this.stuck.set(false);
         this.guard.set(null);
+        this.answerTimes.length = 0;
+        this.slowLink.set(null);
         return;
       }
 
@@ -106,15 +122,27 @@ export class DeskAlive {
   // True when /api/alive answers within two seconds that the desk's clock goes round.
   private async deskAnswers(): Promise<boolean> {
     try {
+      const asked = performance.now();
       const answer = await this.fetch('/api/alive', { cache: 'no-store', signal: AbortSignal.timeout(2000) });
       if (!answer.ok) return false;
       const alive = (await answer.json()) as { alive?: boolean; guard?: GuardAddress | null };
       this.address = alive.guard ?? null;
       this.guarded.set(this.address !== null);
+      this.answered(performance.now() - asked);
       return alive.alive === true;
     } catch {
       return false;
     }
+  }
+
+  // One answer's time: the middle of the last three decides, so one late answer is no slow link.
+  private answered(ms: number): void {
+    this.answerTimes.push(ms);
+    if (this.answerTimes.length > 3) this.answerTimes.shift();
+    if (this.answerTimes.length < 3) return;
+    const middle = [...this.answerTimes].sort((a, b) => a - b)[1];
+    const slow = this.slowLink() === null ? middle >= SLOW_MS : middle >= FAST_AGAIN_MS;
+    this.slowLink.set(slow ? Math.round(middle / 10) * 10 : null);
   }
 
   private async askGuard(): Promise<void> {

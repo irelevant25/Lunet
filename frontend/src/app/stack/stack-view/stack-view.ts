@@ -147,8 +147,8 @@ export class StackView {
   /**
    * A row hands back its step with one field changed. Only the step itself goes to the desk, not
    * its name and number; whether it adds only when it does (a release never does), whether it plays
-   * on only for a sound that does; its moment of a sound and its time for pan and tilt when it has them
-   * (the desk takes the step as it is sent: without them, they would be gone). A cue of an effect or a
+   * on only for a sound that does; its moment of a sound, its time for pan and tilt and its text when it has
+   * them (the desk takes the step as it is sent: without them, they would be gone). A cue of an effect or a
    * sound points no heads.
    */
   protected changeStep(id: number, step: TimedStep): void {
@@ -159,7 +159,13 @@ export class StackView {
     const heard = step.muted && target === 'sound' ? { ...plays, muted: true } : plays;
     const timed = at ? { ...heard, at } : heard;
     const glides = move && pointsHeads(step) ? { ...timed, move } : timed;
-    this.store.updateStackStep(id, step.disabled ? { ...glides, disabled: true } : glides);
+    const texted = step.text ? { ...glides, text: step.text } : glides;
+    this.store.updateStackStep(id, step.disabled ? { ...texted, disabled: true } : texted);
+  }
+
+  /** The text of a cue as typed in its Notes cell: stored, also while the stack is live; empty for none. */
+  protected setText(step: StackStep, typed: string): void {
+    if (typed.trim() !== (step.text ?? '')) this.store.setStackStepText(step.id, typed);
   }
 
   /** True for a cue that can point heads: a channel, a memory, a fixture, a group, or a release of one. */

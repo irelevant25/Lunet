@@ -111,6 +111,23 @@ internal partial class DeskHub
     }
 
     /// <summary>
+    /// The text of a cue (what it is called on), or none, also while the stack is live, see
+    /// <see cref="Desk.SetStackStepText"/>.
+    /// </summary>
+    /// <param name="id">The name of the cue.</param>
+    /// <param name="text">Its text; null or empty for none.</param>
+    public Task SetStackStepText(int id, string? text)
+    {
+        using (_history.Change($"the text of cue {CueOf(id)} of the stack", $"the text of cue {id}"))
+        {
+            if (!_desk.SetStackStepText(id, text))
+                return Task.CompletedTask;
+        }
+
+        return TellStackAsync();
+    }
+
+    /// <summary>
     /// Learn: while on, GO stores the moment of the sound that plays into the cue it goes to, see
     /// <see cref="Desk.SetStackLearning"/>. Every page sees it lit.
     /// </summary>

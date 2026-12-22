@@ -1,5 +1,6 @@
 import { Component, computed, effect, inject, untracked, viewChild } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
+import { DeskAlive } from '../desk/desk-alive';
 import { DeskSettings } from '../desk/desk-settings';
 import { DeskStore } from '../desk/desk-store';
 import { lanAddressInUse } from '../desk/desk-types';
@@ -27,6 +28,8 @@ import { Welcome } from '../welcome/welcome';
 })
 export class TopBar {
   protected readonly store = inject(DeskStore);
+  /** Whether the desk answers this device, and how quickly (a slow link shows in the version's place). */
+  protected readonly alive = inject(DeskAlive);
   private readonly settings = inject(DeskSettings);
   protected readonly dialog = viewChild.required(ProjectDialog);
   protected readonly importDialog = viewChild.required(ImportDialog);

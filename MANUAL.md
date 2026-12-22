@@ -1187,7 +1187,10 @@ channel the list has the 512 channels of its universe; for a memory only the mem
 a fixture every light of the stage plan, by its address (`18 (U1): Spot 1`, the closed field showing the
 address), for a group every group (`G1: Back`).
 The **Notes** column beside the number shows the note of the channel or memory the step uses, or the name
-of the fixture or group. It is read there, not written: a note is changed under its fader. **Add step**
+of the fixture or group. It is read there, not written: a note is changed under its fader. On the Stack view
+it is a field for the cue's own text, what the cue is called on ("On Good night", "When the door closes", up to
+200 characters): while it is empty the note shows in it, dimmer; a text typed shows in its place, also on Main's
+stack and the Stage view's, and on the cue sheet under Called on. It can be changed while the stack is live too. **Add step**
 (**Add cue** on the Stack view), in the last row of the table, puts in a step like the last one, on the next
 channel, memory, fixture (by address) or group.
 
@@ -1333,7 +1336,8 @@ stopped during the cue's fade, it stays stopped).
 * **Cue sheet** (at the right of the view's title) shows the stack as a sheet to print, for rehearsals and
   for whoever calls the cues: every cue with its number, what it plays and its note, its value, Add,
   Continue, Mute and its time for pan and tilt ("Pan/tilt in 2 s"), its up, wait and down (a wait of 0 says GO: the cue waits for GO), the moment of a sound it
-  comes at (At), skipped cues struck through, and a column **Called on** left empty to write in. **Print** hands it to the browser's printing, which
+  comes at (At), skipped cues struck through, and a column **Called on** with the cue's own text (else empty, to
+  write in). **Print** hands it to the browser's printing, which
   can save it as a PDF too; the rest of the desk is left out, black on white.
 * **Go** (▶, after the number of every cue): Go to cue. While the stack is live it goes straight to that cue,
   in the cue's own up time, with what is on there when the stack is gone through from the top (Add and
@@ -1546,7 +1550,8 @@ plan; a pixel effect works on every cell of its lights, by where the cell is on 
     the wheel scrolls the column without changing what it passes. A number of its own is typed: the speed, fades,
     times, blocks, wings, swings, a point.
   * **Every field says what it is for** when the pointer rests on its name or on the field.
-  * Every change is stored at once, and is a step of Undo. An effect still called after its shape takes the
+  * Every change is stored at once, and is a step of Undo. A running effect follows a knob, a fader or the center
+    on the map while it is dragged (about 16 times a second), and so does the preview. An effect still called after its shape takes the
     name of a shape chosen next. (Record beside the row copies an effect and takes it out.) While the stack is
     live the editor is locked. On a PC each column scrolls on its own, and only when the window is too low
     for it; on a narrower window the fields of the layer go under the other two, and on a phone everything is
@@ -2174,7 +2179,11 @@ The desk can be used from another device in the same network as the PC.
   before December 2026 is one of "Devices from before", which are cut off together.
 * **Weak Wi-Fi:** the page fetches every view a few seconds after it has started, so that the first press on a
   view in a show does not wait for it. A view that cannot be fetched says so in a notice at the foot of the
-  page: press its link again.
+  page: press its link again. While the desk takes a fifth of a second or more to answer the device, the top bar
+  says **Slow** and how long (`Slow 340 ms`) in the place of the version: faders may lag; a stronger Wi-Fi or a
+  cable helps. It goes once the answers are quick again.
+* **On a tablet's home screen:** the browser's Add to Home Screen gives the page the icon of Lunet; on an iPad it
+  then opens without the browser's bars. (On Android, a page that is not on https opens in the browser.)
 * **A tablet's screen in a show:** the page cannot keep a phone's or a tablet's screen awake over the network (a
   browser lets a page do that only over https, or on the PC itself). A tablet that runs the Console or the Stack in a
   show dims and locks after the time its own settings give: set its screen to stay on (Display, Screen timeout or
@@ -2243,7 +2252,9 @@ The Sounds view takes a dropped file whatever number is chosen (the next empty n
 ## Settings
 
 The settings and the keyboard shortcuts belong to the device: its browser keeps them, every project shows
-them, and a project that is loaded leaves them as they are. **Export** takes them to another device, and
+them, and a project that is loaded leaves them as they are. Two windows of one browser (Main on one screen,
+Stage on another) share them: a change in one shows in the other at once. The browser keeps only what differs
+from the usual settings, so that a usual setting a later Lunet changes reaches this device too. **Export** takes them to another device, and
 **Import** brings them from one (see above). The number of universes belongs to the project, the autosave,
 LAN and the backups to the desk program.
 

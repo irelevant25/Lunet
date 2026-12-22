@@ -31,6 +31,12 @@ describe('the desk page: the stack', () => {
     ({ connection, fixture, page, store } = await startDeskPage());
   });
 
+  /** The Notes cell of a cue on the Stack view: the cue's text, else the note of what it plays that shows in its field. */
+  function noteIn(row: Element): string | undefined {
+    const field = row.querySelector<HTMLInputElement>('td.note input.cue-text');
+    return field ? field.value || field.placeholder : row.querySelector('td.note')?.textContent?.trim();
+  }
+
   it('the stack view shows the steps with the current and the next one, and goes through them', async () => {
     await show('/stack');
     await stackStands(LIVE);
@@ -45,7 +51,7 @@ describe('the desk page: the stack', () => {
     expect(page.querySelector('.card.next .cue')?.textContent?.trim()).toBe('Cue 2.0');
     expect(page.querySelector('.card.current .how')?.textContent).toContain('waits for GO');
     expect(page.querySelector('.card.next .what')?.textContent?.trim()).toBe('Memory 2 (Wash)');
-    expect(rows()[1].querySelector('td.note')?.textContent?.trim()).toBe('Wash'); // the note under that fader
+    expect(noteIn(rows()[1])).toBe('Wash'); // the note under that fader
 
     await press(button('GO'));
     await press(button('Pause'));
@@ -150,14 +156,16 @@ describe('the desk page: the stack', () => {
       ),
     ];
     // per row: the number of the step, its Add box, the two lists, five typed fields (Pan/tilt too), four keys (▲ ▼ + ✕),
-    // and the three that still work: Go to cue, At (the moments are set in a rehearsal) and its box
-    // Disabled (a step can be skipped during a show, not the one that is on); and Add cue, the last row
-    expect(fields('lm-stack-view').length).toBe(2 * 16 + 1);
+    // and the four that still work: Go to cue, its text (what it is called on), At (the moments are set in a
+    // rehearsal) and its box Disabled (a step can be skipped during a show, not the one that is on); and Add cue, the
+    // last row
+    expect(fields('lm-stack-view').length).toBe(2 * 17 + 1);
     expect(
       fields('lm-stack-view')
-        .filter((field) => !field.closest('td.skips, td.moment, td.go'))
+        .filter((field) => !field.closest('td.skips, td.moment, td.go') && !field.classList.contains('cue-text'))
         .every((field) => field.disabled),
     ).toBe(true);
+    expect([...page.querySelectorAll<HTMLInputElement>('lm-stack-view input.cue-text')].map((field) => field.disabled)).toEqual([false, false]);
     expect(
       [...page.querySelectorAll<HTMLButtonElement>('lm-stack-view td.go button')].map((key) => key.disabled),
     ).toEqual([false, false]);
@@ -426,7 +434,7 @@ describe('the desk page: the stack', () => {
     );
     if (!number) throw new Error('no field for the step that step 2.0 takes down');
     expect(number.options[0].text.trim()).toBe('1.0');
-    expect(row.querySelector('td.note')?.textContent?.trim()).toBe('Channel 7 (U1)');
+    expect(noteIn(row)).toBe('Channel 7 (U1)');
     expect(row.querySelectorAll('td.unused').length).toBe(2);
     expect(row.querySelector('input[aria-label="Cue 2.0, value, 0 to 255"]')).toBeNull();
     expect(row.querySelector('input[aria-label="Cue 2.0 adds on top of what is on"]')).toBeNull();
@@ -827,6 +835,48 @@ describe('the desk page: the stack', () => {
     // the field rests while the stack is live, as the times do
     await stackStands(LIVE);
     expect(field('2.0')?.disabled).toBe(true);
+  });
+
+  it('a cue has a text of its own in its Notes cell, with the note of what it plays while it is empty, also while the stack is live; Main and the cue sheet show it', async () => {
+    await show('/stack');
+    const field = (cue: string) => page.querySelector<HTMLInputElement>(`input[aria-label="Cue ${cue}, text"]`);
+    expect(field('1.0')?.value).toBe('');
+    expect(field('2.0')?.placeholder).toBe('Wash'); // the note of memory 2, while the cue has no text
+    expect(field('2.0')?.maxLength).toBe(200);
+
+    const type = async (cue: string, text: string) => {
+      field(cue)!.value = text;
+      field(cue)!.dispatchEvent(new Event('change'));
+      await fixture.whenStable();
+    };
+    await type('2.0', '  On Good night ');
+    expect(connection.last('SetStackStepText')).toEqual([12, 'On Good night']);
+    expect(store.stack().steps[1].text).toBe('On Good night');
+
+    // an edit of another field keeps it
+    connection.emit('StackChanged', { steps: [connection.stack.steps[0], { ...connection.stack.steps[1], text: 'On Good night' }] });
+    await fixture.whenStable();
+    const value = page.querySelector<HTMLInputElement>('input[aria-label="Cue 2.0, value, 0 to 255"]')!;
+    value.value = '100';
+    value.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(connection.last('UpdateStackStep')?.[1]).toMatchObject({ value: 100, text: 'On Good night' });
+
+    // live, it can still be changed; emptied, it is none
+    await stackStands(LIVE);
+    expect(field('1.0')?.disabled).toBe(false);
+    await type('1.0', 'When the door closes');
+    expect(connection.last('SetStackStepText')).toEqual([11, 'When the door closes']);
+    await type('2.0', '');
+    expect(connection.last('SetStackStepText')).toEqual([12, null]);
+
+    // Main's stack and the cue sheet show it
+    connection.emit('StackChanged', { steps: [{ ...connection.stack.steps[0], text: 'When the door closes' }, connection.stack.steps[1]] });
+    await show('/');
+    expect(page.querySelector('lm-stack-section')?.textContent).toContain('When the door closes');
+    await show('/cue-sheet');
+    const calledOn = [...page.querySelectorAll('lm-cue-sheet tbody tr td.write')].map((cell) => cell.textContent?.trim());
+    expect(calledOn).toEqual(['When the door closes', '']);
   });
 
   it('the cue sheet shows every cue with its times and room to write, and Print prints it', async () => {

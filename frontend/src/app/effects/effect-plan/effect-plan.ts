@@ -30,6 +30,9 @@ import {
   roundOf,
 } from './effect-plan-drawing';
 
+/** While the effect keeps changing, the preview asks the desk program for a new round at most this often. */
+const PREVIEW_ASK_MS = 100;
+
 /** The most flashes a second the preview shows (WCAG 2.3.1 allows 3); a faster effect is shown slower. */
 const MOST_FLASHES = 2.5;
 
@@ -153,8 +156,13 @@ export class EffectPlan {
   /** The pan and tilt under the pointer over the map, and where to write them; null while it is elsewhere. */
   protected readonly aim = signal<{ x: number; y: number; flip: boolean; text: string } | null>(null);
   private dragging = false;
-  /** How many rounds were asked of the desk program: only the answer to the last counts. */
+  /**
+   * How many rounds were asked of the desk program, the latest whose answer is shown, and when the last was asked:
+   * an answer counts when no later one is shown yet and it is of the effect shown now.
+   */
   private asked = 0;
+  private answered = 0;
+  private askedAt = -Infinity;
   // When the playback came, to go on from its phase between two of them; and when the preview started.
   private playbackAt = 0;
   private readonly startedAt = performance.now();
@@ -189,20 +197,27 @@ export class EffectPlan {
   });
 
   constructor() {
-    // A new round from the desk program when the effect, its live values or the plan change; a little later,
-    // as the editor and the live faders change things in a row.
-    // Only the answer to the last question counts: one of another effect, or of an edit before, comes too late.
+    // A new round from the desk program when the effect, its live values or the plan change: at once, and while the
+    // editor or a live fader keeps changing it, the newest at most every PREVIEW_ASK_MS, so that the preview follows
+    // the hand. An answer that comes after a later one, or of another effect, is too late.
     effect((onCleanup) => {
       const shown = this.shown();
       const plan = this.store.stage();
-      const asked = ++this.asked;
-      const timer = setTimeout(
-        () =>
-          void this.store.previewEffectLights(shown).then((preview) => {
-            if (asked === this.asked) this.round.set(preview ? roundOf(preview, plan) : null);
-          }),
-        200,
-      );
+      const ask = () => {
+        const asked = ++this.asked;
+        this.askedAt = performance.now();
+        void this.store.previewEffectLights(shown).then((preview) => {
+          if (asked <= this.answered || shown.number !== this.number()) return;
+          this.answered = asked;
+          this.round.set(preview ? roundOf(preview, plan) : null);
+        });
+      };
+      const wait = this.askedAt + PREVIEW_ASK_MS - performance.now();
+      if (wait <= 0) {
+        ask();
+        return;
+      }
+      const timer = setTimeout(ask, wait);
       onCleanup(() => clearTimeout(timer));
     });
     // another effect: nothing of the one before while its round comes (an edit of the same one keeps it)
