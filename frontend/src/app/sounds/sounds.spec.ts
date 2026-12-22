@@ -1,4 +1,4 @@
-import { decibelText, decibelsAt, newSound, placeOf, playedShare, quietPlayback } from './sounds';
+import { decibelText, decibelsAt, newSound, placeOf, playedShare, quietPlayback, timeText } from './sounds';
 
 describe('levels in decibels', () => {
   it('stand on a fader as on a MIDI controller: the gain is the place squared', () => {
@@ -38,5 +38,14 @@ describe('how far a playing sound has come, for the bar along its key', () => {
     expect(playedShare({ ...sound, end: null }, playing(1, 20))).toBe(0.5); // no end: to the end of the file
     expect(playedShare(sound, quietPlayback(1))).toBeNull(); // quiet: no bar
     expect(playedShare({ ...sound, seconds: 0, end: null }, playing(1, 15))).toBeNull(); // how long: not known
+  });
+});
+
+describe('a time as the page writes it', () => {
+  it('rounds to tenths before it splits the minutes', () => {
+    expect(timeText(12.54)).toBe('12.5 s');
+    expect(timeText(59.96)).toBe('1:00.0'); // it was "60.0 s"
+    expect(timeText(119.96)).toBe('2:00.0'); // it was "1:60.0"
+    expect(timeText(185.2)).toBe('3:05.2');
   });
 });

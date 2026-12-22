@@ -101,16 +101,20 @@ function bytesOf(base64: string): Uint8Array {
   return bytes;
 }
 
+/** What uploadSoundFile answers when its sending was stopped (the key Stop). */
+export const SENDING_STOPPED = 'stopped';
+
 /**
  * Hands a file to the desk program (POST /api/sounds), which keeps it among its sounds. The answer
- * says what it is, or, as a text, why it was not taken.
+ * says what it is, or, as a text, why it was not taken; SENDING_STOPPED when "stop" stopped it.
  */
-export async function uploadSoundFile(file: File): Promise<SoundFileInfo | string> {
+export async function uploadSoundFile(file: File, stop?: AbortSignal): Promise<SoundFileInfo | string> {
   try {
     const response = await fetch(`/api/sounds?name=${encodeURIComponent(file.name)}`, {
       method: 'POST',
       body: file,
       headers: { 'Content-Type': 'application/octet-stream' },
+      signal: stop,
     });
     if (!response.ok) {
       const answer = (await response.json().catch(() => null)) as { message?: string } | null;
@@ -118,6 +122,11 @@ export async function uploadSoundFile(file: File): Promise<SoundFileInfo | strin
     }
     return (await response.json()) as SoundFileInfo;
   } catch {
-    return `${file.name} could not be sent to the desk program.`;
+    return stop?.aborted ? SENDING_STOPPED : `${file.name} could not be sent to the desk program.`;
   }
+}
+
+/** The size of a file as a person says it: "12 MB", "340 KB". */
+export function fileSize(bytes: number): string {
+  return bytes >= 1e9 ? `${(bytes / 1e9).toFixed(1)} GB` : bytes >= 1e6 ? `${Math.round(bytes / 1e6)} MB` : `${Math.max(1, Math.round(bytes / 1e3))} KB`;
 }

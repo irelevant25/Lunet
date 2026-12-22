@@ -227,7 +227,8 @@ volume of the sounds and the independents.
 
 Pages of your own for playing live, laid out on a grid (16 by 10 squares, or the size you give a page):
 buttons, button matrices for colors, sliders, knobs, a pad for moving heads and clocks. Looks in a group are on one at a time; on a tablet too.
-A Stage on the console chooses lights (a click, Ctrl and a click, a frame, a group), and presets give only the
+A Stage on the console chooses lights (a click adds one, a click beside them clears, a frame, a group; the same by
+touch), and presets give only the
 chosen ones a color, a position or an effect, live: the heads at the left red and circling, the ones at the right
 blue and sweeping. What is given last counts: a position stops the movement of the heads it goes to, a color the
 color effect.

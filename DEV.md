@@ -1090,6 +1090,13 @@ state as soon as a box answers.
   password page; SignalR's own sentence for a call while offline becomes "The desk program is not connected now".
   `App` refuses a file dropped where no view takes it (`dragover` and `drop` with `dropEffect = 'none'`), so the
   browser never opens it in place of the desk.
+* **The views' files** (`app.config.ts`, `app.routes.ts`): Main is in the first download, every other view a file
+  of its own that `PreloadAllModules` fetches once the page has started (the review's PG11: on weak Wi-Fi the first
+  press on Stage in a show waited for it, and a failure did nothing). A view that still cannot be fetched is told at
+  the foot (`VIEW_ERRORS`: `withNavigationErrorHandler` and `resolveNavigationPromiseOnError`, the tests have them
+  too). Export opens the browser's save window first and asks the desk after, inside `saveZipFile`'s content: a
+  browser refuses the window a few seconds after the press. The 3D code stays out of the views' files until 3D is
+  first shown.
 * **The wheel** (`shared/wheel-notches.ts`): a turn of 30 pixels or more is a notch of a wheel, a step; smaller
   ones (a touchpad) add up, a step for each 100 pixels, starting anew after 400 ms or a turn the other way.
 * **A fader of colors** (a light without a dimmer, Colors as one): `mixToScale` keeps the mix at full scale
@@ -1130,14 +1137,16 @@ state as soon as a box answers.
     the position pad, the preview canvas of an effect and the grips of the stack. The Memories table lets
     a double click open its fields without selecting the cell's digits (`onTableDown`: the second press's
     default is prevented); a drag still selects its levels.
-* The backend listens on every network card (`Urls` is `http://*:5080`), but serves another device only while
-  LAN is on and only with the password; while LAN is off it closes such a connection before reading it. Two
+* The backend listens on this PC alone while LAN is off, and on the PC's addresses in the network only while LAN
+  is lit (`Listen` is `http://*:5080`; see [Listening in the network only while LAN is
+  lit](#listening-in-the-network-only-while-lan-is-lit)), and serves another device only with the password; a
+  connection from the network opened while LAN was still lit gets nothing once it is off (`LanGate` aborts it). Two
   more rules keep other websites that are open in a browser from operating the desk: the backend answers only
   to the names of this PC (`AllowedHosts`, plus this PC's own addresses and computer name), and the hub and
   every request but GET and HEAD only to the pages listed in `Server:AllowedOrigins`, plus the page the backend
   hands out itself (`RefuseOtherPages`, 403): a stranger's page in a browser on the desk's PC once posted empty
   backups to `/api/backup` until the real ones were deleted to make room. A request without an Origin is no
-  web page's and goes through. With `Urls` set to `http://localhost:5080` the desk stays on this PC for good.
+  web page's and goes through. With `Listen` set to `http://localhost:5080` the desk stays on this PC for good.
 * Work in the background never ends the desk program: the host is told to go on when a background service
   fails (`HostOptions.BackgroundServiceExceptionBehavior = Ignore`, in `AddLogs`), and every loop catches its own
   rounds and logs each new fault once (the autosave, the look for boxes, the outputs, MIDI, the timecode, the
@@ -1191,8 +1200,9 @@ given live, lights chosen on a control of the console):** a preset (`VirtualCons
 part of the console plan (`ConsolePlan.Presets`, in the file's "console" as "presets", version 21; so is a control
 of the kind "stage" and a button of a target "preset"), so it is stored, checked, undone and held while the stack
 is live as the console is. Giving one is live and the page's: the lights chosen on a Stage control
-(`console/console-stage`: the plan with every place of every light, a click, Ctrl and a click, a frame of the
-lights whose middle is in it, the keys of the groups; the colors from the output twice a second, never faster)
+(`console/console-stage`: the plan with every place of every light; a click adds a light and takes a chosen one
+out, a click beside the lights clears them, a frame adds the lights whose middle is in it, and a key of a group adds
+its lights or takes them out when all are chosen: the same by mouse and by touch, the owner's word of 2026-12-22; the colors from the output twice a second, never faster)
 are the device's own (`DeskStore.consoleChosen`, no hub call), and `givePreset` asks the desk program to give them
 a color or a position (`GiveLights`, with the channel levels the page works out as a matrix and a pad do; one at
 once the page shows at once, `showGiven`; whether a light is dark, so that it comes up with its color, it judges
@@ -1218,8 +1228,10 @@ faders where the output has them (`GetOutput`), so that a head glides from where
 (`PlanRoles.CoarseOfFine`, `FineOfCoarse`), a wheel, a shutter and the like at once (`PlanRoles.Jumps`: every
 attribute but where a light points); the hand, the stack and Clear take a channel out of its fade. The page works
 out the levels as a matrix and a pad do (`fixtureColorChanges`, `fixturePositionChanges`). The Stage of the console
-draws where a head points as the Stage view does (`stage/stage-beam.ts`, `beamWayOf`), its way anew with every
-output, its color with the light's, twice a second. The Presets window
+draws where a head points as the Stage view does (`stage/stage-beam.ts`, `beamWayOf`: the pan turns the sketch as
+the 3D view turns the head, by how it hangs, its angle and its pan range, so a head standing turns the other way round
+than one hanging; `stage-beam.spec.ts` holds it to `rig3d`'s `headBeamOf`, which the plans do not load), its way
+anew with every output, its color with the light's, twice a second. The Presets window
 (`console/presets-dialog`) edits the list through `SetConsole`; Take from the chosen reads the first chosen
 light's color or pan and tilt.
 
@@ -1622,7 +1634,9 @@ playing, ending and the positions work the same.
   sound being sent as the page has it.
 * **Files:** `SoundStore.cs` keeps each file once, under the start of its SHA-256 (32 hex digits), in
   `sounds` beside the LAN password (`--Sound:Folder`). A page sends a file with `POST /api/sounds?name=`
-  (SignalR would take 10 MB at most), and `GET /api/sounds/{hash}` gives it back. Save writes the project's
+  (SignalR would take 10 MB at most), one at a time, its name and size shown with Stop beside it (`uploadSoundFile`'s
+  `AbortSignal`; what came of it is deleted, `AddAsync`'s `finally`; fetch tells nothing of how far a file is, so
+  there is no bar), and `GET /api/sounds/{hash}` gives it back. Save writes the project's
   files into its ZIP (in `sounds/`); Load takes them into the store. A project file of before had them in
   "<Name> sounds" beside "<Name>.json" (`SoundStore.LoadBeside`, still read). A project with sounds
   is a file of version 9. Export takes its files into the ZIP (in `sounds/`, see Export, Import and backups),
@@ -2042,7 +2056,8 @@ of the project list where a test desk shares one folder).
   (Access-Control-Allow-Origin for loopback origins only); its keys need the token `/api/alive` gives the
   desk's own pages (`GuardInfo`). It writes what it did to `guard.log`.
 * **The page**: `DeskAlive` asks `/api/alive` every second (`ALIVE_FETCH` for the tests) and, after 3 s
-  without an answer while connected, the guard; `NotAnswering` shows the countdown and its keys, the offline
+  without an answer while connected, the guard; `NotAnswering` shows the countdown and its keys (it takes the focus
+  as it opens, the desk under it being inert, and gives it back as it closes), the offline
   window says when the guard starts the desk again; `RecoveryDialog` asks on every page (Esc does not close
   it); Settings, General, Start; the Go column of the Stack view and the double click on the wheel.
 
@@ -2303,7 +2318,7 @@ download checked by size and SHA-256, the stream of its steps, a GitHub that doe
 run.cmd; Pause of the stack's sounds (a paused voice of the mixer), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (508 tests of the page; the Earlier tab of Load; the sound files kept on the PC with Clear unused, Built-in lists on the Patch view; a save naming the sound files it went without; the Pan/tilt column of the Stack view kept through every edit of a cue and written on the cue sheet, a partial playback merged with what the page has, the channel faders of a round and a level of a look taken alone; the Begins row of an effect on the beat, a Release button, never an exact 0 for a position; a beat's flash of an effect sent down and up at once, a hidden page sending at once, the page telling when the keys of the faders are its own; When Lunet ends on the Outputs tab, on the PC only; news of a fader on its way is old, a solo that moves no channel fader, a fader of colors that keeps its mix, the notes left in Edit when they change elsewhere, Edit of the console off when the stack goes live, a flash let go with its button, keys let go on blur and none while offline, a dropped file refused, the notches of the wheel; a notice says what failed in the background; the stage in 3D (the plan in meters, frames, beams, trusses, the
+`npm test -- --watch=false` (518 tests of the page; a sound file on its way stopped by Stop, files added meanwhile told; the plan's beam of a head turned as 3D turns it; a view that cannot be fetched said at the foot; Export's save window before the desk is asked; the window of a desk that does not respond taking the focus and giving it back; a click on the console's Stage adding a light, beside them clearing; a light's key on Fixtures by its own level; ▲ and ▼ keeping the focus; a time just under a minute as 1:00.0; the Earlier tab of Load; the Earlier tab of Load; the sound files kept on the PC with Clear unused, Built-in lists on the Patch view; a save naming the sound files it went without; the Pan/tilt column of the Stack view kept through every edit of a cue and written on the cue sheet, a partial playback merged with what the page has, the channel faders of a round and a level of a look taken alone; the Begins row of an effect on the beat, a Release button, never an exact 0 for a position; a beat's flash of an effect sent down and up at once, a hidden page sending at once, the page telling when the keys of the faders are its own; When Lunet ends on the Outputs tab, on the PC only; news of a fader on its way is old, a solo that moves no channel fader, a fader of colors that keeps its mix, the notes left in Edit when they change elsewhere, Edit of the console off when the stack goes live, a flash let go with its button, keys let go on blur and none while offline, a dropped file refused, the notches of the wheel; a notice says what failed in the background; the stage in 3D (the plan in meters, frames, beams, trusses, the
 scene, the rules of editing it, a light beside its truss on an arm, in `three-d.spec.ts`; the keys 2D and 3D, the slider
 Handles, the panel's 3D with its sliders and truss keys and trusses, a light on a truss moved on the plan); the marks of what each channel does over the Patch view's
 faders (`channel-roles.spec.ts`: letters, the names and ranges of a library's channels, fine channels), a press on one for its

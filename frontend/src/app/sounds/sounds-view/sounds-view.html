@@ -77,7 +77,10 @@
           Choose files…
         </button>
         @if (sending(); as file) {
-          <p class="hint" role="status">Sending {{ file }}…</p>
+          <p class="hint" role="status">
+            Sending {{ file }}…
+            <button type="button" class="stop-sending" (click)="stopSending()">Stop</button>
+          </p>
         } @else if (store.live()) {
           <p class="hint">The stack is live: switch Stack off to add a sound.</p>
         } @else {

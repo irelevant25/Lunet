@@ -317,6 +317,25 @@ describe('the desk page: the stack', () => {
     expect(page.querySelectorAll('lm-stack-view table.steps tbody tr').length).toBe(1);
   });
 
+  it('▲ and ▼ keep the focus on the arrow of the cue that moved, in its new place', async () => {
+    await show('/stack');
+    const down = page.querySelector<HTMLButtonElement>('button[aria-label="Move cue 1.0 down"]')!;
+    down.focus();
+    await press(down);
+    expect(connection.last('MoveStackStep')).toEqual([11, 12]);
+
+    // the desk sends the new order: the cue that moved is last now, so its other arrow takes the focus
+    connection.emit('StackChanged', {
+      steps: [
+        { ...connection.stack.steps[1], cue: '1.0' },
+        { ...connection.stack.steps[0], cue: '1.1' },
+      ],
+    });
+    await fixture.whenStable();
+    await new Promise((resolve) => requestAnimationFrame(resolve));
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Move cue 1.1 up');
+  });
+
   it('the + key of a step puts a new one right after it, and rests while the stack is live', async () => {
     await show('/stack');
 

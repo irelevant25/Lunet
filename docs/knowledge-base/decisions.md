@@ -552,7 +552,30 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   appsettings.json; "Urls" of before still works.
 - **F14, decided here:** the Load list opens a ZIP again only when it changed. The backups keep one ZIP each, with its
   sound files, as the owner chose: keeping each sound once beside them would make a backup depend on that folder
-  (Import needs the files in the ZIP), so it waits for the owner's word.
+  (Import needs the files in the ZIP). The owner's word (batch 9): "Keep as they are but display all the zip
+  project/files with the size and size in total. Maybe like accordion with information about total size and number
+  of backups and when open the accordion, display all backups with file size... and the datetimes as well... maybe
+  with a simple delete button and simple modal for confirmation."
+- **The console's Stage by touch (W8), the owner's word:** "simple click will add it and clicking outside of the light
+  but still in that view will unlick it and like this it will work on pc, mobile and tablet". Built: a click adds a
+  light, a click beside the lights clears them all. Decided here: a click on a chosen light takes it out (as a group
+  key takes its lights out when all are chosen), a frame adds, and Ctrl is no longer needed.
+- **The console's keys on a phone (X2), the owner's word:** "Keep the top menu as it is now. I have a different
+  solution in the future for that. About the top buttons on the CONSOLE page. Well, the title should be on top left
+  and the buttons should be under it in a row, the left ones and under that from right side, the right ones." The top
+  bar stays; on a phone the console's title is on top, its page keys under it, Clear, Groups, Presets and Edit under
+  those at the right.
+- **Keyboard letters (PG12), the owner's word:** "Keep US letters". The Keyboard tab says the letters are those of a US
+  keyboard, so on a Slovak or German one Ctrl + Z is the key printed Y.
+- **The plan's beam (W12), decided here:** the sketch turns as the 3D view turns the head: by how it hangs, its angle
+  on the plan and its pan range, so a head standing turns the other way round than one hanging, as real heads do. It
+  still gets longer the more the head tilts (the sketch's own rule), and points where the light faces with the pan in
+  the middle. A sound file on its way can be stopped (Stop), and the view names it with its size; a bar of how far it
+  is was not built, as the browser's fetch tells nothing of it.
+- **The views fetched ahead (PG11), decided here:** every view is fetched once the page has started (a phone on weak
+  Wi-Fi waited at the first press of a view in a show), and one that cannot be fetched says so at the foot.
+- **Budgets of the build (P4), decided here:** the first download may be 800 kB before a warning and 1.2 MB before an
+  error, a component's style 6 kB and 10 kB (the build was past the old ones).
 - **Earlier versions (F13), decided here:** the last three versions of each project, in "Earlier versions" beside its
   file (the review's own suggestion), set aside as the new file takes their place; the Earlier tab of Load brings one
   back as its project, not saved, so that Save makes it the project again.

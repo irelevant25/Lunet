@@ -1,5 +1,5 @@
 @if (alive.stuck()) {
-  <div class="stuck" role="alertdialog" aria-labelledby="stuck-title" aria-describedby="stuck-text">
+  <div #window class="stuck" role="alertdialog" tabindex="-1" aria-labelledby="stuck-title" aria-describedby="stuck-text">
     <h2 id="stuck-title">The desk program does not respond</h2>
     <p id="stuck-text">Waiting for it to answer.</p>
     @if (alive.guard(); as guard) {

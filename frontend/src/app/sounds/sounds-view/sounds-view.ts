@@ -1,6 +1,6 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
-import { uploadSoundFile } from '../sound-files';
+import { SENDING_STOPPED, fileSize, uploadSoundFile } from '../sound-files';
 import { SOUND_FILE_ENDINGS, newSound, timeText } from '../sounds';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { RecordSection } from '../../shared/record-section/record-section';
@@ -42,6 +42,14 @@ export class SoundsView {
 
   /** The file that goes to the desk program now, as the page says it; empty while none does. */
   protected readonly sending = signal('');
+
+  // Stops the file on its way (the key Stop): the files after it are not sent either.
+  private sendStop: AbortController | null = null;
+
+  /** The key Stop beside the file on its way: it goes no further, nor do the files after it. */
+  protected stopSending(): void {
+    this.sendStop?.abort();
+  }
 
   private readonly picker = viewChild<ElementRef<HTMLInputElement>>('picker');
 
@@ -116,7 +124,12 @@ export class SoundsView {
    * says where they went when that is not the chosen number alone.
    */
   private async add(chosen: File[]): Promise<void> {
-    if (chosen.length === 0 || this.store.live() || this.sending()) return;
+    if (chosen.length === 0 || this.store.live()) return;
+    if (this.sending()) {
+      // one sending at a time: say so, rather than leave these out without a word
+      this.store.tell('A file is on its way to the desk program: wait until it is in, or stop it, then add these.');
+      return;
+    }
     const files = [...chosen].sort((a, b) =>
       a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: 'base' }),
     );
@@ -129,12 +142,20 @@ export class SoundsView {
       return;
     }
     const added: number[] = [];
+    const stop = new AbortController();
+    this.sendStop = stop;
     try {
       for (const [index, file] of files.entries()) {
         this.sending.set(
-          files.length > 1 ? `${file.name} (${index + 1} of ${files.length})` : file.name,
+          `${file.name}, ${fileSize(file.size)}` + (files.length > 1 ? ` (${index + 1} of ${files.length})` : ''),
         );
-        const info = await uploadSoundFile(file);
+        const info = await uploadSoundFile(file, stop.signal);
+        if (info === SENDING_STOPPED) {
+          const before = added.length > 0 ? `${addedText(added)} ` : '';
+          const after = index + 1 < files.length ? ', and the files after it were not sent.' : '.';
+          this.store.tell(`${before}${file.name} was stopped on its way${after}`);
+          return;
+        }
         if (typeof info === 'string') {
           this.store.tell(info);
           return;
@@ -155,6 +176,7 @@ export class SoundsView {
       if (added.length > 1 || added[0] !== start) this.store.tell(addedText(added));
     } finally {
       this.sending.set('');
+      this.sendStop = null;
     }
   }
 

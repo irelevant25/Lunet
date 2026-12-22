@@ -364,10 +364,13 @@ describe('the desk page: the project', () => {
   it('export puts the checked parts into one ZIP on this device', async () => {
     const chunks: Uint8Array[] = [];
     let suggested = '';
+    let askedBeforeWindow: unknown[] | undefined;
     (globalThis as { showSaveFilePicker?: unknown }).showSaveFilePicker = async (options: {
       suggestedName: string;
     }) => {
       suggested = options.suggestedName;
+      // the window opens while the press still counts: the desk is asked after
+      askedBeforeWindow = connection.last('ExportProject');
       return {
         name: options.suggestedName,
         createWritable: async () =>
@@ -407,6 +410,8 @@ describe('the desk page: the project', () => {
 
       // the desk program packs the parts it is given, each a file of its own
       expect(suggested).toBe('Untitled - stage, keyboard.zip');
+      expect(askedBeforeWindow).toBeUndefined();
+      expect(connection.last('ExportProject')).toEqual([]);
       expect(asked[0].url).toBe('/api/export/pack?name=Untitled%20-%20stage%2C%20keyboard');
       const text = JSON.parse(asked[0].body as string);
       expect(Object.keys(text)).toEqual(['format', 'version', 'name', 'project', 'projectParts', 'keyboard']);

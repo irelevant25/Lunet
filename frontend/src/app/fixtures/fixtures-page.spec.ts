@@ -114,6 +114,27 @@ describe('the desk page: fixtures', () => {
     expect(notes().every((field) => field.readOnly)).toBe(true);
   });
 
+  it('a light a memory holds up: its key and its fader go by its own level, as a channel on Main', async () => {
+    await planWith(stageLight(2, 'Front', 5, 'D', null, 8, 5));
+    connection.emit('MemoryLevelChanged', 1, 255);
+    store.memoryLooks.set({ ...store.memoryLooks(), 1: [0, 0, 0, 0, 200, ...Array(507).fill(0)] });
+    await show('/fixtures');
+    const strip = page.querySelector('lm-fixture-strip')!;
+    expect(strip.querySelector('.readout')?.textContent?.trim()).toBe('200'); // what goes out
+    expect(store.channels()[4]).toBe(0); // its own dimmer
+
+    // the key asks for full: its own level is 0 (it asked for zero, which the light had already)
+    await press(strip.querySelector<HTMLButtonElement>('button[lmLamp]')!);
+    expect(store.channels()[4]).toBe(255);
+    await press(strip.querySelector<HTMLButtonElement>('button[lmLamp]')!);
+    expect(store.channels()[4]).toBe(0);
+
+    // a step of its fader starts from its own level, not from the 200 shown
+    strip.querySelector('lm-fader')!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp' }));
+    await fixture.whenStable();
+    expect(store.channels()[4]).toBeLessThan(30);
+  });
+
   it('the panel of a fixture says what its channels do at their values: in its lists, under its faders and on them', async () => {
     const strobe = {
       name: 'Strobe',

@@ -155,16 +155,25 @@ export class PatchLight {
     if (typed === null || !this.state.move(light, typed)) field.value = this.addressField(light);
   }
 
+  // A choice the patch refused shows what the light has again: Mode, Kind, Dimmer and Cells kept showing it.
   protected setMode(light: StageLight, event: Event): void {
+    const select = event.target as HTMLSelectElement;
     const type = this.libraryType();
-    if (type) void this.state.remode(light, type, (event.target as HTMLSelectElement).value);
+    if (!type) return;
+    void this.state.remode(light, type, select.value).then((changed) => {
+      if (!changed) select.value = type.mode;
+    });
   }
 
   protected setKind(light: StageLight, event: Event): void {
-    const type = (event.target as HTMLSelectElement).value as LightType;
+    const select = event.target as HTMLSelectElement;
+    const type = select.value as LightType;
     this.asLetters.set(type === 'letters');
     if (type !== 'letters') {
-      this.state.regeneric(light, type);
+      if (!this.state.regeneric(light, type)) {
+        select.value = formOf(light.channels).type;
+        this.asLetters.set(false);
+      }
       return;
     }
     // the light keeps its channels until others are typed: the field shows them, with the cursor in it
@@ -173,18 +182,15 @@ export class PatchLight {
 
   protected setDimmer(light: StageLight, event: Event): void {
     const form = formOf(light.channels);
-    this.state.regeneric(
-      light,
-      form.type,
-      (event.target as HTMLSelectElement).value as DimmerPlace,
-    );
+    const select = event.target as HTMLSelectElement;
+    if (!this.state.regeneric(light, form.type, select.value as DimmerPlace)) select.value = form.dimmer;
   }
 
   protected setCells(light: StageLight, event: Event): void {
     const field = event.target as HTMLInputElement;
     const cells = Math.min(MAX_CELLS, Math.max(1, Math.round(Number(field.value)) || 1));
     field.value = String(cells);
-    this.state.regeneric(light, formOf(light.channels).type, undefined, cells);
+    if (!this.state.regeneric(light, formOf(light.channels).type, undefined, cells)) field.value = String(formOf(light.channels).cells);
   }
 
   protected setLetters(light: StageLight, event: Event): void {

@@ -78,18 +78,21 @@ export class ExportDialog {
     this.error.set('');
     try {
       const ofProject = TRANSFER_PARTS.some((part) => (part.ofProject || part.part === 'project') && chosen.has(part.part));
-      const projectFile = ofProject ? await this.store.exportProject() : undefined;
-      const midi = chosen.has('midi') ? await this.midi.setup() : undefined;
-      const text = exportText(chosen, {
-        name,
-        projectFile,
-        settings: this.settings.settingsPart(),
-        shortcuts: this.settings.shortcuts(),
-        midi,
-      });
-      // One ZIP: each part a file of its own, and the sounds of the project with it.
+      // One ZIP: each part a file of its own, and the sounds of the project with it. The window for saving opens
+      // first, while the press still counts (a browser refuses it a few seconds after): the desk is asked after.
       const fileName = exportFileName(chosen, name);
-      const saved = await saveZipFile(fileName, () => packExport(fileName.replace(/\.zip$/, ''), text));
+      const saved = await saveZipFile(fileName, async () => {
+        const projectFile = ofProject ? await this.store.exportProject() : undefined;
+        const midi = chosen.has('midi') ? await this.midi.setup() : undefined;
+        const text = exportText(chosen, {
+          name,
+          projectFile,
+          settings: this.settings.settingsPart(),
+          shortcuts: this.settings.shortcuts(),
+          midi,
+        });
+        return packExport(fileName.replace(/\.zip$/, ''), text);
+      });
       if (saved === null) return; // no place was chosen: the window stays as it was
       this.saved.set(saved);
       // The Export key is gone with the question; the key that closes the window takes the focus.

@@ -244,6 +244,9 @@ export class PatchState {
 
   /** Moves a light to another address, if it fits there. True when it moved. */
   move(light: StageLight, address: number): boolean {
+    // pushed before channel 1 it stays at channel 1: it was refused with a sentence of 510 (U0). One that would run past the
+    // end of its universe is still refused, with why.
+    address = Math.max(1, address);
     if (address === light.address) return true;
     if (this.locked()) return false;
     const blocker = blockerAt(
@@ -269,14 +272,17 @@ export class PatchState {
     return true;
   }
 
-  /** Gives a light other channels (another mode, kind or number of cells): where they do not fit, it moves to the first free channels after it. */
+  /**
+   * Gives a light other channels (another mode, kind or number of cells): where they do not fit, it moves to the first
+   * free channels after it. False when it could not have them: the field that asked goes back.
+   */
   rechannel(
     light: StageLight,
     channels: string,
     type: number | null,
     plan = this.store.stage(),
-  ): void {
-    if (this.locked()) return;
+  ): boolean {
+    if (this.locked()) return false;
     const count = this.store.channelCount();
     let address = light.address;
     if (blockerAt(plan.lights, address, channels.length, count, light.id) !== null) {
@@ -288,7 +294,7 @@ export class PatchState {
           `There are no ${channels.length} free channels after one another for ${light.name || 'the light'}.`,
           true,
         );
-        return;
+        return false;
       }
       address = free;
     }
@@ -312,31 +318,33 @@ export class PatchState {
         : `${light.name || 'The light'} moved to channels ${channelRange(changed)}: its ${channels.length} channels did not fit at ${channelSpan(light.address, light.address)}.`,
       false,
     );
+    return true;
   }
 
-  /** A generic light becomes another kind, or gets another dimmer or number of cells. */
+  /** A generic light becomes another kind, or gets another dimmer or number of cells. False when it could not. */
   regeneric(
     light: StageLight,
     type: LightType,
     dimmer?: 'none' | 'first' | 'last',
     cells?: number,
-  ): void {
+  ): boolean {
     const form = formOf(light.channels);
     const next = { ...form, type, ...(dimmer ? { dimmer } : {}), ...(cells ? { cells } : {}) };
     if (type !== form.type) next.cells = cells ?? 1;
-    this.rechannel(light, lettersOf(next, light.channels), null);
+    return this.rechannel(light, lettersOf(next, light.channels), null);
   }
 
-  /** A light of a library in another of its modes. */
-  async remode(light: StageLight, type: FixtureType, modeName: string): Promise<void> {
+  /** A light of a library in another of its modes. False when it could not. */
+  async remode(light: StageLight, type: FixtureType, modeName: string): Promise<boolean> {
     try {
       const fixture = await this.fixture(type.source);
       const mode = fixture.modes.find((each) => each.name === modeName);
-      if (!mode) return;
+      if (!mode) return false;
       const { plan, typeId } = withType(this.store.stage(), fixture, mode);
-      this.rechannel(light, mode.channels.map((channel) => channel.code).join(''), typeId, plan);
+      return this.rechannel(light, mode.channels.map((channel) => channel.code).join(''), typeId, plan);
     } catch (error) {
       this.say(error instanceof Error ? error.message : String(error), true);
+      return false;
     }
   }
 

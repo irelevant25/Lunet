@@ -82,13 +82,21 @@ export class KeyColumns {
     this.element.style.position = 'relative';
     this.element.append(marker);
 
+    // the change of the layout goes into the next frame, the newest height only: made in the watcher's own call, it
+    // changed what the watcher watches within the same frame ("ResizeObserver loop completed with undelivered
+    // notifications" in the browser's console, which hid real errors there)
+    let frame = 0;
     const observer = new ResizeObserver(([entry]) => {
       const height = entry.contentRect.height;
-      this.apply(keyColumns(untracked(this.count), height, KEY_MIN_HEIGHT_PX, untracked(this.lead)));
-      this.height.set(height);
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        this.apply(keyColumns(untracked(this.count), height, KEY_MIN_HEIGHT_PX, untracked(this.lead)));
+        this.height.set(height);
+      });
     });
     observer.observe(marker);
     inject(DestroyRef).onDestroy(() => {
+      cancelAnimationFrame(frame);
       observer.disconnect();
       marker.remove();
     });

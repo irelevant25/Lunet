@@ -320,11 +320,15 @@ export function listenLamp(listen: ListenView): LampLevel {
   return listen.state === 'playing' ? 3 : 2;
 }
 
-/** Seconds as the page shows them: "3:05.2", or "12.5 s" under a minute. */
+/**
+ * Seconds as the page shows them: "3:05.2", or "12.5 s" under a minute. Rounded to tenths first, then split: 59.96 s
+ * showed as "60.0 s", and 119.96 as "1:60.0".
+ */
 export function timeText(seconds: number): string {
-  if (seconds < 60) return `${seconds.toFixed(1)} s`;
-  const minutes = Math.floor(seconds / 60);
-  const rest = seconds - minutes * 60;
+  const tenths = Math.round(seconds * 10);
+  if (tenths < 600) return `${(tenths / 10).toFixed(1)} s`;
+  const minutes = Math.floor(tenths / 600);
+  const rest = (tenths - minutes * 600) / 10;
   return `${minutes}:${rest.toFixed(1).padStart(4, '0')}`;
 }
 

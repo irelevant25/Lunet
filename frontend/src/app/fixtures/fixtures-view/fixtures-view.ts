@@ -45,6 +45,7 @@ export class FixturesView {
   protected readonly fixtures = computed(() => {
     const plan = this.store.stage();
     const shown = this.store.shownChannels();
+    const own = this.store.channels();
     const choice = this.choice();
     const several = this.store.universes() > 1;
     return [...plan.lights]
@@ -53,6 +54,7 @@ export class FixturesView {
         light,
         key: several ? `${channelNumber(light.address)} U${universeOf(light.address)}` : String(light.address),
         level: intensityOf(light, shown),
+        own: intensityOf(light, own),
         color: swatchOf(light, typeOf(plan, light), shown),
         chosen: choice?.kind === 'light' && choice.id === light.id,
       }));
@@ -68,6 +70,7 @@ export class FixturesView {
         group,
         number: index + 1,
         level: Math.max(0, ...members.map((member) => member.level)),
+        own: Math.max(0, ...members.map((member) => member.own)),
         color: members.find((member) => member.color)?.color ?? null,
         chosen: choice?.kind === 'group' && choice.id === group.id,
       };

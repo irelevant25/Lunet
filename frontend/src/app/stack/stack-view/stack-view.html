@@ -79,6 +79,7 @@
           [class.current]="step.id === current()?.id"
           [class.on]="on().has(step.id)"
           [class.next]="step.id === next()?.id"
+          [attr.data-step]="step.id"
           [class.skipped]="step.disabled === true"
           [attr.title]="step.disabled ? 'Disabled: the stack passes over this cue' : null"
           [class.drop-before]="dropMark()?.id === step.id && !dropMark()?.after"
@@ -195,6 +196,7 @@
           <td after class="row-keys">
             <button
               type="button"
+              class="up"
               [attr.aria-label]="'Move cue ' + step.cue + ' up'"
               [disabled]="$first || live()"
               (click)="moveUp($index)"
@@ -203,6 +205,7 @@
             </button>
             <button
               type="button"
+              class="down"
               [attr.aria-label]="'Move cue ' + step.cue + ' down'"
               [disabled]="$last || live()"
               (click)="moveDown($index)"

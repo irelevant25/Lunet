@@ -206,6 +206,20 @@ h2 {
   flex-wrap: wrap;
 }
 
+/* ---- a phone: the title alone on top, the page keys in a row under it (in as many lines as they need), and the keys
+   of the console under them from the right (the owner's word, 2026-12-22): the page keys stood one under the other */
+:host(.phone) header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+
+:host(.phone) .keys {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
 /* ---- a phone: the squares stay big enough for a finger, and the grid scrolls sideways */
 :host(.phone) .room {
   place-content: start;

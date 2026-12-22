@@ -250,9 +250,14 @@ export abstract class DeskStoreStack extends DeskStoreSolo {
   setStackLive(on: boolean): void {
     this.mode.set(IDLE);
     if (on) this.dropOutbox(); // fader moves that are still waiting must not arrive after the faders went down
-    if (on) enterFullscreen();
-    else leaveFullscreen();
-    this.run('SetStackLive', on);
+    if (!on) leaveFullscreen();
+    // the whole screen once the desk took it live: a stack it refused (every cue skipped) left the page on it
+    this.connection.invoke('SetStackLive', on).then(
+      () => {
+        if (on) enterFullscreen();
+      },
+      (error: Error) => this.say(error.message),
+    );
   }
 
   addStackStep(step: TimedStep): void {

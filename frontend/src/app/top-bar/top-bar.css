@@ -235,6 +235,11 @@ h1 {
   direction: rtl; /* a long path is cut at its start, so the file name stays readable */
 }
 
+/* no file yet: a sentence, cut at its end (at its start it read "...t stored in a file yet") */
+.path.none {
+  direction: ltr;
+}
+
 /* ---- mobile: the groups stand closer. A mobile window that is not narrow (a low one) keeps one
    line, and there the project gives way first: its name and path are cut short before anything
    else runs out of room. A narrow one keeps the two lines of narrow, the project at the right. */

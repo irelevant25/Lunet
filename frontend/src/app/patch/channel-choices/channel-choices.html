@@ -46,6 +46,7 @@
         [max]="maxLevel"
         step="1"
         (input)="onLevelInput()"
+        (keydown.escape)="dropTyped($event)"
         (change)="typeLevel($event)"
         (blur)="showLevel($event)"
       />

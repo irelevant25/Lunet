@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { DeskStore } from '../../desk/desk-store';
 import { SoundTime, StackStep, TimedStep } from '../../desk/desk-types';
@@ -225,6 +225,7 @@ export class StackView {
   protected moveUp(index: number): void {
     const steps = this.steps();
     if (index === 0) return;
+    this.moved.set({ id: steps[index].id, up: true });
     this.store.moveStackStep(steps[index].id, index >= 2 ? steps[index - 2].id : null);
   }
 
@@ -232,8 +233,26 @@ export class StackView {
   protected moveDown(index: number): void {
     const steps = this.steps();
     if (index >= steps.length - 1) return;
+    this.moved.set({ id: steps[index].id, up: false });
     this.store.moveStackStep(steps[index].id, steps[index + 1].id);
   }
+
+  // The cue ▲ or ▼ moved: its row comes back in its new place once the desk sends the stack, and the focus, which went
+  // with the row, goes back to the arrow pressed (the other one where that one is at an end now).
+  private readonly moved = signal<{ id: number; up: boolean } | null>(null);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly keepFocus = effect(() => {
+    this.steps();
+    const moved = untracked(() => this.moved());
+    if (!moved) return;
+    requestAnimationFrame(() => {
+      const row = this.host.nativeElement.querySelector(`tr[data-step="${moved.id}"]`);
+      const pressed = row?.querySelector<HTMLButtonElement>(moved.up ? 'button.up' : 'button.down');
+      const other = row?.querySelector<HTMLButtonElement>(moved.up ? 'button.down' : 'button.up');
+      (pressed && !pressed.disabled ? pressed : other)?.focus();
+      this.moved.set(null);
+    });
+  });
 
   // ---------------------------------------------------------------- dragging a step by its grip
 

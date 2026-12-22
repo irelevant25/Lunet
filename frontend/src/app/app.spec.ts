@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { App } from './app';
 import { DeskSettings } from './desk/desk-settings';
 import { DeskStore } from './desk/desk-store';
@@ -31,6 +32,32 @@ describe('the desk page', () => {
     expect(page.querySelectorAll('nav[aria-label="Memory pages"] button').length).toBe(4);
     expect(button('Channels 1 to 64 (U1)')).toBeTruthy();
     expect(button('Memories 97 to 128')).toBeTruthy();
+  });
+
+  it('a view that cannot be fetched (weak Wi-Fi) is said at the foot of the page, and its link works again after', async () => {
+    const router = TestBed.inject(Router);
+    const config = router.config;
+    router.resetConfig(
+      config.map((route) =>
+        route.path === 'stage'
+          ? { ...route, loadComponent: () => Promise.reject(new TypeError('Failed to fetch dynamically imported module')) }
+          : route,
+      ),
+    );
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      expect(await router.navigateByUrl('/stage')).toBe(false);
+      expect(store.notice()).toBe(
+        'The stage view could not be loaded: the link to the desk may be weak. Press its link again.',
+      );
+      expect(router.url).toBe('/');
+    } finally {
+      quiet.mockRestore();
+      router.resetConfig(config);
+    }
+    expect(await router.navigateByUrl('/stage')).toBe(true);
+    await fixture.whenStable();
+    expect(page.querySelector('lm-stage-view')).toBeTruthy();
   });
 
   it('a translator of the browser leaves the keys with a number alone: the key of every fader and the page keys', async () => {

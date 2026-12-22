@@ -35,7 +35,7 @@ describe('a measured width', () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('puts the width the browser tells into the variable it names, and stops watching with the element', () => {
+  it('puts the width the browser tells into the variable it names in the next frame, and stops watching with the element', async () => {
     const fixture = TestBed.createComponent(Host);
     fixture.detectChanges();
     const element = (fixture.nativeElement as HTMLElement).querySelector('div') as HTMLElement;
@@ -43,6 +43,8 @@ describe('a measured width', () => {
 
     const entry = { contentRect: { width: 1234.5 } } as ResizeObserverEntry;
     tell?.([entry], {} as ResizeObserver);
+    expect(element.style.getPropertyValue('--rows-w')).toBe(''); // not in the watcher's own call: in the next frame
+    await new Promise((resolve) => requestAnimationFrame(resolve));
     expect(element.style.getPropertyValue('--rows-w')).toBe('1234.5px');
 
     fixture.destroy();

@@ -259,6 +259,45 @@ describe('the desk page: sounds', () => {
     await fixture.whenStable();
   }
 
+  it('Stop beside the file on its way stops it and the files after it; files added meanwhile are not left out without a word', async () => {
+    await show('/sounds');
+    store.chosenSound.set(3);
+    await fixture.whenStable();
+
+    // the desk program takes its time: a file stays on its way until it is stopped
+    const sent: string[] = [];
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = ((url: string, init?: RequestInit) => {
+      sent.push(url);
+      return new Promise<Response>((_, reject) =>
+        init?.signal?.addEventListener('abort', () =>
+          reject(new DOMException('The sending was stopped.', 'AbortError')),
+        ),
+      );
+    }) as typeof fetch;
+    try {
+      await addFiles(['b.mp3', 'a.wav']);
+      await until(() => page.querySelector('lm-sounds-view .stop-sending') !== null);
+      expect(textOf('lm-sounds-view .make [role="status"]')).toContain('Sending a.wav, 1 KB (1 of 2)…');
+      expect(buttonIn('lm-sounds-view .make', 'Choose files…').disabled).toBe(true);
+
+      // files dropped meanwhile: none of them is sent, and the page says why
+      await addFiles(['c.mp3']);
+      expect(store.notice()).toBe(
+        'A file is on its way to the desk program: wait until it is in, or stop it, then add these.',
+      );
+
+      await press(page.querySelector<HTMLButtonElement>('lm-sounds-view .stop-sending'));
+      await until(() => page.querySelector('lm-sounds-view .stop-sending') === null);
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+    expect(sent).toEqual(['/api/sounds?name=a.wav']);
+    expect(store.sounds()).toEqual([]);
+    expect(store.notice()).toBe('a.wav was stopped on its way, and the files after it were not sent.');
+    expect(buttonIn('lm-sounds-view .make', 'Choose files…').disabled).toBe(false);
+  });
+
   it('Choose files… of an empty sound puts several files into it and the next empty sounds, in the order of their names; no sound is replaced', async () => {
     connection.emit('SoundsChanged', [aSound(2, { name: 'Rain' }), aSound(4, { name: 'Bell' })]);
     await show('/sounds');

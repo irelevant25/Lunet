@@ -285,15 +285,28 @@ export class SequencesView {
    * One place up: right after the step that stands two places above, or at the very top. The desk numbers it as the
    * stack numbers a cue that moves, and a release goes on taking down the step it named.
    */
-  protected moveUp(index: number): void {
+  protected moveUp(index: number, pressed?: Event): void {
     if (index === 0) return;
     this.store.moveSequenceStep(this.memory(), index + 1, index >= 2 ? index - 1 : null);
+    this.focusArrow(index - 1, 'up', pressed);
   }
 
   /** One place down: right after the step that follows. */
-  protected moveDown(index: number): void {
+  protected moveDown(index: number, pressed?: Event): void {
     if (index >= this.steps().length - 1) return;
     this.store.moveSequenceStep(this.memory(), index + 1, index + 2);
+    this.focusArrow(index + 1, 'down', pressed);
+  }
+
+  // The rows stand by their places: the focus stayed on the place, and a second press moved the other step back. It
+  // goes to the arrow of the place the step went to (the other arrow where that one is at an end).
+  private focusArrow(place: number, way: 'up' | 'down', pressed: Event | undefined): void {
+    const table = (pressed?.target as HTMLElement | undefined)?.closest('table');
+    const row = table?.querySelectorAll('tbody tr')[place];
+    const key = row?.querySelector<HTMLButtonElement>(`button.${way}`);
+    const other = row?.querySelector<HTMLButtonElement>(way === 'up' ? 'button.down' : 'button.up');
+    const at = key && !key.disabled && !(way === 'up' && place === 0) ? key : other;
+    at?.focus();
   }
 
   protected onDragStart(event: DragEvent, index: number): void {

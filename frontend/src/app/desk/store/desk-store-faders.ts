@@ -128,9 +128,18 @@ export abstract class DeskStoreFaders extends DeskStoreState {
     this.setChannels(changes);
   }
 
-  /** The key of a fixture: to full, and to zero when it gives light. */
+  /** The intensity of a fixture by its own faders, 0 to 255, whatever a memory or an effect gives it. */
+  fixtureOwnIntensity(light: StageLight): number {
+    return intensityOf(light, this.channels());
+  }
+
+  /**
+   * The key of a fixture: to full, and to zero when its own faders give it light, as a channel's key on Main goes by
+   * the channel's own fader. By the level shown, a memory that held the light up made the key ask for zero, which the
+   * light's own faders had already.
+   */
   toggleFixture(light: StageLight): void {
-    this.setFixtureIntensity(light, this.fixtureIntensity(light) > 0 ? 0 : MAX_LEVEL);
+    this.setFixtureIntensity(light, this.fixtureOwnIntensity(light) > 0 ? 0 : MAX_LEVEL);
   }
 
   /**
@@ -266,9 +275,10 @@ export abstract class DeskStoreFaders extends DeskStoreState {
     for (const light of this.groupLights(group)) this.setFixtureIntensity(light, level);
   }
 
-  /** The key of a group: all its lights to full, and to zero when any gives light. */
+  /** The key of a group: all its lights to full, and to zero when the own faders of any give light. */
   toggleGroup(group: LightGroup): void {
-    this.setGroupIntensity(group, this.groupIntensity(group) > 0 ? 0 : MAX_LEVEL);
+    const own = Math.max(0, ...this.groupLights(group).map((light) => this.fixtureOwnIntensity(light)));
+    this.setGroupIntensity(group, own > 0 ? 0 : MAX_LEVEL);
   }
 
   setMaster(level: number): void {

@@ -15,7 +15,7 @@ import { DEFAULT_SETTINGS, DeskSettings, MAX_STAGE_HANDLES, MIN_STAGE_HANDLES } 
 import { SQUARE_METERS, StageLight, StagePlace, StagePlan, Truss } from '../../desk/desk-types';
 import { typeOf } from '../../fixtures/fixtures';
 import { PlaceRef, withPlace } from '../stage-lights';
-import { CameraView, DEG, Orbit, Vec3, cameraOf, clamp, lerp, m4Point, raySphere, rayVsSegment, vAdd, vLen, vMul, vNorm, vSub } from '../three-d/math3d';
+import { CameraView, DEG, Orbit, Vec3, cameraOf, clamp, lerp, m4Point, raySphere, rayVsSegment, vAdd, vDot, vLen, vMul, vNorm, vSub } from '../three-d/math3d';
 import { StageRenderer } from '../three-d/renderer3d';
 import {
   alongAxis,
@@ -261,6 +261,17 @@ export class Stage3d {
       this.renderer = null;
       this.lost.set(true);
     });
+    // the browser gives the drawing back (the graphics card is ready again): the view is built anew on it, where it
+    // only said to press 2D and then 3D
+    canvas.addEventListener('webglcontextrestored', () => {
+      try {
+        this.renderer = new StageRenderer(gl);
+        this.lost.set(false);
+        this.draw();
+      } catch (error) {
+        console.error('stage 3D:', error);
+      }
+    });
     // the view's size first, so that the first camera fits it
     this.resize();
     this.cam = this.orbitOf('three-quarter');
@@ -471,9 +482,13 @@ export class Stage3d {
         shapes.push({ kind: 'tilt', points: ringPoints(center, ring * 0.75, facingOf(one.place.angle)), color: HANDLE_COLORS.tilt });
       }
     }
+    // an arrow that points at the viewer, or away (the height seen from above): a stub of a few pixels under the middle
+    // square, which took its press and raised the light where the view does not show it; neither drawn nor taken
+    const toward = camera ? vNorm(vSub(center, camera.eye)) : null;
     for (const kind of ['x', 'y', 'z'] as const) {
       if (kind === 'y' && truss?.truss.support === 'floor') continue;
       const axis = AXES[kind];
+      if (toward && Math.abs(vDot(axis, toward)) > 0.94) continue;
       const tip = vAdd(center, vMul(axis, reach));
       shapes.push({ kind, points: [vAdd(center, vMul(axis, from)), tip], tip, axis, color: HANDLE_COLORS[kind] });
     }
@@ -489,7 +504,14 @@ export class Stage3d {
     // bigger handles are easier to take, never harder than at the first size
     const reach = Math.max(1, this.handleSize());
     let nearest = HANDLE_PIXELS * reach;
-    for (const handle of this.handles(this.scene())) {
+    const shapes = this.handles(this.scene());
+
+    // the middle square wins inside its own area, whatever passes under it
+    const middle = shapes.find((handle) => handle.kind === 'free');
+    const atMiddle = middle ? this.project(camera, middle.points[0]) : null;
+    if (atMiddle && Math.max(Math.abs(x - atMiddle.x), Math.abs(y - atMiddle.y)) <= 9 * reach) return { kind: 'free', cursor: 'move' };
+
+    for (const handle of shapes) {
       if (handle.kind === 'free') {
         const at = this.project(camera, handle.points[0]);
         const distance = at ? Math.max(Math.abs(x - at.x), Math.abs(y - at.y)) : Infinity;

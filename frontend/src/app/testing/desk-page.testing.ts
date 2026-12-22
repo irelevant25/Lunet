@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { App } from '../app';
-import { routes } from '../app.routes';
+import { routes, VIEW_ERRORS } from '../app.routes';
 import { DeskConnection } from '../desk/desk-connection';
 import { ALIVE_FETCH, GuardView } from '../desk/desk-alive';
 import { SETTINGS_STORAGE_KEY } from '../desk/desk-settings';
@@ -689,7 +689,7 @@ export async function startDeskPage(firstStart = false): Promise<DeskPage> {
   await TestBed.configureTestingModule({
     imports: [App],
     providers: [
-      provideRouter(routes),
+      provideRouter(routes, ...VIEW_ERRORS),
       { provide: DeskConnection, useValue: connection },
       { provide: ALIVE_FETCH, useValue: connection.network.fetch },
     ],

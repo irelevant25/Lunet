@@ -30,6 +30,11 @@ export class FixtureStrip {
   readonly keyText = input.required<string>();
   /** Its intensity, 0 to 255. */
   readonly level = input(0);
+  /**
+   * Its own level, by its own faders, when a memory or an effect holds it higher: the fader steps from there, as a
+   * channel fader on Main does, where it jumped from the level shown to the next step of the light's own dimmer.
+   */
+  readonly own = input<number | null>(null);
   /** The intensity the owner asks for with the fader. */
   readonly levelChange = output<number>();
   /** Its color as CSS, like "#ff2000"; null for none to show (a hazer). */

@@ -1,10 +1,18 @@
 import { inject } from '@angular/core';
-import { Router, Routes } from '@angular/router';
+import {
+  NavigationError,
+  Router,
+  Routes,
+  withNavigationErrorHandler,
+  withRouterConfig,
+} from '@angular/router';
+import { DeskStore } from './desk/desk-store';
 import { MainView } from './main/main-view/main-view';
 
 /**
  * The views of the desk, chosen with the links in the top bar. The main view is part of the
- * page from the start; the other one is fetched when it is first opened.
+ * page from the start; the others are fetched once the page has started (app.config.ts), or when
+ * one is opened before that.
  */
 export const routes: Routes = [
   { path: '', pathMatch: 'full', component: MainView, title: 'Lunet' },
@@ -87,3 +95,23 @@ export const routes: Routes = [
   },
   { path: '**', redirectTo: '' },
 ];
+
+/**
+ * A view that cannot be fetched (weak Wi-Fi) is said at the foot of the page, rather than nothing
+ * happening; its link can simply be pressed again.
+ */
+export const VIEW_ERRORS = [
+  withRouterConfig({ resolveNavigationPromiseOnError: true }),
+  withNavigationErrorHandler((error: NavigationError) => {
+    console.error('view:', error.error);
+    inject(DeskStore).tell(viewNotLoaded(error.url));
+  }),
+];
+
+/** What the page says of a view that cannot be fetched, by its address. */
+export function viewNotLoaded(url: string): string {
+  const path = url.replace(/^\//, '').split(/[/?#]/)[0];
+  const title = routes.find((route) => route.path === path)?.title;
+  const view = typeof title === 'string' ? `The ${title.replace(/^Lunet: /, '')} view` : 'The view';
+  return `${view} could not be loaded: the link to the desk may be weak. Press its link again.`;
+}

@@ -10,7 +10,13 @@
 
 <span class="readout" aria-hidden="true">{{ level() }}</span>
 
-<lm-fader [value]="level()" [label]="name()" [tone]="group() ? 'system' : 'channel'" (valueChange)="levelChange.emit($event)" />
+<lm-fader
+  [value]="level()"
+  [ownLevel]="own()"
+  [label]="name()"
+  [tone]="group() ? 'system' : 'channel'"
+  (valueChange)="levelChange.emit($event)"
+/>
 
 <button
   lmLamp

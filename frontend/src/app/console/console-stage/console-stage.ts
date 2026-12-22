@@ -51,10 +51,12 @@ interface Frame {
 
 /**
  * Stage on the console: the plan of the stage with every light at its places, to choose lights on for the
- * buttons of presets (they give the chosen ones a color, a position or an effect). A click chooses a light
- * alone; Ctrl (⌘) and a click adds it or takes it out; a frame drawn from beside the lights chooses those
- * whose middle is in it (with Ctrl, as well); a click beside them chooses none. A light at several places
- * is one light. Under the plan a key for every group of the patch chooses its lights, and All every light.
+ * buttons of presets (they give the chosen ones a color, a position or an effect). A click on a light adds it to
+ * those chosen, or takes it out when it is chosen; a frame drawn from beside the lights adds those whose middle is
+ * in it; a click beside them chooses none (the owner's word, 2026-12-22: the same on a PC, a phone and a tablet,
+ * where Ctrl, the only way to choose several, was not to be had). A light at several places is one light. Under
+ * the plan a key for every group of the patch adds its lights (or takes them out when all are chosen), and All
+ * chooses every light.
  * Enter or Space on a light adds it or takes it out. The lights show their colors twice a second, and a moving
  * head where it points as the Stage view draws it, as it moves (dashed while it gives no light). What is
  * chosen is this device's own (DeskStore.consoleChosen). While the console is laid out it is only moved.
@@ -138,7 +140,7 @@ export class ConsoleStage {
   /** The frame being drawn; null while none is. */
   protected readonly frame = signal<Frame | null>(null);
 
-  // A press on the plan: where it began, whether Ctrl was held, the light pressed (null beside the lights).
+  // A press on the plan: where it began, whether it adds (always now), the light pressed (null beside the lights).
   private press: {
     pointer: number;
     x: number;
@@ -167,7 +169,7 @@ export class ConsoleStage {
       pointer: event.pointerId,
       x: event.clientX,
       y: event.clientY,
-      add: event.ctrlKey || event.metaKey,
+      add: true, // a click adds, on every device alike: Ctrl is not needed
       light: light ? Number(light.dataset['light']) : null,
     };
     (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
@@ -210,10 +212,10 @@ export class ConsoleStage {
             place.top <= frame.top + frame.height,
         )
         .map((place) => place.light.id);
-      this.store.chooseConsoleLights(press.add ? [...this.store.consoleChosen(), ...inside] : inside);
+      this.store.chooseConsoleLights([...new Set([...this.store.consoleChosen(), ...inside])]);
       return;
     }
-    if (!press.add) this.store.chooseConsoleLights([]);
+    this.store.chooseConsoleLights([]); // a click beside the lights: none is chosen
   }
 
   /** Enter or Space on a light: it is added, or taken out. */
@@ -222,11 +224,15 @@ export class ConsoleStage {
     if (!this.editing()) this.choose(light, true);
   }
 
-  /** A group's key: its lights are chosen; with Ctrl (⌘) they are added. */
-  protected chooseGroup(group: LightGroup, event: MouseEvent): void {
+  /** A group's key: its lights join those chosen; when all of them are chosen already, they are taken out. */
+  protected chooseGroup(group: LightGroup): void {
     if (this.editing()) return;
-    const add = event.ctrlKey || event.metaKey;
-    this.store.chooseConsoleLights(add ? [...this.store.consoleChosen(), ...group.lights] : group.lights);
+    const chosen = this.store.consoleChosen();
+    this.store.chooseConsoleLights(
+      this.groupChosen(group)
+        ? chosen.filter((id) => !group.lights.includes(id))
+        : [...new Set([...chosen, ...group.lights])],
+    );
   }
 
   /** All: every light on the plan. */

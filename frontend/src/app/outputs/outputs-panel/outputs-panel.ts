@@ -401,6 +401,10 @@ export class OutputsPanel {
   /** A Net, Sub-Net or Universe of a Port-Address typed; a number out of range is refused. */
   protected onPart(row: Row, which: Part, event: Event): void {
     const field = event.target as HTMLInputElement;
+    if (field.value.trim() === '') {
+      field.value = String(this.part(row, which)); // emptied: no change, where it counted as 0
+      return;
+    }
     const value = Number(field.value);
     if (!Number.isInteger(value) || value < 0 || value > PART_MAX[which]) {
       this.error.set(
@@ -419,6 +423,10 @@ export class OutputsPanel {
   /** The sACN universe of a port: 1 to 63999. */
   protected onSacnUniverse(row: Row, event: Event): void {
     const field = event.target as HTMLInputElement;
+    if (field.value.trim() === '') {
+      field.value = String(this.address(row));
+      return;
+    }
     const address = Number(field.value);
     if (!Number.isInteger(address) || address < 1 || address > MAX_SACN_UNIVERSE) {
       this.error.set(`An sACN universe is 1 to ${MAX_SACN_UNIVERSE}.`);
@@ -433,6 +441,10 @@ export class OutputsPanel {
   /** The priority of sACN: 0 to 200. */
   protected onPriority(row: Row, event: Event): void {
     const field = event.target as HTMLInputElement;
+    if (field.value.trim() === '') {
+      field.value = String(row.view?.plan.priority ?? 100); // emptied: no change, where it counted as 0
+      return;
+    }
     const priority = Number(field.value);
     if (!Number.isInteger(priority) || priority < 0 || priority > MAX_PRIORITY) {
       this.error.set(`The priority is 0 to ${MAX_PRIORITY}.`);

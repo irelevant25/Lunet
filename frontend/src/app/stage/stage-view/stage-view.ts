@@ -96,8 +96,8 @@ interface ShownLight {
   readonly strobe: { readonly kind: string; readonly period: string; readonly mark: string } | null;
   /**
    * For a light with pan and tilt (a moving head): a beam that sketches where it points, turned by
-   * its pan and longer the more it tilts, in its color; dashed while it gives no light. Null for
-   * others.
+   * its pan as it hangs and faces here (stage-beam.ts) and longer the more it tilts, in its color;
+   * dashed while it gives no light. Null for others.
    */
   readonly beam: { readonly turn: number; readonly length: number; readonly color: string; readonly dark: boolean } | null;
   readonly title: string;
@@ -279,6 +279,15 @@ export class StageView {
       if (hertz <= 0) continue;
       for (const light of effectLights(effect, plan)) flashing.set(light.id, Math.max(hertz, flashing.get(light.id) ?? 0));
     }
+
+    // the copies the console's presets started run on lights of their own, as fast as their effect: they flashed on the
+    // plan and in 3D at their real rate
+    for (const live of this.store.liveEffects()) {
+      const effect = this.store.effects().find((each) => each.number === live.effect);
+      const hertz = effect ? flashesPerSecond(effect, this.store.bpm()) : 0;
+      if (hertz <= 0) continue;
+      for (const id of live.lights) flashing.set(id, Math.max(hertz, flashing.get(id) ?? 0));
+    }
     return flashing;
   });
 
@@ -307,7 +316,6 @@ export class StageView {
       const strobe =
         channelStrobe ?? (fast && lit ? { kind: 'pulse' as const, random: false, hertz: Math.round(effectHertz * 10) / 10, pace: 1, label: 'Effect' } : null);
       const hertz = strobe?.hertz ?? null;
-      const beam = beamOf(light, type, output, look.cells[0]?.glow, lit);
       const count = Math.max(1, look.cells.length);
       const copies = light.places.length;
       const title =
@@ -349,7 +357,8 @@ export class StageView {
             period: `${(1 / (channelStrobe ? shownFlashes(strobe) : 2)).toFixed(3)}s`,
             mark: hertz === null ? '⚡' : `⚡ ${hertz} Hz`,
           },
-          beam,
+          // turned as it hangs and faces here: each place its own
+          beam: beamOf(light, type, output, look.cells[0]?.glow, lit, at),
           title: copies > 1 ? `${title} (${index + 1} of ${copies} on the plan)` : title,
         };
       });
@@ -904,14 +913,15 @@ function sameLook(a: ReturnType<typeof lookOf>, b: ReturnType<typeof lookOf>): b
   );
 }
 
-/** The beam of a light with pan and tilt (see ShownLight.beam); null for a light without. */
+/** The beam of a light with pan and tilt at one of its places (see ShownLight.beam); null for a light without. */
 function beamOf(
   light: StageLight,
   type: FixtureType | undefined,
   output: readonly number[],
   glow: string | undefined,
   lit: boolean,
+  place: StagePlace,
 ): ShownLight['beam'] {
-  const way = beamWayOf(light, type, output);
+  const way = beamWayOf(light, type, output, place);
   return way && { ...way, color: lit && glow ? glow : '160 168 180', dark: !lit };
 }

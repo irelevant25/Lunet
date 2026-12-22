@@ -18,11 +18,19 @@ export class MeasuredWidth {
   constructor() {
     if (typeof ResizeObserver === 'undefined') return; // not in a browser, for example in the tests
 
+    // the width goes into the next frame, the newest only: set in the watcher's own call, the layout it changed was
+    // watched again within the same frame (see key-columns.ts)
     const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    const observer = new ResizeObserver(([entry]) =>
-      element.style.setProperty(this.variable(), `${entry.contentRect.width}px`),
-    );
+    let frame = 0;
+    const observer = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => element.style.setProperty(this.variable(), `${width}px`));
+    });
     observer.observe(element);
-    inject(DestroyRef).onDestroy(() => observer.disconnect());
+    inject(DestroyRef).onDestroy(() => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    });
   }
 }

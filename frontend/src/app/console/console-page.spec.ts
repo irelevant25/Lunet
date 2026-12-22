@@ -220,7 +220,7 @@ describe('the desk page: the Console view', () => {
     expect(button('Front in Red').classList).toContain('level-1');
   });
 
-  it('a Stage chooses lights by a click, Ctrl and a click, a frame or a group, and the buttons of presets give them colors, positions and effects', async () => {
+  it('a Stage chooses lights by clicks that add, a frame or a group, and the buttons of presets give them colors, positions and effects', async () => {
     const at = (x: number, y: number) => [{ x, y, angle: 0, shape: 'round' as const, width: 1, depth: 1 }];
     const stage: StagePlan = {
       ...EMPTY_STAGE,
@@ -280,16 +280,24 @@ describe('the desk page: the Console view', () => {
     await press(key(2));
     expect(textOf('.notice')).toContain('Choose lights first, on the Stage of the console.');
 
-    // a click chooses a light alone; Ctrl and a click adds one, and takes it out again
+    // a click adds a light to those chosen, without Ctrl, on every device alike; a second click takes it out
     pointer(light(1), 'pointerdown');
     pointer(light(1), 'pointerup');
     await fixture.whenStable();
     expect(chosen()).toEqual([1]);
-    pointer(light(3), 'pointerdown', { ctrlKey: true });
-    pointer(light(3), 'pointerup', { ctrlKey: true });
+    pointer(light(3), 'pointerdown');
+    pointer(light(3), 'pointerup');
     await fixture.whenStable();
     expect(chosen()).toEqual([1, 3]);
     expect(textOf('lm-console-stage .count')).toBe('2 lights chosen');
+    pointer(light(3), 'pointerdown');
+    pointer(light(3), 'pointerup');
+    await fixture.whenStable();
+    expect(chosen()).toEqual([1]);
+    pointer(light(3), 'pointerdown');
+    pointer(light(3), 'pointerup');
+    await fixture.whenStable();
+    expect(chosen()).toEqual([1, 3]);
 
     // the color goes to the chosen lights only: the wash is blue, the heads have no color channels; the desk
     // program takes them out of the effects that colored them
@@ -301,8 +309,13 @@ describe('the desk page: the Console view', () => {
     await press(key(6));
     expect(connection.last('ReleaseLights')).toEqual([[1, 3], 2]);
 
-    // a group's key chooses its lights; the position points them in its time of 1.5 seconds: the desk program moves
-    // their pan and tilt there
+    // a click beside the lights chooses none, and a group's key adds its lights; the position points them in its time
+    // of 1.5 seconds: the desk program moves their pan and tilt there
+    const room = page.querySelector<HTMLElement>('lm-console-stage .plan')!;
+    pointer(room, 'pointerdown');
+    pointer(room, 'pointerup');
+    await fixture.whenStable();
+    expect(chosen()).toEqual([]);
     await press(buttonIn('lm-console-stage', 'Heads'));
     expect(chosen()).toEqual([1, 2]);
     await press(key(3));
@@ -317,14 +330,11 @@ describe('the desk page: the Console view', () => {
     await press(key(5));
     expect(connection.last('StopLiveEffects')).toEqual([[1, 2]]);
 
-    // a click beside the lights chooses none; All chooses every light on the plan
-    const room = page.querySelector<HTMLElement>('lm-console-stage .plan')!;
-    pointer(room, 'pointerdown');
-    pointer(room, 'pointerup');
-    await fixture.whenStable();
-    expect(chosen()).toEqual([]);
+    // All chooses every light on the plan; a group's key whose lights are all chosen takes them out
     await press(buttonIn('lm-console-stage', 'All'));
     expect(chosen()).toEqual([1, 2, 3]);
+    await press(buttonIn('lm-console-stage', 'Heads'));
+    expect(chosen()).toEqual([3]);
 
     // what is chosen is this device's own: the desk program hears nothing of it
     expect(connection.calls.some((call) => call.method.toLowerCase().includes('choose'))).toBe(false);

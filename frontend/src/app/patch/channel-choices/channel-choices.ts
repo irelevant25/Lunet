@@ -237,6 +237,12 @@ export class ChannelChoices {
     this.typed = true;
   }
 
+  /** Esc in the field of the level: what was typed goes as the window closes, where its change took a level typed halfway. */
+  protected dropTyped(event: Event): void {
+    this.typed = false;
+    (event.target as HTMLInputElement).value = String(this.view()?.level ?? 0);
+  }
+
   /** The field of the level left without a change: it shows the level as it is now (it may have moved meanwhile). */
   protected showLevel(event: Event): void {
     if (this.typed) return; // its change takes what was typed

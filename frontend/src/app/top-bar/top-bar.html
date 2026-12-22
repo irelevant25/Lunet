@@ -91,7 +91,8 @@
         <span class="unsaved">not saved</span>
       }
     </div>
-    <span class="path">{{ store.project().path ?? 'Not stored in a file yet' }}</span>
+    <!-- a path is cut at its start, so its file name stays; the sentence without a file is cut at its end, as any -->
+    <span class="path" [class.none]="store.project().path === null">{{ store.project().path ?? 'Not stored in a file yet' }}</span>
   </div>
   <button
     lmLamp

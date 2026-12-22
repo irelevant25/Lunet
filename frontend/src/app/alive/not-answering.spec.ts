@@ -31,12 +31,15 @@ describe('the desk page: a desk program that does not respond', () => {
     await askAt(0);   // it answers: the page learns where the guard is
     expect(window()).toBeNull();
 
+    const key = button('Export');
+    key.focus();
     connection.network.answers = false;
     await askAt(1);
     expect(window()).toBeNull();   // a second is no reason yet
     connection.network.guardState = { state: 'countdown', secondsLeft: 7 };
     await askAt(3.2);
     expect(text()).toContain('The desk program does not respond');
+    expect(document.activeElement).toBe(window()); // it takes the focus: the page under it is inert
     expect(text()).toContain('It restarts by itself in 7 s.');
     expect(page.querySelector('.desk')?.hasAttribute('inert')).toBe(true);
 
@@ -58,6 +61,7 @@ describe('the desk page: a desk program that does not respond', () => {
     await askAt(7);
     expect(window()).toBeNull();
     expect(page.querySelector('.desk')?.hasAttribute('inert')).toBe(false);
+    expect(document.activeElement).toBe(key); // and gives it back
   });
 
   it('another device, or a desk program without a guard, only waits', async () => {

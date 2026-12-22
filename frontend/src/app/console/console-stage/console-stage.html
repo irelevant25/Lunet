@@ -77,7 +77,7 @@
   </div>
 </div>
 
-<!-- a key for every group of the patch, and All: each chooses its lights (with Ctrl, as well) -->
+<!-- a key for every group of the patch, which adds its lights (or takes them out when all are chosen), and All -->
 <div class="groups" role="group" aria-label="Choose lights by group">
   <button type="button" class="group" [attr.tabindex]="editing() ? -1 : null" (click)="chooseAll()">All</button>
   @for (group of groups(); track group.id) {
@@ -87,7 +87,7 @@
       [class.chosen]="groupChosen(group)"
       [attr.aria-pressed]="groupChosen(group)"
       [attr.tabindex]="editing() ? -1 : null"
-      (click)="chooseGroup(group, $event)"
+      (click)="chooseGroup(group)"
     >
       {{ group.name || 'Group ' + group.id }}
     </button>

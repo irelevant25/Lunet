@@ -230,17 +230,19 @@
                 <td after class="row-keys">
                   <button
                     type="button"
+                    class="up"
                     [attr.aria-label]="'Move step ' + cueOf(step, $index) + ' up'"
                     [disabled]="$first || locked()"
-                    (click)="moveUp($index)"
+                    (click)="moveUp($index, $event)"
                   >
                     ▲
                   </button>
                   <button
                     type="button"
+                    class="down"
                     [attr.aria-label]="'Move step ' + cueOf(step, $index) + ' down'"
                     [disabled]="$last || locked()"
-                    (click)="moveDown($index)"
+                    (click)="moveDown($index, $event)"
                   >
                     ▼
                   </button>

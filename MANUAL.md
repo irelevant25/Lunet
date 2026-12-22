@@ -1741,11 +1741,12 @@ comes back in step. The effect keys are not solo keys: a solo leaves them as the
 ![The Stage view with effects of example 5: a rainbow across the bars of the wall, the heads lit by memory 1 going round a circle on a circle with their beams, and the PARs warm](docs/screenshots/effects-stage.png)
 
 The Stage view shows what the effects give, as for any light, about 30 times a second while an effect runs.
-A head with pan and tilt shows a short beam: turned by its pan (with the pan in the middle it points to the
-audience, and the 540° of a usual head turn it round one and a half times) and longer the more it tilts, in
-the color of its light, dashed while the light is dark. It is a sketch, not the real beam (the plan does not
-know how a head hangs): the map beside the preview of the Effects view shows exactly where a head points, in per
-cent of its pan and tilt. A change of a light in a
+A head with pan and tilt shows a short beam: turned by its pan as the head turns, seen from above (with the pan
+in the middle it points where the light faces, the audience until it is turned; it goes round as far as the
+head's pan reaches, 540° until set, one and a half times; a head standing turns the other way round than one
+hanging under a truss, as in 3D) and longer the more it tilts, in the color of its light, dashed while the light is dark. It is a sketch,
+not the real beam: 3D shows the beam in the air, and the map beside the preview of the Effects view shows
+exactly where a head points, in per cent of its pan and tilt. A change of a light in a
 running effect shows at once and then stays at least a sixth of a second, so a light never flashes more than
 3 times a second there; a light whose effect flashes faster gets the mark ⚡ with how many times a second it
 really does, and flashes on the screen at most twice a second, as a strobe does.
@@ -1791,8 +1792,10 @@ play. A file of more than two outputs (5.1, say) is folded into two.
   sound named after the file, in an empty number only: the chosen one, then the next empty numbers after it
   (after the last number shown, from 1 again); no sound is replaced. Several files go in the order of their
   names (2 before 10), and a notice at the bottom of the page says which numbers they took; those that find
-  no empty number shown are left out, and the notice says so too. While the stack is live nothing can be
-  added.
+  no empty number shown are left out, and the notice says so too. While a file is on its way, the view says
+  which and how big it is, with **Stop** beside it: Stop ends that file and the ones after it (those already
+  in stay). Files chosen or dropped meanwhile are not taken: the notice says to wait or stop first. While the
+  stack is live nothing can be added.
 * **Record** beside the row has **Copy** and **Del**, as on Main: Copy, the sound to copy, then the number
   for the copy (which the editor then shows); Del, then the sound to take out. Undo brings it back.
 * **Sound** beside them has MUTE, LISTEN and the volume of all sounds, as on Main (see
@@ -1975,11 +1978,11 @@ every channel, memory and effect fader to zero), **Groups**, **Presets** and **E
   under them, a lamp that flashes on each beat, the tempo, and the name of the input (an output as "Output:"
   and its name). Pressed, it switches its input off and on. Example 9 has two, on its pages Presets and Music.
 * **Stage:** the plan of the stage with its lights, as the Stage view has it, to choose lights on for the
-  buttons of presets. A click on a light chooses it alone; Ctrl (⌘ on a Mac) and a click adds it, or takes it
-  out; a frame drawn from beside the lights chooses those whose middle is in it (with Ctrl, as well); a click
-  beside them chooses none. A light at several places of the plan is one light. Under the plan, **All** and a
-  key for every group of the patch choose their lights (with Ctrl, as well); Enter or Space on a light adds it
-  or takes it out. The line over the plan says how many are chosen, and the lights show the color they give,
+  buttons of presets. A click (or a tap) on a light adds it to those chosen, and takes it out when it is chosen;
+  a frame drawn from beside the lights adds those whose middle is in it; a click beside them chooses none. So
+  several are chosen the same way on a PC, a phone and a tablet. A light at several places of the plan is one
+  light. Under the plan, **All** chooses every light, and a key for every group of the patch adds its lights (or
+  takes them out when all of them are chosen); Enter or Space on a light adds it or takes it out. The line over the plan says how many are chosen, and the lights show the color they give,
   anew twice a second; a moving head shows where it points as on the Stage view, a line from it that turns as
   it moves (dashed while it gives no light). What is chosen belongs to the device: another phone chooses its own.
 
@@ -2141,8 +2144,10 @@ In a window narrower than 1200 pixels or lower than 600 pixels (a phone, a table
 each other and the page scrolls. The page keys lie under the section titles, in as many lines as they need;
 on the Memories and Sequences views a line parts them from what comes under them. The stack keeps its
 five keys in a column beside its wheel, also on a phone, and the independents and Record lie down, their
-keys at the left under the title (Edit first). Master, General and Sound each lie in a line or two, the name
-of each before its fader. On the Stack and Stage views, Stack stays in one line with Back, GO, Pause and
+keys at the left under the title (Edit first). On a phone every section's title stands on top, over the whole
+width; Master, General, Sound and Pulse have their keys under it and their fader under the keys. On the Console
+view the page keys stand under the title, and Clear, Groups, Presets and Edit under them at the right. On the
+Stack and Stage views, Stack stays in one line with Back, GO, Pause and
 Next, which get narrower on a narrow phone; on the Stage view the title and its text take the first line
 and the keys the next. Narrower than 800 pixels (a phone), a row of 16 faders is shown as two lines of 8,
 and the top bar takes three lines (up to 470 pixels its ten links stand in two rows of five; eleven, with
@@ -2167,6 +2172,13 @@ The desk can be used from another device in the same network as the PC.
   browser ("iPhone, Safari"), whether they are connected or when they were seen, and their address. **Cut off**
   shuts one out alone: it loses the desk and gives the password again; the others stay in. A phone that got in
   before December 2026 is one of "Devices from before", which are cut off together.
+* **Weak Wi-Fi:** the page fetches every view a few seconds after it has started, so that the first press on a
+  view in a show does not wait for it. A view that cannot be fetched says so in a notice at the foot of the
+  page: press its link again.
+* **A tablet's screen in a show:** the page cannot keep a phone's or a tablet's screen awake over the network (a
+  browser lets a page do that only over https, or on the PC itself). A tablet that runs the Console or the Stack in a
+  show dims and locks after the time its own settings give: set its screen to stay on (Display, Screen timeout or
+  Auto-Lock: Never), or keep it plugged in where it offers to stay awake while charging.
 * "This PC" is what reaches the desk at `localhost` (or 127.0.0.1): the page of the PC itself. Opened at the
   PC's address in the network (`http://192.168.1.20:5080`), even on the PC, it is a device like a phone, and
   asks for the password.
@@ -2379,6 +2391,9 @@ fader, Undo and Redo. It lists
 the channel keys and U keys of the project's universes; the shortcuts of the others are kept for a project
 that has them. The shortcuts belong to this device, as the settings do. (Until 2026-11-24 the shortcuts had a
 view of their own, Keyboard, with tabs; its address now opens Settings.)
+
+A shortcut goes by the place of its key, not by the letter printed on it: the tab names each key by the letter
+it has on a US keyboard. On a Slovak or German keyboard Ctrl + Z is therefore the key printed Y (left of X).
 
 Some keys have a shortcut from the start, as in other programs:
 
