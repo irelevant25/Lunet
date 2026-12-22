@@ -12,6 +12,7 @@ import {
   lightName,
   modeLabel,
 } from '../rdm';
+import { NumberField } from '../../shared/number-field';
 
 /** How often the panel asks again while a box searches its line. */
 const SEARCH_POLL_MS = 600;
@@ -26,6 +27,7 @@ const SEARCH_POLL_MS = 600;
  * table fills in as they answer. A light that shows where it is stops when the tab is left.
  */
 @Component({
+  imports: [NumberField],
   selector: 'lm-rdm-panel',
   styleUrl: './rdm-panel.css',
   templateUrl: './rdm-panel.html',

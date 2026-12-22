@@ -30,6 +30,7 @@ import {
 } from '../../stage/stage-lights';
 import { MARK_COLORS, markOf } from '../patch';
 import { PatchState } from '../patch-state';
+import { NumberField } from '../../shared/number-field';
 
 /**
  * The light chosen on the map of the Patch view, in a bar as wide as the view: its name, what it is
@@ -38,7 +39,7 @@ import { PatchState } from '../patch-state';
  * and the key that takes it out of the patch. And what the last change did, or why it was not done.
  */
 @Component({
-  imports: [RouterLink],
+  imports: [NumberField, RouterLink],
   selector: 'lm-patch-light',
   styleUrl: './patch-light.css',
   templateUrl: './patch-light.html',

@@ -38,6 +38,7 @@ import {
 } from '../../fixtures/fixtures';
 import { effectLights, flashesPerSecond } from '../../effects/effect-shapes';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
+import { MeasuredWidth } from '../../shared/measured-width';
 import { StagePanel } from '../stage-panel/stage-panel';
 import { beamWayOf } from '../stage-beam';
 import { StageStack } from '../stage-stack/stage-stack';
@@ -138,7 +139,7 @@ interface Dragged extends PlaceRef {
     '[class.no-panel]': '!panelShown()',
     '[class.no-stack]': '!settings.stageStack()',
   },
-  imports: [FixturePanel, LampButton, Stage3d, StagePanel, StageStack],
+  imports: [FixturePanel, LampButton, MeasuredWidth, Stage3d, StagePanel, StageStack],
   selector: 'lm-stage-view',
   styleUrl: './stage-view.css',
   templateUrl: './stage-view.html',

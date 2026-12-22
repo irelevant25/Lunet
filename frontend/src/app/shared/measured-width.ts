@@ -10,10 +10,15 @@ import { DestroyRef, Directive, ElementRef, inject, input } from '@angular/core'
  * it again, several times on every frame of a fader that moves; a drag on Main went at 17 frames a
  * second. The element keeps the containment a container had (`contain: inline-size layout style`), so
  * its width never follows what is in it, and the watcher never sees a change of its own making.
+ *
+ * Its height too, in a second variable (`lmMeasuredHeight="--room-h"`), for an element that keeps the
+ * containment of a container of both (`contain: size layout style`): the plan of the Stage view.
  */
 @Directive({ selector: '[lmMeasuredWidth]' })
 export class MeasuredWidth {
   readonly variable = input.required<string>({ alias: 'lmMeasuredWidth' });
+  /** The variable of its height, if it has one. */
+  readonly lmMeasuredHeight = input('');
 
   constructor() {
     if (typeof ResizeObserver === 'undefined') return; // not in a browser, for example in the tests
@@ -23,9 +28,13 @@ export class MeasuredWidth {
     const element = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     let frame = 0;
     const observer = new ResizeObserver(([entry]) => {
-      const width = entry.contentRect.width;
+      const { width, height } = entry.contentRect;
       cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => element.style.setProperty(this.variable(), `${width}px`));
+      frame = requestAnimationFrame(() => {
+        element.style.setProperty(this.variable(), `${width}px`);
+        const high = this.lmMeasuredHeight();
+        if (high) element.style.setProperty(high, `${height}px`);
+      });
     });
     observer.observe(element);
     inject(DestroyRef).onDestroy(() => {

@@ -76,11 +76,14 @@ h2 {
   justify-items: center;
   min-width: 0;
   min-height: 0;
-  container-type: size;
+  /* its size measured (lmMeasuredWidth) in place of a size container, with which the browser worked out the style of
+     every light again on each of their changes, up to 30 a second; it keeps a container's containment, so its size
+     never follows the plan */
+  contain: size layout style;
 }
 
 .plan {
-  --plan-w: min(100cqw, (100cqh - var(--caption)) * var(--tw) / var(--td));
+  --plan-w: min(var(--room-w, 0px), (var(--room-h, 0px) - var(--caption)) * var(--tw) / var(--td));
   --sq: calc(var(--plan-w) / var(--tw)); /* one square of the grid */
   position: relative;
   width: var(--plan-w);
@@ -277,11 +280,11 @@ h2 {
 }
 
 :host-context(.mobile) .room {
-  container-type: inline-size;
+  contain: inline-size layout style;
 }
 
 :host-context(.mobile) .plan {
-  --plan-w: 100cqw;
+  --plan-w: var(--room-w, 0px);
 }
 
 /* 2D or 3D: between the sentence and the keys */

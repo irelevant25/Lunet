@@ -12,6 +12,7 @@ import {
 } from '../../desk/desk-types';
 import { TRUSS_SUPPORTS, keptHeight, newTruss, trussName, withStageHeight, withTruss, withTrussAdded, withoutTruss } from '../three-d/rig-edit';
 import { floorUnder } from '../three-d/rig3d';
+import { NumberField } from '../../shared/number-field';
 
 /**
  * The stage's height and the trusses of the rig, in the panel of Edit while no light is chosen: a key for each truss and
@@ -19,6 +20,7 @@ import { floorUnder } from '../three-d/rig3d';
  * its turn and where it is. The lights fixed to a truss move with it. For the 3D view; the plan shows trusses too.
  */
 @Component({
+  imports: [NumberField],
   selector: 'lm-stage-trusses',
   styleUrls: ['../stage-form.css', './stage-trusses.css'],
   templateUrl: './stage-trusses.html',

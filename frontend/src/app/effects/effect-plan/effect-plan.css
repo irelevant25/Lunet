@@ -135,7 +135,7 @@ canvas {
   color: var(--legend-dim);
 }
 
-.center input[type='number'] {
+.center input[lmNumberField] {
   box-sizing: border-box;
   width: 4.8em;
   min-height: 28px;

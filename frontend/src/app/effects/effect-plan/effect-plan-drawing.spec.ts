@@ -7,6 +7,7 @@ import {
   momentAt,
   momentOfRound,
   roundOf,
+  sameMoment,
   shownPart,
 } from './effect-plan-drawing';
 
@@ -92,5 +93,28 @@ describe('the drawing of the preview on the plan', () => {
     const between = momentOfRound(round, 2 - 1 / 48); // half a sample (a 24th of a cycle) before the end
     expect([between.at, between.next]).toEqual([47, 0]); // the last sample goes on to the first
     expect(between.part).toBeCloseTo(0.5);
+  });
+
+  it('draws again only when the moment looks other: a round of one sample, or one that stands, does not', () => {
+    expect(sameMoment({ at: 3, next: 4, part: 0.25 }, { at: 3, next: 4, part: 0.25 })).toBe(true);
+    expect(sameMoment({ at: 3, next: 4, part: 0.25 }, { at: 3, next: 4, part: 0.5 })).toBe(false);
+    expect(sameMoment({ at: 3, next: 4, part: 0.25 }, { at: 4, next: 5, part: 0.25 })).toBe(false);
+    // one sample only: however far "between" it is, it is the same picture
+    const one = { frames: 1, cycles: 1 };
+    expect(sameMoment(momentOfRound(one, 0.2), momentOfRound(one, 0.7))).toBe(true);
+    // its times run: the clock stands at the end of its last cycle
+    const held: PreviewClock = {
+      now: 60_000,
+      startedAt: 0,
+      playback: { running: true, phase: 0, bpm: 60 },
+      playbackAt: 0,
+      bpm: 60,
+      times: 3,
+      factor: 1,
+      slowedBy: 1,
+      still: false,
+    };
+    const round = { frames: 48, cycles: 1 };
+    expect(sameMoment(momentOfRound(round, cyclesAt(held)), momentOfRound(round, cyclesAt({ ...held, now: 61_000 })))).toBe(true);
   });
 });

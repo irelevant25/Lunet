@@ -44,7 +44,7 @@ label,
 }
 
 input[type='text'],
-input[type='number'] {
+input[lmNumberField] {
   min-width: 0;
   height: 30px;
   padding: 0 8px;

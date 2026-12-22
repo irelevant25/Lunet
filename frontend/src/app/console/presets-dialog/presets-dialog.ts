@@ -22,6 +22,7 @@ import {
   withPreset,
   withoutPreset,
 } from '../console';
+import { NumberField } from '../../shared/number-field';
 
 /**
  * The window of Presets in the Console view: the colors, positions and effects that buttons give the lights
@@ -33,7 +34,7 @@ import {
  * takes it back.
  */
 @Component({
-  imports: [DialogDismiss, LampButton],
+  imports: [NumberField, DialogDismiss, LampButton],
   selector: 'lm-presets-dialog',
   styleUrl: './presets-dialog.css',
   templateUrl: './presets-dialog.html',

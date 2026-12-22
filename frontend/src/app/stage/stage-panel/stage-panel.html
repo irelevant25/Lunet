@@ -72,7 +72,7 @@
             <input
               id="place-width"
               class="number"
-              type="number"
+              lmNumberField="whole"
               min="1"
               [max]="maxLightSize"
               step="1"
@@ -84,7 +84,7 @@
             <input
               id="place-depth"
               class="number"
-              type="number"
+              lmNumberField="whole"
               min="1"
               [max]="maxLightSize"
               step="1"
@@ -126,13 +126,13 @@
       <div class="form">
         <label for="stage-width">Width</label>
         <span class="pair">
-          <input id="stage-width" class="number" type="number" [min]="minSize" [max]="maxSize" step="1" [value]="store.stage().width" (change)="setStageSize('width', $event)" />
+          <input id="stage-width" class="number" lmNumberField="whole" [min]="minSize" [max]="maxSize" step="1" [value]="store.stage().width" (change)="setStageSize('width', $event)" />
           <span class="unit" aria-hidden="true">squares</span>
         </span>
 
         <label for="stage-depth">Depth</label>
         <span class="pair">
-          <input id="stage-depth" class="number" type="number" [min]="minSize" [max]="maxSize" step="1" [value]="store.stage().depth" (change)="setStageSize('depth', $event)" />
+          <input id="stage-depth" class="number" lmNumberField="whole" [min]="minSize" [max]="maxSize" step="1" [value]="store.stage().depth" (change)="setStageSize('depth', $event)" />
           <span class="unit" aria-hidden="true">squares</span>
         </span>
       </div>

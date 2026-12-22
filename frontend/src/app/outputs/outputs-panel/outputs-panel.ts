@@ -51,6 +51,7 @@ import {
 import { bringToTop } from '../../shared/scroll';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { OutputMonitor } from '../output-monitor/output-monitor';
+import { NumberField } from '../../shared/number-field';
 
 /** How often the panel reads the serial ports of the PC while it is shown: an interface plugged in shows. */
 const PORTS_EVERY_MS = 2000;
@@ -154,7 +155,7 @@ interface Row {
  */
 @Component({
   host: { id: 'outputs', role: 'region', 'aria-labelledby': 'outputs-title' },
-  imports: [LampButton, OutputMonitor],
+  imports: [NumberField, LampButton, OutputMonitor],
   selector: 'lm-outputs-panel',
   styleUrl: './outputs-panel.css',
   templateUrl: './outputs-panel.html',

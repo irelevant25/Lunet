@@ -9,6 +9,7 @@ import { StagePictureForm } from '../stage-picture-form/stage-picture-form';
 import { Place3d } from '../place-3d/place-3d';
 import { StageTrusses } from '../stage-trusses/stage-trusses';
 import { fitTrusses } from '../three-d/rig-edit';
+import { NumberField } from '../../shared/number-field';
 
 /** The light chosen on the Stage view: its id, and which of its places (null: the light, no place of it). */
 export interface StageChoice {
@@ -55,7 +56,7 @@ interface PatchRow {
  */
 @Component({
   host: { role: 'complementary', '[attr.aria-label]': 'title()' },
-  imports: [Place3d, RouterLink, StageMany, StagePictureForm, StageTrusses],
+  imports: [NumberField, Place3d, RouterLink, StageMany, StagePictureForm, StageTrusses],
   selector: 'lm-stage-panel',
   styleUrls: ['../stage-form.css', './stage-panel.css'],
   templateUrl: './stage-panel.html',

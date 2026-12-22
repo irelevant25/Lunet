@@ -15,6 +15,7 @@ import {
 } from '../effect-shapes';
 import { EFFECT_TIPS } from '../effect-tips';
 import { EFFECT_NAME_LENGTH, Effect, EffectBegin, EffectRun, MAX_EFFECT_LAYERS, MAX_EFFECT_TIMES } from '../effects';
+import { NumberField } from '../../shared/number-field';
 
 /** The fields of the effect itself that are typed as numbers. */
 type NumberKey = 'speed' | 'fadeIn' | 'fadeOut' | 'times';
@@ -28,7 +29,7 @@ type NumberKey = 'speed' | 'fadeIn' | 'fadeOut' | 'times';
  * nothing while the stack is live.
  */
 @Component({
-  imports: [EffectLayerFields, EffectLayers],
+  imports: [NumberField, EffectLayerFields, EffectLayers],
   selector: 'lm-effect-editor',
   // the inputs and keys it shares with the other editors, and its columns
   styleUrls: ['../../shared/editor-form.css', './effect-editor.css'],

@@ -90,7 +90,7 @@ select {
   cursor: pointer;
 }
 
-input[type='number'] {
+input[lmNumberField] {
   width: 76px;
   text-align: right;
 }

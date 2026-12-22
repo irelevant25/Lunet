@@ -36,6 +36,7 @@ import {
   target as makeTarget,
 } from '../console';
 import type { ConsoleControl, ConsolePage, ConsoleTarget } from '../console';
+import { NumberField } from '../../shared/number-field';
 
 /**
  * The settings of the control chosen while the console is laid out, in the panel at the right of the
@@ -52,7 +53,7 @@ import type { ConsoleControl, ConsolePage, ConsoleTarget } from '../console';
     role: 'complementary',
     '[attr.aria-label]': "'Settings of the ' + kindName().toLowerCase()",
   },
-  imports: [ControlKeys, LampButton, TargetField],
+  imports: [NumberField, ControlKeys, LampButton, TargetField],
   selector: 'lm-control-panel',
   styleUrl: './control-panel.css',
   templateUrl: './control-panel.html',

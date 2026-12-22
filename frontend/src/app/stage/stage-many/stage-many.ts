@@ -13,6 +13,7 @@ import { mixesColor, typeOf, wheelColors } from '../../fixtures/fixtures';
 import { ColorPick, ColorPicker } from '../../shared/color-picker/color-picker';
 import { PlaceRef, halfDepthOf, hasPlace, keptOn, withoutPlaces } from '../stage-lights';
 import { slidAlong } from '../three-d/rig-edit';
+import { NumberField } from '../../shared/number-field';
 
 /** A place chosen, with its light and where it stands. */
 interface Chosen {
@@ -30,7 +31,7 @@ interface Chosen {
  */
 @Component({
   host: { '[class.editing]': 'editing()' },
-  imports: [ColorPicker],
+  imports: [NumberField, ColorPicker],
   selector: 'lm-stage-many',
   styleUrl: './stage-many.css',
   templateUrl: './stage-many.html',

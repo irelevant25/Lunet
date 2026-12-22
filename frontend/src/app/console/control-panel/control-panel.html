@@ -386,7 +386,7 @@
     @if (control().show === 'countdown') {
       <label [for]="id() + '-minutes'">Minutes</label>
       <input
-        type="number"
+        lmNumberField
         [id]="id() + '-minutes'"
         min="0.5"
         max="1440"

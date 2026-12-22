@@ -2,6 +2,7 @@ import { Component, computed, input, output } from '@angular/core';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { CONTROL_KINDS, MAX_COLUMNS, MAX_LABEL, MAX_PAGES, MAX_ROWS, reachOf } from '../console';
 import type { ConsolePage } from '../console';
+import { NumberField } from '../../shared/number-field';
 
 /**
  * The panel at the right of the Console view while it is laid out and no control is chosen: the
@@ -11,7 +12,7 @@ import type { ConsolePage } from '../console';
  */
 @Component({
   host: { role: 'complementary', 'aria-label': 'The page and new controls' },
-  imports: [LampButton],
+  imports: [NumberField, LampButton],
   selector: 'lm-page-panel',
   styleUrl: './page-panel.css',
   templateUrl: './page-panel.html',
@@ -55,7 +56,7 @@ export class PagePanel {
     const page = this.page();
     if (!page) return;
     const field = event.target as HTMLInputElement;
-    this.sized.emit({ columns: page.columns, rows: page.rows, [part]: field.valueAsNumber });
+    this.sized.emit({ columns: page.columns, rows: page.rows, [part]: Number(field.value) });
     field.value = String(page[part]);
   }
 }

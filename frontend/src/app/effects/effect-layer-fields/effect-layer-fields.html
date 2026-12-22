@@ -329,7 +329,7 @@
               >Pan
               <input
                 id="effect-pan-swings"
-                type="number"
+                lmNumberField
                 min="1"
                 [attr.max]="maxSwings"
                 aria-label="How many times the pan swings in a cycle"
@@ -342,7 +342,7 @@
               >Tilt
               <input
                 id="effect-tilt-swings"
-                type="number"
+                lmNumberField
                 min="1"
                 [attr.max]="maxSwings"
                 aria-label="How many times the tilt swings in a cycle"
@@ -385,7 +385,7 @@
               <label [title]="tips.point"
                 >Across
                 <input
-                  type="number"
+                  lmNumberField
                   step="0.5"
                   aria-label="Squares from the left of the stage"
                   [value]="current().pointX"
@@ -395,7 +395,7 @@
               <label [title]="tips.point"
                 >Back
                 <input
-                  type="number"
+                  lmNumberField
                   step="0.5"
                   aria-label="Squares from the back of the stage"
                   [value]="current().pointY"
@@ -557,7 +557,7 @@
           <label class="name" for="effect-blocks" [title]="tips.blocks">Blocks</label>
           <input
             id="effect-blocks"
-            type="number"
+            lmNumberField
             min="1"
             max="64"
             class="number"
@@ -572,7 +572,7 @@
           <label class="name" for="effect-wings" [title]="tips.wings">Wings</label>
           <input
             id="effect-wings"
-            type="number"
+            lmNumberField
             min="1"
             max="8"
             class="number"

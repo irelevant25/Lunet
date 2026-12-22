@@ -98,6 +98,11 @@ export function momentOfRound(round: Pick<PreviewRound, 'frames' | 'cycles'>, cy
   return { at, next: (at + 1) % round.frames, part: exact - Math.floor(exact) };
 }
 
+/** True when two moments look the same: the same samples, as far between them (which is nothing for one sample). */
+export function sameMoment(a: Between, b: Between): boolean {
+  return a.at === b.at && a.next === b.next && (a.at === a.next || a.part === b.part);
+}
+
 /** The round as the lights of the plan look in it. */
 export function roundOf(preview: EffectLightsPreview, plan: StagePlan): PreviewRound {
   const frames = Math.max(1, preview.frames);

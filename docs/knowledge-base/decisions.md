@@ -621,6 +621,16 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   A press on a cue's grip chooses it: a time typed in a chosen cue goes to all chosen. Go to cue… is a window with
   its own shortcut, on any view. Del of a memory empties it as ever and then says which cues and sequences play it
   (a notice with Undo, not a question first); the independent keys are left out of it.
+- **Numbers, the console on a phone, the cost of drawing (V10, W9, W11), decided here:** every number of the page
+  is typed in a text field (a comma is a point; ↑ and ↓ step it by its step within its limits); a level a person
+  types takes 0 to 255 or a per cent with % (50% is 128), in a cell of the Memories table, a step's value and a
+  channel's Level, and a value that is no number is put back as before. On a phone the console has a dotted strip
+  28 pixels wide at the right edge of its controls, drawn over the controls that pass under it while the grid
+  scrolls sideways (the grid keeps a column for it at its end); a sideways drag past the first or the last column
+  stays in the grid, so the browser does not go back a page. The 3D view draws one pixel for one in the
+  small-screen layout (a tablet too, a little softer), up to 2 on a PC; the room, trusses and stands are kept while
+  only the light changes; the effect preview draws when its moment looks other; the Stage view's plan is sized by a
+  watcher of sizes. The console's Stage keeps its size container: it changes its look twice a second only.
 - **Earlier versions (F13), decided here:** the last three versions of each project, in "Earlier versions" beside its
   file (the review's own suggestion), set aside as the new file takes their place; the Earlier tab of Load brings one
   back as its project, not saved, so that Save makes it the project again.

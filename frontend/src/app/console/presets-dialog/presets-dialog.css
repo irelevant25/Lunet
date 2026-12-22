@@ -63,7 +63,7 @@ li {
 }
 
 input[type='text'],
-input[type='number'],
+input[lmNumberField],
 select {
   box-sizing: border-box;
   height: 32px;
@@ -82,12 +82,12 @@ select {
   min-width: 0;
 }
 
-input[type='number'] {
+input[lmNumberField] {
   width: 4.5em;
 }
 
 /* the time of a color or a position: a tenth of a second at most */
-input[type='number'][step='0.1'] {
+input[lmNumberField][step='0.1'] {
   width: 4em;
 }
 

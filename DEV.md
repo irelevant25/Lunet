@@ -822,7 +822,10 @@ state as soon as a box answers.
   tilt over 540° and 270°, along its mount's up axis at 50 % of both; trusses; `makesHaze` by a name), `scene3d.ts`
   (what a moment draws: the room, the bodies, the spot lights, the beams to the deck, the floor or the wall, the
   glows, the hazers' puffs, where a pointer finds each place; the air as thick as the strongest hazer, 0.35 without
-  one), `renderer3d.ts` (draws a scene: the strongest lights light the surfaces, outlines round the lights chosen,
+  one; what stays while only the light changes, `sceneBaseOf`: the room, the trusses, the stands, the arms and
+  where each place stands, kept by the view for as long as the plan, so that a change of light, up to 30 a second,
+  works out only the lights; in the small-screen layout the view draws one pixel for one, `ratio` 1, as every
+  pixel is lit by up to 24 lights, on a PC up to 2), `renderer3d.ts` (draws a scene: the strongest lights light the surfaces, outlines round the lights chosen,
   the chosen truss in amber, light added on top for beams and glows; meshes of trusses and stands made once per
   shape) and `rig-edit.ts` (trusses added, moved with their lights, taken away; a place put on a truss, under one on
   chains or towers, on top of one on the floor, at the side of an upright one; the angles of the rings). The
@@ -1153,7 +1156,9 @@ state as soon as a box answers.
     two parts that go by their own width use container queries (the top bar, the live values of an
     effect), the rows of faders and the console's grid get their width from a watcher of sizes instead
     (`lmMeasuredWidth`, `shared/measured-width.ts`: `--rows-w`, `--room-w`; as size containers they made the
-    browser work out the style of every strip again, several times on every frame of a fader that moves),
+    browser work out the style of every strip again, several times on every frame of a fader that moves), and
+    the Stage view's plan its width and height (`lmMeasuredHeight` beside it: `--room-w`, `--room-h`; the room
+    keeps `contain: size layout style`, on a phone `inline-size`), as its lights change up to 30 times a second,
     and code that turns rectangles (window pixels) into lengths of the page divides by `pageZoom()`
     (`shared/zoom.ts`). The pointer and the rectangles agree in every zoom, so faders and drags need nothing.
   * **Faders that move cheaply:** the rows of a fader section lie over their column, out of the section's
@@ -1426,7 +1431,11 @@ time. The rules of how it mixes with the rest stand at the top of `Desk.Effects.
   rounds of its own; else the longest, at most 8), 12 to 48 moments a cycle (192 at most). The page (`effect-plan`, `effect-plan-drawing.ts`) turns them once into how
   each light looks at each moment (`lookOf`, `wheelColorOf`, `shutterClosed`, `beamWayOf`, `positionOf`), and draws
   between two moments on two canvases: the plan as the Stage view draws it (glow, lenses, beams), and a map of
-  pan and tilt with the path of each head, its dot and the center of the movement chosen. It shows at no more than
+  pan and tilt with the path of each head, its dot and the center of the movement chosen. It looks at each frame
+  of the screen but draws only when its moment looks other (`sameMoment`: the samples or how far between them; a
+  round of one sample, one whose times have run, a speed of 0 and less motion stand) or when what it shows
+  changed (the round, the plan, the center, the colors, a canvas's size, watched); the color of effects is read
+  then, not at each frame. It shows at no more than
   2.5 flashes a second (`flashesPerSecond` of what it shows). Over the map the pointer shows the pan and tilt
   there (`aim`), from the edge or from the middle (`DeskSettings.panTiltFromMiddle`, a device setting); a press
   there moves the center of the layer chosen (`withLayerChange`). Its timing is `cyclesAt` and `momentOfRound`;

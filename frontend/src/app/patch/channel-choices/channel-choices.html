@@ -46,7 +46,7 @@
         </select>
         @if (curve.kind === 'floor') {
           <input
-            type="number"
+            lmNumberField="whole"
             min="1"
             [max]="maxFloor"
             step="1"
@@ -65,8 +65,7 @@
       <input
         #levelField
         id="channel-choices-level"
-        type="number"
-        inputmode="numeric"
+        lmNumberField="whole"
         min="0"
         [max]="maxLevel"
         step="1"

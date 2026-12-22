@@ -71,7 +71,7 @@ input.folder::placeholder {
   color: var(--legend-dim);
 }
 
-input[type='number'] {
+input[lmNumberField] {
   width: 76px;
   text-align: right;
 }

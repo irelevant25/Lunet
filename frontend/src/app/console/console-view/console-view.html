@@ -72,6 +72,9 @@
 
 <div class="body">
   <div #room class="room" lmMeasuredWidth="--room-w" [style.--room-h]="roomHeight() === null ? null : roomHeight() + 'px'">
+    <!-- on a phone, at the right edge of the room: a strip that presses nothing, where a finger scrolls the page and the
+         grid (every control takes the finger for itself) -->
+    <div class="scroll-strip" aria-hidden="true" title="Drag here to scroll"></div>
     @if (page(); as shown) {
       <div
         #grid

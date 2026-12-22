@@ -16,7 +16,7 @@
   />
   <input
     id="sound-level"
-    type="number"
+    lmNumberField
     step="0.1"
     [title]="tips.level"
     [min]="minDecibels"
@@ -60,7 +60,7 @@
       <label [title]="tips.plays"
         >From
         <input
-          type="number"
+          lmNumberField
           min="0"
           step="0.01"
           aria-label="Where it starts in its file, seconds"
@@ -72,7 +72,7 @@
       <label [title]="tips.plays"
         >To
         <input
-          type="number"
+          lmNumberField
           min="0"
           step="0.01"
           placeholder="the end"
@@ -101,7 +101,7 @@
         >In
         <input
           id="sound-fade-in"
-          type="number"
+          lmNumberField
           min="0"
           step="0.1"
           aria-label="Fade in, seconds"
@@ -114,7 +114,7 @@
         >Out
         <input
           id="sound-fade-out"
-          type="number"
+          lmNumberField
           min="0"
           step="0.1"
           aria-label="Fade out, seconds"
@@ -144,7 +144,7 @@
       />
       <input
         id="sound-pan"
-        type="number"
+        lmNumberField
         min="-100"
         max="100"
         [title]="tips.pan"
@@ -168,7 +168,7 @@
       />
       <input
         id="sound-speed"
-        type="number"
+        lmNumberField
         step="0.05"
         [title]="tips.speed"
         [min]="minSpeed"
@@ -194,7 +194,7 @@
       />
       <input
         id="sound-pitch"
-        type="number"
+        lmNumberField="whole"
         step="1"
         [title]="tips.pitch"
         [min]="-maxPitch"
@@ -219,7 +219,7 @@
       />
       <input
         id="sound-echo"
-        type="number"
+        lmNumberField
         min="0"
         max="100"
         [title]="tips.echo"
@@ -233,7 +233,7 @@
         <label [title]="tips.repeats"
           >Every
           <input
-            type="number"
+            lmNumberField
             step="0.01"
             aria-label="Seconds between the repeats of the echo"
             [min]="minEchoTime"
@@ -246,7 +246,7 @@
         <label [title]="tips.repeats"
           >Each
           <input
-            type="number"
+            lmNumberField
             min="0"
             aria-label="How much of the echo comes back for the next repeat, per cent of the one before"
             [max]="maxEchoRepeats"
@@ -273,7 +273,7 @@
       />
       <input
         id="sound-reverb"
-        type="number"
+        lmNumberField
         min="0"
         max="100"
         [title]="tips.reverb"
@@ -298,7 +298,7 @@
         />
         <input
           id="sound-room"
-          type="number"
+          lmNumberField
           min="0"
           max="100"
           [title]="tips.room"

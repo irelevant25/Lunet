@@ -107,8 +107,8 @@ export interface Hazer {
 
 export interface Scene {
   readonly parts: Part[];
-  readonly trusses: SceneTruss[];
-  readonly stands: SceneStand[];
+  readonly trusses: readonly SceneTruss[];
+  readonly stands: readonly SceneStand[];
   readonly lights: SpotLight[];
   readonly beams: Beam[];
   readonly glows: Glow[];
@@ -128,31 +128,71 @@ const BASE_HAZE = 0.35;
 /** The key of a place of a light, as the scene and the outlines name it. */
 export const keyOf = (ref: PlaceRef): string => `${ref.id}.${ref.index}`;
 
-/** The scene of the plan with the light that goes out now (by light id) and the lights to outline. */
-export function sceneOf(plan: StagePlan, live: ReadonlyMap<number, LiveLight>): Scene {
-  const deck = deckOf(plan);
-  const halfWidth = (plan.width / 2) * SQUARE_METERS;
-  const halfDepth = (plan.depth / 2) * SQUARE_METERS;
-  const wallZ = -(plan.depth / 2 + STAGE_BACK_ROOM) * SQUARE_METERS;
-  const roomWidth = (plan.width + 2 * STAGE_SIDE_ROOM) * SQUARE_METERS;
-  const front = (plan.depth / 2 + STAGE_FRONT_ROOM) * SQUARE_METERS;
+/** A place of a light in the scene, as it stands while only its light changes. */
+export interface ScenePlace {
+  readonly light: StageLight;
+  readonly type: FixtureType | undefined;
+  readonly form: LightForm3d;
+  readonly frame: Frame;
+  readonly place: StageLight['places'][number];
+  readonly ref: PlaceRef;
+}
+
+/**
+ * What of the scene stays while only the light changes, kept from frame to frame: the room, the trusses, the stands
+ * and the arms, where each place of a light stands, and which lights make haze.
+ */
+export interface SceneBase {
+  readonly parts: readonly Part[];
+  readonly trusses: readonly SceneTruss[];
+  readonly stands: readonly SceneStand[];
+  readonly places: readonly ScenePlace[];
+  readonly hazers: readonly number[];
+  readonly deck: Scene['deck'];
+  readonly wallZ: number;
+}
+
+/** The scene of the plan with the light that goes out now (by light id); the part that stays can be given, kept. */
+export function sceneOf(plan: StagePlan, live: ReadonlyMap<number, LiveLight>, base = sceneBaseOf(plan)): Scene {
   const scene: Scene = {
-    parts: [],
-    trusses: [],
-    stands: [],
+    parts: [...base.parts],
+    trusses: base.trusses,
+    stands: base.stands,
     lights: [],
     beams: [],
     glows: [],
     picks: [],
     hazers: [],
     haze: BASE_HAZE,
-    deck: { x0: -halfWidth, z0: -halfDepth, x1: halfWidth, z1: halfDepth, y: deck },
-    wallZ,
+    deck: base.deck,
+    wallZ: base.wallZ,
   };
+  for (const { light, type, form, frame, place, ref } of base.places) {
+    addLight(scene, plan, light, type, form, frame, place, ref, live.get(light.id));
+  }
+  // a hazer adds to the little haze every room has
+  if (base.hazers.length === 0) return scene;
+  const haze = Math.max(0, ...base.hazers.map((id) => live.get(id)?.level ?? 0));
+  return { ...scene, haze: BASE_HAZE + (1 - BASE_HAZE) * haze };
+}
+
+/** What of the scene of the plan stays while only the light changes. */
+export function sceneBaseOf(plan: StagePlan): SceneBase {
+  const deck = deckOf(plan);
+  const halfWidth = (plan.width / 2) * SQUARE_METERS;
+  const halfDepth = (plan.depth / 2) * SQUARE_METERS;
+  const wallZ = -(plan.depth / 2 + STAGE_BACK_ROOM) * SQUARE_METERS;
+  const roomWidth = (plan.width + 2 * STAGE_SIDE_ROOM) * SQUARE_METERS;
+  const front = (plan.depth / 2 + STAGE_FRONT_ROOM) * SQUARE_METERS;
+  const parts: Part[] = [];
+  const trusses: SceneTruss[] = [];
+  const stands: SceneStand[] = [];
+  const places: ScenePlace[] = [];
+  const hazers: number[] = [];
 
   // the room: the floor of the hall, the deck of the stage, the wall behind it
   const room = (t: Vec3, s: Vec3, mat: Material, grid = false): void => {
-    scene.parts.push({ mesh: 'box', R: ID3, t, s, mat, emit: null, key: null, grid });
+    parts.push({ mesh: 'box', R: ID3, t, s, mat, emit: null, key: null, grid });
   };
   room([0, -0.01, (front + wallZ) / 2], [Math.max(48, roomWidth + 24), 0.02, Math.max(48, front - wallZ + 24)], 'floor');
   if (deck > 0.001) room([0, deck / 2, 0], [halfWidth * 2, deck, halfDepth * 2], 'deck', true);
@@ -163,31 +203,23 @@ export function sceneOf(plan: StagePlan, live: ReadonlyMap<number, LiveLight>): 
   for (const truss of plan.trusses ?? []) {
     const frame = trussFrameOf(plan, truss);
     trussFrames.set(truss.id, frame);
-    scene.trusses.push({ frame });
+    trusses.push({ frame });
   }
 
-  let haze = 0;
-  let hazers = 0;
   for (const light of plan.lights) {
     const type = typeOf(plan, light);
-    const now = live.get(light.id);
     light.places.forEach((place, index) => {
       const form = formIn3d(light, type, place);
       const frame = frameOf(plan, place, form);
-      const ref = { id: light.id, index };
-      addLight(scene, plan, light, type, form, frame, place, ref, now);
+      places.push({ light, type, form, frame, place, ref: { id: light.id, index } });
       const floor = deck + floorUnder(plan, place.x, place.y);
-      if (place.stand && frame.origin[1] - floor > 0.12) scene.stands.push({ at: [frame.origin[0], floor, frame.origin[2]], height: frame.origin[1] - floor });
+      if (place.stand && frame.origin[1] - floor > 0.12) stands.push({ at: [frame.origin[0], floor, frame.origin[2]], height: frame.origin[1] - floor });
       const arm = place.truss == null ? null : armOf(trussFrames.get(place.truss), frame.origin);
-      if (arm) scene.parts.push(arm);
+      if (arm) parts.push(arm);
     });
-    if (formIn3d(light, type) === 'device' && makesHaze(light, type) && light.places.length > 0) {
-      hazers++;
-      haze = Math.max(haze, now?.level ?? 0);
-    }
+    if (formIn3d(light, type) === 'device' && makesHaze(light, type) && light.places.length > 0) hazers.push(light.id);
   }
-  // a hazer adds to the little haze every room has
-  return hazers > 0 ? { ...scene, haze: BASE_HAZE + (1 - BASE_HAZE) * haze } : scene;
+  return { parts, trusses, stands, places, hazers, deck: { x0: -halfWidth, z0: -halfDepth, x1: halfWidth, z1: halfDepth, y: deck }, wallZ };
 }
 
 /** How far from its truss's side a light fixed to it must be before a pipe holds it there, in meters. */

@@ -21,6 +21,7 @@ import {
   timeText,
 } from '../sounds';
 import { SOUND_TIPS } from '../sound-tips';
+import { NumberField } from '../../shared/number-field';
 
 /** The longest fade, as for a step. */
 const MAX_FADE = 999.9;
@@ -50,7 +51,7 @@ const LIVE_KEYS: readonly (keyof Sound)[] = [
  * goes on with the change; with another file it starts again.
  */
 @Component({
-  imports: [Fader],
+  imports: [NumberField, Fader],
   selector: 'lm-sound-editor',
   // the form it shares with the effect editor, and what only a sound has
   styleUrls: ['../../shared/editor-form.css', './sound-editor.css'],

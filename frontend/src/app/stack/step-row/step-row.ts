@@ -19,6 +19,7 @@ import {
 } from '../../desk/desk-types';
 import { StepChoice, StepChoices, channelsOf, withCurrent } from '../step-choices';
 import { channelNumber, universeOf, universeStart } from '../../desk/universes';
+import { levelFrom } from '../../shared/levels';
 
 /** One line of the field for the kind: "channel:2" is a channel of universe 2; with the color of that kind. */
 interface KindChoice {
@@ -256,7 +257,7 @@ export class StepRow {
 
   protected onValue(event: Event): void {
     const field = event.target as HTMLInputElement;
-    const value = whole(field.value, 0, MAX_LEVEL);
+    const value = levelFrom(field.value); // 0 to 255, or a per cent: "50%"
     if (value === null) field.value = String(this.step().value);
     else if (value !== this.step().value) this.stepChange.emit({ ...this.step(), value });
   }
@@ -317,14 +318,6 @@ export class StepRow {
 /** True for a step of a fixture or a group of the stage plan. */
 function isLights(target: StepKind): boolean {
   return target === 'fixture' || target === 'group';
-}
-
-/** A whole number from `min` to `max`, or null for any other text. */
-function whole(text: string, min: number, max: number): number | null {
-  const trimmed = text.trim();
-  if (!/^\d+$/.test(trimmed)) return null;
-  const number = Number(trimmed);
-  return number >= min && number <= max ? number : null;
 }
 
 /** Seconds from a text like "2", "1.5" or "1,5", rounded to tenths; null for any other text. */

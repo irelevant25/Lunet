@@ -223,7 +223,9 @@ for how this device shows the desk and for its keyboard shortcuts (see [Settings
 top bar says how many outputs play (Settings shows them, see [Universes and outputs](#universes-and-outputs));
 beside it stand **LAN**, **Undo** and **Redo**, at the right the keys of the project. Every window of the page
 (Load, Save, Import, Export and the others) closes with **✕** at its top right, with a press outside it, or
-with Esc; a drag that begins inside it and ends outside leaves it open. The text of the page can be selected
+with Esc; a drag that begins inside it and ends outside leaves it open. A number is typed in its field as written
+on paper: a comma counts as a point (2,5 is 2.5), and the arrow keys up and down step it, within what the field
+takes; a phone shows its keys of numbers for it. The text of the page can be selected
 and copied, as on any page; the keys, the faders, the links of the top bar and the things that are dragged
 (the stage plan, a color field, a position pad) cannot, so that a press, a double click or a drag there never
 selects text. At the right of Main the
@@ -419,7 +421,7 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     and cues 3.0, 7.0 play nothing of it"); Undo brings it back.
   * **A double click changes it.** On the name under a memory key: a field for the name, as under a fader on
     Main. On a cell of the table: fields over the cell for the level
-    the memory gives that channel (0 to 255) and, under it, the two lines of the channel's note; the one
+    the memory gives that channel (0 to 255, or a per cent with %: 50% is 128) and, under it, the two lines of the channel's note; the one
     double-clicked has the cursor. Enter, or a click anywhere else, keeps what was typed; Esc changes
     nothing. An empty memory gets a look with that one channel; the level of a memory that holds a sequence
     is changed on the Sequences view, so only the note can change here. Each change is a step of Undo, and
@@ -489,7 +491,7 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     it is; the dimmer that dims them comes up when it is at zero, and a closed shutter opens); a color wheel the colors
     of the wheel; pan and tilt the pad of where the head points; a channel that does several things (a gobo, a
     shutter, a mode) the list of them from the light's list, each a key that puts the channel at the first value
-    of it, the one it stands in now lit. Every one has its **Level**, typed or with **Zero**, **Half** and
+    of it, the one it stands in now lit. Every one has its **Level**, typed (0 to 255, or a per cent with %) or with **Zero**, **Half** and
     **Full**. Each choice moves the faders at once; Esc, ✕ or a press outside closes the window. **On the way out**
     gives a channel a curve: **As it is**; **Switch**, for a relay, a fan or a motor: off below half, full from half
     on; or **Floor**, a per cent (5 at first, up to 50) it keeps at least, also at 0 and in Black out, to keep a
@@ -600,7 +602,8 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     in the color its channels give it now, its beam in the air and its light on the floor and the wall. The choice
     belongs to the device. The 3D view takes a square of the plan as 50 cm, and needs the browser's 3D drawing
     (hardware acceleration), which browsers have; where it is off, the view says so, and the plan shows the same
-    lights.
+    lights. On a phone or a tablet (the small-screen layout) it draws one of its pixels for one of the screen's, a
+    little softer than on a PC, so that it keeps up with the lights.
   * **In 3D:** a drag turns the view, a right drag (or Alt and a drag) moves it, the wheel or + and − zoom it, and
     **3/4**, **Front** (from the audience), **Top** (as the plan) and **Side** go to a ready view (at once when the
     system asks for less motion); the arrow keys turn it too. One finger turns it on a touch screen, two move and
@@ -2139,6 +2142,9 @@ always be played.
 
 A page fits the window on a PC and on a tablet held sideways. On a phone the squares stay big enough for a
 finger, and the page scrolls sideways; a page of fewer squares across scrolls less, or not at all. Several fingers work at once: hold the blinders and move a slider.
+A dotted strip stands at the right edge of the controls on a phone: a finger dragged on it scrolls the page up and
+down and the controls sideways, where a drag on a key would press it or move a fader. A finger that goes on past
+the first or the last column stays on the page: it does not take the browser back.
 
 ### Keys, MIDI and OSC
 

@@ -16,7 +16,7 @@
       </select>
     } @else {
       <input
-        type="number"
+        lmNumberField
         min="1"
         [max]="store.channelCount()"
         [attr.aria-label]="label() + ': channel'"
@@ -30,7 +30,7 @@
   <label [for]="fieldId() + '-level'">At the level</label>
   <input
     [id]="fieldId() + '-level'"
-    type="number"
+    lmNumberField
     min="1"
     max="255"
     [value]="target().value"

@@ -37,6 +37,7 @@ import {
   MAX_EFFECT_SWINGS,
   MIN_EFFECT_POINTS,
 } from '../effects';
+import { NumberField } from '../../shared/number-field';
 
 /** The fields of a layer that are typed as numbers. */
 type NumberKey = 'blocks' | 'wings' | 'pointX' | 'pointY' | 'panSwings' | 'tiltSwings';
@@ -65,7 +66,7 @@ type SlideKey =
  * follows the shape) the editor gives the effect. The tab chosen stays while other layers and effects are chosen.
  */
 @Component({
-  imports: [EffectGlyph, EffectPath, Fader, Knob, SoundInputSelect],
+  imports: [NumberField, EffectGlyph, EffectPath, Fader, Knob, SoundInputSelect],
   selector: 'lm-effect-layer-fields',
   // the inputs and keys it shares with the other editors, and its own rows
   styleUrls: ['../../shared/editor-form.css', './effect-layer-fields.css'],

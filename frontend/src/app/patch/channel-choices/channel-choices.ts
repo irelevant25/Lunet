@@ -40,6 +40,8 @@ import { ColorPick, ColorPicker, WheelSlot } from '../../shared/color-picker/col
 import { DialogDismiss } from '../../shared/dialog-dismiss';
 import { pageZoom } from '../../shared/zoom';
 import { channelOwners } from '../patch';
+import { NumberField } from '../../shared/number-field';
+import { levelFrom } from '../../shared/levels';
 
 /**
  * What a press on a marker of the Patch view's faders opens the choices of: one channel, or the colors of a cell of a
@@ -114,7 +116,7 @@ function boundsOf(light: StageLight): ChoicesView['bounds'] {
  */
 @Component({
   host: { '(window:resize)': 'onResize()' },
-  imports: [ColorPicker, DialogDismiss, PositionPad],
+  imports: [NumberField, ColorPicker, DialogDismiss, PositionPad],
   selector: 'lm-channel-choices',
   styleUrl: './channel-choices.css',
   templateUrl: './channel-choices.html',
@@ -328,7 +330,8 @@ export class ChannelChoices {
   protected typeLevel(event: Event): void {
     this.typed = false;
     const field = event.target as HTMLInputElement;
-    const typed = Number(field.value);
+    // a per cent too ("50%"); a number past full is held at full
+    const typed = levelFrom(field.value) ?? Number(field.value);
     if (field.value.trim() === '' || !Number.isFinite(typed)) {
       field.value = String(this.view()?.level ?? 0);
       return;

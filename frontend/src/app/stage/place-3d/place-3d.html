@@ -6,7 +6,7 @@
       <input
         id="place-height"
         class="number"
-        type="number"
+        lmNumberField
         step="0.05"
         [min]="minHeight"
         [max]="maxHeight"
@@ -44,7 +44,7 @@
         />
         <input
           class="number"
-          type="number"
+          lmNumberField="whole"
           min="-90"
           max="90"
           step="1"
@@ -91,7 +91,7 @@
         />
         <input
           class="number"
-          type="number"
+          lmNumberField="whole"
           min="1"
           [max]="maxBeam"
           step="1"
@@ -110,7 +110,7 @@
         <input
           id="light-pan-range"
           class="number"
-          type="number"
+          lmNumberField="whole"
           min="1"
           [max]="maxPanRange"
           step="1"
@@ -121,7 +121,7 @@
         />
         <input
           class="number"
-          type="number"
+          lmNumberField="whole"
           min="1"
           [max]="maxTiltRange"
           step="1"

@@ -5,6 +5,7 @@ import { noteInOneLine } from '../../desk/notes';
 import { channelLabel } from '../../desk/universes';
 import { KEY_TARGETS, target as makeTarget, TargetKind, UNNUMBERED } from '../console';
 import type { ConsoleTarget } from '../console';
+import { NumberField } from '../../shared/number-field';
 
 /** A choice of a list: its value and what it says. */
 interface Choice {
@@ -19,6 +20,7 @@ interface Choice {
  * has the level it puts the channel at.
  */
 @Component({
+  imports: [NumberField],
   selector: 'lm-target-field',
   styleUrl: './target-field.css',
   templateUrl: './target-field.html',

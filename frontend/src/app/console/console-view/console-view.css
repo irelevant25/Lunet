@@ -224,8 +224,42 @@ h2 {
 :host(.phone) .room {
   place-content: start;
   overflow-x: auto;
+  /* a finger that goes on past its first or last column stays in it: it does not take the browser back a page */
+  overscroll-behavior-x: contain;
 }
 
 :host(.phone) .grid {
-  --grid-w: max(var(--room-w, 100vw), var(--columns, 16) * 46px);
+  /* the strip that scrolls takes 28 pixels at the right */
+  --grid-w: max(var(--room-w, 100vw) - 28px, var(--columns, 16) * 46px);
+}
+
+/* the strip that scrolls: only on a phone, at the right edge of the room as it scrolls sideways, as
+   high as the grid, over the controls that pass under it (the grid has a column of its own for it at its end, so
+   that the last controls come out); it presses nothing, so a finger dragged on it scrolls the grid sideways and the
+   page up and down */
+.scroll-strip {
+  display: none;
+}
+
+:host(.phone) .room {
+  grid-template-columns: max-content 28px;
+}
+
+:host(.phone) .grid {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+:host(.phone) .scroll-strip {
+  display: block;
+  position: sticky;
+  right: 0;
+  z-index: 4;
+  grid-column: 2;
+  grid-row: 1;
+  border-left: 1px solid var(--edge);
+  background:
+    radial-gradient(circle, var(--legend-dim) 1.5px, transparent 2px) center top / 28px 14px repeat-y,
+    var(--panel);
+  touch-action: pan-x pan-y;
 }

@@ -191,7 +191,7 @@ input,
   font: inherit;
 }
 
-input[type='number'] {
+input[lmNumberField] {
   width: 3.6em;
 }
 

@@ -35,7 +35,7 @@
         <label class="name" for="effect-speed" [title]="tips.speed">BPM</label>
         <input
           id="effect-speed"
-          type="number"
+          lmNumberField
           min="0.5"
           max="600"
           step="0.5"
@@ -74,7 +74,7 @@
           >In
           <input
             id="effect-fade-in"
-            type="number"
+            lmNumberField
             min="0"
             max="999.9"
             step="0.1"
@@ -88,7 +88,7 @@
           >Out
           <input
             id="effect-fade-out"
-            type="number"
+            lmNumberField
             min="0"
             max="999.9"
             step="0.1"
@@ -123,7 +123,7 @@
       <div class="pair">
         <input
           id="effect-times"
-          type="number"
+          lmNumberField
           min="0"
           [attr.max]="maxTimes"
           aria-label="How many times it runs, 0 for ever"

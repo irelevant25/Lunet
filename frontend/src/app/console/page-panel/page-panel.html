@@ -13,8 +13,7 @@
   <div class="size" role="group" aria-labelledby="console-page-grid">
     <input
       id="console-page-columns"
-      type="number"
-      inputmode="numeric"
+      lmNumberField="whole"
       [min]="reach().columns"
       [max]="maxColumns"
       [value]="page.columns"
@@ -26,8 +25,7 @@
     <label for="console-page-columns">across</label>
     <input
       id="console-page-rows"
-      type="number"
-      inputmode="numeric"
+      lmNumberField="whole"
       [min]="reach().rows"
       [max]="maxRows"
       [value]="page.rows"

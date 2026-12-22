@@ -16,7 +16,7 @@ import {
   worldOf,
 } from './rig3d';
 import { resized } from '../stage-lights';
-import { armOf, hitSurfaces, sceneOf } from './scene3d';
+import { armOf, hitSurfaces, sceneBaseOf, sceneOf } from './scene3d';
 import {
   alongAxis,
   angleToward,
@@ -156,6 +156,27 @@ describe('the scene the 3D view draws', () => {
     expect(thick.hazers.length).toBe(1);
     // without a hazer the air shows beams a little
     expect(sceneOf(plan([]), new Map()).haze).toBeCloseTo(0.35);
+  });
+
+  it('keeps the room, the trusses and the stands from frame to frame: only the light is worked out anew', () => {
+    const p = plan([
+      light(1, 'DRGB', [place({ height: 4, hang: 'hanging', tilt: -90 })]),
+      light(2, 'DRGB', [place({ x: 2, height: 2, stand: true })]),
+      light(3, 'XX', [place({ x: 4 })], { name: 'Hazer' }),
+    ]);
+    const base = sceneBaseOf(p);
+    const live = new Map([
+      [1, red],
+      [3, { cells: [], level: 0.5, pan: null, tilt: null }],
+    ]);
+    const kept = sceneOf(p, live, base);
+    expect(kept).toEqual(sceneOf(p, live)); // the same scene as one built whole
+    expect(kept.stands).toBe(base.stands);
+    // the next frame: other light, the same room
+    const next = sceneOf(p, new Map([[1, { ...red, cells: [[0, 0, 1]] }]]), base);
+    expect(next.lights[0].rgb).toEqual([0, 0, 1]);
+    expect(next.haze).toBeCloseTo(0.35);
+    expect(base.parts.length).toBe(sceneBaseOf(p).parts.length); // a frame adds nothing to what is kept
   });
 
   it('a beam meets the deck, the floor of the hall beside it, or the wall behind it', () => {

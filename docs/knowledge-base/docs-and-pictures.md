@@ -37,8 +37,12 @@
   suddenly.
 - Windows close by a press outside them (`shared/dialog-dismiss.ts`) or their X; a delete X is red; the value
   stands above every fader; page keys stay in sight (`shared/pressed-in-sight.ts`).
-- No size container around anything that changes every frame (`shared/measured-width.ts` instead): one around
-  the rows of faders restyled every strip about ten times a frame, and the faders lagged.
+- No size container around anything that changes every frame (`shared/measured-width.ts` instead, with
+  `lmMeasuredHeight` for a height too): one around the rows of faders restyled every strip about ten times a
+  frame, and the faders lagged. A canvas draws when what it shows changed, not at every frame of the screen.
+- A number is typed in a text field with `lmNumberField` (`shared/number-field.ts`; `="whole"` for whole
+  numbers): never `type="number"`, whose comma went by the browser's language and where the wheel changed a field that
+  had the focus. A level typed by a person goes through `levelFrom` (`shared/levels.ts`): 0 to 255, or a per cent.
 - At most three flashes a second (WCAG 2.3.1), and less motion when the system asks for it; angular-eslint's
   template rules for accessibility run in CI.
 - A component's styles have a budget of 4 kB: shared rules go to `styles.css` or `shared/*.css`. Before rewriting

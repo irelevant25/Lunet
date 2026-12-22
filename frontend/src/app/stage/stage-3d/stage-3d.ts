@@ -34,7 +34,7 @@ import {
 } from '../three-d/rig-edit';
 import { LiveLight, deckOf, facingOf, formIn3d, hangOf, heightOf, planOf, tiltOf } from '../three-d/rig3d';
 import { lightOfDragType } from '../stage-panel/stage-panel';
-import { LightPick, Scene, framingOf, keyOf, sceneOf } from '../three-d/scene3d';
+import { LightPick, Scene, framingOf, keyOf, sceneBaseOf, sceneOf } from '../three-d/scene3d';
 
 /** The ready views of the 3D view. */
 export type View3d = 'three-quarter' | 'front' | 'top' | 'side';
@@ -172,7 +172,9 @@ export class Stage3d {
   /** The plan as a drag in Edit has it, until it is let go; null while nothing is dragged. */
   private readonly draft = signal<StagePlan | null>(null);
   private readonly shown = computed(() => this.draft() ?? this.plan());
-  private readonly scene = computed(() => sceneOf(this.shown(), this.live()));
+  // the room, the trusses and the stands are kept while only the light changes, 30 times a second
+  private readonly sceneBase = computed(() => sceneBaseOf(this.shown()));
+  private readonly scene = computed(() => sceneOf(this.shown(), this.live(), this.sceneBase()));
   private readonly chosenKeys = computed(() => new Set(this.chosen().map(keyOf)));
 
   /** What screen readers hear of the view. */
@@ -280,7 +282,10 @@ export class Stage3d {
 
   private resize(): void {
     const box = this.surface().nativeElement.getBoundingClientRect();
-    this.ratio = Math.min(2, window.devicePixelRatio || 1);
+    // one pixel for one on a phone or a tablet (the mobile layout): each pixel is lit by up to 24 lights, and two or three
+    // pixels of the screen for one cost four to nine times the work, for little more to see on a small screen
+    const mobile = document.documentElement.classList.contains('mobile');
+    this.ratio = mobile ? 1 : Math.min(2, window.devicePixelRatio || 1);
     this.width = Math.max(1, box.width);
     this.height = Math.max(1, box.height);
     const w = Math.round(this.width * this.ratio);

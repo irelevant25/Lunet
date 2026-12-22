@@ -22,6 +22,7 @@ import {
 } from '../../desk/desk-types';
 import { EFFECT_INDEPENDENT_COUNT } from '../../effects/effects';
 import { SOUND_INDEPENDENT_COUNT } from '../../sounds/sounds';
+import { NumberField } from '../../shared/number-field';
 
 /** How often the autosave can keep the work, in seconds: as the desk program offers it. */
 const AUTOSAVE_INTERVALS: readonly number[] = [5, 30, 60, 300];
@@ -39,6 +40,7 @@ const AUTOSAVE_INTERVALS: readonly number[] = [5, 30, 60, 300];
  * fields of the main view back to how they are at first, as the panel of the views has it.
  */
 @Component({
+  imports: [NumberField],
   selector: 'lm-main-view-panel',
   styleUrl: './main-view-panel.css',
   templateUrl: './main-view-panel.html',

@@ -5,6 +5,7 @@ import { typeOf } from '../../fixtures/fixtures';
 import { withLight, withPlace } from '../stage-lights';
 import { keptHeight, placedOnFloor, placedOnTruss, shownHeight, trussName } from '../three-d/rig-edit';
 import { DEFAULT_PAN_RANGE, DEFAULT_TILT_RANGE, beamOf, floorUnder, formIn3d, tiltOf } from '../three-d/rig3d';
+import { NumberField } from '../../shared/number-field';
 
 const HANGS: readonly { readonly hang: LightHang; readonly label: string; readonly title: string }[] = [
   { hang: 'upright', label: 'Upright', title: 'It stands on its base, as on the floor' },
@@ -20,6 +21,7 @@ const HANGS: readonly { readonly hang: LightHang; readonly label: string; readon
  * go, and a double click on it puts it back to the usual one. The 3D view draws all of it; the plan does not.
  */
 @Component({
+  imports: [NumberField],
   selector: 'lm-place-3d',
   styleUrls: ['../stage-form.css', './place-3d.css'],
   templateUrl: './place-3d.html',

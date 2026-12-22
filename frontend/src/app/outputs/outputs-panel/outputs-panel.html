@@ -126,7 +126,7 @@
                     <!-- the three parts stay together: in a narrow column they go under the word, not apart -->
                     <span class="together">
                       <input
-                        type="number"
+                        lmNumberField
                         min="0"
                         [max]="partMax('net')"
                         [value]="part(row, 'net')"
@@ -134,7 +134,7 @@
                         [attr.aria-label]="'Net of ' + row.label"
                         (change)="onPart(row, 'net', $event)"
                       />:<input
-                        type="number"
+                        lmNumberField
                         min="0"
                         [max]="partMax('subNet')"
                         [value]="part(row, 'subNet')"
@@ -142,7 +142,7 @@
                         [attr.aria-label]="'Sub-Net of ' + row.label"
                         (change)="onPart(row, 'subNet', $event)"
                       />:<input
-                        type="number"
+                        lmNumberField
                         min="0"
                         [max]="partMax('universe')"
                         [value]="part(row, 'universe')"
@@ -157,7 +157,7 @@
                       Universe
                       <input
                         class="wide"
-                        type="number"
+                        lmNumberField
                         min="1"
                         [max]="maxUniverse"
                         [value]="address(row)"
@@ -171,7 +171,7 @@
                         priority
                         <input
                           class="wide"
-                          type="number"
+                          lmNumberField
                           min="0"
                           [max]="maxPriority"
                           [value]="row.view?.plan?.priority"

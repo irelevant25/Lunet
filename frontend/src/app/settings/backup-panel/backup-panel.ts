@@ -6,6 +6,7 @@ import type { BackupFileView, BackupSetup } from '../../desk/hub-contract';
 import { DeskBackups } from '../../project/desk-backups';
 import { ConfirmDialog } from '../../shared/confirm-dialog/confirm-dialog';
 import { fileSize } from '../../shared/file-size';
+import { NumberField } from '../../shared/number-field';
 
 /** The most backups a folder keeps (BackupSetup.MaxKeep of the desk program). */
 const MAX_KEEP = 1000;
@@ -18,7 +19,7 @@ const MAX_KEEP = 1000;
  * time and size and Delete, which asks first.
  */
 @Component({
-  imports: [ConfirmDialog, DatePipe],
+  imports: [NumberField, ConfirmDialog, DatePipe],
   selector: 'lm-backup-panel',
   styleUrl: './backup-panel.css',
   templateUrl: './backup-panel.html',

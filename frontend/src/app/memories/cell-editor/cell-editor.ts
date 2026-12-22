@@ -9,6 +9,8 @@ import {
 } from '@angular/core';
 import { MAX_LEVEL } from '../../desk/desk-types';
 import { NOTE_LINE_LENGTH, joinNote, splitNote } from '../../desk/notes';
+import { NumberField } from '../../shared/number-field';
+import { levelFrom } from '../../shared/levels';
 
 /** What was typed into a cell of the Memories view's table. */
 export interface CellEdit {
@@ -23,6 +25,7 @@ export interface CellEdit {
  * what was typed; Escape changes nothing. The view lays it over the cell.
  */
 @Component({
+  imports: [NumberField],
   host: {
     role: 'group',
     '[attr.aria-label]': 'channelName() + " in memory " + memory()',
@@ -94,7 +97,8 @@ export class CellEditor {
     }
 
     const [level, first, second] = Array.from(this.host.querySelectorAll('input'));
-    const typed = Math.round(Number(level?.value));
+    // a per cent too ("50%"); a number past full is held at full
+    const typed = levelFrom(level?.value ?? '') ?? Math.round(Number(level?.value));
     const kept =
       level?.value.trim() !== '' && Number.isFinite(typed)
         ? Math.min(MAX_LEVEL, Math.max(0, typed))

@@ -2,7 +2,6 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  Injector,
   afterNextRender,
   computed,
   effect,
@@ -28,7 +27,9 @@ import {
   mapSquare,
   momentOfRound,
   roundOf,
+  sameMoment,
 } from './effect-plan-drawing';
+import { NumberField } from '../../shared/number-field';
 
 /** While the effect keeps changing, the preview asks the desk program for a new round at most this often. */
 const PREVIEW_ASK_MS = 100;
@@ -50,6 +51,7 @@ const MOST_FLASHES = 2.5;
  * keeps it.
  */
 @Component({
+  imports: [NumberField],
   selector: 'lm-effect-plan',
   styleUrl: './effect-plan.css',
   templateUrl: './effect-plan.html',
@@ -230,29 +232,36 @@ export class EffectPlan {
       this.playbackAt = performance.now();
     });
 
-    let frame = 0;
-    const injector = inject(Injector);
-    afterNextRender(() => {
-      if (this.still) {
-        // with reduced motion: drawn again when something changes, not every frame
-        effect(
-          () => {
-            this.round();
-            this.center();
-            this.mapShown();
-            this.draw();
-          },
-          { injector },
-        );
-        return;
-      }
-      const draw = () => {
-        this.draw();
-        frame = requestAnimationFrame(draw);
-      };
-      draw();
+    // Drawn when its moment, what it shows or its size changed, not on every frame: a round that stands still (none
+    // yet, its times run, a speed of 0, one moment only, or with reduced motion) costs nothing while it stands.
+    effect(() => {
+      this.round();
+      this.center();
+      this.mapShown();
+      this.store.stage();
+      this.settings.colors();
+      this.changed = true;
     });
-    inject(DestroyRef).onDestroy(() => cancelAnimationFrame(frame));
+    const sizes = typeof ResizeObserver === 'function' ? new ResizeObserver(() => (this.changed = true)) : null;
+    effect((onCleanup) => {
+      const map = this.mapCanvas()?.nativeElement;
+      if (!map || !sizes) return;
+      sizes.observe(map);
+      onCleanup(() => sizes.unobserve(map));
+    });
+    let frame = 0;
+    afterNextRender(() => {
+      sizes?.observe(this.planCanvas().nativeElement);
+      const loop = (now: number) => {
+        this.drawIfMoved(now);
+        frame = requestAnimationFrame(loop);
+      };
+      frame = requestAnimationFrame(loop);
+    });
+    inject(DestroyRef).onDestroy(() => {
+      cancelAnimationFrame(frame);
+      sizes?.disconnect();
+    });
   }
 
   protected showAll(alone: boolean): void {
@@ -395,13 +404,26 @@ export class EffectPlan {
     return momentOfRound(round, cycles);
   }
 
-  private draw(): void {
+  /** The moment last drawn, and whether what is shown changed otherwise since (the round, the plan, a size, a color). */
+  private drawn: Between | null = null;
+  private changed = true;
+  private effectColor = '';
+
+  /** Draws the preview at this moment, if it is not the one drawn and nothing else changed. */
+  private drawIfMoved(now: number): void {
     const round = this.round();
-    const effectColor =
-      getComputedStyle(document.documentElement).getPropertyValue('--effect').trim() || '#b388ff';
+    const when = round ? this.between(round, now) : STANDING;
+    if (!this.changed && this.drawn && sameMoment(this.drawn, when)) return;
+    if (this.changed || !this.effectColor)
+      this.effectColor = getComputedStyle(document.documentElement).getPropertyValue('--effect').trim() || '#b388ff';
+    this.changed = false;
+    this.drawn = when;
+    this.draw(round, when, this.effectColor);
+  }
+
+  private draw(round: PreviewRound | null, when: Between, effectColor: string): void {
     const plan = this.planCanvas().nativeElement;
     const map = this.mapCanvas()?.nativeElement;
-    const when = round ? this.between(round, performance.now()) : { at: 0, next: 0, part: 0 };
     paintOn(plan, (paint, width, height, ratio) => {
       if (round) drawPlan(paint, round, this.store.stage(), when, width, height, ratio, effectColor);
       else {
@@ -427,6 +449,9 @@ export class EffectPlan {
     }
   }
 }
+
+/** The moment of a preview without a round. */
+const STANDING: Between = { at: 0, next: 0, part: 0 };
 
 // A canvas as big as it shows, in pixels of the screen, and its drawing.
 function paintOn(
