@@ -1861,8 +1861,8 @@ at first, or **Rounded off softly**, a little quieter near full scale and withou
 take: every file ever added stays there until **Clear unused**, which deletes those neither the open project nor
 its steps of Undo and Redo use. A saved project keeps its own sound files in its ZIP and brings them back when it
 is loaded. Lunet takes no new sound file, and no ZIP to import, that would leave less than 1 GB free on the disk
-(the autosave and the show it keeps need room); it reads the room again as the file comes, and takes two files at
-once at most. A kept file that is no longer whole gives way to a good copy when the same sound is added again.
+(the autosave and the show it keeps need room); it reads the room again as the file comes, so that files coming in
+at the same time count each other. A kept file that is no longer whole gives way to a good copy when the same sound is added again.
 
 **LISTEN** plays what goes out once more on a second device of the PC, in stereo: headphones or the
 speakers of the PC, while the device of the sound feeds a mixing desk. Choose that device in the Sound tab

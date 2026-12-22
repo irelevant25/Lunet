@@ -689,7 +689,23 @@ internal sealed class ProjectStore
         return IsZip(file.Name)
             && !file.Name.StartsWith(Backups.Prefix, StringComparison.OrdinalIgnoreCase)
             && !file.Name.StartsWith(Backups.OldPrefix, StringComparison.OrdinalIgnoreCase)
-            && ProjectZip.HoldsProject(file.FullName);
+            && HoldsProject(file);
+    }
+
+    // Whether the ZIPs of the folder hold a project, by their path, with their size and time then: a ZIP is opened
+    // again only when it changed. Load opened every ZIP of the folder each time, which a cloud drive with files on
+    // demand may have to fetch first (the review's F14).
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (long Length, DateTime Written, bool Holds)> _zipsSeen =
+        new(StringComparer.OrdinalIgnoreCase);
+
+    private bool HoldsProject(FileInfo file)
+    {
+        if (_zipsSeen.TryGetValue(file.FullName, out var seen) && seen.Length == file.Length && seen.Written == file.LastWriteTimeUtc)
+            return seen.Holds;
+
+        bool holds = ProjectZip.HoldsProject(file.FullName);
+        _zipsSeen[file.FullName] = (file.Length, file.LastWriteTimeUtc, holds);
+        return holds;
     }
 
     private static bool IsZip(string path)

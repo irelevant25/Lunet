@@ -547,6 +547,9 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   show is written once a minute while nothing moves, not never: the time it was kept tells a restarted box. What the
   start could not bring back is said in a notice at the foot of every page that comes in, for the whole run. Save names the
   sound files it went without in a longer notice.
+- **F14, decided here:** the Load list opens a ZIP again only when it changed. The backups keep one ZIP each, with its
+  sound files, as the owner chose: keeping each sound once beside them would make a backup depend on that folder
+  (Import needs the files in the ZIP), so it waits for the owner's word.
 - **Earlier versions (F13), decided here:** the last three versions of each project, in "Earlier versions" beside its
   file (the review's own suggestion), set aside as the new file takes their place; the Earlier tab of Load brings one
   back as its project, not saved, so that Save makes it the project again.

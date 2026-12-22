@@ -586,6 +586,25 @@ public sealed class ProjectStoreTests : IDisposable
     }
 
     [Fact]
+    public void TheListOpensAZipOnlyWhenItChanged()
+    {
+        // Load opened every ZIP of the folder each time, which a cloud drive with files on demand may have to fetch first
+        _store.Save("Show");
+        string show = Path.Combine(_folder.FullName, "Show.zip");
+        Assert.Contains(_store.List().Projects, entry => entry.Name == "Show");
+
+        // held shut by another program now: not opened again, and still listed while it is as it was
+        using (new FileStream(show, FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.Contains(_store.List().Projects, entry => entry.Name == "Show");
+
+        // a ZIP that changed is looked into again: this one holds no project any more
+        File.Delete(show);
+        using (System.IO.Compression.ZipArchive zip = System.IO.Compression.ZipFile.Open(show, System.IO.Compression.ZipArchiveMode.Create))
+            zip.CreateEntry("other.txt");
+        Assert.DoesNotContain(_store.List().Projects, entry => entry.Name == "Show");
+    }
+
+    [Fact]
     public void SaveKeepsTheLastThreeVersionsOfAProjectAndOneComesBackUnsaved()
     {
         // a wrong Save over a good show had no way back without a folder of backups

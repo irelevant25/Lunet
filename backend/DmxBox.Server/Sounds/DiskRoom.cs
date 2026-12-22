@@ -3,19 +3,18 @@ namespace DmxBox.Server.Sounds;
 /// <summary>
 /// The room a file coming in (a sound, a ZIP to import) must leave free on its disk: <see cref="KeepFree"/>, for the
 /// autosave, the kept show and Save, which a full disk stopped. The room is read again as the file comes, every
-/// <see cref="ReadAgainEvery"/>, so that what other files coming in at the same time wrote is counted: two uploads
-/// that both read the room at their start filled the disk together (the review of batch 8d). At most two files come in
-/// at once; others wait their turn.
+/// <see cref="ReadAgainEvery"/>, so that what other files coming in at the same time wrote is counted: uploads that
+/// all read the room at their start filled the disk together (the review of batch 8d). Nothing waits for another file:
+/// a slow sender that held a place made every other upload wait, and Load, which takes sounds in the same way (the
+/// review of batch 8e). Each file coming in at the same time can go past the room by one stretch at most.
 /// </summary>
 internal static class DiskRoom
 {
     /// <summary>How much of the disk a file coming in must leave free: 1 GB.</summary>
     public const long KeepFree = 1L << 30;
 
-    /// <summary>How often the room is read again while a file comes in.</summary>
-    public const long ReadAgainEvery = 16L << 20;
-
-    private static readonly SemaphoreSlim AtOnce = new(2);
+    /// <summary>How often the room is read again while a file comes in: a quick question to the system.</summary>
+    public const long ReadAgainEvery = 256L << 10;
 
     /// <summary>The room left on the disk of a folder, in bytes; null where it cannot be told (a share of the network).</summary>
     /// <param name="folder">The folder, which exists.</param>
@@ -49,44 +48,36 @@ internal static class DiskRoom
         Stream from, Stream to, string folder, long most, string what, Func<long?>? room, Action<byte[], int>? seen, CancellationToken cancel)
     {
         Func<long?> roomOf = room ?? (() => Of(folder));
-        await AtOnce.WaitAsync(cancel);
-        try
+        byte[] buffer = new byte[81920];
+        long total = 0;
+        long readAt = 0;
+        long? limit = null;   // how far the file may go: what it wrote before the room was read, and that room less KeepFree
+        bool asked = false;
+        int read;
+        while ((read = await from.ReadAsync(buffer, cancel)) > 0)
         {
-            byte[] buffer = new byte[81920];
-            long total = 0;
-            long readAt = 0;
-            long? limit = null;   // how far the file may go: what it wrote before the room was read, and that room less KeepFree
-            bool asked = false;
-            int read;
-            while ((read = await from.ReadAsync(buffer, cancel)) > 0)
+            if (!asked || total - readAt >= ReadAgainEvery)
             {
-                if (!asked || total - readAt >= ReadAgainEvery)
-                {
-                    long? free = roomOf();
-                    limit = free is long left ? total + left - KeepFree : null;
-                    readAt = total;
-                    asked = true;
-                }
-
-                total += read;
-                if (total > most)
-                    throw new DeskException($"{Capital(what)} is bigger than {most >> 20} MB.");
-                if (limit is long upTo && total > upTo)
-                {
-                    throw new DeskException(
-                        $"The disk has too little room for {what}: Lunet keeps {KeepFree >> 30} GB of it free for the autosave and the show it keeps. Clear the sound files nothing uses (Settings, Sound) or make room on the disk.");
-                }
-
-                seen?.Invoke(buffer, read);
-                await to.WriteAsync(buffer.AsMemory(0, read), cancel);
+                long? free = roomOf();
+                limit = free is long left ? total + left - KeepFree : null;
+                readAt = total;
+                asked = true;
             }
 
-            return total;
+            total += read;
+            if (total > most)
+                throw new DeskException($"{Capital(what)} is bigger than {most >> 20} MB.");
+            if (limit is long upTo && total > upTo)
+            {
+                throw new DeskException(
+                    $"The disk has too little room for {what}: Lunet keeps {KeepFree >> 30} GB of it free for the autosave and the show it keeps. Clear the sound files nothing uses (Settings, Sound) or make room on the disk.");
+            }
+
+            seen?.Invoke(buffer, read);
+            await to.WriteAsync(buffer.AsMemory(0, read), cancel);
         }
-        finally
-        {
-            AtOnce.Release();
-        }
+
+        return total;
     }
 
     private static string Capital(string what) => what.Length > 0 && char.IsLower(what[0]) ? char.ToUpperInvariant(what[0]) + what[1..] : what;
