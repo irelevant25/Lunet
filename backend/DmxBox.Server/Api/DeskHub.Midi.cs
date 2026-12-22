@@ -114,6 +114,19 @@ internal partial class DeskHub
     }
 
     /// <summary>
+    /// OSC from other devices of the network: none at first (the port listens on the PC's own address alone); with
+    /// <paramref name="network"/> on, while LAN is on too, from any device, or only from the addresses named (kept in
+    /// osc.json). Only on the PC.
+    /// </summary>
+    /// <param name="network">True to take OSC from the network as well.</param>
+    /// <param name="senders">The addresses that may send, parted by commas ("192.168.1.20, 192.168.1.21"); empty for any.</param>
+    public MidiState SetOscNetwork(bool network, string senders)
+    {
+        RequireLocal("OSC can only be set on the PC.");
+        return _osc.SetNetwork(network, senders);
+    }
+
+    /// <summary>
     /// Where the timecode from outside comes from, which cues of the stack can come at (kept in timecode.json):
     /// "off", "midi" (MIDI timecode from the MIDI devices the desk uses) or "artnet" (Art-Net timecode on UDP
     /// port 6454). Only on the PC.

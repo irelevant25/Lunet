@@ -15,14 +15,32 @@ Group=lunet
 # audio: the sound cards and MIDI ports; dialout: the USB DMX interfaces
 SupplementaryGroups=audio dialout
 WorkingDirectory=/opt/lunet
+# A folder of its own for what comes in (an imported pack can be gigabytes): /tmp is memory on some systems.
+ExecStartPre=/bin/mkdir -p /var/lib/lunet/tmp
 ExecStart=/opt/lunet/lunet --Lan:OnAtStart=true --Guard:On=true
 Restart=on-failure
 RestartSec=3
-# The shows, settings and sounds are kept in the service's home, /var/lib/lunet.
+# The shows, settings and sounds are kept in the service's home, /var/lib/lunet, which only the service can
+# read: the LAN password and the key of the cookies are there.
 Environment=DOTNET_CLI_TELEMETRY_OPTOUT=1
+Environment=TMPDIR=/var/lib/lunet/tmp
+UMask=0077
+# What the desk may do on the system: write only in its home, nothing of the kernel. The sound cards, MIDI
+# ports and USB interfaces in /dev stay open to it (no device list: ProtectClock and PrivateDevices would
+# shut them), and the JIT of .NET needs memory it may write and run.
 NoNewPrivileges=true
 PrivateTmp=true
-ProtectSystem=full
+ProtectSystem=strict
+ReadWritePaths=/var/lib/lunet
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictSUIDSGID=true
+LockPersonality=true
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
 
 [Install]
 WantedBy=multi-user.target

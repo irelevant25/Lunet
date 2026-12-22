@@ -18,9 +18,15 @@ public sealed class OscHubTests
 
         JsonElement state = await ui.InvokeAsync("SetOsc", true, port);
         Assert.Equal(
-            $$"""{"on":true,"port":{{port}},"state":"listening","problem":null}""",
+            $$"""{"on":true,"port":{{port}},"state":"listening","problem":null,"network":false,"senders":""}""",
             state.GetProperty("osc").GetRawText());
         Assert.Equal(state.GetProperty("osc").GetRawText(), (await ui.InvokeAsync("GetMidi")).GetProperty("osc").GetRawText());
+
+        // the network and its senders, as a page on the PC sets them
+        JsonElement network = (await ui.InvokeAsync("SetOscNetwork", true, "192.168.1.20")).GetProperty("osc");
+        Assert.Equal((true, "192.168.1.20"), (network.GetProperty("network").GetBoolean(), network.GetProperty("senders").GetString()));
+        await Assert.ThrowsAsync<HubCallException>(() => ui.InvokeAsync("SetOscNetwork", true, "192.168"));
+        await ui.InvokeAsync("SetOscNetwork", false, "");
 
         using var sender = new UdpClient(AddressFamily.InterNetwork);
         await sender.SendAsync(OscPacket.Write("/lunet/fader/channel/5", 200), new IPEndPoint(IPAddress.Loopback, port));

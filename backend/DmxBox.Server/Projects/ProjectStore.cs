@@ -28,7 +28,12 @@ internal sealed class ProjectStore
     private const string JsonEnding = ".json";
     private const string NewProjectName = "Untitled";
 
+    // The fields, for a moment at a time: every change of every page asks whether the project is unsaved.
     private readonly Lock _lock = new();
+
+    // One save or load at a time. The long work with files (a ZIP of a gigabyte of sounds) is done under it and outside
+    // _lock: under that one, every page's changes waited for a save to end, and their answers with them.
+    private readonly Lock _work = new();
     private readonly Desk _desk;
 
     // The folder of the example projects that come with the program; null for none.
@@ -217,18 +222,27 @@ internal sealed class ProjectStore
         if (_examples is null || !Examples().Contains(name, StringComparer.Ordinal))
             throw new DeskException($"There is no example \"{name}\".");
 
-        lock (_lock)
+        lock (_work)
         {
             string path = Path.Combine(_examples, name + JsonEnding);
             ProjectContent content = ReadProject(name, path);
-            _savedChanges = _desk.ReplaceProject(content);
-            _name = name;
-            _path = null;
-            _recovered = null;
-            RememberLast(example: name);
-            Opened?.Invoke(_name);
-            return CurrentInfo();
+            lock (_lock)
+                return Opening(content, name, null, example: name);
         }
+    }
+
+    // Under both locks: the desk takes a project read from a file, which is the open one from now on.
+    private ProjectInfo Opening(ProjectContent content, string name, string? path, string? example = null)
+    {
+        _savedChanges = _desk.ReplaceProject(content);
+        _name = name;
+        _path = path;
+        _recovered = null;
+        RememberLast(example);
+        if (path is not null)
+            RememberRecent(path);
+        Opened?.Invoke(_name);
+        return CurrentInfo();
     }
 
     /// <summary>
@@ -338,6 +352,7 @@ internal sealed class ProjectStore
     /// <returns>The new project.</returns>
     public ProjectInfo StartNew()
     {
+        lock (_work)
         lock (_lock)
         {
             _savedChanges = _desk.StartNewProject();
@@ -361,24 +376,34 @@ internal sealed class ProjectStore
     /// <returns>The project after the save.</returns>
     public ProjectInfo Save(string? name)
     {
-        lock (_lock)
+        lock (_work)
         {
-            string path = name is null ? Path.ChangeExtension(CurrentPath(), ProjectZip.Ending) : PathOf(name);
+            string path;
+            string saved;
+            lock (_lock)
+            {
+                path = name is null ? Path.ChangeExtension(CurrentPath(), ProjectZip.Ending) : PathOf(name);
+                saved = name ?? _name;
+            }
 
             // A project of that name is replaced, as the page asked; a file of that name that is no project is not.
             if (name is not null && File.Exists(path) && !ProjectZip.HoldsProject(path))
                 throw new DeskException($"The projects folder has a file \"{Path.GetFileName(path)}\" that is no project. It stays: choose another name.");
 
+            // the project as it is now; what changes while it is written is not in the file, and counts as unsaved
             (ProjectContent content, long changes) = _desk.GetProject();
-            WriteFile(path, name ?? _name, content);
+            WriteFile(path, saved, content);
 
-            _name = name ?? _name;
-            _path = path;
-            _savedChanges = changes;
-            _recovered = null;
-            RememberLast();
-            RememberRecent(path);
-            return CurrentInfo();
+            lock (_lock)
+            {
+                _name = saved;
+                _path = path;
+                _savedChanges = changes;
+                _recovered = null;
+                RememberLast();
+                RememberRecent(path);
+                return CurrentInfo();
+            }
         }
     }
 
@@ -390,18 +415,12 @@ internal sealed class ProjectStore
     /// <returns>The project after the load.</returns>
     public ProjectInfo Load(string name)
     {
-        lock (_lock)
+        lock (_work)
         {
             string path = ExistingPathOf(name);
             ProjectContent content = ReadProject(name, path);
-            _savedChanges = _desk.ReplaceProject(content);
-            _name = name;
-            _path = path;
-            _recovered = null;
-            RememberLast();
-            RememberRecent(path);
-            Opened?.Invoke(_name);
-            return CurrentInfo();
+            lock (_lock)
+                return Opening(content, name, path);
         }
     }
 
@@ -419,17 +438,11 @@ internal sealed class ProjectStore
             throw new DeskException($"{Path.GetFileName(file)} is no project file: a project is a {ProjectZip.Ending} file (or a {JsonEnding} file of before).");
 
         string name = ProjectName.Suggest(Path.GetFileNameWithoutExtension(file), NewProjectName);
-        lock (_lock)
+        lock (_work)
         {
             ProjectContent content = ReadProject(name, file);
-            _savedChanges = _desk.ReplaceProject(content);
-            _name = name;
-            _path = file;
-            _recovered = null;
-            RememberLast();
-            RememberRecent(file);
-            Opened?.Invoke(_name);
-            return CurrentInfo();
+            lock (_lock)
+                return Opening(content, name, file);
         }
     }
 
@@ -455,6 +468,7 @@ internal sealed class ProjectStore
     public ProjectInfo Import(string name, ProjectContent content)
     {
         ProjectName.Require(name);
+        lock (_work)
         lock (_lock)
         {
             long changes = _desk.ReplaceProject(content);
@@ -488,6 +502,7 @@ internal sealed class ProjectStore
         if (file is not null && !(IsProjectFile(file) && (InFolder(file) || IsRecent(file))))
             file = null;
 
+        lock (_work)
         lock (_lock)
         {
             long changes = _desk.ReplaceProject(content);

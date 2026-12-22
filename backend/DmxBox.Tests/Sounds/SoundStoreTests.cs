@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using NAudio.Wave;
@@ -111,6 +112,88 @@ public sealed class SoundStoreTests : IDisposable
         Assert.True(sent.IsSuccessStatusCode, await sent.Content.ReadAsStringAsync());
         using JsonDocument answer = JsonDocument.Parse(await sent.Content.ReadAsStringAsync());
         return answer.RootElement.GetProperty("hash").GetString()!;
+    }
+
+    [Fact]
+    public async Task AFileOfNoSoundIsRefusedByNameAndNumbersNoSoundHasArePutRight()
+    {
+        var store = new SoundStore(Store);
+
+        // a header that asks for a million samples a second: what is read for it would be as big as it says
+        string huge = Path.Combine(_folder.FullName, "huge.wav");
+        using (var writer = new WaveFileWriter(huge, new WaveFormat(1_000_000, 16, 1)))
+            writer.Write(new byte[2000], 0, 2000);
+        DeskException refused = await Assert.ThrowsAsync<DeskException>(() => AddAsync(store, huge));
+        Assert.StartsWith("\"huge.wav\" cannot be played: It says it has 1000000 samples a second", refused.Message);
+
+        // a file of floats with no numbers and huge ones in it plays them as silence and as the most a sample can be:
+        // the wave and the meter go to the pages as JSON, which has no such numbers
+        string spoiled = Path.Combine(_folder.FullName, "spoiled.wav");
+        using (var writer = new WaveFileWriter(spoiled, WaveFormat.CreateIeeeFloatWaveFormat(48000, 1)))
+        {
+            float[] samples = [.. Enumerable.Range(0, 48000).Select(frame => (frame % 3) switch { 0 => float.NaN, 1 => float.PositiveInfinity, _ => 1e30f })];
+            writer.WriteSamples(samples, 0, samples.Length);
+        }
+
+        SoundFileInfo info = await AddAsync(store, spoiled);
+        SoundWave wave = store.WaveOf(info.Hash)!;
+        Assert.True(double.IsFinite(wave.Loudness!.Value));
+        Assert.Contains("loudness", JsonSerializer.Serialize(wave, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+
+        var mixer = new SoundMixer(48000, 2);
+        mixer.Attach(1, new SoundVoice(new Sound(1, "Spoiled", "spoiled.wav", info.Hash) { Seconds = 1 }, store.PathOf(info.Hash)!, 48000));
+        mixer.SetLevel(1, 1);
+        float[] buffer = new float[4800 * 2];
+        for (int read = 0; read < 3; read++)
+        {
+            mixer.Read(buffer);
+            Assert.All(buffer, sample => Assert.True(float.IsFinite(sample)));
+        }
+
+        Assert.True(double.IsFinite(mixer.Meter.Peak));
+        Assert.True(mixer.Meter.Clipping);
+        mixer.Clear();
+    }
+
+    [Fact]
+    public async Task ALoadTakesASoundTheStoreHasAsItIsAndOneChangedInTheZipAnew()
+    {
+        var sounds = new SoundStore(Store);
+        SoundFileInfo tone = await AddAsync(sounds, Tone("tone.wav", 0.5));
+        var desk = new Desk(new ManualTime());
+        string projects = Path.Combine(_folder.FullName, "projects");
+        var store = new ProjectStore(desk, projects, soundFiles: sounds);
+        desk.SetSound(new Sound(1, "Tone", "tone.wav", tone.Hash) { Seconds = 1 });
+        store.Save("show");
+
+        // the store has it, with the length and the checksum the ZIP gives without reading it: taken as it is
+        int before = sounds.Taken;
+        store.Load("show");
+        Assert.Equal(before, sounds.Taken);
+        Assert.Equal(tone.Hash, Assert.Single(desk.GetSounds()).Hash);
+
+        // changed in the ZIP, as long as before: the ZIP's is what plays now
+        using (ZipArchive archive = ZipFile.Open(Path.Combine(projects, "show.zip"), ZipArchiveMode.Update))
+        {
+            ZipArchiveEntry old = archive.GetEntry("sounds/tone.wav")!;
+            byte[] bytes;
+            using (Stream from = old.Open())
+            using (var copy = new MemoryStream())
+            {
+                from.CopyTo(copy);
+                bytes = copy.ToArray();
+            }
+
+            bytes[^1] ^= 0x10;   // a sample changed, the length the same
+            old.Delete();
+            using Stream to = archive.CreateEntry("sounds/tone.wav", CompressionLevel.NoCompression).Open();
+            to.Write(bytes);
+        }
+
+        store.Load("show");
+        Assert.Equal(before + 1, sounds.Taken);
+        Assert.NotEqual(tone.Hash, Assert.Single(desk.GetSounds()).Hash);
+        Assert.Equal(new FileInfo(sounds.PathOf(tone.Hash)!).Length, new FileInfo(sounds.PathOf(desk.GetSounds()[0].Hash)!).Length);
     }
 
     [Fact]

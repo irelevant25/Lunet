@@ -176,6 +176,11 @@ export class DeskMidi {
     return this.change(() => this.connection.invoke('SetOsc', on, port));
   }
 
+  /** OSC from other devices of the network (while LAN is on), and the addresses that may send; empty for any. */
+  setOscNetwork(network: boolean, senders: string): Promise<void> {
+    return this.change(() => this.connection.invoke('SetOscNetwork', network, senders));
+  }
+
   /** Where the timecode from outside comes from: "off", "midi" or "artnet" (kept in timecode.json on the PC). */
   setTimecode(source: string): Promise<void> {
     return this.change(() => this.connection.invoke('SetTimecode', source));

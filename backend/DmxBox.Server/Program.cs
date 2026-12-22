@@ -764,7 +764,8 @@ internal static class Program
             provider.GetRequiredService<ThisPc>(),
             provider.GetRequiredService<LanAccess>(),
             provider.GetRequiredService<ILanProbe>(),
-            Environment.ProcessPath ?? "Lunet"));
+            Environment.ProcessPath ?? "Lunet",
+            () => [builder.Configuration.GetValue("Timecode:ArtNetPort", ArtNetSender.DefaultPort), provider.GetRequiredService<OscControl>().Port]));
 
         builder.WebHost.ConfigureKestrel(kestrel => kestrel.ConfigureEndpointDefaults(listen => listen.Use(next =>
         {

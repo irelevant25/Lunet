@@ -303,6 +303,10 @@ export class FakeConnection {
       if (this.allowRefusal) throw new Error(this.allowRefusal);
       return (this.lanReach = this.lanReach && { ...this.lanReach, firewall: 'allowed' });
     }
+    if (method === 'TakeBackFromFirewall') {
+      if (this.allowRefusal) throw new Error(this.allowRefusal);
+      return (this.lanReach = this.lanReach && { ...this.lanReach, firewall: 'ask' });
+    }
     if (method === 'NewProject') return { name: 'Untitled', path: null, unsaved: false };
     if (method === 'ImportProject' || method === 'ImportQlcWorkspace') {
       if (this.importRefusal) throw new Error(this.importRefusal);
@@ -438,6 +442,10 @@ export class FakeConnection {
         ...midi,
         osc: { on, port, state: on ? 'listening' : 'off', problem: null },
       });
+    }
+    if (method === 'SetOscNetwork') {
+      const [network, senders] = args as [boolean, string];
+      return (this.midi = { ...midi, osc: { ...midi.osc!, network, senders } });
     }
     if (method === 'SetTimecode') {
       const [source] = args as ['off' | 'midi' | 'artnet'];

@@ -31,10 +31,12 @@ description: Commit and push Lunet to main at the owner's word, as a new version
 5. Follow the run in the background:
    - `gh run list --commit <full 40-character id> --json databaseId,name,status,conclusion`
    - `gh run watch <run id> --exit-status`
-   - Two jobs: `release` (Windows: tests, Lunet.exe, the release) and `linux` after it (the box simulator, the
-     tests on Linux, then `lunet-linux-arm64.tar.gz` and `lunet-linux-x64.tar.gz` added to the release).
-   - `gh release view v0.1.<N> --json assets --jq '.assets[].name'`: Lunet.exe and the two packages. A failed
-     Linux job leaves Lunet.exe alone.
+   - Three jobs: `windows` (tests, Lunet.exe, the notes) and `linux` beside it (the box simulator, the tests on
+     Linux, `lunet-linux-arm64.tar.gz` and `lunet-linux-x64.tar.gz`), both read only; then `publish`, the only one
+     that may write, puts them all out at once with `SHA256SUMS.txt`.
+   - `gh release view v0.1.<N> --json assets --jq '.assets[].name'`: Lunet.exe, the two packages and
+     SHA256SUMS.txt. A failed Linux job leaves Lunet.exe alone (with its checksum); `gh run rerun <id> --failed`
+     adds the packages later and never replaces Lunet.exe.
 6. A failure: `gh run view <id> --log-failed`. A known flaky test (a timing test of the box link failed once on
    GitHub's slower runners) or a one-off hang of the Linux tests (once, 2026-12-09) is cured by
    `gh run rerun <id> --failed`; say so to the owner. Anything else: fix it, which needs their word for a new commit.

@@ -138,16 +138,16 @@ public sealed class ProjectsElsewhereTests : IDisposable
         Assert.True((await pc.InvokeAsync("GetProjects")).GetProperty("canOpenFile").GetBoolean());
 
         // Cancel in the window: nothing opens. It started in the projects folder.
-        Assert.Equal(JsonValueKind.Null, (await pc.InvokeAsync("OpenProjectFile")).ValueKind);
+        Assert.Equal(JsonValueKind.Null, (await pc.AskAsync("OpenProjectFile")).ValueKind);
         Assert.Equal(server.ProjectsFolder, window.StartedIn);
 
         // A file chosen there opens, keeps its place, and is the first of the recent ones, which load by their path.
         window.Chosen = concert;
-        Assert.Equal(concert, (await pc.InvokeAsync("OpenProjectFile")).GetProperty("path").GetString());
+        Assert.Equal(concert, (await pc.AskAsync("OpenProjectFile")).GetProperty("path").GetString());
         JsonElement recent = (await pc.InvokeAsync("GetProjects")).GetProperty("recent");
         Assert.Equal(concert, recent[0].GetProperty("path").GetString());
-        Assert.Equal("Concert", (await pc.InvokeAsync("LoadRecentProject", concert)).GetProperty("name").GetString());
-        var other = await Assert.ThrowsAsync<HubCallException>(() => pc.InvokeAsync("LoadRecentProject", Path.Combine(Stick, "Other.json")));
+        Assert.Equal("Concert", (await pc.AskAsync("LoadRecentProject", concert)).GetProperty("name").GetString());
+        var other = await Assert.ThrowsAsync<HubCallException>(() => pc.AskAsync("LoadRecentProject", Path.Combine(Stick, "Other.json")));
         Assert.Contains("That project is not among the recent ones.", other.Message);
 
         // A phone has no Open file, and cannot ask for one.
@@ -160,7 +160,7 @@ public sealed class ProjectsElsewhereTests : IDisposable
             new FormUrlEncodedContent(new Dictionary<string, string> { ["password"] = server.Lan.Password, ["back"] = "/" }));
         await using HubClient phone = await server.ConnectAsync(cookies);
         Assert.False((await phone.InvokeAsync("GetProjects")).GetProperty("canOpenFile").GetBoolean());
-        var refused = await Assert.ThrowsAsync<HubCallException>(() => phone.InvokeAsync("OpenProjectFile"));
+        var refused = await Assert.ThrowsAsync<HubCallException>(() => phone.AskAsync("OpenProjectFile"));
         Assert.Contains("Only the PC opens files", refused.Message);
     }
 

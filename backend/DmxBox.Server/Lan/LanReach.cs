@@ -82,14 +82,21 @@ internal interface ILanProbe
     FirewallView? Firewall();
 
     /// <summary>
-    /// Asks Windows to let devices in to the program on private and company networks, and on public ones too when
-    /// asked: its rules for incoming connections are put in place of the program's old ones (a rule that keeps
-    /// out wins over one that lets in). Windows asks the owner first.
+    /// Asks Windows to let devices of private and company networks in to the program: at the port of the desk's pages
+    /// (TCP) and at the ports devices send to (UDP: Art-Net, OSC). Its rules for incoming connections are put in
+    /// place of the program's old ones (a rule that keeps out wins over one that lets in). Windows asks the owner
+    /// first.
     /// </summary>
     /// <param name="program">The program's full path.</param>
-    /// <param name="publicToo">True to let devices of public networks in as well.</param>
+    /// <param name="pagePort">The port of the desk's pages.</param>
+    /// <param name="udpPorts">The UDP ports devices send to.</param>
     /// <returns>False when the owner said no.</returns>
-    bool Allow(string program, bool publicToo);
+    bool Allow(string program, int pagePort, IReadOnlyList<int> udpPorts);
+
+    /// <summary>Takes the program's rules for incoming connections away again. Windows asks the owner first.</summary>
+    /// <param name="program">The program's full path.</param>
+    /// <returns>False when the owner said no.</returns>
+    bool TakeBack(string program);
 
     /// <summary>Opens Windows' settings of the network of the adapter, where it is made private or public.</summary>
     /// <param name="adapter">The adapter's name.</param>
@@ -109,7 +116,10 @@ internal sealed class NoLanProbe : ILanProbe
     public FirewallView? Firewall() => null;
 
     /// <inheritdoc />
-    public bool Allow(string program, bool publicToo) => throw new DeskException("Only Windows can be asked to let devices in.");
+    public bool Allow(string program, int pagePort, IReadOnlyList<int> udpPorts) => throw new DeskException("Only Windows can be asked to let devices in.");
+
+    /// <inheritdoc />
+    public bool TakeBack(string program) => throw new DeskException("Only Windows can be asked to let devices in.");
 
     /// <inheritdoc />
     public void OpenNetworkSettings(string adapter) => throw new DeskException("Only Windows has these settings.");
@@ -124,8 +134,12 @@ internal sealed class NoLanProbe : ILanProbe
 /// <param name="lan">LAN: the address devices come in at, and the port.</param>
 /// <param name="probe">Windows.</param>
 /// <param name="program">The desk program's file, a full path (<see cref="Environment.ProcessPath"/>).</param>
-internal sealed class LanReachCheck(ThisPc pc, LanAccess lan, ILanProbe probe, string program)
+internal sealed class LanReachCheck(ThisPc pc, LanAccess lan, ILanProbe probe, string program, Func<IReadOnlyList<int>>? udpPorts = null)
 {
+    /// <summary>What the rules of Allow are for: the network's category that devices come in through.</summary>
+    public const string PublicRefused =
+        "This network is public, and Allow lets devices in on private networks only. Make it private in its settings (Network settings), then Allow.";
+
     // The profile bits of Windows Firewall (NET_FW_PROFILE2_DOMAIN, _PRIVATE, _PUBLIC).
     private const int DomainBit = 1;
     private const int PrivateBit = 2;
@@ -176,7 +190,28 @@ internal sealed class LanReachCheck(ThisPc pc, LanAccess lan, ILanProbe probe, s
         if (!before.Known || !before.CanAllow)
             throw new DeskException($"The desk program cannot ask Windows to let devices in to {before.Program}. Allow it in Windows' firewall settings.");
 
-        if (!probe.Allow(program, publicToo: before.Category == "public"))
+        // Only the doors the desk uses, and on private networks only: a rule of every port of the program on public
+        // networks too let any café's Wi-Fi at every port it ever opens.
+        if (before.Category == "public")
+            throw new DeskException(PublicRefused);
+        if (lan.InUse().Port is not int pagePort)
+            throw new DeskException("The desk program takes no devices of the network at a port now.");
+
+        if (!probe.Allow(program, pagePort, udpPorts?.Invoke() ?? [ArtNetSender.DefaultPort]))
+            throw new DeskException("Windows asked, and the answer was no: nothing changed.");
+
+        return Check();
+    }
+
+    /// <summary>Takes the desk program's rules out of Windows Firewall again (Windows asks the owner first).</summary>
+    /// <returns>The check after it.</returns>
+    /// <exception cref="DeskException">The desk cannot ask, or the owner said no.</exception>
+    public LanReach TakeBack()
+    {
+        LanReach before = Check();
+        if (!before.Known || !before.CanAllow)
+            throw new DeskException($"The desk program cannot ask Windows about {before.Program}. Change it in Windows' firewall settings.");
+        if (!probe.TakeBack(program))
             throw new DeskException("Windows asked, and the answer was no: nothing changed.");
 
         return Check();

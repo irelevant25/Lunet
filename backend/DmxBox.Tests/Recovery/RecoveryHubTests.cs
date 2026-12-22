@@ -92,7 +92,7 @@ public sealed class RecoveryHubTests : IDisposable
             await using HubClient ui = await first.ConnectAsync();
             await ui.InvokeAsync("AddStackStep", ChannelStep(1));
             await ui.InvokeAsync("AddStackStep", ChannelStep(2));
-            await ui.InvokeAsync("SaveProject", "Show");
+            await ui.AskAsync("SaveProject", "Show");
             await ui.InvokeAsync("SetStackLive", true);
             await ui.InvokeAsync("StackPlay");
             await Wait.UntilAsync(() => File.Exists(StateFile) && File.ReadAllText(StateFile).Contains("\"current\":\"2.0\"", StringComparison.Ordinal), "The show was not kept at cue 2.0.");

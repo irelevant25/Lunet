@@ -105,6 +105,41 @@ public sealed class AppUpdateTests : IDisposable
         Assert.False(File.Exists(_self.ExePath + ".new"));
     }
 
+    [Theory]
+    [InlineData("no digest", "GitHub gives no SHA-256 of the Lunet.exe of the release, so it could not be checked: it is not taken.")]
+    [InlineData("elsewhere", "The Lunet.exe of the release lies elsewhere than on GitHub: it is not taken.")]
+    [InlineData("sent on", "GitHub sent the file on to files.example.com, which is not GitHub's: it was not taken.")]
+    public async Task AFileThatCannotBeCheckedOrLiesElsewhereIsNotOffered(string wrong, string message)
+    {
+        _github.Answer = request => request.RequestUri!.Host == "api.github.com"
+            ? Text(wrong switch
+            {
+                "no digest" => ReleaseJson("v0.1.45", noDigest: true),
+                "elsewhere" => ReleaseJson("v0.1.45", url: "https://files.example.com/Lunet.exe"),
+                _ => ReleaseJson("v0.1.45"),
+            })
+            : new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                Content = new ByteArrayContent(NewExe),
+                RequestMessage = new HttpRequestMessage(HttpMethod.Get, "https://files.example.com/Lunet.exe"),   // where it was sent on to
+            };
+        var update = new AppUpdate(new HttpClient(_github), Repository, _self, "0.1.42");
+
+        if (wrong != "sent on")
+        {
+            UpdateInfo info = await update.CheckAsync(CancellationToken.None);
+            Assert.Equal((true, false, message), (info.Newer, info.CanUpdate, info.Why));
+        }
+
+        DeskException refused = await Assert.ThrowsAsync<DeskException>(() => update.InstallAsync(_ => { }, CancellationToken.None));
+        Assert.Equal(message, refused.Message);
+        Assert.Empty(_self.Replaced);
+        Assert.False(File.Exists(_self.ExePath + ".new"));
+        Assert.True(AppUpdate.IsGitHub(new Uri("https://release-assets.githubusercontent.com/x")));
+        Assert.False(AppUpdate.IsGitHub(new Uri("http://github.com/x")));
+        Assert.False(AppUpdate.IsGitHub(new Uri("https://github.com.example.com/x")));
+    }
+
     [Fact]
     public async Task ADeskThatCannotReplaceItselfOnlyTells()
     {
@@ -183,7 +218,7 @@ public sealed class AppUpdateTests : IDisposable
     }
 
     // A release as the API of GitHub gives it, with another file before its Lunet.exe.
-    private static string ReleaseJson(string tag, string? digest = null, long? size = null)
+    private static string ReleaseJson(string tag, string? digest = null, long? size = null, bool noDigest = false, string? url = null)
     {
         return JsonSerializer.Serialize(new
         {
@@ -197,9 +232,9 @@ public sealed class AppUpdateTests : IDisposable
                 new
                 {
                     name = AppUpdate.AssetName,
-                    browser_download_url = $"https://github.com/{Repository}/releases/download/{tag}/Lunet.exe",
+                    browser_download_url = url ?? $"https://github.com/{Repository}/releases/download/{tag}/Lunet.exe",
                     size = size ?? NewExe.Length,
-                    digest = digest ?? "sha256:" + Convert.ToHexStringLower(SHA256.HashData(NewExe)),
+                    digest = noDigest ? null : digest ?? "sha256:" + Convert.ToHexStringLower(SHA256.HashData(NewExe)),
                 },
             },
         });

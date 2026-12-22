@@ -309,7 +309,7 @@ public sealed class HubTests
         await using HubClient ui = await server.ConnectAsync();
         await ui.InvokeAsync("SetChannelNote", 1, "Front left");
         await NextAsync(ui, "ProjectChanged");
-        await ui.InvokeAsync("SaveProject", "show");
+        await ui.AskAsync("SaveProject", "show");
         await NextAsync(ui, "ProjectChanged");
 
         await ui.InvokeAsync("SetChannelNote", 1, "Front left");
@@ -352,13 +352,13 @@ public sealed class HubTests
         await using TestServer server = await TestServer.StartAsync();
         await using HubClient ui = await server.ConnectAsync();
         await ui.InvokeAsync("SetChannelNote", 1, "Front left");
-        await ui.InvokeAsync("SaveProject", "show");
+        await ui.AskAsync("SaveProject", "show");
         await ui.InvokeAsync("SetChannelNote", 1, "changed");
         await ui.InvokeAsync("SetMemoryNote", 2, "not in the file");
         for (int message = 0; message < 3; message++)
             await NextAsync(ui, "ProjectChanged");   // unsaved, saved, unsaved again
 
-        await ui.InvokeAsync("LoadProject", "show");
+        await ui.AskAsync("LoadProject", "show");
 
         JsonElement desk = await NextDeskAsync(ui);
         Assert.Equal("Front left", desk.GetProperty("channelNotes")[0].GetString());
@@ -420,7 +420,7 @@ public sealed class HubTests
         await using TestServer server = await TestServer.StartAsync();
         await using HubClient ui = await server.ConnectAsync();
         await ui.InvokeAsync("SetIndependent", 1, 100);
-        await ui.InvokeAsync("SaveProject", "show");
+        await ui.AskAsync("SaveProject", "show");
         await ui.InvokeAsync("SetIndependent", 1, 200);
         for (int message = 0; message < 3; message++)
             await NextAsync(ui, "ProjectChanged");   // unsaved, saved, unsaved again
@@ -428,7 +428,7 @@ public sealed class HubTests
         await ui.InvokeAsync("Clear");
         Assert.Equal(200, (await NextDeskAsync(ui)).GetProperty("independents")[0].GetInt32());
 
-        await ui.InvokeAsync("LoadProject", "show");
+        await ui.AskAsync("LoadProject", "show");
         Assert.Equal(100, (await NextDeskAsync(ui)).GetProperty("independents")[0].GetInt32());
     }
 
@@ -444,7 +444,7 @@ public sealed class HubTests
         await ui.InvokeAsync("SetChannelNote", 1, "Front left");
         await ui.InvokeAsync("SetIndependent", 1, 300);
         await ui.InvokeAsync("SaveMemory", 1);
-        await ui.InvokeAsync("SaveProject", "show");
+        await ui.AskAsync("SaveProject", "show");
         await ui.InvokeAsync("SetBlackout", true);
         await NextAsync(ui, "ProjectChanged");     // unsaved, when the note was written
         await NextAsync(ui, "DeskChanged");        // the memory was saved
@@ -506,7 +506,7 @@ public sealed class HubTests
         await AssertNextAsync(other, "ProjectChanged", """[{"name":"Untitled","path":null,"unsaved":true}]""");
 
         // Save under a name: the answer and the message to everybody carry the same project.
-        JsonElement saved = await ui.InvokeAsync("SaveProject", "show");
+        JsonElement saved = await ui.AskAsync("SaveProject", "show");
         Assert.Equal(savedProject, saved.GetRawText());
         await AssertNextAsync(other, "ProjectChanged", $"[{savedProject}]");
         Assert.True(File.Exists(path));
@@ -529,7 +529,7 @@ public sealed class HubTests
         await ui.InvokeAsync("DeleteMemory", 1);
         await NextDeskAsync(other);
         await AssertNextAsync(other, "ProjectChanged", $"[{changedProject}]");
-        JsonElement savedAgain = await ui.InvokeAsync("SaveProject", (object?)null);
+        JsonElement savedAgain = await ui.AskAsync("SaveProject", (object?)null);
         Assert.Equal(savedProject, savedAgain.GetRawText());
         await AssertNextAsync(other, "ProjectChanged", $"[{savedProject}]");
 
@@ -537,7 +537,7 @@ public sealed class HubTests
         await ui.InvokeAsync("SaveMemory", 5);
         await NextDeskAsync(other);
         await AssertNextAsync(other, "ProjectChanged", $"[{changedProject}]");
-        JsonElement loaded = await ui.InvokeAsync("LoadProject", "show");
+        JsonElement loaded = await ui.AskAsync("LoadProject", "show");
         Assert.Equal(savedProject, loaded.GetRawText());
         Assert.Equal(new bool[Desk.MemoryCount], Flags((await NextDeskAsync(other)).GetProperty("memoryStored")));
         await AssertNextAsync(other, "ProjectChanged", $"[{savedProject}]");
@@ -548,10 +548,10 @@ public sealed class HubTests
     {
         await using TestServer server = await TestServer.StartAsync();
         await using HubClient ui = await server.ConnectAsync();
-        await ui.InvokeAsync("SaveProject", "show");
+        await ui.AskAsync("SaveProject", "show");
         await NextAsync(ui, "ProjectChanged");
 
-        await ui.InvokeAsync("SaveProject", "show");
+        await ui.AskAsync("SaveProject", "show");
         await ui.InvokeAsync("SetBlackout", true);
 
         // Name, file and "unsaved" are what they were: the next message is the blackout.
@@ -593,7 +593,7 @@ public sealed class HubTests
             }));
 
         // Saved under a name, it is a project like any other.
-        JsonElement saved = await ui.InvokeAsync("SaveProject", "Hamlet");
+        JsonElement saved = await ui.AskAsync("SaveProject", "Hamlet");
         Assert.Equal(Project("Hamlet", Path.Combine(server.ProjectsFolder, "Hamlet.zip"), unsaved: false), saved.GetRawText());
     }
 
@@ -838,10 +838,10 @@ public sealed class HubTests
         Assert.Equal("""{"undo":"the notes","redo":null}""", (await ui.InvokeAsync("GetHistory")).GetRawText());
 
         // They go into the file and come back with it; undo brings back those from before.
-        await ui.InvokeAsync("SaveProject", "show");
+        await ui.AskAsync("SaveProject", "show");
         await ui.InvokeAsync("Undo");
         Assert.Equal("", (await ui.InvokeAsync("GetNotes")).GetString());
-        await ui.InvokeAsync("LoadProject", "show");
+        await ui.AskAsync("LoadProject", "show");
         Assert.Equal("<b>Doors at 7</b>", (await ui.InvokeAsync("GetNotes")).GetString());
     }
 
@@ -854,7 +854,7 @@ public sealed class HubTests
         await ui.InvokeAsync("SetChannel", 3, 200);
         await ui.InvokeAsync("SaveMemory", 1);
         await ui.InvokeAsync("SetNotes", "Cue 1 at the bell");
-        await ui.InvokeAsync("SaveProject", "Evening");
+        await ui.AskAsync("SaveProject", "Evening");
 
         // Export hands the project over as its file says it (the files of its parts in its ZIP, joined), and changes nothing.
         string file = (await ui.InvokeAsync("ExportProject")).GetString()!;
@@ -1005,7 +1005,7 @@ public sealed class HubTests
         string[] examples = [.. list.GetProperty("examples").EnumerateArray().Select(name => name.GetString()!)];
         Assert.Contains("8 A theatre show", examples);
 
-        JsonElement project = await ui.InvokeAsync("LoadExample", "8 A theatre show");
+        JsonElement project = await ui.AskAsync("LoadExample", "8 A theatre show");
         Assert.Equal("""{"name":"8 A theatre show","path":null,"unsaved":false}""", project.GetRawText());
         Assert.NotEqual("", (await ui.InvokeAsync("GetNotes")).GetString());
 
@@ -1099,10 +1099,10 @@ public sealed class HubTests
         Assert.Equal(kept, NoRevision((await ui.InvokeAsync("GetStage")).GetRawText()));
 
         // It goes into the file. A new project has an empty stage; loading brings the project's.
-        await ui.InvokeAsync("SaveProject", "rig");
+        await ui.AskAsync("SaveProject", "rig");
         await ui.InvokeAsync("NewProject");
         Assert.Equal(empty, NoRevision((await ui.InvokeAsync("GetStage")).GetRawText()));
-        await ui.InvokeAsync("LoadProject", "rig");
+        await ui.AskAsync("LoadProject", "rig");
         Assert.Equal(kept, NoRevision((await ui.InvokeAsync("GetStage")).GetRawText()));
     }
 
@@ -1163,13 +1163,13 @@ public sealed class HubTests
         await AssertRefusedAsync("The picture must be a JPEG, PNG or WebP image.", ui, "SetStagePicture", "data:image/svg+xml;base64,PHN2Zz4=");
 
         // It goes into the file, and undo takes it away again.
-        await ui.InvokeAsync("SaveProject", "with picture");
+        await ui.AskAsync("SaveProject", "with picture");
         await ui.InvokeAsync("SetStagePicture", (string?)null);
         Assert.Equal(JsonValueKind.Null, (await ui.InvokeAsync("GetStage")).GetProperty("pictureId").ValueKind);
         Assert.Equal("taking the picture of the stage away", (await ui.InvokeAsync("Undo")).GetString());
         Assert.Equal(picture, (await ui.InvokeAsync("GetStagePicture")).GetString());
         await ui.InvokeAsync("SetStagePicture", (string?)null);
-        await ui.InvokeAsync("LoadProject", "with picture");
+        await ui.AskAsync("LoadProject", "with picture");
         Assert.Equal(picture, (await ui.InvokeAsync("GetStagePicture")).GetString());
     }
 
@@ -1308,6 +1308,14 @@ public sealed class HubTests
     private static async Task AssertRefusedAsync(
         string expectedMessage, HubClient ui, string method, params object?[] arguments)
     {
+        // Save, Load and their kind answer as streams of one item, which SignalR fails in words of its own
+        if (method is "SaveProject" or "LoadProject" or "LoadExample" or "LoadRecentProject" or "OpenProjectFile")
+        {
+            var failed = await Assert.ThrowsAsync<HubCallException>(() => ui.AskAsync(method, arguments));
+            Assert.Equal($"An error occurred on the server while streaming results. HubException: {expectedMessage}", failed.Message);
+            return;
+        }
+
         var error = await Assert.ThrowsAsync<HubCallException>(() => ui.InvokeAsync(method, arguments));
         Assert.Equal(
             $"An unexpected error occurred invoking '{method}' on the server. HubException: {expectedMessage}",

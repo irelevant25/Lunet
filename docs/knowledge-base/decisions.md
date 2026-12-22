@@ -473,6 +473,14 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
 
 ## 2026-12-22
 
+- **On a phone every section's title stands on top** (the owner, looking at the Sounds view on a phone: "the RECORD
+  title is above the buttons but the SOUND is not. The title should be always on top so there is more space to the
+  fader on phone", then "Same goes for MASTER, GENERAL etc...", and "In GENERAL the buttons are up and the fader
+  down, do the same for sound please", "do the same for master and pulse as well"). Built: on a phone Master,
+  General, Pulse and Sound each have three lines, on every view that has them: the title over the whole width, the
+  keys, and under them the fader over the width with its level at the end. Decided here: Pulse shows its title
+  there too (it had none on a phone, its key saying PULSE); lying on the PC's Stack and Stage views the title stays
+  the fader's caption, as the owner spoke of phones.
 - **Built for the sound batch, decided here** (the review's A3 to A12): a sound's file is read about 0.3 s ahead
   by a thread of its own while it plays (A11); when nothing is ready the sound's thread still reads it itself, as
   before, so that nothing is ever left out, and a seek or a change of the start, end or loop reads there too (a
@@ -488,6 +496,22 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   with a resampler would be the next step, not built. The speed uses WDL's sinc resampler (A6); a device of
   another rate in place of the one before keeps the sounds playing (A5); the sound's thread asks for "Pro Audio"
   priority on Windows, and ALSA gets 60 ms of buffer, 120 ms on ARM (A4).
+- **Built for the first half of the security batch, decided here** (the review's S2, S3, S4, S6, S7, S8): OSC's
+  "From the network" also needs LAN on, as a phone does; its "Only from" left empty lets any device of the network
+  send. The Art-Net timecode keeps to its first sender until that one has been quiet for 10 seconds, and is still
+  taken while LAN is off (choosing it on the PC is the permission, as before). The release run: two read-only
+  jobs and one that only publishes, SHA256SUMS.txt in every release; a run again adds what a release lacks and
+  never replaces a file that is out. An update takes Lunet.exe only with GitHub's SHA-256 and from GitHub's hosts.
+  Save, Load, Load example, Load recent, Open file, Allow and Take back answer as streams, beside the page's other
+  calls; the Load window still says nothing while Windows' Open window is open (the owner's word of 2026-12-09).
+  Load takes a sound the desk has with the same length and CRC-32 as it is. The phone's password field takes 40
+  characters (20 with a space or dash between each). Linux: the data folder 0700, UMask 0077, a temporary folder
+  on the disk, systemd's hardening without the options that close /dev; --remove takes the two users away too;
+  none of it could be tried on a Linux here. Allow gives rules on private networks only (on a public one it is not
+  offered: make the network private first), at the page's port and Art-Net's and OSC's; after a new OSC port,
+  Allow again; Take back removes them. Also (the automatic review of the sound batch): a sound file that says it
+  has fewer than 1000 or more than 384,000 samples a second, or more than 32 channels, is refused; samples that
+  are no number play as silence, huge ones as 64 times full scale; the read-ahead keeps at most 0.3 s in pieces.
 
 ## Waiting for the owner
 

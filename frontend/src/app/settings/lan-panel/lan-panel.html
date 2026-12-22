@@ -36,7 +36,7 @@
         type="text"
         autocomplete="off"
         spellcheck="false"
-        maxlength="24"
+        maxlength="40"
         [attr.placeholder]="lan.password ?? ''"
         (keydown.enter)="setPassword(password)"
       />
@@ -127,8 +127,16 @@
               }
             }
           </span>
+          <!-- Allow lets devices in on private networks only, at the doors the desk uses; Take back shuts them again -->
           @if ((reach.firewall === 'blocked' || reach.firewall === 'ask') && reach.canAllow) {
-            <button type="button" [disabled]="allowing()" (click)="allow()">Allow</button>
+            @if (reach.category === 'private' || reach.category === 'domain') {
+              <button type="button" [disabled]="allowing()" (click)="allow()">Allow</button>
+            } @else {
+              <span class="said">Allow lets devices in on private networks only: make this one private first.</span>
+            }
+          }
+          @if (reach.firewall === 'allowed' && reach.canAllow) {
+            <button type="button" [disabled]="allowing()" (click)="takeBack()">Take back</button>
           }
         </li>
       </ul>

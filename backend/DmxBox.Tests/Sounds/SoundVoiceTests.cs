@@ -176,6 +176,23 @@ public sealed class SoundVoiceTests : IDisposable
     }
 
     [Fact]
+    public void AVeryShortLoopKeepsFewPiecesReadAheadAndPlaysAsItIs()
+    {
+        // a loop of a few frames: each piece is one round of it; counted by frames alone, the pieces had no end
+        Sound tiny = Ramped(start: 0.5, end: 0.5 + (10.0 / Rate), loop: true);
+        long first = Rate / 2;
+        long round = (long)(tiny.End!.Value * Rate) - first;
+        SoundVoice voice = Voice(tiny, ahead: null);
+        voice.Prime();
+        Thread.Sleep(300);
+        Assert.InRange(voice.ReadAhead, 0, 16.0 * round / Rate);   // 0.3 s of pieces of 1024 frames, and two more
+
+        var heard = Render(voice, 0.05);
+        for (int frame = 0; frame < heard.Samples.Length / 2; frame++)
+            Assert.Equal(Left(first + (frame % round)), heard.Samples[frame * 2]);
+    }
+
+    [Fact]
     public void AnEndMovedBeforeWhatWasReadAheadCountsAtOnce()
     {
         SoundVoice ahead = Voice(Ramped(), ahead: 0.3);

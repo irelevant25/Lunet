@@ -87,6 +87,26 @@ export class LanPanel {
     }
   }
 
+  /** Takes the desk program's rules out of Windows Firewall again; Windows asks the owner on the PC first. */
+  protected async takeBack(): Promise<void> {
+    this.reachProblem.set('');
+    this.reachDone.set('');
+    this.allowing.set(true);
+    try {
+      const reach = await this.store.takeBackFromFirewall();
+      this.reach.set(reach);
+      this.reachDone.set(
+        reach.firewall === 'allowed'
+          ? 'Windows Firewall still lets them in: a rule of its own does.'
+          : 'Windows Firewall keeps them out again.',
+      );
+    } catch (error) {
+      this.reachProblem.set(plainMessage(error));
+    } finally {
+      this.allowing.set(false);
+    }
+  }
+
   protected openNetworkSettings(): void {
     this.store.openNetworkSettings();
   }

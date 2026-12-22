@@ -105,6 +105,9 @@ public sealed record SoundWave(double Seconds, byte[] Peaks, byte[] Levels)
                 for (int channel = 0; channel < channels; channel++)
                 {
                     float sample = block[frame * channels + channel];
+                    if (!float.IsFinite(sample) || Math.Abs(sample) > SoundFiles.MaxSample)
+                        sample = float.IsNaN(sample) ? 0 : Math.Sign(sample) * SoundFiles.MaxSample;   // as it plays
+
                     peak = Math.Max(peak, Math.Abs(sample));
                     mixed += sample;
                 }

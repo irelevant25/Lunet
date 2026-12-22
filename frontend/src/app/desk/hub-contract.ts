@@ -10,7 +10,6 @@ export interface DeskHubMethods {
   AddSequenceStepAfter(memory: number, after: number, step: StepSent): number;
   AddStackStep(step: StepSent): number;
   AddStackStepAfter(afterId: number, step: StepSent): number;
-  AllowLanInFirewall(): LanReach;
   ClaimMidi(): void;
   Clear(): void;
   ContinueShow(): void;
@@ -67,17 +66,13 @@ export interface DeskHubMethods {
   KeepEffect(number: number): void;
   LearnMidi(target: string | null): MidiState;
   LearnSequence(memory: number, on: boolean): void;
-  LoadExample(name: string): ProjectInfo;
   LoadMemory(memory: number): void;
-  LoadProject(name: string): ProjectInfo;
-  LoadRecentProject(path: string): ProjectInfo;
   MatchSoundLevel(number: number): Sound;
   MoveSequenceStep(memory: number, step: number, after: number | null): void;
   MoveStackStep(id: number, afterId: number | null): void;
   NewLanPassword(): void;
   NewProject(): ProjectInfo;
   OpenNetworkSettings(): void;
-  OpenProjectFile(): ProjectInfo | null;
   PlaySequenceFrom(memory: number, step: number): void;
   PressConsoleClock(id: number): void;
   PreviewEffectLights(effect: EffectSent): EffectLightsPreview;
@@ -90,7 +85,6 @@ export interface DeskHubMethods {
   ReportMidiPages(pages: MidiPagesSent): void;
   ResetConsoleClock(id: number): void;
   SaveMemory(memory: number): void;
-  SaveProject(name: string | null): ProjectInfo;
   SearchRdm(box: string): void;
   SeekSound(number: number, seconds: number): SoundPlayback;
   SequenceBack(memory: number): void;
@@ -122,6 +116,7 @@ export interface DeskHubMethods {
   SetMidiSetup(setup: MidiSetupSent): MidiState;
   SetNotes(notes: string): void;
   SetOsc(on: boolean, port: number): MidiState;
+  SetOscNetwork(network: boolean, senders: string): MidiState;
   SetOutputs(outputs: readonly OutputPlanSent[]): void;
   SetPulse(on: boolean): void;
   SetPulseInput(input: string): void;
@@ -167,9 +162,16 @@ export interface DeskHubMethods {
 
 /** The methods that answer as a stream: the page takes their last item. */
 export interface DeskHubStreams {
+  AllowLanInFirewall(): LanReach;
   CheckUpdate(): UpdateInfo;
   FindArtNetNodes(): FoundNode[];
   InstallUpdate(): UpdateStep;
+  LoadExample(name: string): ProjectInfo;
+  LoadProject(name: string): ProjectInfo;
+  LoadRecentProject(path: string): ProjectInfo;
+  OpenProjectFile(): ProjectInfo | null;
+  SaveProject(name: string | null): ProjectInfo;
+  TakeBackFromFirewall(): LanReach;
   UpdateLights(): LightsStep;
 }
 
@@ -821,6 +823,8 @@ export interface OscView {
   readonly port: number;
   readonly state: 'off' | 'listening' | 'failed';
   readonly problem: string | null;
+  readonly network: boolean;
+  readonly senders: string;
 }
 
 export interface OutputPlan {
@@ -1284,6 +1288,7 @@ export interface TimecodeView {
   readonly state: 'off' | 'listening' | 'failed';
   readonly problem: string | null;
   readonly port: number;
+  readonly sender: string | null;
 }
 
 export interface Truss {

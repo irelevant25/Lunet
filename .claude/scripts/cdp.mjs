@@ -5,7 +5,7 @@
 //   import { desk, openBrowser, openHub, sleep } from 'file:///<repo>/.claude/scripts/cdp.mjs';
 //   (a file URL: Node refuses a plain Windows path with a drive letter as the name of a module)
 //   const hub = await openHub();                    // StartClean if it asks, the stack not live
-//   await hub.invoke('LoadExample', '9 A concert');
+//   await hub.ask('LoadExample', '9 A concert');      // Save, Load and the like answer as a stream of one item
 //   const page = await openBrowser('profile-a');    // a browser profile of its own, in the scratch folder
 //   await page.send('Page.navigate', { url: `${desk}/console` });
 //   await page.shot('console.png');                 // into <scratch>/shots
@@ -182,5 +182,11 @@ export async function openHub() {
   await hub.start();
   if (await hub.invoke('GetRecovery')) await hub.invoke('StartClean');
   await hub.invoke('SetStackLive', false);
+  // a method that answers as a stream of one item (Save, Load, LoadExample and the like): that item
+  hub.ask = (method, ...args) =>
+    new Promise((resolve, reject) => {
+      let answer;
+      hub.stream(method, ...args).subscribe({ next: (item) => (answer = item), complete: () => resolve(answer), error: reject });
+    });
   return hub;
 }

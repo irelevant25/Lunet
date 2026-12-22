@@ -91,28 +91,60 @@ internal sealed class WindowsLanProbe : ILanProbe
     }
 
     /// <inheritdoc />
-    public bool Allow(string program, bool publicToo)
+    public bool Allow(string program, int pagePort, IReadOnlyList<int> udpPorts)
     {
-        // One netsh with a script, so that Windows asks once. A line that finds nothing to delete does not stop
-        // the next ones; the check afterwards tells whether it worked, not netsh's exit code.
+        // One elevated command line with the commands as its arguments, so that Windows asks once. They were a script
+        // in the temporary folder, which any program of the user could rewrite while Windows asked. A command that finds
+        // nothing to delete does not stop the next ones; the check afterwards tells whether it worked.
+        return RunElevated(Path.Combine(Environment.SystemDirectory, "cmd.exe"), AllowCommandLine(program, pagePort, udpPorts));
+    }
+
+    /// <summary>
+    /// The arguments of cmd.exe that put the program's rules in place: its old ones deleted, then one for the page's port
+    /// (TCP) and one for the UDP ports, on private and company networks only.
+    /// </summary>
+    /// <exception cref="DeskException">The path has a character cmd would read (%, a quote).</exception>
+    internal static string AllowCommandLine(string program, int pagePort, IReadOnlyList<int> udpPorts)
+    {
         string name = Path.GetFileNameWithoutExtension(program);
-        string profiles = publicToo ? "private,domain,public" : "private,domain";
-        string script = Path.Combine(Path.GetTempPath(), $"lunet-firewall-{Guid.NewGuid():N}.txt");
-        File.WriteAllLines(script,
+        string netsh = Quoted(Path.Combine(Environment.SystemDirectory, "netsh.exe"));
+        string udp = string.Join(",", udpPorts.Distinct().Order());
+        string[] commands =
         [
-            $"advfirewall firewall delete rule name=all dir=in program=\"{program}\"",
-            $"advfirewall firewall add rule name=\"{name}\" dir=in action=allow program=\"{program}\" enable=yes profile={profiles} protocol=tcp",
-            $"advfirewall firewall add rule name=\"{name}\" dir=in action=allow program=\"{program}\" enable=yes profile={profiles} protocol=udp",
-        ]);
+            $"{netsh} advfirewall firewall delete rule name=all dir=in program={Quoted(program)}",
+            $"{netsh} advfirewall firewall add rule name={Quoted(name)} dir=in action=allow program={Quoted(program)} enable=yes profile=private,domain protocol=tcp localport={pagePort}",
+            $"{netsh} advfirewall firewall add rule name={Quoted(name)} dir=in action=allow program={Quoted(program)} enable=yes profile=private,domain protocol=udp localport={udp}",
+        ];
+        return $"/d /s /c \"{string.Join(" & ", commands)}\"";
+    }
+
+    /// <inheritdoc />
+    public bool TakeBack(string program)
+    {
+        return RunElevated(Path.Combine(Environment.SystemDirectory, "netsh.exe"), $"advfirewall firewall delete rule name=all dir=in program={Quoted(program)}");
+    }
+
+    // A path or name in quotes on a command line; one that cmd would read otherwise (%, ", a line break) is refused.
+    private static string Quoted(string text)
+    {
+        if (text.IndexOfAny(['%', '"', '\r', '\n', '^']) >= 0)
+            throw new DeskException($"\"{text}\" has a character Windows' command line would read: set Windows Firewall in its own settings.");
+
+        return $"\"{text}\"";
+    }
+
+    // Runs a program as administrator, which Windows asks the owner about first; false when the owner said no.
+    private static bool RunElevated(string file, string arguments)
+    {
         try
         {
-            using Process? netsh = Process.Start(new ProcessStartInfo("netsh.exe", $"-f \"{script}\"")
+            using Process? run = Process.Start(new ProcessStartInfo(file, arguments)
             {
                 UseShellExecute = true,
                 Verb = "runas",
                 WindowStyle = ProcessWindowStyle.Hidden,
             });
-            netsh?.WaitForExit(NetshTime);
+            run?.WaitForExit(NetshTime);
             return true;
         }
         catch (Win32Exception e) when (e.NativeErrorCode == 1223)
@@ -122,17 +154,6 @@ internal sealed class WindowsLanProbe : ILanProbe
         catch (Win32Exception e)
         {
             throw new DeskException($"Windows could not be asked: {e.Message}");
-        }
-        finally
-        {
-            try
-            {
-                File.Delete(script);
-            }
-            catch (IOException)
-            {
-                // left in the temporary folder: it says nothing that is not in the firewall
-            }
         }
     }
 

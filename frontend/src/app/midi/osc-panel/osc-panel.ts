@@ -12,7 +12,8 @@ const NO_OSC: OscView = { on: false, port: OSC_DEFAULT_PORT, state: 'off', probl
  * show controller), on which UDP port, and where they send to. A message works the key or fader its
  * address names (oscAddress, the list at the right shows them while OSC is on), as a control of a MIDI
  * controller does; the messages are listed with those of the controllers. From another computer they
- * count only while LAN is on. It belongs to the PC, as MIDI does.
+ * count only with From the network on (UDP has no password), while LAN is on, and from the addresses named
+ * when some are. It belongs to the PC, as MIDI does.
  */
 @Component({
   selector: 'lm-osc-panel',
@@ -24,6 +25,9 @@ export class OscPanel {
   private readonly store = inject(DeskStore);
 
   protected readonly osc = computed(() => this.midi.state()?.osc ?? NO_OSC);
+
+  /** True while other computers may send too. */
+  protected readonly network = computed(() => this.osc().network === true);
 
   /** False for a desk program of before OSC: the panel says so and offers nothing. */
   protected readonly known = computed(() => this.midi.state()?.osc !== undefined);
@@ -42,20 +46,35 @@ export class OscPanel {
   });
 
   /**
-   * Where other programs send to: this PC's address in the network while LAN is on; while it is
-   * off, only programs on this PC reach the desk.
+   * Where other programs send to: only programs on this PC, unless From the network is on; then this PC's
+   * address in the network while LAN is on, from the addresses named.
    */
   protected readonly where = computed(() => {
+    const osc = this.osc();
+    const port = osc.port;
+    if (!osc.network)
+      return `Only programs on this PC reach the desk, at 127.0.0.1, port ${port}. Other computers only with From the network on: OSC has no password.`;
     const lan = this.store.lan();
     const address = lan?.on ? lanAddressInUse(lan) : null;
-    const port = this.osc().port;
-    return address
-      ? `Programs on other computers send to ${address.split(':')[0]}, port ${port}; programs on this PC to 127.0.0.1.`
-      : `LAN is off: only programs on this PC reach the desk, at 127.0.0.1, port ${port}. With LAN on, other computers do too.`;
+    if (!address)
+      return `LAN is off: only programs on this PC reach the desk, at 127.0.0.1, port ${port}. With LAN on, other computers do too.`;
+    const from = osc.senders ? ` (from ${osc.senders} only)` : '';
+    return `Programs on other computers send to ${address.split(':')[0]}, port ${port}${from}; programs on this PC to 127.0.0.1.`;
   });
 
   protected toggle(event: Event): void {
     void this.midi.setOsc((event.target as HTMLInputElement).checked, this.osc().port);
+  }
+
+  protected toggleNetwork(event: Event): void {
+    void this.midi.setOscNetwork((event.target as HTMLInputElement).checked, this.osc().senders ?? '');
+  }
+
+  /** The addresses typed: the desk program writes them its way, or says why it refuses them (and they are put back). */
+  protected async setSenders(event: Event): Promise<void> {
+    const field = event.target as HTMLInputElement;
+    await this.midi.setOscNetwork(true, field.value);
+    field.value = this.osc().senders ?? '';
   }
 
   /** A port typed: a whole number from 1 to 65535 is taken, anything else is put back as it was. */

@@ -27,6 +27,10 @@ export interface OscView {
   /** "off"; "listening"; "failed": the port cannot be had (problem). */
   readonly state: 'off' | 'listening' | 'failed';
   readonly problem: string | null;
+  /** True: other devices of the network may send too, while LAN is on; at first only programs on this PC. */
+  readonly network?: boolean;
+  /** The addresses that may send from the network, as "192.168.1.20, 192.168.1.21"; empty for any. */
+  readonly senders?: string;
 }
 
 /** Where the timecode from outside comes from, as the MIDI panel shows it (TimecodeView in the desk program). */
@@ -38,6 +42,8 @@ export interface TimecodeView {
   readonly problem: string | null;
   /** The UDP port the desk listens on for Art-Net timecode: 6454, or another for a test desk. */
   readonly port: number;
+  /** The address the Art-Net timecode comes from: the first sender heard, kept to; null while none was heard. */
+  readonly sender?: string | null;
 }
 
 /** The kinds of MIDI messages a control can be; "dmx" is a channel of a box's DMX IN (a console). */

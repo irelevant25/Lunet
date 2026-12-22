@@ -8,6 +8,13 @@ namespace DmxBox.Server.Lan;
 /// </summary>
 internal static class LanPage
 {
+    /// <summary>
+    /// How many characters the field takes: the longest password, with room for a space or a dash between any two of
+    /// its characters, as it may be typed or pasted (they are left out when it is checked). It stopped at 12, so a
+    /// longer password could not be typed on a phone at all.
+    /// </summary>
+    public const int FieldLength = LanAccess.MaxPasswordLength * 2;
+
     /// <summary>The page.</summary>
     /// <param name="back">The address the device asked for; it goes there after the right password.</param>
     /// <param name="problem">Why the last try did not work; null on the first visit.</param>
@@ -91,7 +98,7 @@ internal static class LanPage
             <h1>Lunet</h1>
             <label for="password">Password</label>
             <input id="password" name="password" type="text" autocomplete="off" autocapitalize="characters"
-              spellcheck="false" maxlength="12" required autofocus>
+              spellcheck="false" maxlength="{{FieldLength}}" required autofocus>
             <input type="hidden" name="back" value="{{WebUtility.HtmlEncode(back)}}">
             {{problemLine}}
             <button type="submit">Open the desk</button>

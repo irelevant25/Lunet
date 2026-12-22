@@ -29,9 +29,15 @@ The repo is on GitHub and **public**. The steps are in the release and preflight
 - `.github/workflows/release.yml` runs on every push to `main` whose head commit has no skip mark. GitHub looks
   for the mark (`[skip ci]`, `[ci skip]`, `[no ci]`, `[skip actions]`, `[actions skip]`) anywhere in the head
   commit's message, the body too, so a release message must never quote one.
-- Two jobs. `release` on Windows: the tests, Lunet.exe, the release with its notes. `linux` after it, on Ubuntu:
-  the box simulator (`make -C firmware/sim`), ALSA, the desk program's tests, then `publish.mjs --linux arm64,x64`
-  and the two packages added to the release. A failed Linux job leaves Lunet.exe alone in the release.
+- Three jobs since 2026-12-22 (the review's S3). `windows`: the tests, Lunet.exe and the notes; `linux` beside it,
+  on Ubuntu: the box simulator (`make -C firmware/sim`), ALSA, the desk program's tests, then `publish.mjs --linux
+  arm64,x64`. Both may only read the repository (the packages of the page run scripts of their own at install,
+  and the checkout keeps no token) and hand their files over as artifacts. `publish`, after both, is the only job
+  that may write: it installs nothing and puts every file out at once in a new release, with `SHA256SUMS.txt`. A
+  failed Linux job leaves Lunet.exe alone in the release. A run of the same commit again never replaces a file
+  that is out: it only adds the files the release lacks, and makes the checksums again from the release's files.
+- The update of a desk takes Lunet.exe only with GitHub's SHA-256 of it and only from GitHub's hosts
+  (`AppUpdate.WhyNotOffered`, `IsGitHub`).
 - The notes come from `.github/release-notes.mjs`: the subjects and bodies of the commits since the last release,
   without skip marks in titles, without commits marked `Release-Notes: none`. `node .github/release-notes.mjs
   v0.1.<N>` shows them before a push.

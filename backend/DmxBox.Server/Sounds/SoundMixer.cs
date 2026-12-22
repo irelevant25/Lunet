@@ -337,6 +337,9 @@ internal sealed class SoundMixer : ISampleProvider
         for (int index = 0; index < buffer.Length; index++)
         {
             float sample = buffer[index];
+            if (!float.IsFinite(sample))
+                sample = 0;   // never from a file (they are put right as they are read), but the meter must never stick
+
             float size = Math.Abs(sample);
             if (size > peak)
                 peak = size;

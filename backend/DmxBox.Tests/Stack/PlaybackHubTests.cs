@@ -253,10 +253,11 @@ public sealed class PlaybackHubTests
             ("NewProject", []),
             ("LoadProject", ["show"]),
         ];
-        await ui.InvokeAsync("SaveProject", "show");     // saving reads the desk and changes nothing on it
+        await ui.AskAsync("SaveProject", "show");     // saving reads the desk and changes nothing on it
         foreach ((string method, object?[] arguments) in changes)
         {
-            var error = await Assert.ThrowsAsync<HubCallException>(() => ui.InvokeAsync(method, arguments));
+            var error = await Assert.ThrowsAsync<HubCallException>(
+                () => method == "LoadProject" ? ui.AskAsync(method, arguments) : ui.InvokeAsync(method, arguments));
             Assert.Contains(locked, error.Message);
         }
 

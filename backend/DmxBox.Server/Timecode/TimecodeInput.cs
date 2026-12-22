@@ -15,9 +15,17 @@ namespace DmxBox.Server.Timecode;
 /// Art-Net socket of the outputs (<see cref="ArtNetShared"/>) when that one is at the same address and port:
 /// with a socket of its own, Windows handed a datagram sent to this PC's own address to one of the two only.
 /// LTC, timecode as sound on an input, is still to come.
+/// <para>
+/// Art-Net has no password, and its port is open to the network also while LAN is off: the timecode keeps to the first
+/// sender it hears, shows it, and passes another over until that one has been quiet for <see cref="SenderQuiet"/>; a
+/// second sender on the network could otherwise move a live stack between its timed cues.
+/// </para>
 /// </remarks>
 internal sealed class TimecodeInput : IHostedService, IDisposable
 {
+    /// <summary>How long the sender of the Art-Net timecode must be quiet before another one is taken.</summary>
+    public static readonly TimeSpan SenderQuiet = TimeSpan.FromSeconds(10);
+
     private readonly Lock _lock = new();
     private readonly Lock _decoding = new();
     private readonly TimecodeSetupFile _file;
@@ -29,6 +37,9 @@ internal sealed class TimecodeInput : IHostedService, IDisposable
     private readonly ILogger _log;
     private readonly MtcDecoder _mtc = new();
     private TimecodeSetup _setup;
+    private TimecodeView _view;
+    private IPAddress? _sender;   // under _decoding: the sender kept to, and when it was heard last
+    private long _senderAt;
     private UdpClient? _udp;
     private ArtNetSocket? _heard;
     private CancellationTokenSource? _stop;
@@ -56,8 +67,12 @@ internal sealed class TimecodeInput : IHostedService, IDisposable
         _log = log;
         _setup = file.Read();
         _midi.ForwardTimecode(FromMidi);
-        _midi.TakeTimecode(new TimecodeView(_setup.Source, TimecodeView.Off, null, _artNetPort));
+        _view = new TimecodeView(_setup.Source, TimecodeView.Off, null, _artNetPort);
+        _midi.TakeTimecode(_view);
     }
+
+    /// <summary>Time on a clock that only runs forward, in milliseconds; a test sets its own.</summary>
+    internal Func<long> Clock { get; set; } = () => Environment.TickCount64;
 
     /// <summary>The port it listens on for Art-Net while it does; 0 while it does not (a test that asked for port 0 learns the real one).</summary>
     public int ListeningPort
@@ -91,7 +106,7 @@ internal sealed class TimecodeInput : IHostedService, IDisposable
             if (_started)
                 Listen();
             else
-                _midi.TakeTimecode(new TimecodeView(setup.Source, TimecodeView.Off, null, _artNetPort));
+                Show(new TimecodeView(setup.Source, TimecodeView.Off, null, _artNetPort));
         }
 
         return _midi.State;
@@ -128,12 +143,44 @@ internal sealed class TimecodeInput : IHostedService, IDisposable
             Close();
     }
 
-    /// <summary>A datagram on the Art-Net port: an ArtTimeCode goes to the desk, anything else is passed over.</summary>
+    /// <summary>
+    /// A datagram on the Art-Net port: an ArtTimeCode of the sender kept to goes to the desk; one of another sender, and
+    /// anything else, is passed over.
+    /// </summary>
     /// <param name="datagram">What came in.</param>
-    internal void TakeArtNet(ReadOnlySpan<byte> datagram)
+    /// <param name="from">The address it came from.</param>
+    internal void TakeArtNet(ReadOnlySpan<byte> datagram, IPAddress from)
     {
-        if (ArtNetTimecode.TryRead(datagram, out int hours, out int minutes, out int seconds, out int frames, out int type))
-            _desk.SetTimecode(new TimecodeValue(hours, minutes, seconds, frames), type);
+        if (!ArtNetTimecode.TryRead(datagram, out int hours, out int minutes, out int seconds, out int frames, out int type))
+            return;
+
+        IPAddress sender = from.IsIPv4MappedToIPv6 ? from.MapToIPv4() : from;
+        bool newSender;
+        lock (_decoding)
+        {
+            long now = Clock();
+            if (_sender is not null && !_sender.Equals(sender) && now - _senderAt < SenderQuiet.TotalMilliseconds)
+                return;   // another sender, while the one kept to still sends
+
+            newSender = !sender.Equals(_sender);
+            _sender = sender;
+            _senderAt = now;
+        }
+
+        if (newSender)
+        {
+            lock (_lock)
+                Show(_view with { Sender = sender.ToString() });
+        }
+
+        _desk.SetTimecode(new TimecodeValue(hours, minutes, seconds, frames), type);
+    }
+
+    // What the page shows of the timecode. Call with the lock held.
+    private void Show(TimecodeView view)
+    {
+        _view = view;
+        _midi.TakeTimecode(view);
     }
 
     // A message of MIDI timecode from a device the desk uses, on its thread; taken only while MIDI is the source.
@@ -158,9 +205,12 @@ internal sealed class TimecodeInput : IHostedService, IDisposable
     private void Listen()
     {
         Close();
+        lock (_decoding)
+            _sender = null;   // the first sender heard from now on
+
         if (_setup.Source != TimecodeSetup.ArtNet)
         {
-            _midi.TakeTimecode(new TimecodeView(
+            Show(new TimecodeView(
                 _setup.Source, _setup.Source == TimecodeSetup.Midi ? TimecodeView.Listening : TimecodeView.Off, null, _artNetPort));
             return;
         }
@@ -183,7 +233,7 @@ internal sealed class TimecodeInput : IHostedService, IDisposable
             udp.Dispose();
             string problem = $"UDP port {_artNetPort} of Art-Net cannot be used: {e.Message}";
             _log.LogWarning("Timecode: {Problem}", problem);
-            _midi.TakeTimecode(new TimecodeView(_setup.Source, TimecodeView.Failed, problem, _artNetPort));
+            Show(new TimecodeView(_setup.Source, TimecodeView.Failed, problem, _artNetPort));
             return;
         }
 
@@ -193,7 +243,7 @@ internal sealed class TimecodeInput : IHostedService, IDisposable
         _ = Task.Run(() => ReceiveAsync(udp, stop.Token));
         int port = (udp.Client.LocalEndPoint as IPEndPoint)?.Port ?? _artNetPort;   // the real one when any free port was asked for
         _log.LogInformation("Timecode: listening for Art-Net timecode on UDP port {Port}.", port);
-        _midi.TakeTimecode(new TimecodeView(_setup.Source, TimecodeView.Listening, null, port));
+        Show(new TimecodeView(_setup.Source, TimecodeView.Listening, null, port));
     }
 
     // Listens through the Art-Net socket of the outputs, opened now if no output opened it yet. Call with the lock held.
@@ -208,20 +258,20 @@ internal sealed class TimecodeInput : IHostedService, IDisposable
         {
             string problem = $"UDP port {_artNetPort} of Art-Net cannot be used: {e.Message}";
             _log.LogWarning("Timecode: {Problem}", problem);
-            _midi.TakeTimecode(new TimecodeView(_setup.Source, TimecodeView.Failed, problem, _artNetPort));
+            Show(new TimecodeView(_setup.Source, TimecodeView.Failed, problem, _artNetPort));
             return;
         }
 
         socket.Heard += FromArtNet;
         _heard = socket;
         _log.LogInformation("Timecode: listening for Art-Net timecode on UDP port {Port}, with the outputs.", socket.Port);
-        _midi.TakeTimecode(new TimecodeView(_setup.Source, TimecodeView.Listening, null, socket.Port));
+        Show(new TimecodeView(_setup.Source, TimecodeView.Listening, null, socket.Port));
     }
 
     // A datagram on the shared Art-Net socket, on its thread.
-    private void FromArtNet(byte[] datagram)
+    private void FromArtNet(byte[] datagram, IPAddress from)
     {
-        TakeArtNet(datagram);
+        TakeArtNet(datagram, from);
     }
 
     // Call with the lock held.
@@ -266,7 +316,7 @@ internal sealed class TimecodeInput : IHostedService, IDisposable
 
             try
             {
-                TakeArtNet(received.Buffer);
+                TakeArtNet(received.Buffer, received.RemoteEndPoint.Address);
                 lastFault = null;
             }
             catch (Exception e) when (e is not OutOfMemoryException)

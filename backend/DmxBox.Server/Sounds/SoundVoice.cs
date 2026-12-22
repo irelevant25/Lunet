@@ -193,7 +193,8 @@ internal sealed class SoundVoice : IDisposable
         private Piece? _playing;   // the piece given now, and how many of its samples were given
         private int _playingAt;
         private long _frame = -1;   // the frame of the file given next; -1 before the start was found
-        private int _readyFrames;   // frames that wait in _ready
+        private int _readyFrames;   // frames that wait in _ready, and in how many pieces
+        private int _readyPieces;
         private int _generation;   // pieces read before the last seek or change are dropped
         private bool _over;
         private volatile bool _disposed;
@@ -223,7 +224,7 @@ internal sealed class SoundVoice : IDisposable
             lock (_gate)
             {
                 int prime = (int)(PrimeSeconds * WaveFormat.SampleRate);
-                while (Volatile.Read(ref _readyFrames) < prime && !_reading.Over)
+                while (Volatile.Read(ref _readyFrames) < prime && Volatile.Read(ref _readyPieces) < MostPieces(PrimeSeconds) && !_reading.Over)
                 {
                     Piece piece = Rent();
                     if (!Read(piece))
@@ -335,6 +336,7 @@ internal sealed class SoundVoice : IDisposable
             while (_ready.TryDequeue(out Piece? piece))
             {
                 Interlocked.Add(ref _readyFrames, -(piece.Length / 2));
+                Interlocked.Decrement(ref _readyPieces);
                 if (piece.Generation != _generation)
                 {
                     Return(piece);
@@ -386,6 +388,7 @@ internal sealed class SoundVoice : IDisposable
             while (_ready.TryDequeue(out Piece? stale))
             {
                 Interlocked.Add(ref _readyFrames, -(stale.Length / 2));
+                Interlocked.Decrement(ref _readyPieces);
                 Return(stale);
             }
 
@@ -397,11 +400,12 @@ internal sealed class SoundVoice : IDisposable
         private void Help()
         {
             int ahead = (int)(AheadSeconds * WaveFormat.SampleRate);
+            int pieces = MostPieces(AheadSeconds);
             try
             {
                 while (!_disposed)
                 {
-                    while (!_disposed && Volatile.Read(ref _readyFrames) < ahead && ReadPieceAhead())
+                    while (!_disposed && Volatile.Read(ref _readyFrames) < ahead && Volatile.Read(ref _readyPieces) < pieces && ReadPieceAhead())
                     {
                     }
 
@@ -447,9 +451,14 @@ internal sealed class SoundVoice : IDisposable
             piece.Next = _reading.Frame;
             piece.Generation = _reading.Generation;
             Interlocked.Add(ref _readyFrames, samples / 2);
+            Interlocked.Increment(ref _readyPieces);
             _ready.Enqueue(piece);
             return true;
         }
+
+        // How many pieces may wait for so many seconds: a piece ends where a loop goes round, so a very short loop gives
+        // pieces of a few frames, and counted by frames alone they had no end.
+        private int MostPieces(double seconds) => ((int)(seconds * WaveFormat.SampleRate) / PieceFrames) + 2;
 
         private void Wake()
         {
@@ -655,6 +664,7 @@ internal sealed class SoundVoice : IDisposable
                 if (read <= 0)
                     break;
 
+                SoundFiles.Sane(buffer.Slice(filled, read));   // no number, or a huge one, would jam the mix and its meter
                 filled += read;
                 if (read % _channels != 0)
                     break;

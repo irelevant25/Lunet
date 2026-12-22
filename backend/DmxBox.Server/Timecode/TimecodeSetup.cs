@@ -18,7 +18,10 @@ public sealed record TimecodeSetup(string Source)
     /// <summary>MIDI timecode (quarter frames and full frames) from the MIDI devices the desk uses.</summary>
     public const string Midi = "midi";
 
-    /// <summary>Art-Net timecode (ArtTimeCode) on UDP port 6454, from any sender in the network.</summary>
+    /// <summary>
+    /// Art-Net timecode (ArtTimeCode) on UDP port 6454: from the first sender heard, until it has been quiet for
+    /// <see cref="TimecodeInput.SenderQuiet"/>.
+    /// </summary>
     public const string ArtNet = "artnet";
 
     /// <summary>A PC that never chose: no timecode.</summary>
@@ -42,6 +45,12 @@ public sealed record TimecodeSetup(string Source)
 /// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
 public sealed record TimecodeView(string Source, string State, string? Problem, int Port)
 {
+    /// <summary>
+    /// Where the Art-Net timecode comes from: the first sender heard, whose address it keeps to (another one's is passed
+    /// over until this one has been quiet for a while); null while none was heard.
+    /// </summary>
+    public string? Sender { get; init; }
+
     /// <summary>No timecode is taken.</summary>
     public const string Off = "off";
 

@@ -12,7 +12,12 @@ With the desk full screen on the computer's own screen as well (it installs Chro
 
     sudo ./install.sh --screen
 
-Take it away again (the shows, settings and sounds stay in /var/lib/lunet):
+Before that, you can check the download: SHA256SUMS.txt of the release has the checksum of each file.
+In the folder of the download:
+
+    sha256sum -c SHA256SUMS.txt --ignore-missing
+
+Take it away again, with its users (the shows, settings and sounds stay in /var/lib/lunet):
 
     sudo ./install.sh --remove
 

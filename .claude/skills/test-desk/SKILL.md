@@ -28,7 +28,7 @@ example `-Extra '--Guard:On=true','--Guard:RestartsDesk=true'` for the guard tha
   (`import { desk, openBrowser, openHub, sleep } from 'file:///<repo>/.claude/scripts/cdp.mjs'`; Node refuses a
   plain Windows path with a drive letter):
   - `openHub()`: a hub client; a show to continue is started clean, and the stack is not live.
-    `hub.invoke('LoadExample', '9 A concert')`; the state is `(await hub.invoke('Hello')).desk`.
+    `hub.ask('LoadExample', '9 A concert')` (Save, Load and the like are streams of one item); the state is `(await hub.invoke('Hello')).desk`.
   - `openBrowser(profile, width, height)`: headless Edge or Chrome with `send`, `run`, `shot`, `middle`,
     `click(x, y, { ctrl: true })` and `drag` (HTML drag and drop only). After `Page.navigate`, wait until
     `location.href.startsWith(desk) && document.readyState === 'complete'`.

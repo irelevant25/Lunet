@@ -66,22 +66,34 @@ lm-fader.off {
   color: #fff;
 }
 
-/* ---- mobile: one line, as the sound section's: PULSE (its key names the line, so the title goes),
-   the fader over the width that is left, and the level */
+/* ---- mobile: three lines, as General and Sound have them (the owner's word, 2026-12-22): the title on top, over the
+   whole width, as every section's stands on a phone; PULSE; under it the fader over the width that is left, and the
+   level */
 :host-context(.mobile) {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--strip-gap);
+  gap: 4px var(--strip-gap); /* twice between the key and the fader: the empty line between them has a gap on each side */
+}
+
+/* an empty line after the key, so that the fader begins the next one */
+:host-context(.mobile)::before {
+  content: '';
+  flex-basis: 100%;
+  order: 1;
 }
 
 :host-context(.mobile) > [lmLamp] {
   flex: none;
-  order: 1;
+  order: 0;
   height: var(--key-h);
 }
 
 :host-context(.mobile) h2 {
-  display: none;
+  flex-basis: 100%;
+  order: -1;
+  margin: 0;
+  font-size: 12px;
 }
 
 :host-context(.mobile) lm-fader {

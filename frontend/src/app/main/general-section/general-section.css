@@ -91,8 +91,8 @@ lm-fader.off {
   color: #fff;
 }
 
-/* ---- mobile: two lines. Clear, Solo, Rate and Tempo; under them the title as the fader's caption,
-   as the master and the sound have theirs, the fader over the width that is left, and the tempo. */
+/* ---- mobile: three lines. The title on top, over the whole width, as every section's stands on a phone (the owner's
+   word, 2026-12-22); Clear, Solo, Rate and Tempo; under them the fader over the width that is left, and the tempo. */
 :host-context(.mobile) {
   display: flex;
   flex-wrap: wrap;
@@ -113,9 +113,10 @@ lm-fader.off {
 }
 
 :host-context(.mobile) h2 {
-  order: 2;
-  margin: 0 6px 0 0;
-  font-size: 13px;
+  flex-basis: 100%;
+  order: -1;
+  margin: 0;
+  font-size: 12px;
 }
 
 :host-context(.mobile) lm-fader {

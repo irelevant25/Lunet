@@ -21,6 +21,7 @@ namespace DmxBox.Server.Api;
 /// </remarks>
 internal sealed partial class DeskHub : Hub<IDeskClient>
 {
+    private readonly ILogger<DeskHub> _log;   // a refusal in a stream, which UserErrorFilter does not see
     private readonly Desk _desk;
     private readonly ProjectStore _projects;
     private readonly BoxNetwork _boxes;
@@ -87,8 +88,10 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
         LanReachCheck reach,
         IProjectFileWindow fileWindow,
         FixtureLibrary lights,
-        LightsUpdate lightsUpdate)
+        LightsUpdate lightsUpdate,
+        ILogger<DeskHub> log)
     {
+        _log = log;
         _desk = desk;
         _projects = projects;
         _boxes = boxes;

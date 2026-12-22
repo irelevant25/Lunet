@@ -244,7 +244,7 @@ const SETTINGS_GUIDES: readonly Guide[] = [
       {
         target: 'lm-lan-panel ul.reach button',
         title: 'Allow',
-        text: 'Tells Windows Firewall to let them in; Windows asks on this PC first.',
+        text: 'Lets them in through Windows Firewall, on private networks; Take back shuts them out again.',
       },
       {
         target: 'lm-lan-panel .check button',
@@ -421,7 +421,7 @@ const SETTINGS_GUIDES: readonly Guide[] = [
         target: 'lm-osc-panel',
         frame: true,
         title: 'OSC',
-        text: 'Other programs (QLab, TouchOSC) press the same keys, on this port.',
+        text: 'Other programs (QLab, TouchOSC) press the same keys; other computers only From the network.',
       },
       {
         target: 'lm-timecode-panel',

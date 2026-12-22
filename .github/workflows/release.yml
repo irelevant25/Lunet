@@ -2,9 +2,15 @@
 # release with the messages of the commits since the release before as its notes. The tests of the
 # page and of the desk program come first: when one fails, there is no release. The version is
 # 0.1.<number of commits> (backend/Version.props has the first two numbers); publish.mjs makes the
-# exe, as publish.cmd does on a PC. Then Lunet for Linux joins the release: the tests of the desk
+# exe, as publish.cmd does on a PC. Beside it Lunet for Linux is made: the tests of the desk
 # program run on Linux too, and lunet-linux-arm64.tar.gz (a Raspberry Pi) and
-# lunet-linux-x64.tar.gz (a PC) are added; when they fail, the release keeps Lunet.exe alone.
+# lunet-linux-x64.tar.gz (a PC) join the release; when they fail, the release has Lunet.exe alone.
+#
+# A release is what every desk offers as its update, so only the last job may write to the
+# repository, and it runs nothing but the GitHub CLI: the jobs that build and test install the
+# packages of the page (each of which runs scripts of its own) and may only read. They hand their
+# files over as artifacts. A release that is out is never replaced: a run of the same commit again
+# only adds the files it lacks. SHA256SUMS.txt in the release lists the checksum of each file.
 
 name: Release
 
@@ -13,8 +19,9 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Read only, unless a job says otherwise (only "publish" does).
 permissions:
-  contents: write
+  contents: read
 
 # One release after the other, in the order of the pushes.
 concurrency:
@@ -22,18 +29,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  release:
+  windows:
     runs-on: windows-latest
     defaults:
       run:
         # Git's bash on Windows: PowerShell would swallow the "--" of "npm test -- --watch=false"
         shell: bash
+    outputs:
+      version: ${{ steps.version.outputs.version }}
     steps:
       - name: Check out
         uses: actions/checkout@v7
         with:
           # all commits and tags: the version counts the commits, the notes go back to the last release
           fetch-depth: 0
+          # the token is not kept in the checkout, where the packages installed below could read it
+          persist-credentials: false
 
       - name: Node.js
         uses: actions/setup-node@v7
@@ -81,30 +92,29 @@ jobs:
       - name: Make Lunet.exe
         run: node publish.mjs --version ${{ steps.version.outputs.version }}
 
-      - name: Release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ steps.version.outputs.version }}
-        run: |
-          tag="v$VERSION"
-          node .github/release-notes.mjs "$tag" > notes.md
-          if gh release view "$tag" > /dev/null 2>&1; then
-            # the same commit again (the workflow run again): the exe of this run replaces the other
-            gh release upload "$tag" publish/Lunet.exe --clobber
-          else
-            gh release create "$tag" publish/Lunet.exe --title "Lunet $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
-          fi
+      - name: The notes of the release
+        run: node .github/release-notes.mjs "v${{ steps.version.outputs.version }}" > publish/notes.md
 
-  # Lunet for Linux, made on Linux: the tests of the desk program there first (the box simulator built
-  # with make), then the two archives, put into the release the job above made.
+      - name: Hand them over
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: |
+            publish/Lunet.exe
+            publish/notes.md
+          if-no-files-found: error
+          retention-days: 7
+
+  # Lunet for Linux, made on Linux beside the Windows job: the tests of the desk program there
+  # first (the box simulator built with make), then the two archives.
   linux:
-    needs: release
     runs-on: ubuntu-latest
     steps:
       - name: Check out
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Node.js
         uses: actions/setup-node@v7
@@ -140,9 +150,65 @@ jobs:
       - name: Make Lunet for Linux
         run: node publish.mjs --linux arm64,x64 --version ${{ steps.version.outputs.version }}
 
-      - name: Add it to the release
+      - name: Hand them over
+        uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: |
+            publish/lunet-linux-arm64.tar.gz
+            publish/lunet-linux-x64.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  # The only job that may write: it puts every file out at once, in a new release. It checks
+  # nothing out and installs nothing. Without the Linux archives (their job failed) the release
+  # has Lunet.exe alone, as before.
+  publish:
+    needs: [windows, linux]
+    if: ${{ !cancelled() && needs.windows.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: The files of Windows
+        uses: actions/download-artifact@v8
+        with:
+          name: windows
+          path: files
+
+      - name: The files of Linux
+        if: ${{ needs.linux.result == 'success' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: linux
+          path: files
+
+      - name: Release
+        working-directory: files
         env:
           GH_TOKEN: ${{ github.token }}
-        run: >-
-          gh release upload "v${{ steps.version.outputs.version }}"
-          publish/lunet-linux-arm64.tar.gz publish/lunet-linux-x64.tar.gz --clobber
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.windows.outputs.version }}
+        run: |
+          tag="v$VERSION"
+          files=(Lunet.exe)
+          for archive in lunet-linux-arm64.tar.gz lunet-linux-x64.tar.gz; do
+            if [ -f "$archive" ]; then files+=("$archive"); fi
+          done
+          if gh release view "$tag" > /dev/null 2>&1; then
+            # the same commit again (the workflow run again): what is out stays as it is; only the files
+            # the release lacks are added (the Linux archives after a failed Linux job, say), and the
+            # checksums are made again from the files the release itself has
+            have="$(gh release view "$tag" --json assets --jq '.assets[].name')"
+            for file in "${files[@]}"; do
+              if ! grep -qxF "$file" <<< "$have"; then gh release upload "$tag" "$file"; fi
+            done
+            mkdir out
+            gh release download "$tag" --dir out --pattern 'Lunet.exe' --pattern 'lunet-linux-*.tar.gz'
+            (cd out && sha256sum -- * > ../SHA256SUMS.txt)
+            gh release upload "$tag" SHA256SUMS.txt --clobber
+          else
+            sha256sum "${files[@]}" > SHA256SUMS.txt
+            gh release create "$tag" "${files[@]}" SHA256SUMS.txt --title "Lunet $VERSION" --notes-file notes.md --target "$GITHUB_SHA"
+          fi
+          cat SHA256SUMS.txt

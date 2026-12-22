@@ -835,19 +835,29 @@ describe('the desk page: Settings', () => {
     expect(page.querySelector('lm-lan-panel')?.textContent?.replace(/\s+/g, ' ')).toContain(
       'They come in at 192.168.1.20, through Wi-Fi, in the network "Home".',
     );
+    // Allow lets devices in on private networks only: on a public one it is not offered
     expect(lines()).toEqual([
       "✕ A public network: Windows hides this PC from other devices in it. Make it private in Windows' settings (Network profile type). Network settings",
-      '✕ Windows Firewall was not told about Lunet.exe yet, so it keeps them out. Windows asks when the desk program starts; Allow tells it now. Allow',
+      '✕ Windows Firewall was not told about Lunet.exe yet, so it keeps them out. Windows asks when the desk program starts; Allow tells it now. Allow lets devices in on private networks only: make this one private first.',
     ]);
 
     await press(button('Network settings'));
     expect(connection.methods()).toContain('OpenNetworkSettings');
 
-    // Allow: Windows asks the owner, who says yes
+    // made private: Allow, and Windows asks the owner, who says yes
+    connection.lanReach = { ...connection.lanReach, category: 'private' };
+    await press(button('Check again'));
+    await until(() => lines()[1]?.endsWith('Allow') ?? false);
     await press(button('Allow'));
     expect(connection.methods()).toContain('AllowLanInFirewall');
-    expect(lines()[1]).toBe('✓ Windows Firewall lets them in to Lunet.exe.');
+    expect(lines()[1]).toBe('✓ Windows Firewall lets them in to Lunet.exe. Take back');
     expect(textOf('lm-lan-panel .done')).toBe('Windows Firewall lets them in now.');
+
+    // Take back: the rules go again
+    await press(button('Take back'));
+    expect(connection.methods()).toContain('TakeBackFromFirewall');
+    expect(textOf('lm-lan-panel .done')).toBe('Windows Firewall keeps them out again.');
+    expect(lines()[1]?.endsWith('Allow')).toBe(true);
 
     // Blocked again (Cancel in Windows' question): Check again says that it checks, then when it did
     connection.lanReach = { ...connection.lanReach, firewall: 'blocked' };

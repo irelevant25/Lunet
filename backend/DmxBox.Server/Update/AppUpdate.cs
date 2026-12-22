@@ -135,7 +135,7 @@ internal sealed partial class AppUpdate
         }
 
         bool newer = IsNewer(release.Version, _current);
-        string? whyNot = why ?? (release.Asset is null ? $"The release has no {AssetName}." : null);
+        string? whyNot = why ?? WhyNotOffered(release.Asset);
         return new UpdateInfo(
             _current, release.Version, newer, release.Notes, release.Published, release.Asset?.Size, newer && whyNot is null, whyNot, null);
     }
@@ -168,7 +168,9 @@ internal sealed partial class AppUpdate
             Release release = await LatestAsync(cancel);
             if (!IsNewer(release.Version, _current))
                 throw new DeskException($"Lunet {_current} is the newest.");
-            Asset asset = release.Asset ?? throw new DeskException($"The release has no {AssetName}.");
+            if (WhyNotOffered(release.Asset) is { } notOffered)
+                throw new DeskException(notOffered);
+            Asset asset = release.Asset!;
 
             string target = _self!.ExePath + ".new";
             await DownloadAsync(asset, target, progress, cancel);
@@ -297,6 +299,10 @@ internal sealed partial class AppUpdate
             if (!response.IsSuccessStatusCode)
                 throw new DeskException($"GitHub did not give the file: it answered {(int)response.StatusCode} ({response.ReasonPhrase}).");
 
+            // GitHub sends a download on to a host of its own; one sent anywhere else is not taken
+            if (response.RequestMessage?.RequestUri is { } came && !IsGitHub(came))
+                throw new DeskException($"GitHub sent the file on to {came.Host}, which is not GitHub's: it was not taken.");
+
             long total = asset.Size > 0 ? asset.Size : response.Content.Headers.ContentLength ?? -1;
             using var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             long written = 0;
@@ -325,8 +331,8 @@ internal sealed partial class AppUpdate
 
             if (asset.Size > 0 && written != asset.Size)
                 throw new DeskException($"The file came with {written} bytes, not {asset.Size}: it was not taken.");
-            if (asset.Digest is { } digest && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase)
-                && !string.Equals(Convert.ToHexStringLower(sha.GetHashAndReset()), digest[7..], StringComparison.OrdinalIgnoreCase))
+            if (!IsSha256(asset.Digest)
+                || !string.Equals(Convert.ToHexStringLower(sha.GetHashAndReset()), asset.Digest![7..], StringComparison.OrdinalIgnoreCase))
             {
                 throw new DeskException("The file is not the one of the release (its SHA-256 differs): it was not taken.");
             }
@@ -340,6 +346,37 @@ internal sealed partial class AppUpdate
                 throw new DeskException("The update stopped: the page that asked for it went away.");
             throw new DeskException($"The new Lunet could not be downloaded: {e.Message}");
         }
+    }
+
+    /// <summary>
+    /// True for an address of GitHub's, where the files of a release lie: github.com, and the hosts of
+    /// githubusercontent.com it sends a download on to.
+    /// </summary>
+    /// <param name="address">The address.</param>
+    internal static bool IsGitHub(Uri address)
+    {
+        return address.Scheme == Uri.UriSchemeHttps
+            && (address.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase)
+                || address.Host.EndsWith(".githubusercontent.com", StringComparison.OrdinalIgnoreCase));
+    }
+
+    // "sha256:" and 64 hexadecimal digits, as GitHub gives the digest of a file of a release.
+    private static bool IsSha256(string? digest)
+    {
+        return digest is { Length: 71 } && digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) && digest[7..].All(Uri.IsHexDigit);
+    }
+
+    // Why the file of a release is not offered; null when it is. A release is what every desk takes as its update: a
+    // file that cannot be checked, or that lies elsewhere than on GitHub, is not taken.
+    private static string? WhyNotOffered(Asset? asset)
+    {
+        if (asset is null)
+            return $"The release has no {AssetName}.";
+        if (!IsGitHub(asset.Url))
+            return $"The {AssetName} of the release lies elsewhere than on GitHub: it is not taken.";
+        if (!IsSha256(asset.Digest))
+            return $"GitHub gives no SHA-256 of the {AssetName} of the release, so it could not be checked: it is not taken.";
+        return null;
     }
 
     private static void TryDelete(string path)

@@ -391,6 +391,25 @@ public sealed class LanTests
     }
 
     [Fact]
+    public async Task APhoneLogsInWithTheLongestPasswordTypedWithSpacesAndDashes()
+    {
+        await using TestServer server = await TestServer.StartAsync();
+        server.Lan.Switch(true);
+        server.Pc.LoopbackIsAnotherDevice = true;
+        server.Lan.ChangePassword("ABCDE FGHIJ KLMNO PQRST");   // 20 characters: the most
+        using HttpClient phone = server.CreateBrowser(new CookieContainer());
+
+        // the field of the page that asks for it takes them, with a space or a dash between any two
+        string html = await (await phone.GetAsync("/stack")).Content.ReadAsStringAsync();
+        Assert.Contains($"""maxlength="{LanAccess.MaxPasswordLength * 2}" """, html);
+        string typed = "abcde-fghij-klmno-pqrst";
+        Assert.True(typed.Length <= LanPage.FieldLength);
+        using HttpResponseMessage login = await LogInAsync(phone, typed, back: "/stack");
+        Assert.Equal(HttpStatusCode.SeeOther, login.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await phone.GetAsync("/api/health")).StatusCode);
+    }
+
+    [Fact]
     public async Task OnlyThePcChoosesTheAddressAndThePassword()
     {
         await using TestServer server = await TestServer.StartAsync();

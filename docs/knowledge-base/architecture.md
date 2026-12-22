@@ -166,7 +166,15 @@ library.
   Lunet folder in Documents.
 - LAN: while it is off, a connection filter drops other devices unread. The cookie holds a 256-bit key, never the
   password; wrong passwords: 5 a minute per device, 20 overall. Only the PC itself switches LAN on. Phones always get
-  the page the desk program serves; `index.html` is not cached.
+  the page the desk program serves; `index.html` is not cached. Allow on the LAN tab gives Windows Firewall rules for
+  private networks only, at the page's port (TCP) and Art-Net's and OSC's (UDP), through one elevated cmd with the
+  netsh commands as arguments; Take back deletes them. OSC from the network needs a switch of its own and LAN (the
+  socket listens on 127.0.0.1 otherwise), with allowed senders; Art-Net timecode keeps to its first sender.
+- A page's hub calls run one at a time: what may take long (Save, Load, Open file, Allow, the update, the search for
+  Art-Net nodes) is a stream of one item (`connection.ask`), which runs beside them. The project store does its file
+  work under a lock of its own (`_work`), not under the one every change of every page takes for a moment. A
+  refusal inside a stream is turned into a `HubException` by the stream itself (`SayingRefusalsAsync`):
+  `UserErrorFilter` sees only a stream's start.
 - MIDI and OSC: the keys of the show (GO, Back, Pause, Next, Black out, the keys of channels, memories, effects
   and sounds, slots too) the desk presses itself (`MidiControl.PressKey` → `IMidiDesk.PressKey`, as a page in its
   idle state: a fader key toggles its own level 0 ↔ full), page or not, since 2026-12-21; unless the PC's page reports

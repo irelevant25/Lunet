@@ -50,6 +50,23 @@ label {
   color: var(--danger);
 }
 
+.row + .row {
+  margin-top: 8px;
+}
+
+.senders input {
+  box-sizing: border-box;
+  width: min(320px, 60vw);
+  height: 28px;
+  padding: 0 8px;
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--panel);
+  color: var(--legend);
+  font: inherit;
+  font-size: 14px;
+}
+
 .hint {
   max-width: 80ch;
   margin: 8px 0 12px;

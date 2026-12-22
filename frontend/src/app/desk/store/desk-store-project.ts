@@ -6,6 +6,7 @@ import {
   NetworkChoice,
   NO_HISTORY,
   OutputPlan,
+  ProjectInfo,
   ProjectList,
   StagePlan,
   StartOptions,
@@ -208,8 +209,18 @@ export abstract class DeskStoreProject extends DeskStoreStack {
    * Asks Windows to let phones and tablets in to the desk program: Windows asks the owner on the PC first.
    * Resolves with the check after it; rejects with the desk's message (the owner said no).
    */
-  allowLanInFirewall(): Promise<LanReach> {
-    return this.connection.invoke('AllowLanInFirewall');
+  async allowLanInFirewall(): Promise<LanReach> {
+    // a stream of one: Windows' question stays open as long as the owner takes, and the page goes on meanwhile
+    const reach = await this.connection.ask('AllowLanInFirewall');
+    if (!reach) throw new Error('The desk program gave no answer.');
+    return reach;
+  }
+
+  /** Takes the desk program's rules out of Windows Firewall again (Windows asks the owner on the PC first). */
+  async takeBackFromFirewall(): Promise<LanReach> {
+    const reach = await this.connection.ask('TakeBackFromFirewall');
+    if (!reach) throw new Error('The desk program gave no answer.');
+    return reach;
   }
 
   /** Opens Windows' settings of the network phones and tablets come in through, on the PC. */
@@ -224,8 +235,15 @@ export abstract class DeskStoreProject extends DeskStoreStack {
 
   /** Saves the project under a name in the projects folder; null saves it to the file it has, wherever that is. */
   async saveProject(name: string | null): Promise<void> {
-    this.project.set(await this.connection.invoke('SaveProject', name));
+    // Save, Load and their kind answer as streams of one: they run beside the page's other calls, so its faders and
+    // keys go on while a gigabyte of sounds is written
+    this.takeProject(await this.connection.ask('SaveProject', name));
     this.say(`Project "${name ?? this.project().name}" saved`);
+  }
+
+  // The project the desk program answers with; none, of a stream that ended without its item, changes nothing.
+  private takeProject(project: ProjectInfo | null | undefined): void {
+    if (project) this.project.set(project);
   }
 
   /** Starts an empty project: no memories, no notes, every fader at zero. */
@@ -237,19 +255,19 @@ export abstract class DeskStoreProject extends DeskStoreStack {
 
   async loadProject(name: string): Promise<void> {
     this.mode.set(IDLE);
-    this.project.set(await this.connection.invoke('LoadProject', name));
+    this.takeProject(await this.connection.ask('LoadProject', name));
   }
 
   /** Opens one of the examples that come with the desk program, as loading does; the example itself stays as it is. */
   async loadExample(name: string): Promise<void> {
     this.mode.set(IDLE);
-    this.project.set(await this.connection.invoke('LoadExample', name));
+    this.takeProject(await this.connection.ask('LoadExample', name));
   }
 
   /** Loads one of the recent projects, wherever its file is (its path as the list gives it). */
   async loadRecentProject(path: string): Promise<void> {
     this.mode.set(IDLE);
-    this.project.set(await this.connection.invoke('LoadRecentProject', path));
+    this.takeProject(await this.connection.ask('LoadRecentProject', path));
   }
 
   /**
@@ -257,7 +275,7 @@ export abstract class DeskStoreProject extends DeskStoreStack {
    * closes. The project keeps that file. False when the window was closed without a file.
    */
   async openProjectFile(): Promise<boolean> {
-    const project = await this.connection.invoke('OpenProjectFile');
+    const project = await this.connection.ask('OpenProjectFile');
     if (!project) return false;
     this.mode.set(IDLE);
     this.project.set(project);

@@ -81,10 +81,46 @@ internal partial class DeskHub
     /// Asks Windows to let phones and tablets in to the desk program: Windows asks the owner on the PC first.
     /// Answers with the check after it. Only a UI on this PC can do this.
     /// </summary>
-    public Task<LanReach> AllowLanInFirewall()
+    /// <remarks>
+    /// A stream of one item, which runs beside the page's other calls: Windows' question stays open as long as the owner
+    /// takes, and the page that asked waited for it with all its faders and keys.
+    /// </remarks>
+    public async IAsyncEnumerable<LanReach> AllowLanInFirewall()
     {
-        RequireLocal("Only the PC can let devices in.");
-        return Task.Run(_reach.Allow);
+        LanReach reach;
+        try
+        {
+            RequireLocal("Only the PC can let devices in.");
+            reach = await Task.Run(_reach.Allow);
+        }
+        catch (DeskException e)
+        {
+            // UserErrorFilter sees only the start of a stream: the refusal is said here as it says them
+            throw new HubException(e.Message);
+        }
+
+        yield return reach;
+    }
+
+    /// <summary>
+    /// Takes the desk program's rules out of Windows Firewall again: devices of the network are kept out (Windows asks
+    /// the owner first). Answers with the check after it. Only a UI on this PC can do this.
+    /// </summary>
+    public async IAsyncEnumerable<LanReach> TakeBackFromFirewall()
+    {
+        LanReach reach;
+        try
+        {
+            RequireLocal("Only the PC can change Windows Firewall.");
+            reach = await Task.Run(_reach.TakeBack);
+        }
+        catch (DeskException e)
+        {
+            // UserErrorFilter sees only the start of a stream: the refusal is said here as it says them
+            throw new HubException(e.Message);
+        }
+
+        yield return reach;
     }
 
     /// <summary>Opens Windows' settings of the network devices come in through, on the PC. Only a UI on this PC can do this.</summary>

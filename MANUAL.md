@@ -2118,7 +2118,8 @@ The desk can be used from another device in the same network as the PC.
 * Press **LAN** in the page on the PC. It is lit, and under the boxes a line appears with the address and
   the password, for example `LAN 192.168.1.20:5080 Password K7M2Q`.
 * On the phone, open that address in the browser (`http://192.168.1.20:5080`). The page asks for the
-  password once; the phone remembers it. Small letters and spaces do not matter.
+  password once; the phone remembers it. Small letters, spaces and dashes do not matter, and the field takes
+  the longest password (20) with a space or a dash between any two of its characters.
 * Press LAN again and it is off: every other device loses the desk at once, its connections are refused, and
   no password is shown. LAN is off whenever the desk starts. Only the PC can switch it; the page on a phone
   has no LAN key.
@@ -2143,10 +2144,13 @@ The desk can be used from another device in the same network as the PC.
   find the PC) or **public** (Windows hides the PC there; **Network settings** opens Windows' settings of that
   network, where its Network profile type is made private), and whether **Windows Firewall** lets them in to
   the desk program. Where it does not, because that window was missed or closed with Cancel, **Allow** asks
-  Windows to let them in (on private networks, and on the public one while the phones come in through it):
-  Windows asks on the PC first, and the line says what came of it. The page asks again when it comes back to
-  the front, and with **Check again**, which says "Checking…" and then when it checked ("Checked at
-  09:41:05."). The firewall of an antivirus can still keep phones out: Windows does not tell of it.
+  Windows to let them in: on private networks only, and only at the doors the desk uses (the port of the page,
+  and those of Art-Net and OSC; after a new port of OSC, Allow again). On a public network Allow is not offered:
+  make the network private first. Windows asks on the PC first, and the line says what came of it; the page goes
+  on meanwhile. **Take back**, beside "lets them in", takes the desk's rules out of Windows Firewall again.
+  The page asks again when it comes back to the front, and with **Check again**, which says "Checking…" and then
+  when it checked ("Checked at 09:41:05."). The firewall of an antivirus can still keep phones out: Windows does
+  not tell of it.
 * The phone gets a built copy of the page from the desk program (port 5080). `run.cmd` builds that copy when
   the page's files have changed since the last time; while the desk runs, `npm run build` in `frontend`
   brings it up to date. The PC itself keeps using http://localhost:4200, which shows every change at once.
@@ -2519,11 +2523,13 @@ other program sends to this PC at that port. It belongs to the PC, as MIDI does.
   last presses the others: for those, one has to be open there.
 * **Faders:** a number with a point from 0 to 1, as the faders of TouchOSC send it, or a whole number from 0
   to 255, as the desk's faders show it. The fader goes there at once.
-* **From another computer** OSC counts only while LAN is on (see
-  [A phone or a tablet (LAN)](#a-phone-or-a-tablet-lan)); a message that does not count is listed as
-  refused. Programs on this PC send to 127.0.0.1 and always count. The view says the address other computers
-  send to. Windows may ask once whether Lunet may use the network: allow it for private networks, or the
-  messages of other computers do not arrive.
+* **From another computer** OSC counts only with **From the network** ticked, and only while LAN is on (see
+  [A phone or a tablet (LAN)](#a-phone-or-a-tablet-lan)): OSC has no password, so at first the desk listens
+  for programs on this PC alone, and anyone on a venue's Wi-Fi cannot press GO. **Only from** takes the
+  addresses of the computers that may send (`192.168.1.30, 192.168.1.31`); empty, any computer of the
+  network may. A message that does not count is listed as refused, with why. Programs on this PC send to
+  127.0.0.1 and always count. The view says the address other computers send to. Windows may ask once whether
+  Lunet may use the network: allow it for private networks, or the messages of other computers do not arrive.
 * **Incoming messages** lists every message, from "OSC from 192.168.1.30", with what it did; a key the desk
   does not have (a slip in the address) is said so.
 * A port that another program has is said in red: choose another one, in both programs.
@@ -2545,8 +2551,10 @@ MIDI tab says where the timecode comes from. It belongs to the PC, as MIDI and O
   a full frame when the sender jumps to another time.
 * **Art-Net timecode:** from the network, on UDP port 6454, the port of Art-Net (other Art-Net programs on
   this PC can listen there too). Lunet hears it through the same socket as the answers of the Art-Net nodes
-  of the outputs, so neither misses what is sent to this PC. It is taken from every computer of the network,
-  also while LAN is off: choosing it here on the PC allows it.
+  of the outputs, so neither misses what is sent to this PC. It is taken from the first computer of the network
+  that sends it, also while LAN is off (choosing it here on the PC allows it), and the line says which ("Art-Net
+  timecode from 192.168.1.40"): another sender is passed over until that one has been quiet for 10 seconds, so
+  that a second timecode in the network cannot move the stack between its cues.
 * **The time that comes in** stands beside the choice with its frames a second, "01:00:12:05 (25)", and the
   line at the top of the Stack view says it too. A timecode that stops for a second is gone: the cues with a
   time then wait for GO.

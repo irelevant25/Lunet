@@ -37,7 +37,10 @@ export class TimecodePanel {
       case 'midi':
         return 'From the MIDI devices the desk uses.';
       case 'artnet':
-        return `Listening for Art-Net timecode on UDP port ${timecode.port}.`;
+        // the first sender heard is kept to: another one's timecode waits until it has been quiet for 10 seconds
+        return timecode.sender
+          ? `Art-Net timecode from ${timecode.sender}, on UDP port ${timecode.port}; other senders are passed over.`
+          : `Listening for Art-Net timecode on UDP port ${timecode.port}.`;
       default:
         return 'Off.';
     }

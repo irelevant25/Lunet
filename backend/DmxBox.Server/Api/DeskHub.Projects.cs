@@ -105,28 +105,58 @@ internal partial class DeskHub
     /// is among the recent ones. Answers when the window closes.
     /// </summary>
     /// <returns>The project after the load; null when the window was closed without a file.</returns>
-    public async Task<ProjectInfo?> OpenProjectFile()
+    /// <remarks>
+    /// A stream of one item, which runs beside the other calls of the page that asked: a page's calls run one after the
+    /// other, and a save or load of a gigabyte of sounds held its faders and keys (and the controllers' keys through it).
+    /// </remarks>
+    public async IAsyncEnumerable<ProjectInfo?> OpenProjectFile()
     {
-        RequireLocal("Only the PC opens files: its Open window shows on the PC.");
-        string? path = await _fileWindow.ChooseAsync(_projects.StartFolder);
-        if (path is null)
-            return null;
+        yield return await SayingRefusalsAsync<ProjectInfo?>(async () =>
+        {
+            RequireLocal("Only the PC opens files: its Open window shows on the PC.");
+            string? path = await _fileWindow.ChooseAsync(_projects.StartFolder);
+            if (path is null)
+                return null;
 
-        ProjectInfo project = _projects.LoadFile(path);
-        _history.Clear();
-        await TellDeskAsync();
-        return project;
+            ProjectInfo project = _projects.LoadFile(path);
+            _history.Clear();
+            await TellDeskAsync();
+            return project;
+        });
+    }
+
+    // The work of a stream of one item. UserErrorFilter sees only the start of a stream: a refusal is said and logged
+    // here as it says and logs those of every other call.
+    private async Task<T> SayingRefusalsAsync<T>(Func<Task<T>> work, [System.Runtime.CompilerServices.CallerMemberName] string method = "")
+    {
+        try
+        {
+            return await work();
+        }
+        catch (Exception e) when (e is DeskException or ArgumentOutOfRangeException)
+        {
+            _log.LogInformation("Refused {Method}: {Reason}", method, e.Message);
+            throw new HubException(e.Message);
+        }
     }
 
     /// <summary>Loads one of the recent projects (<see cref="ProjectList.Recent"/>), wherever its file is.</summary>
     /// <param name="path">Its file, as the list gives it; no other file is read.</param>
     /// <returns>The project after the load.</returns>
-    public async Task<ProjectInfo> LoadRecentProject(string path)
+    /// <remarks>
+    /// A stream of one item, which runs beside the other calls of the page that asked: a page's calls run one after the
+    /// other, and a save or load of a gigabyte of sounds held its faders and keys (and the controllers' keys through it).
+    /// </remarks>
+    public async IAsyncEnumerable<ProjectInfo> LoadRecentProject(string path)
     {
-        ProjectInfo project = _projects.LoadRecent(path);
-        _history.Clear();
-        await TellDeskAsync();
-        return project;
+        yield return await SayingRefusalsAsync(async () =>
+        {
+            ProjectInfo project = _projects.LoadRecent(path);
+            _history.Clear();
+            await TellDeskAsync();
+            await SayWhatPlaysNotHereAsync();
+            return project;
+        });
     }
 
     /// <summary>
@@ -148,11 +178,18 @@ internal partial class DeskHub
     /// project already has, which fails for a project that was never saved.
     /// </param>
     /// <returns>The project after the save.</returns>
-    public async Task<ProjectInfo> SaveProject(string? name)
+    /// <remarks>
+    /// A stream of one item, which runs beside the other calls of the page that asked: a page's calls run one after the
+    /// other, and a save or load of a gigabyte of sounds held its faders and keys (and the controllers' keys through it).
+    /// </remarks>
+    public async IAsyncEnumerable<ProjectInfo> SaveProject(string? name)
     {
-        ProjectInfo project = _projects.Save(name);
-        await TellProjectAsync();
-        return project;
+        yield return await SayingRefusalsAsync(async () =>
+        {
+            ProjectInfo project = _projects.Save(name);
+            await TellProjectAsync();
+            return project;
+        });
     }
 
     /// <summary>
@@ -161,13 +198,20 @@ internal partial class DeskHub
     /// </summary>
     /// <param name="name">The name of the project.</param>
     /// <returns>The project after the load.</returns>
-    public async Task<ProjectInfo> LoadProject(string name)
+    /// <remarks>
+    /// A stream of one item, which runs beside the other calls of the page that asked: a page's calls run one after the
+    /// other, and a save or load of a gigabyte of sounds held its faders and keys (and the controllers' keys through it).
+    /// </remarks>
+    public async IAsyncEnumerable<ProjectInfo> LoadProject(string name)
     {
-        ProjectInfo project = _projects.Load(name);
-        _history.Clear();
-        await TellDeskAsync();
-        await SayWhatPlaysNotHereAsync();
-        return project;
+        yield return await SayingRefusalsAsync(async () =>
+        {
+            ProjectInfo project = _projects.Load(name);
+            _history.Clear();
+            await TellDeskAsync();
+            await SayWhatPlaysNotHereAsync();
+            return project;
+        });
     }
 
     // At Load, the page that loaded hears which sounds of the project this computer cannot play.
@@ -184,13 +228,20 @@ internal partial class DeskHub
     /// </summary>
     /// <param name="name">The name of the example, as <see cref="GetProjects"/> lists it.</param>
     /// <returns>The project after the load.</returns>
-    public async Task<ProjectInfo> LoadExample(string name)
+    /// <remarks>
+    /// A stream of one item, which runs beside the other calls of the page that asked: a page's calls run one after the
+    /// other, and a save or load of a gigabyte of sounds held its faders and keys (and the controllers' keys through it).
+    /// </remarks>
+    public async IAsyncEnumerable<ProjectInfo> LoadExample(string name)
     {
-        ProjectInfo project = _projects.OpenExample(name);
-        _history.Clear();
-        await TellDeskAsync();
-        await SayWhatPlaysNotHereAsync();
-        return project;
+        yield return await SayingRefusalsAsync(async () =>
+        {
+            ProjectInfo project = _projects.OpenExample(name);
+            _history.Clear();
+            await TellDeskAsync();
+            await SayWhatPlaysNotHereAsync();
+            return project;
+        });
     }
 
     /// <summary>

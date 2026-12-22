@@ -104,6 +104,18 @@ internal sealed class HubClient : IAsyncDisposable
         return id;
     }
 
+    /// <summary>
+    /// Calls a hub method that answers as a stream of one item (Save, Load and the like), and waits for that item, as the
+    /// page's ask does.
+    /// </summary>
+    /// <returns>The last item; an undefined element for none.</returns>
+    /// <exception cref="HubCallException">The stream ended with an error.</exception>
+    public async Task<JsonElement> AskAsync(string method, params object?[] arguments)
+    {
+        JsonElement[] items = await StreamResultAsync(await StartStreamAsync(method, arguments));
+        return items.Length > 0 ? items[^1] : default;
+    }
+
     /// <summary>The items of a stream, once it has ended.</summary>
     /// <param name="id">The stream's id, from <see cref="StartStreamAsync"/>.</param>
     /// <exception cref="HubCallException">The stream ended with an error.</exception>

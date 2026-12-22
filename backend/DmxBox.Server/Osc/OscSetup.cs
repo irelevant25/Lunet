@@ -1,9 +1,12 @@
+using System.Net;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace DmxBox.Server.Osc;
 
-/// <summary>Whether the desk receives OSC, and on which UDP port. It belongs to the PC, as MIDI does (osc.json).</summary>
+/// <summary>
+/// Whether the desk receives OSC, on which UDP port, and from where. It belongs to the PC, as MIDI does (osc.json).
+/// </summary>
 /// <param name="On">True to receive.</param>
 /// <param name="Port">The UDP port, 1 to 65535.</param>
 /// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
@@ -12,14 +15,54 @@ public sealed record OscSetup(bool On, int Port)
     /// <summary>The port at first: the one most programs that send OSC to a lighting desk use.</summary>
     public const int DefaultPort = 8000;
 
+    /// <summary>The most addresses that can be named as senders.</summary>
+    public const int MaxSenders = 32;
+
     /// <summary>Off, on the usual port: a PC that never set OSC.</summary>
     public static readonly OscSetup Off = new(false, DefaultPort);
 
-    /// <summary>The setup, if it is possible.</summary>
-    /// <exception cref="DeskException">The port is no UDP port.</exception>
+    /// <summary>
+    /// True: programs on other devices of the network may send too, while LAN is on. False (at first): only programs on
+    /// this PC, and the port listens on the PC's own address alone. UDP has no password: on a venue's network anyone
+    /// could press GO.
+    /// </summary>
+    public bool Network { get; init; }
+
+    /// <summary>
+    /// The addresses of the network that may send while <see cref="Network"/> is on, as "192.168.1.20, 192.168.1.21";
+    /// empty for any device of the network.
+    /// </summary>
+    public string Senders { get; init; } = "";
+
+    /// <summary>The setup, if it is possible, its senders written the one way.</summary>
+    /// <exception cref="DeskException">The port is no UDP port, or a sender is no address.</exception>
     internal OscSetup Checked()
     {
-        return Port is >= 1 and <= 65535 ? this : throw new DeskException("The port of OSC is a number from 1 to 65535.");
+        if (Port is < 1 or > 65535)
+            throw new DeskException("The port of OSC is a number from 1 to 65535.");
+
+        return this with { Senders = string.Join(", ", AddressesOf(Senders)) };
+    }
+
+    /// <summary>The addresses of a list of senders, each once, in their order.</summary>
+    /// <param name="senders">Addresses parted by commas or spaces.</param>
+    /// <exception cref="DeskException">One is no address of a device, or there are too many.</exception>
+    internal static IReadOnlyList<string> AddressesOf(string? senders)
+    {
+        var addresses = new List<string>();
+        foreach (string part in (senders ?? "").Split([',', ';', ' ', '\t', '\r', '\n'], StringSplitOptions.RemoveEmptyEntries))
+        {
+            // IPAddress takes "1" and "1.2" too: an address of IPv4 has its four numbers, one of IPv6 its colons
+            bool whole = part.Contains(':') || part.Count(character => character == '.') == 3;
+            if (!whole || !IPAddress.TryParse(part, out IPAddress? address))
+                throw new DeskException($"\"{part}\" is no address of a device: one like 192.168.1.20.");
+
+            string text = (address.IsIPv4MappedToIPv6 ? address.MapToIPv4() : address).ToString();
+            if (!addresses.Contains(text))
+                addresses.Add(text);
+        }
+
+        return addresses.Count <= MaxSenders ? addresses : throw new DeskException($"At most {MaxSenders} addresses can send OSC.");
     }
 }
 
@@ -31,6 +74,12 @@ public sealed record OscSetup(bool On, int Port)
 /// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
 public sealed record OscView(bool On, int Port, string State, string? Problem)
 {
+    /// <summary>True: devices of the network may send too, while LAN is on (<see cref="OscSetup.Network"/>).</summary>
+    public bool Network { get; init; }
+
+    /// <summary>The addresses that may send from the network; empty for any (<see cref="OscSetup.Senders"/>).</summary>
+    public string Senders { get; init; } = "";
+
     /// <summary>OSC is off.</summary>
     public const string Off = "off";
 
@@ -85,7 +134,7 @@ internal sealed class OscSetupFile
             if (shape is null || shape.Format != Format)
                 throw new DeskException("It is no OSC setup of Lunet.");
 
-            return new OscSetup(shape.On, shape.Port ?? OscSetup.DefaultPort).Checked();
+            return new OscSetup(shape.On, shape.Port ?? OscSetup.DefaultPort) { Network = shape.Network, Senders = shape.Senders ?? "" }.Checked();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException or DeskException)
         {
@@ -112,7 +161,8 @@ internal sealed class OscSetupFile
             Directory.CreateDirectory(folder);
 
         string written = _path + ".new";
-        File.WriteAllText(written, JsonSerializer.Serialize(new FileShape { Format = Format, Version = Version, On = setup.On, Port = setup.Port }, Options));
+        var shape = new FileShape { Format = Format, Version = Version, On = setup.On, Port = setup.Port, Network = setup.Network, Senders = setup.Senders };
+        File.WriteAllText(written, JsonSerializer.Serialize(shape, Options));
         File.Move(written, _path, overwrite: true);
     }
 
@@ -128,5 +178,9 @@ internal sealed class OscSetupFile
         public bool On { get; set; }
 
         public int? Port { get; set; }
+
+        public bool Network { get; set; }
+
+        public string? Senders { get; set; }
     }
 }

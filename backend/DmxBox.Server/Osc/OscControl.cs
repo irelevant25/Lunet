@@ -9,8 +9,10 @@ namespace DmxBox.Server.Osc;
 /// control of a MIDI controller does: the keys through the page on the PC used last, the faders in
 /// the desk itself. The messages go into the list of incoming messages of Settings, MIDI.
 /// <list type="bullet">
-/// <item>A message from this PC always counts; one from another device only while LAN is on, as the
-/// pages of phones and tablets. One that does not count is listed as refused.</item>
+/// <item>A message from this PC always counts. One from another device counts only with "From the network" on
+/// (<see cref="OscSetup.Network"/>; until then the port listens on the PC's own address alone), while LAN is on, as
+/// the pages of phones and tablets, and from an address named as a sender when some are. UDP has no password. One
+/// that does not count is listed as refused.</item>
 /// <item>The setup belongs to the PC (osc.json beside midi.json); only a page on the PC changes it.
 /// OSC is off until it is switched on.</item>
 /// </list>
@@ -21,6 +23,12 @@ internal sealed class OscControl : IHostedService, IDisposable
     /// <summary>Why a message of another device does not count while LAN is off.</summary>
     public const string LanOff = "From another device only while LAN is on.";
 
+    /// <summary>Why a message of another device does not count while OSC takes none from the network.</summary>
+    public const string NetworkOff = "From another device only with From the network on.";
+
+    /// <summary>Why a message of another device does not count when it is not one of the senders named.</summary>
+    public const string NotASender = "Not one of the addresses that may send.";
+
     private readonly Lock _lock = new();
     private readonly OscSetupFile _file;
     private readonly MidiControl _midi;
@@ -29,6 +37,7 @@ internal sealed class OscControl : IHostedService, IDisposable
     private readonly IPAddress _bind;
     private readonly ILogger _log;
     private OscSetup _setup;
+    private HashSet<string> _senders = [];
     private UdpClient? _udp;
     private CancellationTokenSource? _stop;
     private bool _started;
@@ -49,7 +58,18 @@ internal sealed class OscControl : IHostedService, IDisposable
         _bind = bind;
         _log = log;
         _setup = file.Read();
-        _midi.TakeOsc(new OscView(_setup.On, _setup.Port, OscView.Off, null));
+        _senders = [.. OscSetup.AddressesOf(_setup.Senders)];
+        _midi.TakeOsc(View(OscView.Off, null));
+    }
+
+    /// <summary>The port of the setup, which it listens on while OSC is on.</summary>
+    public int Port
+    {
+        get
+        {
+            lock (_lock)
+                return _setup.Port;
+        }
     }
 
     /// <summary>The port it listens on while it does; 0 while it does not (a test that asked for port 0 learns the real one).</summary>
@@ -69,26 +89,49 @@ internal sealed class OscControl : IHostedService, IDisposable
     /// <exception cref="DeskException">The port is no port, or the setup cannot be kept.</exception>
     public MidiState Set(bool on, int port)
     {
-        OscSetup setup = new OscSetup(on, port).Checked();
         lock (_lock)
-        {
-            try
-            {
-                _file.Write(setup);
-            }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                throw new DeskException($"The OSC setup cannot be kept in {_file.Path}: {e.Message}");
-            }
+            return Keep((_setup with { On = on, Port = port }).Checked());
+    }
 
-            _setup = setup;
-            if (_started)
-                Listen();
-            else
-                _midi.TakeOsc(new OscView(setup.On, setup.Port, OscView.Off, null));
+    /// <summary>
+    /// Lets devices of the network send OSC too, or none, and names the addresses that may, and keeps that in osc.json.
+    /// </summary>
+    /// <param name="network">True to take OSC from the network as well, while LAN is on.</param>
+    /// <param name="senders">The addresses that may send, parted by commas; empty for any device of the network.</param>
+    /// <returns>The MIDI with OSC as it is now.</returns>
+    /// <exception cref="DeskException">A sender is no address, or the setup cannot be kept.</exception>
+    public MidiState SetNetwork(bool network, string? senders)
+    {
+        lock (_lock)
+            return Keep((_setup with { Network = network, Senders = senders ?? "" }).Checked());
+    }
+
+    // Keeps a setup and listens by it. Call with the lock held.
+    private MidiState Keep(OscSetup setup)
+    {
+        try
+        {
+            _file.Write(setup);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            throw new DeskException($"The OSC setup cannot be kept in {_file.Path}: {e.Message}");
         }
 
+        _setup = setup;
+        _senders = [.. OscSetup.AddressesOf(setup.Senders)];
+        if (_started)
+            Listen();
+        else
+            _midi.TakeOsc(View(OscView.Off, null));
+
         return _midi.State;
+    }
+
+    // OSC as the page shows it, by the setup. Call with the lock held.
+    private OscView View(string state, string? problem)
+    {
+        return new OscView(_setup.On, _setup.Port, state, problem) { Network = _setup.Network, Senders = _setup.Senders };
     }
 
     /// <inheritdoc />
@@ -132,7 +175,16 @@ internal sealed class OscControl : IHostedService, IDisposable
             return;
 
         IPAddress sender = from.IsIPv4MappedToIPv6 ? from.MapToIPv4() : from;
-        string? refused = _isLocal(sender) || _lanOn() ? null : LanOff;
+        OscSetup setup;
+        HashSet<string> senders;
+        lock (_lock)
+            (setup, senders) = (_setup, _senders);
+
+        string? refused = _isLocal(sender) ? null
+            : !setup.Network ? NetworkOff
+            : !_lanOn() ? LanOff
+            : senders.Count > 0 && !senders.Contains(sender.ToString()) ? NotASender
+            : null;
         foreach (OscMessage message in messages)
             _midi.HandleOsc(sender.ToString(), message, refused);
     }
@@ -143,16 +195,17 @@ internal sealed class OscControl : IHostedService, IDisposable
         Close();
         if (!_setup.On)
         {
-            _midi.TakeOsc(new OscView(false, _setup.Port, OscView.Off, null));
+            _midi.TakeOsc(View(OscView.Off, null));
             return;
         }
 
         var udp = new UdpClient(AddressFamily.InterNetwork);
         try
         {
-            // No other program may listen on the same port beside the desk: messages would go to one of the two.
+            // No other program may listen on the same port beside the desk: messages would go to one of the two. Without
+            // "From the network" only the PC's own address is listened on: the network cannot even reach the port.
             udp.Client.ExclusiveAddressUse = true;
-            udp.Client.Bind(new IPEndPoint(_bind, _setup.Port));
+            udp.Client.Bind(new IPEndPoint(_setup.Network ? _bind : IPAddress.Loopback, _setup.Port));
         }
         catch (SocketException e)
         {
@@ -161,7 +214,7 @@ internal sealed class OscControl : IHostedService, IDisposable
                 ? $"UDP port {_setup.Port} is taken by another program: choose another port, in both programs."
                 : $"UDP port {_setup.Port} cannot be used: {e.Message}";
             _log.LogWarning("OSC: {Problem}", problem);
-            _midi.TakeOsc(new OscView(true, _setup.Port, OscView.Failed, problem));
+            _midi.TakeOsc(View(OscView.Failed, problem));
             return;
         }
 
@@ -170,7 +223,7 @@ internal sealed class OscControl : IHostedService, IDisposable
         _stop = stop;
         _ = Task.Run(() => ReceiveAsync(udp, stop.Token));
         _log.LogInformation("OSC: listening on UDP port {Port}.", _setup.Port);
-        _midi.TakeOsc(new OscView(true, _setup.Port, OscView.Listening, null));
+        _midi.TakeOsc(View(OscView.Listening, null));
     }
 
     // Call with the lock held.

@@ -93,6 +93,15 @@ internal static class ProjectZip
                 if (zip.GetEntry($"{SoundPack.SoundsFolder}/{sound.File}") is not { } entry)
                     continue;   // the one the store has, if any
 
+                // the store has it already, as the ZIP has it (the same length and checksum, which the ZIP gives without
+                // reading it): taken as it is, where it was read, hashed and copied again at every load
+                if (store.SameAs(sound.Hash, sound.File, entry.Length, entry.Crc32) is { } same)
+                {
+                    taken[sound.File] = info = same;
+                    sounds[index] = sound with { Hash = info.Hash, Seconds = info.Seconds };
+                    continue;
+                }
+
                 try
                 {
                     using Stream from = entry.Open();

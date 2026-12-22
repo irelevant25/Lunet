@@ -71,10 +71,10 @@ internal sealed class ArtNetSocket : IDisposable
     public int Port => (_socket.LocalEndPoint as IPEndPoint)?.Port ?? 0;
 
     /// <summary>
-    /// Every datagram that comes in and is no answer to a poll (an ArtTimeCode, for one), on the socket's thread. What
-    /// fails in a handler is logged, and the socket reads on.
+    /// Every datagram that comes in and is no answer to a poll (an ArtTimeCode, for one), with the address it came from,
+    /// on the socket's thread. What fails in a handler is logged, and the socket reads on.
     /// </summary>
-    public event Action<byte[]>? Heard;
+    public event Action<byte[], IPAddress>? Heard;
 
     /// <summary>Time on the socket's own clock, which only runs forward.</summary>
     public TimeSpan Now => _clock.Elapsed;
@@ -140,16 +140,16 @@ internal sealed class ArtNetSocket : IDisposable
             if (ArtNetDiscovery.TryParseReply(buffer.AsSpan(0, length), out ArtNetNode? node))
                 Keep(node, ((IPEndPoint)from).Address.ToString());
             else if (Heard is { } heard)
-                Tell(heard, buffer.AsSpan(0, length).ToArray());
+                Tell(heard, buffer.AsSpan(0, length).ToArray(), ((IPEndPoint)from).Address);
         }
     }
 
     // Hands a datagram on. A fault of whoever hears it is logged once, and must not end the reading.
-    private void Tell(Action<byte[]> heard, byte[] datagram)
+    private void Tell(Action<byte[], IPAddress> heard, byte[] datagram, IPAddress from)
     {
         try
         {
-            heard(datagram);
+            heard(datagram, from);
             _lastFault = null;
         }
         catch (Exception e) when (e is not OutOfMemoryException)

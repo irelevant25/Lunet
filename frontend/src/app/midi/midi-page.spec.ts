@@ -311,6 +311,12 @@ describe('the desk page: MIDI controllers', () => {
     connection.emit('PlaybackChanged', { ...connection.playback, timecode: '01:02:03:04 (25)' });
     await fixture.whenStable();
     expect(panel.querySelector('.now')?.textContent?.trim()).toBe('01:02:03:04 (25)');
+
+    // the first sender heard is kept to, and said
+    await withMidi({ timecode: { ...connection.midi!.timecode!, sender: '192.168.7.40' } });
+    expect(panel.querySelector('.state')?.textContent?.trim()).toBe(
+      'Art-Net timecode from 192.168.7.40, on UDP port 6455; other senders are passed over.',
+    );
   });
 
   it('OSC: the MIDI tab switches it on, on a port, and every key and fader shows its address', async () => {
@@ -325,8 +331,9 @@ describe('the desk page: MIDI controllers', () => {
     expect(connection.last('SetOsc')).toEqual([true, 8000]);
     expect(state()).toBe('Listening on UDP port 8000.');
     expect(osc.querySelector('.hint')?.textContent).toContain(
-      'LAN is off: only programs on this PC reach the desk, at 127.0.0.1, port 8000.',
+      'Only programs on this PC reach the desk, at 127.0.0.1, port 8000. Other computers only with From the network on',
     );
+    expect(osc.querySelector('.senders')).toBeNull();
 
     // another port; a number that is no port is put back as it was
     const port = osc.querySelector<HTMLInputElement>('.port input')!;
@@ -340,11 +347,23 @@ describe('the desk page: MIDI controllers', () => {
     expect(port.value).toBe('9000');
     expect(connection.methods().filter((method) => method === 'SetOsc')).toHaveLength(2);
 
-    // with LAN on, other computers send to the address of this PC
+    // From the network, and LAN on: other computers send to the address of this PC, from the addresses named
+    await press(osc.querySelector<HTMLInputElement>('.network input'));
+    expect(connection.last('SetOscNetwork')).toEqual([true, '']);
+    expect(osc.querySelector('.hint')?.textContent).toContain('LAN is off: only programs on this PC reach the desk');
     store.lan.set({ local: true, on: true, addresses: ['192.168.7.23:5080'], password: 'x' });
     await fixture.whenStable();
     expect(osc.querySelector('.hint')?.textContent).toContain(
-      'Programs on other computers send to 192.168.7.23, port 9000',
+      'Programs on other computers send to 192.168.7.23, port 9000;',
+    );
+    const senders = osc.querySelector<HTMLInputElement>('.senders input')!;
+    expect(senders.placeholder).toBe('any device');
+    senders.value = '192.168.7.50';
+    senders.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(connection.last('SetOscNetwork')).toEqual([true, '192.168.7.50']);
+    expect(osc.querySelector('.hint')?.textContent).toContain(
+      'Programs on other computers send to 192.168.7.23, port 9000 (from 192.168.7.50 only);',
     );
 
     // while OSC listens, each key and fader shows its address, and the search finds it by that

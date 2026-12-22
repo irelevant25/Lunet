@@ -33,7 +33,7 @@ public sealed class ServerLogTests
         await using TestServer server = await TestServer.StartAsync();
         await using HubClient ui = await server.ConnectAsync();
 
-        await Assert.ThrowsAsync<HubCallException>(() => ui.InvokeAsync("SaveProject", "a/b"));
+        await Assert.ThrowsAsync<HubCallException>(() => ui.AskAsync("SaveProject", "a/b"));
         await Assert.ThrowsAsync<HubCallException>(() => ui.InvokeAsync("SetChannel", 600, 1));
 
         LogEntry[] entries = AboutHubCalls(server);

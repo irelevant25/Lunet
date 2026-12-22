@@ -947,7 +947,14 @@ state as soon as a box answers.
   already, `alreadyListed` in `outputs.ts`; the top left, `outputs-status`, only counts
   them). `FindArtNetNodes` takes a second and a
   half and answers as a stream of one (`DeskConnection.ask`): SignalR takes one call of a page at a time,
-  and a call that long would hold up that page's faders and keys, while a stream runs beside them. The
+  and a call that long would hold up that page's faders and keys, while a stream runs beside them. So do, since
+  2026-12-22 (S4), SaveProject, LoadProject, LoadExample, LoadRecentProject, OpenProjectFile, AllowLanInFirewall
+  and TakeBackFromFirewall; a refusal inside one is made a `HubException` there (`SayingRefusalsAsync`, logged
+  as `UserErrorFilter` logs one), as the filter sees only a stream's start. `ProjectStore` does the work with
+  files under `_work` and holds `_lock`, which every change of every page takes to tell whether the project is
+  unsaved, only for a moment: under it, a save of a gigabyte of sounds held every page's answers. On Load a sound
+  the store already has with the length and the CRC-32 its ZIP gives (`SoundStore.SameAs`) is taken as it is,
+  not read, hashed and copied again. The
   packets are in [section 6](#6-art-net-sacn-and-the-dmx-usb-pro):
   * `NetworkOutputs`, one thread of 40 rounds a second for Art-Net and sACN: a port sends when its 512 levels
     change, twice more in the next rounds (a lost packet is made up), and every 0.8 s while they stay the
@@ -1770,9 +1777,13 @@ OSC from other programs (`backend/DmxBox.Server/Osc`) works the same targets as 
   key").
 * **`OscControl.cs`** (a hosted service) holds the UDP port while OSC is on (exclusively, so that no other
   program shares it), with `osc.json` beside `midi.json` (`OscSetupFile`, off and port 8000 at first). A
-  message of this PC (`LanAccess.IsLocal`) always counts, one of another device only while LAN is on; the
-  others are listed as refused. `MidiState.Osc` (`OscView`: on, port, off/listening/failed, the problem)
-  goes to the pages with the MIDI; the hub's `SetOsc(on, port)` works only on the PC. `--Osc:Bind=127.0.0.1`
+  message of this PC (`LanAccess.IsLocal`) always counts. One of another device counts only with
+  `OscSetup.Network` on ("From the network"; until then the socket is bound to 127.0.0.1, since 2026-12-22, the
+  review's S2: UDP has no password), while LAN is on, and from one of `OscSetup.Senders` when some are named
+  (addresses parted by commas, written the one way by `AddressesOf`, at most 32); the others are listed as
+  refused with why (`NetworkOff`, `LanOff`, `NotASender`). `MidiState.Osc` (`OscView`: on, port,
+  off/listening/failed, the problem, network, senders) goes to the pages with the MIDI; the hub's `SetOsc(on,
+  port)` and `SetOscNetwork(network, senders)` work only on the PC. `--Osc:Bind=127.0.0.1`
   keeps a test desk on the loopback (the tests' server has it).
 * **The page:** `osc-panel` on the MIDI tab of Settings (the switch, the port, what it does, where to send), the
   addresses in `midi-targets` while OSC listens (`oscAddress`), and `isKnownTarget` for the list.
@@ -1799,10 +1810,12 @@ A timecode from outside runs cues of the stack (`backend/DmxBox.Server/Timecode`
   (F1) and the full frames (SysEx F0 7F dev 01 01 hr mn sc fr F7) of the devices it uses, before its lock;
   `MtcDecoder` puts 8 quarter frames together and adds 2 frames, as the time they carry is two frames old
   when the last arrives. Art-Net: ArtTimeCode (OpCode 0x9700, `ArtNetTimecode` in the library) on UDP 6454,
-  bound with SO_REUSEADDR so that other Art-Net programs share the port, and taken from any sender: choosing
-  it on the PC is the permission, and nothing but cues with a time can be reached through it.
-  `MidiState.Timecode` (`TimecodeView`: the source, off, listening or failed, the problem and the port) goes
-  to the pages with the MIDI; the hub's `SetTimecode(source)` works only on the PC.
+  bound with SO_REUSEADDR so that other Art-Net programs share the port. Choosing it on the PC is the permission,
+  and nothing but cues with a time can be reached through it; since 2026-12-22 (S2) it keeps to the first sender it
+  hears (`ArtNetSocket.Heard` hands the sender on) and passes another over until that one has been quiet for
+  `SenderQuiet` (10 s). `MidiState.Timecode` (`TimecodeView`: the source, off, listening or failed, the problem,
+  the port and the sender kept to) goes to the pages with the MIDI; the hub's `SetTimecode(source)` works only on
+  the PC.
   `--Timecode:Bind=127.0.0.1 --Timecode:ArtNetPort=6455` keep a test desk off the real port.
 * **The page:** `timecode-panel` on the MIDI tab (the source, the state with the port, the time that comes
   in), Timecode as the first choice of the cue's moment window (`cue-moment-dialog`; `parseTimecode` and
@@ -1972,6 +1985,13 @@ publish.cmd        # builds the page, then publish\Lunet.exe
   before (`.github/release-notes.mjs`; the first release, those since the workflow came). A commit whose text
   has the line `Release-Notes: none` is left out of them (the commits of `RIVALS.html`, and of the plan of the
   website and its shop while it was here; it lives in the site's own repository since 7 December 2026). When a test fails, there is no release. The build there writes the repository into the exe, for its updates (see Updates).
+  Since 2026-12-22 (the review's S3) three jobs: `windows` and `linux` build and test with a token that may only
+  read (the checkout keeps none, `persist-credentials: false`) and hand their files over as artifacts
+  (actions/upload-artifact 7, download-artifact 8); `publish`, the only job with `contents: write`, installs
+  nothing and makes the release with every file at once and `SHA256SUMS.txt`. A run of the same commit again adds
+  only the files the release lacks and makes the checksums anew from the release's own files; it never replaces
+  one that is out. The update takes Lunet.exe only with GitHub's SHA-256 of it (`digest`) and from GitHub's hosts
+  (github.com and *.githubusercontent.com, also after a redirect).
 
 **The rename from Lumenet (December 2026):** what people see or type says Lunet: the program and its files, the
 folders, the OSC addresses (`/lunet/...`), the Linux paths and services, the release files. The markers nobody
@@ -1999,10 +2019,18 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 * **The service:** `install.sh` (POSIX sh, root) checks the processor (`arch`), installs what is missing with
   apt (OpenSSL 3, ca-certificates, ALSA; `libssl3t64`/`libasound2t64` on Debian 13 and Ubuntu 24.04), makes the
   system user `lunet` (home /var/lib/lunet, groups audio and dialout), copies the folder to /opt/lunet,
-  and enables `lunet.service` (`--Lan:OnAtStart=true`, NoNewPrivileges, PrivateTmp, ProtectSystem=full). It
-  waits for /api/health (curl or wget) and prints the addresses (`hostname -I`, without the cables of the boxes)
-  and the first line of `~lunet/.local/share/Lunet/lan-password.txt`. `--remove` disables the units and
-  removes /opt/lunet, leaving the data. The folders of the user are asked with `SpecialFolderOption.DoNotVerify`:
+  and enables `lunet.service` (`--Lan:OnAtStart=true`). Since 2026-12-22 (S7) /var/lib/lunet is 0700 and the
+  service has `UMask=0077`, so the LAN password and the cookie's key are the service's alone; `TMPDIR` is
+  /var/lib/lunet/tmp (an imported pack can be gigabytes, and /tmp is memory on some systems); and systemd's
+  hardening: ProtectSystem=strict with ReadWritePaths=/var/lib/lunet, ProtectHome, ProtectKernelTunables and
+  Modules, ProtectControlGroups, RestrictNamespaces, RestrictSUIDSGID, LockPersonality,
+  SystemCallArchitectures=native, RestrictAddressFamilies (unix, inet, inet6, netlink). Not ProtectClock,
+  ProtectKernelLogs or PrivateDevices: they close /dev, where the sound cards, MIDI ports and USB interfaces are;
+  not MemoryDenyWriteExecute: the JIT needs it. The installer `chown -R`s the data (a user made anew may have
+  another number). It waits for /api/health (curl or wget) and prints the addresses (`hostname -I`, without the
+  cables of the boxes) and the first line of `~lunet/.local/share/Lunet/lan-password.txt`. `--remove` disables
+  the units, removes /opt/lunet and the users lunet and lunet-screen (with the screen's home), leaving the data.
+  The README says how to check a download against `SHA256SUMS.txt`. None of this could be tried on Linux here. The folders of the user are asked with `SpecialFolderOption.DoNotVerify`:
   a new user has no `~/.local/share`, and .NET gave an empty path for it (the files went beside the program).
 * **The screen:** `--screen` installs Chromium (`chromium-browser` on Raspberry Pi OS, `chromium` on Debian) and,
   without a desktop, cage and the user `lunet-screen` (video, render, input, audio) with `lunet-screen.service`:
@@ -2646,7 +2674,8 @@ receivers listen at 5568 and the desk sends from a port of its own.
   size of 64 on a phone sized them for 8 in a line, so they shrank with the window while the row of 32
   scrolled anyway. Main's rows template is a variable, so the mobile layout's one column wins over the
   template of both extra rows (with effects and sounds on, Master, General and Sound had landed in
-  stretched rows). General's title stands before its fader on a phone; the stack keys stay in one line;
+  stretched rows). General's title stands before its fader on a phone (since 2026-12-22 on top, as every section's
+  title on a phone: the owner's word); the stack keys stay in one line;
   the Stage and Fixtures headers give their text its line; Edit of the Notes keeps its size; the Memories and
   Sequences views have a page of 8 on a phone (`viewMemoriesPerPage`; effects and sounds keep 16,
   `viewStripsPerPage`); eleven links of the top bar take two rows of six below 515 pixels of bar. Checked on a

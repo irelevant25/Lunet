@@ -89,3 +89,25 @@ lm-fader {
   margin: 0 0 0 6px;
   text-align: right;
 }
+
+/* ---- on a phone three lines, as General and Sound have them (the owner's word, 2026-12-22): the title on top, over
+   the whole width, as every section's stands there; Blackout; under it the fader over the width that is left, and its
+   level. Lying on the PC's Stack view it stays one line, with the title as the fader's caption. */
+:host-context(.mobile) {
+  flex-wrap: wrap;
+  gap: 4px var(--strip-gap); /* twice between the key and the fader: the empty line between them has a gap on each side */
+}
+
+/* an empty line after the key, so that the fader begins the next one */
+:host-context(.mobile)::before {
+  content: '';
+  flex-basis: 100%;
+  order: 1;
+}
+
+:host-context(.mobile) h2 {
+  flex-basis: 100%;
+  order: -1;
+  margin: 0;
+  font-size: 12px;
+}

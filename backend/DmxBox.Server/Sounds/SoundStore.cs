@@ -88,6 +88,71 @@ internal sealed class SoundStore
         return AddAsync(content, fileName, CancellationToken.None).GetAwaiter().GetResult();
     }
 
+    /// <summary>
+    /// The file with this hash, when the store has it with this length and this CRC-32 (as a ZIP gives both of each of its
+    /// files without reading it): a load takes it as it is, where it read, hashed and copied the file of the ZIP again.
+    /// Null when the store has no such file; the ZIP's own is then taken in as usual.
+    /// </summary>
+    /// <param name="hash">The hash the project names.</param>
+    /// <param name="name">The name of the file, as the sound has it.</param>
+    /// <param name="length">The length of the file in the ZIP.</param>
+    /// <param name="crc">The CRC-32 of the file in the ZIP.</param>
+    public SoundFileInfo? SameAs(string? hash, string name, long length, uint crc)
+    {
+        if (!IsHash(hash) || PathOf(hash) is not { } path)
+            return null;
+
+        try
+        {
+            var file = new FileInfo(path);
+            if (file.Length != length || Crc32Of(path) != crc)
+                return null;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+
+        return InfoOf(hash, name);
+    }
+
+    /// <summary>How many files were taken in, read to their end and kept or found kept; for the tests.</summary>
+    internal int Taken => Volatile.Read(ref _taken);
+
+    private int _taken;
+
+    // The CRC-32 of a file, as ZIP has it (the polynomial of IEEE 802.3, reflected).
+    internal static uint Crc32Of(string path)
+    {
+        uint crc = 0xFFFFFFFF;
+        byte[] buffer = new byte[1 << 16];
+        using FileStream file = File.OpenRead(path);
+        int read;
+        while ((read = file.Read(buffer, 0, buffer.Length)) > 0)
+        {
+            for (int at = 0; at < read; at++)
+                crc = (crc >> 8) ^ CrcTable[(crc ^ buffer[at]) & 0xFF];
+        }
+
+        return ~crc;
+    }
+
+    private static readonly uint[] CrcTable = MakeCrcTable();
+
+    private static uint[] MakeCrcTable()
+    {
+        uint[] table = new uint[256];
+        for (uint value = 0; value < 256; value++)
+        {
+            uint crc = value;
+            for (int bit = 0; bit < 8; bit++)
+                crc = (crc & 1) != 0 ? (crc >> 1) ^ 0xEDB88320 : crc >> 1;
+            table[value] = crc;
+        }
+
+        return table;
+    }
+
     /// <summary>As <see cref="Add"/>, reading the content as it comes: a file sent by a page.</summary>
     /// <param name="content">The file's content; it is read to its end.</param>
     /// <param name="fileName">The name of the file, like "thunder.mp3".</param>
@@ -96,6 +161,7 @@ internal sealed class SoundStore
     /// <exception cref="DeskException">It is too big, its name or kind cannot be used, or it cannot be played.</exception>
     public async Task<SoundFileInfo> AddAsync(Stream content, string? fileName, CancellationToken cancel)
     {
+        Interlocked.Increment(ref _taken);
         string name = CheckedFileName(fileName, "The sound");
         string ending = Path.GetExtension(name).ToLowerInvariant();
         string temporary = Path.Combine(Folder, $"adding-{Guid.NewGuid():N}{ending}");
@@ -305,8 +371,10 @@ internal sealed class SoundStore
         {
             using WaveStream reader = SoundFiles.Open(path);
 
-            // a first piece of the sound is read, as it will be played: a file that opens but gives nothing is refused
-            float[] first = new float[Math.Max(2, reader.WaveFormat.SampleRate / 10 * reader.WaveFormat.Channels)];
+            // a first piece of the sound is read, as it will be played: a file that opens but gives nothing is refused (a
+            // tenth of a second, at most as long as at 96 kHz)
+            int frames = Math.Clamp(reader.WaveFormat.SampleRate / 10, 1, 9600);
+            float[] first = new float[frames * reader.WaveFormat.Channels];
             if (reader.TotalTime > TimeSpan.Zero && reader.ToSampleProvider().Read(first.AsSpan()) <= 0)
                 throw new DeskException("it gives no sound");
 
@@ -316,8 +384,9 @@ internal sealed class SoundStore
                 Path = path,
             };
         }
-        catch (Exception e) when (e is not DeskException)
+        catch (Exception e) when (e is not OutOfMemoryException)
         {
+            // every reason with the file's name: "it gives no sound" came to the page alone
             throw new DeskException($"\"{name}\" cannot be played: {e.Message}");
         }
     }
@@ -413,6 +482,45 @@ internal static class SoundFiles
     /// <param name="path">The file.</param>
     /// <exception cref="DeskException">It needs Windows to be played, and this is not Windows.</exception>
     public static WaveStream Open(string path)
+    {
+        WaveStream reader = OpenReader(path);
+        WaveFormat format = reader.WaveFormat;
+        if (format.SampleRate is >= MinRate and <= MaxRate && format.Channels is >= 1 and <= MaxChannels)
+            return reader;
+
+        // a file that says it has a million samples a second, or thousands of channels: what is read for it would be
+        // as big as the file says, not as big as the file is
+        reader.Dispose();
+        throw new DeskException($"It says it has {format.SampleRate} samples a second in {format.Channels} channels: a sound has {MinRate} to {MaxRate} a second, in 1 to {MaxChannels} channels.");
+    }
+
+    /// <summary>The fewest samples a second a sound file can have.</summary>
+    public const int MinRate = 1000;
+
+    /// <summary>The most samples a second a sound file can have.</summary>
+    public const int MaxRate = 384_000;
+
+    /// <summary>The most channels a sound file can have.</summary>
+    public const int MaxChannels = 32;
+
+    /// <summary>The most a sample of a file can be, 64 times full scale: one past it (or no number) is taken as that.</summary>
+    public const float MaxSample = 64;
+
+    /// <summary>Puts right what a file gives that no sound has: no number becomes silence, a huge one the most a sample can be.</summary>
+    /// <param name="samples">Samples as read.</param>
+    public static void Sane(Span<float> samples)
+    {
+        for (int at = 0; at < samples.Length; at++)
+        {
+            float sample = samples[at];
+            if (!float.IsFinite(sample))
+                samples[at] = float.IsNaN(sample) ? 0 : Math.Sign(sample) * MaxSample;
+            else if (Math.Abs(sample) > MaxSample)
+                samples[at] = Math.Sign(sample) * MaxSample;
+        }
+    }
+
+    private static WaveStream OpenReader(string path)
     {
         string ending = Path.GetExtension(path).ToLowerInvariant();
         if (ending == ".wav")

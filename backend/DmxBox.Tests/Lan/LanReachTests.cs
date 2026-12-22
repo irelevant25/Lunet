@@ -85,20 +85,56 @@ public sealed class LanReachTests
             reach.GetRawText());
         Assert.Equal("Pretend 1", windows.AskedFor);
 
-        // Allow: Windows asks the owner, who says yes; on a public network the rules let public networks in too.
-        windows.Rules = [Rule(true, 7), Rule(true, 7, protocol: 17)];
-        JsonElement after = await pc.InvokeAsync("AllowLanInFirewall");
-        Assert.Equal((Desk, true), windows.Allowed);
+        // Allow lets devices in on private networks only: on a public one it says to make it private first, and Windows
+        // is not asked
+        var publicOne = await Assert.ThrowsAsync<HubCallException>(() => pc.AskAsync("AllowLanInFirewall"));
+        Assert.EndsWith(LanReachCheck.PublicRefused, publicOne.Message);
+        Assert.Null(windows.Allowed);
+
+        // On a private one Windows asks the owner, who says yes: the page's port (TCP), and Art-Net's and OSC's (UDP)
+        windows.Network = ("Network 4", NetworkCategory.Private);
+        windows.Rules = [Rule(true, 2), Rule(true, 2, protocol: 17)];
+        JsonElement after = await pc.AskAsync("AllowLanInFirewall");
+        (string program, int pagePort, int[] udpPorts) = windows.Allowed!.Value;
+        Assert.Equal(Desk, program);
+        Assert.True(pagePort > 0);
+        Assert.Equal(2, udpPorts.Length);
+        Assert.Contains(OscSetup.DefaultPort, udpPorts);
         Assert.Equal("allowed", after.GetProperty("firewall").GetString());
+
+        // Take back: the rules go again, when the owner says yes
+        windows.Rules = [];
+        JsonElement back = await pc.AskAsync("TakeBackFromFirewall");
+        Assert.Equal(Desk, windows.TakenBack);
+        Assert.Equal("ask", back.GetProperty("firewall").GetString());
 
         // The owner says no: nothing changed, and the page is told so.
         windows.Answer = false;
-        var no = await Assert.ThrowsAsync<HubCallException>(() => pc.InvokeAsync("AllowLanInFirewall"));
+        var no = await Assert.ThrowsAsync<HubCallException>(() => pc.AskAsync("AllowLanInFirewall"));
         Assert.Contains("Windows asked, and the answer was no: nothing changed.", no.Message);
 
         // Windows' settings of that network open on the PC.
         await pc.InvokeAsync("OpenNetworkSettings");
         Assert.Equal("Pretend 1", windows.Opened);
+    }
+
+    [Fact]
+    public void AllowRunsItsCommandsAsArgumentsForThePagesPortAndPrivateNetworksOnly()
+    {
+        if (!OperatingSystem.IsWindows())
+            return;   // Windows' own
+
+        string line = WindowsLanProbe.AllowCommandLine(@"C:\Shows\A & B\Lunet.exe", 5080, [8000, 6454, 8000]);
+        Assert.StartsWith("/d /s /c \"\"", line);
+        Assert.Contains("""delete rule name=all dir=in program="C:\Shows\A & B\Lunet.exe" & """, line);
+        Assert.Contains("profile=private,domain protocol=tcp localport=5080", line);
+        Assert.Contains("profile=private,domain protocol=udp localport=6454,8000", line);
+        Assert.DoesNotContain("public", line);
+        Assert.Contains("netsh.exe\" advfirewall", line);   // by its path, not found on the PATH
+
+        // a path cmd would read otherwise is refused, not run
+        Assert.Throws<DeskException>(() => WindowsLanProbe.AllowCommandLine(@"C:\%TEMP%\Lunet.exe", 5080, [6454]));
+        Assert.Throws<DeskException>(() => WindowsLanProbe.AllowCommandLine("C:\\x\"y\\Lunet.exe", 5080, [6454]));
     }
 
     [Fact]
@@ -109,7 +145,7 @@ public sealed class LanReachTests
         {
             await using HubClient pc = await dotnet.ConnectAsync();
             Assert.False((await pc.InvokeAsync("GetLanReach")).GetProperty("canAllow").GetBoolean());
-            var refused = await Assert.ThrowsAsync<HubCallException>(() => pc.InvokeAsync("AllowLanInFirewall"));
+            var refused = await Assert.ThrowsAsync<HubCallException>(() => pc.AskAsync("AllowLanInFirewall"));
             Assert.Contains("cannot ask Windows to let devices in to dotnet.exe", refused.Message);
         }
 
@@ -131,7 +167,7 @@ public sealed class LanReachTests
         await using HubClient phone = await linux.ConnectAsync(cookies);
         var asked = await Assert.ThrowsAsync<HubCallException>(() => phone.InvokeAsync("GetLanReach"));
         Assert.Contains("Only the PC can be asked about its network.", asked.Message);
-        var allow = await Assert.ThrowsAsync<HubCallException>(() => phone.InvokeAsync("AllowLanInFirewall"));
+        var allow = await Assert.ThrowsAsync<HubCallException>(() => phone.AskAsync("AllowLanInFirewall"));
         Assert.Contains("Only the PC can let devices in.", allow.Message);
     }
 
@@ -144,7 +180,8 @@ public sealed class LanReachTests
                 provider.GetRequiredService<ThisPc>(),
                 provider.GetRequiredService<LanAccess>(),
                 windows,
-                program));
+                program,
+                () => [ArtNetSender.DefaultPort, provider.GetRequiredService<OscControl>().Port]));
         });
     }
 
@@ -154,7 +191,7 @@ public sealed class LanReachTests
     {
         public bool Works { get; init; } = true;
 
-        public (string Name, NetworkCategory Category)? Network { get; init; }
+        public (string Name, NetworkCategory Category)? Network { get; set; }
 
         public FirewallRule[] Rules { get; set; } = [];
 
@@ -162,7 +199,9 @@ public sealed class LanReachTests
 
         public string? AskedFor { get; private set; }
 
-        public (string Program, bool PublicToo)? Allowed { get; private set; }
+        public (string Program, int PagePort, int[] UdpPorts)? Allowed { get; private set; }
+
+        public string? TakenBack { get; private set; }
 
         public string? Opened { get; private set; }
 
@@ -177,9 +216,15 @@ public sealed class LanReachTests
             return LanReachTests.Firewall(Rules);
         }
 
-        public bool Allow(string program, bool publicToo)
+        public bool Allow(string program, int pagePort, IReadOnlyList<int> udpPorts)
         {
-            Allowed = (program, publicToo);
+            Allowed = (program, pagePort, [.. udpPorts]);
+            return Answer;
+        }
+
+        public bool TakeBack(string program)
+        {
+            TakenBack = program;
             return Answer;
         }
 

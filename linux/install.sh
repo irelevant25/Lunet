@@ -5,7 +5,7 @@
 #
 #   sudo ./install.sh            the desk as a service that starts with the computer, LAN on
 #   sudo ./install.sh --screen   and the desk full screen on the computer's own screen (Chromium)
-#   sudo ./install.sh --remove   takes Lunet away again; the shows, settings and sounds stay
+#   sudo ./install.sh --remove   takes Lunet away again, and its users; the shows, settings and sounds stay
 #
 # The program goes to /opt/lunet, the shows, settings and sounds to /var/lib/lunet, the home of the
 # user "lunet" the service runs as. Phones, tablets and PCs in the network open the desk at port 5080
@@ -49,6 +49,13 @@ if [ "$mode" = remove ]; then
     systemctl daemon-reload
     rm -rf "$target" "$screen_bin"
     rm -f "$autostart"
+    # its two users go too; the home of "lunet" stays (the shows), that of the screen's browser goes
+    if id -u lunet-screen >/dev/null 2>&1; then
+        userdel -r lunet-screen >/dev/null 2>&1 || userdel lunet-screen || true
+    fi
+    if id -u lunet >/dev/null 2>&1; then
+        userdel lunet || true
+    fi
     say "Lunet is gone. The shows, settings and sounds stay in $data; delete it to have them gone too."
     exit 0
 fi
@@ -110,8 +117,11 @@ for group in audio dialout; do
         usermod -aG "$group" lunet
     fi
 done
-mkdir -p "$data"
-chown lunet:lunet "$data"
+# Its home only it can read: the LAN password and the key of the cookies are there. Everything in it is its
+# own (a user made anew after --remove may have another number).
+mkdir -p "$data/tmp"
+chown -R lunet:lunet "$data"
+chmod 0700 "$data"
 
 systemctl stop lunet.service >/dev/null 2>&1 || true
 if [ "$here" != "$target" ]; then
