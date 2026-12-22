@@ -29,9 +29,9 @@ internal sealed class SoundStore
 
     /// <summary>
     /// How much of the disk a new file must leave free: a full disk stopped the autosave, the kept show and Save, and a
-    /// phone with the password could send files of 1 GB until it was (the review's F9).
+    /// phone with the password could send files of 1 GB until it was (the review's F9). See <see cref="DiskRoom"/>.
     /// </summary>
-    public const long KeepFree = 1L << 30;
+    public const long KeepFree = DiskRoom.KeepFree;
 
     /// <summary>The longest name a file can have.</summary>
     public const int MaxFileNameLength = 120;
@@ -54,7 +54,7 @@ internal sealed class SoundStore
     public SoundStore(string folder, Func<long?>? diskRoom = null)
     {
         Folder = Path.TrimEndingDirectorySeparator(Path.GetFullPath(folder));
-        _diskRoom = diskRoom ?? DiskRoom;
+        _diskRoom = diskRoom ?? (() => DiskRoom.Of(Folder));
     }
 
     /// <summary>The folder, as a full path.</summary>
@@ -179,35 +179,17 @@ internal sealed class SoundStore
         try
         {
             Directory.CreateDirectory(Folder);
-            long? room = _diskRoom() is long free ? free - KeepFree : null;
             string hash;
             long length;
             await using (var file = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 81920, useAsync: true))
             using (var sha = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
             {
-                byte[] buffer = new byte[81920];
-                long total = 0;
-                int read;
-                while ((read = await content.ReadAsync(buffer, cancel)) > 0)
-                {
-                    total += read;
-                    if (total > MaxBytes)
-                        throw new DeskException($"\"{name}\" is bigger than {MaxBytes >> 20} MB.");
-                    if (room is long left && total > left)
-                    {
-                        throw new DeskException(
-                            $"The disk has too little room for \"{name}\": Lunet keeps {KeepFree >> 30} GB of it free for the autosave and the show it keeps. Clear the sound files nothing uses (Settings, Sound) or make room on the disk.");
-                    }
-
-                    sha.AppendData(buffer, 0, read);
-                    await file.WriteAsync(buffer.AsMemory(0, read), cancel);
-                }
-
-                if (total == 0)
+                // the room of the disk kept as it comes, with the other files coming in at the same time (DiskRoom)
+                length = await DiskRoom.CopyAsync(content, file, Folder, MaxBytes, $"\"{name}\"", _diskRoom, (buffer, read) => sha.AppendData(buffer, 0, read), cancel);
+                if (length == 0)
                     throw new DeskException($"\"{name}\" is empty.");
 
                 hash = Convert.ToHexStringLower(sha.GetHashAndReset())[..32];
-                length = total;
             }
 
             // A kept file of this hash is used, unless it is not whole any more (cut short, damaged on the disk): then this
@@ -435,21 +417,6 @@ internal sealed class SoundStore
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
             return true;
-        }
-    }
-
-    // The room left on the disk of the folder; null where it cannot be told (a share of the network, say).
-    private long? DiskRoom()
-    {
-        try
-        {
-            // Windows names a disk by its root; elsewhere any folder on it will do
-            string drive = OperatingSystem.IsWindows() ? Path.GetPathRoot(Folder) ?? Folder : Folder;
-            return new DriveInfo(drive).AvailableFreeSpace;
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            return null;
         }
     }
 

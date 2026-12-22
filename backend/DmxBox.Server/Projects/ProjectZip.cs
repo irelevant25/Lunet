@@ -41,10 +41,11 @@ internal static class ProjectZip
     /// <param name="name">The name of the project.</param>
     /// <param name="content">The project.</param>
     /// <param name="store">The sound files of the desk program; null for none (the tests of other parts).</param>
+    /// <param name="keepOldAs">Where the old file goes as the new one takes its place (an earlier version); null: it goes.</param>
     /// <returns>The names of the sound files there were none of: those are not in the file.</returns>
     /// <exception cref="IOException">The file cannot be written.</exception>
     /// <exception cref="UnauthorizedAccessException">The file may not be written.</exception>
-    public static string[] Write(string path, string name, ProjectContent content, SoundStore? store)
+    public static string[] Write(string path, string name, ProjectContent content, SoundStore? store, string? keepOldAs = null)
     {
         JsonObject project = (JsonObject)JsonNode.Parse(ProjectFormat.WriteText(content))!;
         string temporary = path + ".tmp";
@@ -61,7 +62,7 @@ internal static class ProjectZip
                 stream.Flush(flushToDisk: true);   // on the disk for sure, before the old file goes
             }
 
-            MoveInPlace(temporary, path);
+            MoveInPlace(temporary, path, keepOldAs);
         }
         catch
         {
@@ -73,15 +74,25 @@ internal static class ProjectZip
         return missing;
     }
 
-    // The new file takes the place of the old one. A cloud drive or a virus scanner that holds the old file a moment is
-    // waited for: three tries, a quarter of a second apart.
-    private static void MoveInPlace(string temporary, string path)
+    // The new file takes the place of the old one, which goes to "keepOldAs" in the same step where it is given: no
+    // moment without the file, and no copy of it written. A cloud drive or a virus scanner that holds the old file a
+    // moment is waited for: three tries, a quarter of a second apart.
+    private static void MoveInPlace(string temporary, string path, string? keepOldAs)
     {
         for (int attempt = 1; ; attempt++)
         {
             try
             {
-                File.Move(temporary, path, overwrite: true);
+                if (keepOldAs is not null && File.Exists(path))
+                {
+                    Directory.CreateDirectory(Path.GetDirectoryName(keepOldAs)!);
+                    File.Replace(temporary, path, keepOldAs, ignoreMetadataErrors: true);
+                }
+                else
+                {
+                    File.Move(temporary, path, overwrite: true);
+                }
+
                 return;
             }
             catch (IOException) when (attempt < 3)

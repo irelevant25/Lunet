@@ -888,4 +888,6 @@ export interface ProjectList {
   canOpenFile?: boolean;
   /** What each example shows, in a line, in the order of the examples; missing with an older desk program. */
   about?: string[];
+  /** The earlier versions Save kept beside the projects, the newest first, each by its project's name; missing with an older desk program. */
+  earlier?: ProjectFile[];
 }

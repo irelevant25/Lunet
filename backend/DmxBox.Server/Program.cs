@@ -413,10 +413,11 @@ internal static class Program
                 limit.MaxRequestBodySize = SoundPack.MaxPackBytes;
 
             await using var pack = new FileStream(Path.GetTempFileName(), FileMode.Create, FileAccess.ReadWrite, FileShare.None, 81920, FileOptions.DeleteOnClose);
-            await context.Request.Body.CopyToAsync(pack, context.RequestAborted);
-            pack.Position = 0;
             try
             {
+                // the room of the disk kept as the ZIP comes, as for a sound (DiskRoom)
+                await DiskRoom.CopyAsync(context.Request.Body, pack, Path.GetTempPath(), SoundPack.MaxPackBytes, "the ZIP", room: null, seen: null, context.RequestAborted);
+                pack.Position = 0;
                 (string json, string[] leftOut) = await SoundPack.ReadAsync(pack, store, context.RequestAborted);
                 return Results.Ok(new { text = json, leftOut });
             }

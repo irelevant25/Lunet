@@ -586,6 +586,32 @@ public sealed class ProjectStoreTests : IDisposable
     }
 
     [Fact]
+    public void SaveKeepsTheLastThreeVersionsOfAProjectAndOneComesBackUnsaved()
+    {
+        // a wrong Save over a good show had no way back without a folder of backups
+        string earlier = Path.Combine(_folder.FullName, ProjectStore.EarlierFolderName, "Show");
+        for (int version = 1; version <= 5; version++)
+        {
+            _desk.SetChannelNote(1, $"Version {version}");
+            _store.Save("Show");
+            File.SetLastWriteTime(Path.Combine(_folder.FullName, "Show.zip"), new DateTime(2026, 12, 22, 20, version, 0));
+        }
+
+        Assert.Equal(ProjectStore.KeepEarlier, Directory.GetFiles(earlier, "*.zip").Length);   // the oldest went
+        ProjectEntry[] versions = [.. _store.List().Earlier];
+        Assert.Equal(["Show", "Show", "Show"], versions.Select(entry => entry.Name));
+        Assert.DoesNotContain(_store.List().Projects, entry => entry.Path.Contains(ProjectStore.EarlierFolderName, StringComparison.Ordinal));
+
+        // the newest earlier one is version 4: it comes back as Show, with its file, not saved
+        ProjectInfo back = _store.LoadEarlier(versions[0].Path);
+        Assert.Equal(("Show", Path.Combine(_folder.FullName, "Show.zip"), true), (back.Name, back.Path, back.Unsaved));
+        Assert.Equal("Version 4", _desk.GetState().ChannelNotes[0]);
+
+        // only a version of the list
+        Assert.Throws<DeskException>(() => _store.LoadEarlier(Path.Combine(_folder.FullName, "Show.zip")));
+    }
+
+    [Fact]
     public void SaveSaysWhichSoundsWentWithoutTheirFilesAndAFailedSaveLeavesNoHalfFile()
     {
         // a sound whose file the desk program does not have: Export and Backup said so, Save did not

@@ -605,6 +605,27 @@ describe('the desk page: the project', () => {
     );
   }
 
+  it('Load has a tab of the earlier versions Save kept, and one comes back as its project', async () => {
+    connection.projectList = {
+      ...connection.projectList,
+      projects: [{ name: 'Hamlet', path: 'C:\\Lunet\\Hamlet.zip', modified: '2026-12-01T18:00:00Z' }],
+      earlier: [
+        { name: 'Hamlet', path: 'C:\\Lunet\\Earlier versions\\Hamlet\\Hamlet 2026-11-30 17-00-00.zip', modified: '2026-11-30T17:00:00Z' },
+      ],
+    };
+    await press(button('Load project'));
+    await until(() => tabs().length === 3);
+    expect(tabs()).toEqual(['Lunet folder', 'Earlier', 'Examples']);
+
+    await press([...page.querySelectorAll<HTMLButtonElement>('lm-project-dialog [role="tab"]')].find((tab) => tab.textContent?.trim() === 'Earlier')!);
+    const versions = [...page.querySelectorAll<HTMLButtonElement>('lm-project-dialog #load-list button')];
+    expect(versions.map((entry) => entry.querySelector('.project-name')?.textContent?.trim())).toEqual(['Hamlet']);
+    await press(versions[0]);
+    await press(page.querySelector<HTMLButtonElement>('lm-project-dialog button[type="submit"]'));
+    await until(() => connection.methods().includes('LoadEarlierVersion'));
+    expect(connection.last('LoadEarlierVersion')).toEqual(['C:\\Lunet\\Earlier versions\\Hamlet\\Hamlet 2026-11-30 17-00-00.zip']);
+  });
+
   it('Load shows the recent projects first, from anywhere, and on the PC opens a file through Windows', async () => {
     connection.projectList = {
       ...connection.projectList,

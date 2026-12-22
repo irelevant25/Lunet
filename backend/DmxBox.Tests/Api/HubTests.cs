@@ -525,7 +525,7 @@ public sealed class HubTests
         // whether this UI can open a file from anywhere (on the PC; Windows' Open window, where there is one), and
         // what each example shows, in a line.
         JsonElement list = await ui.InvokeAsync("GetProjects");
-        Assert.Equal(["folder", "projects", "examples", "recent", "canOpenFile", "about"], NamesIn(list));
+        Assert.Equal(["folder", "projects", "examples", "recent", "canOpenFile", "about", "earlier"], NamesIn(list));
         Assert.Equal(server.ProjectsFolder, list.GetProperty("folder").GetString());
         Assert.Equal(path, Assert.Single(list.GetProperty("recent").EnumerateArray()).GetProperty("path").GetString());
         Assert.Equal(OperatingSystem.IsWindows(), list.GetProperty("canOpenFile").GetBoolean());

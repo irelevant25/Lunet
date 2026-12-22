@@ -172,6 +172,7 @@ export interface DeskHubStreams {
   CheckUpdate(): UpdateInfo;
   FindArtNetNodes(): FoundNode[];
   InstallUpdate(): UpdateStep;
+  LoadEarlierVersion(path: string): ProjectInfo;
   LoadExample(name: string): ProjectInfo;
   LoadProject(name: string): ProjectInfo;
   LoadRecentProject(path: string): ProjectInfo;
@@ -916,6 +917,7 @@ export interface ProjectList {
   readonly recent: ProjectEntry[];
   readonly canOpenFile: boolean;
   readonly about: string[];
+  readonly earlier: ProjectEntry[];
 }
 
 export interface QlcKindSent {

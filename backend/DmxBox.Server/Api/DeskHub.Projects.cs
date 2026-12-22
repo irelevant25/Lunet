@@ -160,6 +160,24 @@ internal partial class DeskHub
     }
 
     /// <summary>
+    /// Brings an earlier version of a project back, one of those Save keeps beside its file (the Earlier tab of Load):
+    /// the desk takes it as that project, with its name and its file, not saved. A stream of one item, as Load is.
+    /// </summary>
+    /// <param name="path">Its file, as the list of the projects gives it; no other file.</param>
+    /// <returns>The project after it came back.</returns>
+    public async IAsyncEnumerable<ProjectInfo> LoadEarlierVersion(string path)
+    {
+        yield return await SayingRefusalsAsync(async () =>
+        {
+            ProjectInfo project = _projects.LoadEarlier(path);
+            _history.Clear();
+            await TellDeskAsync();
+            await SayWhatPlaysNotHereAsync();
+            return project;
+        });
+    }
+
+    /// <summary>
     /// Starts a new project: a clean desk, called "Untitled", without a file. The master and
     /// blackout stay as they are.
     /// </summary>

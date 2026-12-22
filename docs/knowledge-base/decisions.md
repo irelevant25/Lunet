@@ -547,6 +547,9 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   show is written once a minute while nothing moves, not never: the time it was kept tells a restarted box. What the
   start could not bring back is said in a notice at the foot of every page that comes in, for the whole run. Save names the
   sound files it went without in a longer notice.
+- **Earlier versions (F13), decided here:** the last three versions of each project, in "Earlier versions" beside its
+  file (the review's own suggestion), set aside as the new file takes their place; the Earlier tab of Load brings one
+  back as its project, not saved, so that Save makes it the project again.
 - **The stores of the PC (F9, F10), decided here:** a new sound file must leave 1 GB of the disk free; Clear unused
   (Settings, Sound, on the PC) keeps what the open project and its undo steps name, nothing else, as saved projects
   carry their own files. Newer light lists that lost a tenth or more of a library's lights are refused; Built-in

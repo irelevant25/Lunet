@@ -21,4 +21,10 @@ internal sealed record ProjectList(
     /// paragraph under the title of its notes; empty for one whose notes have none.
     /// </summary>
     public IReadOnlyList<string> About { get; init; } = [];
+
+    /// <summary>
+    /// The earlier versions kept of the projects of the folder and of the recent ones (ProjectStore.EarlierFolderName),
+    /// the newest first: each with the name of its project, its file, and when it was saved.
+    /// </summary>
+    public IReadOnlyList<ProjectEntry> Earlier { get; init; } = [];
 }

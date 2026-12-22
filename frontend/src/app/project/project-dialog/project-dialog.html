@@ -74,6 +74,18 @@
         >
           Lunet folder
         </button>
+        @if (earlier().length > 0) {
+          <button
+            type="button"
+            role="tab"
+            id="load-tab-earlier"
+            aria-controls="load-list"
+            [attr.aria-selected]="tab() === 'earlier'"
+            (click)="tab.set('earlier')"
+          >
+            Earlier
+          </button>
+        }
         @if (examples().length > 0) {
           <button
             type="button"
@@ -99,6 +111,10 @@
             @case ('examples') {
               Each shows what the desk can do, with notes on how to use it. One opens as a new
               project, and the example stays as it is.
+            }
+            @case ('earlier') {
+              The versions Save replaced, the last three of each project. One comes back as its project, not saved:
+              Save makes it the project again.
             }
             @default {
               Projects in {{ folder() }}
@@ -128,6 +144,23 @@
                   <span class="project-name">{{ project.name }}</span>
                   <span class="modified">{{ project.modified | date: 'd MMM y, HH:mm' }}</span>
                   <span class="where">{{ folderOf(project.path) }}</span>
+                </button>
+              </li>
+            }
+          }
+          @case ('earlier') {
+            @for (version of earlier(); track version.path) {
+              <li>
+                <button
+                  type="button"
+                  class="recent"
+                  [class.picked]="isChosen('earlier', version.path)"
+                  [attr.aria-pressed]="isChosen('earlier', version.path)"
+                  [title]="version.path"
+                  (click)="choose('earlier', version.path)"
+                >
+                  <span class="project-name">{{ version.name }}</span>
+                  <span class="modified">{{ version.modified | date: 'd MMM y, HH:mm' }}</span>
                 </button>
               </li>
             }

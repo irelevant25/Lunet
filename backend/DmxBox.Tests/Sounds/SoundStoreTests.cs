@@ -70,6 +70,22 @@ public sealed class SoundStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task TheRoomIsReadAgainAsAFileComesAndCountsWhatOthersWroteMeanwhile()
+    {
+        // 40 MB coming in; the disk had 50 MB more than the reserve at the start, but another file took 40 MB of it
+        // meanwhile: read again after 16 MB, the room says no. Read only at the start, both filled the disk together.
+        long reads = 0;
+        long? Room() => DiskRoom.KeepFree + (Interlocked.Increment(ref reads) == 1 ? 50L << 20 : 10L << 20);
+        using var coming = new MemoryStream(new byte[40 << 20]);
+        using var written = new MemoryStream();
+        DeskException full = await Assert.ThrowsAsync<DeskException>(() =>
+            DiskRoom.CopyAsync(coming, written, Store, long.MaxValue, "the ZIP", Room, seen: null, CancellationToken.None));
+        Assert.StartsWith("The disk has too little room for the ZIP", full.Message, StringComparison.Ordinal);
+        Assert.InRange(written.Length, 16L << 20, 27L << 20);
+        Assert.True(reads >= 2);
+    }
+
+    [Fact]
     public async Task AKeptFileThatIsNotWholeGivesWayToAGoodCopyAndUnusedFilesCanBeCleared()
     {
         var store = new SoundStore(Store);

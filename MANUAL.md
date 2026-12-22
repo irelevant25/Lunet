@@ -768,7 +768,9 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   and tablets have no Open file. The project open last opens again at the next start (Settings, Start), also
   one from elsewhere. Save says when a sound went without its file (the desk program does not have it): its
   notice names those files, for longer, as Backup does. A save that fails leaves the old file as it was, and no
-  half file beside it. It holds the memories (looks and sequences), the effects, the stack, the notes under
+  half file beside it. **Earlier versions:** the file a Save replaces is kept in a folder "Earlier versions" beside
+  it (one folder for each project), the last three of each project; the **Earlier** tab of Load lists them, and one
+  comes back as its project, with its name and its file, marked not saved: Save makes it the project again. It holds the memories (looks and sequences), the effects, the stack, the notes under
   the faders and of the Notes view, the stage plan and what the independent keys are bound to, not the fader
   positions or what runs, so loading a project never switches a light on by itself. New empties the desk; it asks first.
   A project keeps 32 channel keys, 32 memory keys, 32 effect keys and 32 sound keys of the independents, however many the
@@ -1858,9 +1860,9 @@ at first, or **Rounded off softly**, a little quieter near full scale and withou
 **Sound files kept on this PC** says how many sound files Lunet keeps for the projects, and how much room they
 take: every file ever added stays there until **Clear unused**, which deletes those neither the open project nor
 its steps of Undo and Redo use. A saved project keeps its own sound files in its ZIP and brings them back when it
-is loaded. Lunet takes no new sound file that would leave less than 1 GB free on the disk (the autosave and the
-show it keeps need room); a kept file that is no longer whole gives way to a good copy when the same sound is
-added again.
+is loaded. Lunet takes no new sound file, and no ZIP to import, that would leave less than 1 GB free on the disk
+(the autosave and the show it keeps need room); it reads the room again as the file comes, and takes two files at
+once at most. A kept file that is no longer whole gives way to a good copy when the same sound is added again.
 
 **LISTEN** plays what goes out once more on a second device of the PC, in stereo: headphones or the
 speakers of the PC, while the device of the sound feeds a mixing desk. Choose that device in the Sound tab

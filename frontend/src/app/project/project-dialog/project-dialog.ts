@@ -10,7 +10,7 @@ import { DeskBackups } from '../desk-backups';
 export type ProjectTask = 'save' | 'load' | 'new';
 
 /** The lists Load shows, one at a time: the recent projects, those of the projects folder, the examples. */
-export type LoadTab = 'recent' | 'folder' | 'examples';
+export type LoadTab = 'recent' | 'folder' | 'examples' | 'earlier';
 
 /**
  * The window for saving the project under a name, for choosing a project to load,
@@ -39,6 +39,8 @@ export class ProjectDialog {
   protected readonly about = signal<readonly string[]>([]);
   /** The project files opened or saved last, wherever they are. */
   protected readonly recent = signal<ProjectFile[]>([]);
+  /** The earlier versions Save kept beside the projects, the newest first. */
+  protected readonly earlier = signal<ProjectFile[]>([]);
   /** True when this page can open a file from anywhere on the PC: Windows' Open window, on the PC. */
   protected readonly canOpenFile = signal(false);
   /** The list Load shows. */
@@ -87,6 +89,8 @@ export class ProjectDialog {
     if (chosen.from === 'examples') return this.examples().includes(chosen.key);
     if (chosen.from === 'recent')
       return this.recent().some((project) => project.path === chosen.key);
+    if (chosen.from === 'earlier')
+      return this.earlier().some((project) => project.path === chosen.key);
     return this.exists(chosen.key);
   });
 
@@ -111,6 +115,7 @@ export class ProjectDialog {
       this.examples.set(list.examples ?? []);
       this.about.set(list.about ?? []);
       this.recent.set(list.recent ?? []);
+      this.earlier.set(list.earlier ?? []);
       this.canOpenFile.set(list.canOpenFile ?? false);
       // the projects opened or saved last first, while there are any
       this.tab.set((list.recent ?? []).length > 0 ? 'recent' : 'folder');
@@ -174,6 +179,7 @@ export class ProjectDialog {
         void this.backups.afterSave(`Project "${name}" saved`);
       } else if (chosen?.from === 'examples') await this.store.loadExample(chosen.key);
       else if (chosen?.from === 'recent') await this.store.loadRecentProject(chosen.key);
+      else if (chosen?.from === 'earlier') await this.store.loadEarlierVersion(chosen.key);
       else if (chosen) await this.store.loadProject(chosen.key);
       this.close();
     } catch (error) {

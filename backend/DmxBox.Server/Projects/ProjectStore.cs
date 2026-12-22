@@ -201,7 +201,8 @@ internal sealed class ProjectStore
                 .ToArray();
 
             string[] examples = Examples();
-            return new ProjectList(Folder, projects, examples, Recent()) { About = [.. examples.Select(AboutExample)] };
+            ProjectEntry[] recent = Recent();
+            return new ProjectList(Folder, projects, examples, recent) { About = [.. examples.Select(AboutExample)], Earlier = Earlier(recent) };
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {
@@ -379,6 +380,15 @@ internal sealed class ProjectStore
         return Save(name, out _);
     }
 
+    /// <summary>
+    /// The folder beside a project's file where the earlier versions of the project are kept, one folder for each
+    /// project ("Earlier versions\Show\Show 2026-12-22 21-14-05.zip"): Save puts the file it replaces there.
+    /// </summary>
+    public const string EarlierFolderName = "Earlier versions";
+
+    /// <summary>How many earlier versions of each project are kept; the oldest go.</summary>
+    public const int KeepEarlier = 3;
+
     /// <summary>As <see cref="Save(string?)"/>, and tells which sounds went without their files.</summary>
     /// <param name="name">The name to save under, or null for the file the project has.</param>
     /// <param name="missing">The names of the sound files the desk program has none of: they are not in the file.</param>
@@ -399,9 +409,13 @@ internal sealed class ProjectStore
             if (name is not null && File.Exists(path) && !ProjectZip.HoldsProject(path))
                 throw new DeskException($"The projects folder has a file \"{Path.GetFileName(path)}\" that is no project. It stays: choose another name.");
 
-            // the project as it is now; what changes while it is written is not in the file, and counts as unsaved
+            // the project as it is now; what changes while it is written is not in the file, and counts as unsaved. The
+            // file it replaces is kept as an earlier version: a wrong Save over a good show had no way back.
             (ProjectContent content, long changes) = _desk.GetProject();
-            missing = WriteFile(path, saved, content);
+            string? earlier = IsZip(path) && File.Exists(path) && ProjectZip.HoldsProject(path) ? EarlierFileFor(path) : null;
+            missing = WriteFile(path, saved, content, earlier);
+            if (earlier is not null)
+                PruneEarlier(Path.GetDirectoryName(earlier)!);
 
             lock (_lock)
             {
@@ -461,6 +475,90 @@ internal sealed class ProjectStore
     /// only the log said it, and the owner found an empty desk.
     /// </summary>
     public StartNotes StartNotes { get; } = new();
+
+    // The file an earlier version of the project in "projectFile" goes to: named after the project and when that version
+    // was saved, in the project's folder of earlier versions.
+    private static string EarlierFileFor(string projectFile)
+    {
+        string name = Path.GetFileNameWithoutExtension(projectFile);
+        string folder = Path.Combine(Path.GetDirectoryName(projectFile)!, EarlierFolderName, name);
+        string when = File.GetLastWriteTime(projectFile).ToString("yyyy-MM-dd HH-mm-ss", System.Globalization.CultureInfo.InvariantCulture);
+        string file = Path.Combine(folder, $"{name} {when}{ProjectZip.Ending}");
+        for (int more = 2; File.Exists(file); more++)
+            file = Path.Combine(folder, $"{name} {when} ({more}){ProjectZip.Ending}");
+        return file;
+    }
+
+    // Keeps the newest KeepEarlier versions in a project's folder of earlier versions; the others go.
+    private void PruneEarlier(string folder)
+    {
+        try
+        {
+            foreach (FileInfo old in new DirectoryInfo(folder).EnumerateFiles("*" + ProjectZip.Ending).OrderByDescending(file => file.LastWriteTimeUtc).Skip(KeepEarlier))
+                old.Delete();
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            // one that cannot go now goes at the next save
+        }
+    }
+
+    // The earlier versions kept beside the projects of the folder and beside the recent ones, the newest first: each by
+    // the name of its project (its folder), its file, and when it was saved.
+    private ProjectEntry[] Earlier(IEnumerable<ProjectEntry> recent)
+    {
+        var folders = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { Path.Combine(Folder, EarlierFolderName) };
+        foreach (ProjectEntry entry in recent)
+            folders.Add(Path.Combine(Path.GetDirectoryName(entry.Path)!, EarlierFolderName));
+
+        var entries = new List<ProjectEntry>();
+        foreach (string folder in folders)
+        {
+            try
+            {
+                if (!Directory.Exists(folder))
+                    continue;
+
+                foreach (DirectoryInfo project in new DirectoryInfo(folder).EnumerateDirectories())
+                {
+                    entries.AddRange(project.EnumerateFiles("*" + ProjectZip.Ending)
+                        .Select(file => new ProjectEntry(project.Name, file.FullName, file.LastWriteTimeUtc)));
+                }
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                // a drive that cannot be read now: left out until it can
+            }
+        }
+
+        return [.. entries.OrderByDescending(entry => entry.Modified)];
+    }
+
+    /// <summary>
+    /// Brings an earlier version of a project back (<see cref="ProjectList.Earlier"/>; no other file): the desk takes it
+    /// as that project, with its name and its file, not saved, so that Save makes it the project again (and keeps the
+    /// one it replaces as an earlier version in turn).
+    /// </summary>
+    /// <param name="path">Its file, as the list gives it.</param>
+    /// <returns>The project after it came back.</returns>
+    public ProjectInfo LoadEarlier(string path)
+    {
+        ProjectEntry entry = Earlier(Recent()).FirstOrDefault(each => string.Equals(each.Path, path, StringComparison.OrdinalIgnoreCase))
+            ?? throw new DeskException("That is no earlier version Lunet keeps.");
+
+        // the project's own file: beside its folder of earlier versions
+        string projectFile = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(Path.GetDirectoryName(entry.Path)!)!)!, entry.Name + ProjectZip.Ending);
+        lock (_work)
+        {
+            ProjectContent content = ReadProject(entry.Name, entry.Path);
+            lock (_lock)
+            {
+                Opening(content, entry.Name, File.Exists(projectFile) ? projectFile : null);
+                _savedChanges = long.MinValue;   // not saved: it is not what the project's file holds
+                return CurrentInfo();
+            }
+        }
+    }
 
     /// <summary>Loads one of the recent project files (<see cref="ProjectList.Recent"/>), wherever it is; no other file.</summary>
     /// <param name="path">Its path, as the list gives it.</param>
@@ -755,13 +853,13 @@ internal sealed class ProjectStore
         return json;
     }
 
-    // Writes the project's ZIP; a temporary file first, which then takes the place of the old one (see ProjectZip.Write).
-    // Returns the names of the sound files there were none of.
-    private string[] WriteFile(string path, string name, ProjectContent content)
+    // Writes the project's ZIP; a temporary file first, which then takes the place of the old one (see ProjectZip.Write),
+    // the old one going to "earlier" when given. Returns the names of the sound files there were none of.
+    private string[] WriteFile(string path, string name, ProjectContent content, string? earlier = null)
     {
         try
         {
-            return ProjectZip.Write(path, name, content, _soundFiles);
+            return ProjectZip.Write(path, name, content, _soundFiles, earlier);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
         {

@@ -289,6 +289,12 @@ export abstract class DeskStoreProject extends DeskStoreStack {
     this.takeProject(await this.connection.ask('LoadExample', name));
   }
 
+  /** Brings an earlier version of a project back (its path as the list gives it): as that project, not saved. */
+  async loadEarlierVersion(path: string): Promise<void> {
+    this.mode.set(IDLE);
+    this.takeProject(await this.connection.ask('LoadEarlierVersion', path));
+  }
+
   /** Loads one of the recent projects, wherever its file is (its path as the list gives it). */
   async loadRecentProject(path: string): Promise<void> {
     this.mode.set(IDLE);
