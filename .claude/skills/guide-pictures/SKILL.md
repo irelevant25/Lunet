@@ -16,13 +16,15 @@ and up, for lights on a plan), `height`, `texts` (what a field shows), `words` (
 
 1. The test desk with a fresh page build (the test-desk skill). The script refuses port 5080.
 2. In `frontend/`: `node scripts/guide-pictures.mjs --desk http://localhost:5081 <view ...>`, for example
-   `main console patch settings-sound`. Pictures go to `frontend/public/guide/<view>.webp`.
+   `main console patch settings-sound stage-3d` (`stage-3d`: the Stage's guide in 3D). Pictures go to `frontend/public/guide/<view>.webp`.
 3. Numbers are placed by the script (`measure()`: off text and controls, shortest arrow). Where none fits well,
    set the item's side or shift by hand and run again.
 4. Levels carry over between pictures on one desk: views that show levels (Main, Memories) each get a freshly
    started test desk.
 5. Outputs and RDM need the simulated box and Art-Net node running (`sim.cmd dmxbox --lights 5`,
-   `sim.cmd artnet --port 6457`, both with `--folder <scratch>/desk/Simulators`; the test copy sends Art-Net to 6457); every other picture is made without them,
+   `sim.cmd artnet --port 6457`, both with `--folder <scratch>/desk/Simulators`; the test copy sends Art-Net to 6457);
+   MIDI needs two simulated controllers (`sim.cmd apc-mini-mk2 --no-browser` and `sim.cmd x-touch-compact
+   --no-browser`, the same folder: without --no-browser their pages open on the owner's screen); every other picture is made without them,
    or the top bar's count of outputs shows them.
 
 ## Mask, then look

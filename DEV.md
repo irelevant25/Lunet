@@ -38,6 +38,12 @@ Lunet is and how to get it; the [manual](MANUAL.md) describes the desk.
   - [OSC](#osc)
   - [Timecode](#timecode)
   - [RDM](#rdm)
+  - [This PC and the devices of the network](#this-pc-and-the-devices-of-the-network)
+  - [Black out, Clear and parked channels](#black-out-clear-and-parked-channels)
+  - [Listening in the network only while LAN is lit](#listening-in-the-network-only-while-lan-is-lit)
+  - [Earlier versions of a project and the Load list](#earlier-versions-of-a-project-and-the-load-list)
+  - [The sound files and the light lists kept on the PC](#the-sound-files-and-the-light-lists-kept-on-the-pc)
+  - [Costs that grow with the show](#costs-that-grow-with-the-show)
   - [The way back into a show](#the-way-back-into-a-show)
   - [Guides](#guides)
   - [Lunet.exe and its releases](#lunetexe-and-its-releases)
@@ -48,6 +54,7 @@ Lunet is and how to get it; the [manual](MANUAL.md) describes the desk.
 - [6. Art-Net, sACN and the DMX USB Pro](#6-art-net-sacn-and-the-dmx-usb-pro)
   - [Art-Net 4 (UDP 6454)](#art-net-4-udp-6454)
   - [sACN, ANSI E1.31 (UDP 5568)](#sacn-ansi-e131-udp-5568)
+  - [What comes in (the inputs)](#what-comes-in-the-inputs)
   - [Enttec DMX USB Pro (a serial port)](#enttec-dmx-usb-pro-a-serial-port)
   - [Open DMX USB (a serial port, no processor)](#open-dmx-usb-a-serial-port-no-processor)
   - [Checking by hand](#checking-by-hand)
@@ -630,7 +637,10 @@ state as soon as a box answers.
 * `backend/DmxBox.Server` is the desk itself. It holds the state (levels, memories, sequences, effects, the
   stack, notes, the project), works out the output and sends it to the boxes through the `DmxBox` library. A
   small clock in it lets time pass about 30 times a second, for the sequences, the stack and the fades of
-  the effects. Its settings are in
+  the effects; while something moves it asks Windows for its 1 ms timer (`Core/FineTimer.cs`, the review's T5: at the
+  usual 15.6 ms the rounds of 33 ms came after 31 or 47 ms), and tells Windows 11 that this counts while Lunet sits in
+  the tray (`SetProcessInformation`, ignore the throttling of the timer); when all stands still it lets the timer go.
+  Its settings are in
   `appsettings.json`: the address of the box with the Pico (`Box:Host`, at first 192.168.7.1), whether it
   looks for the boxes on the PC's network adapters (`Box:Discover`, at first true), the projects folder
   (`Projects:Folder`), the folder of the examples (`Projects:Examples`, at first `examples` beside the
@@ -2206,21 +2216,26 @@ H opens the guide and H closes it again. A button of the console that is that ke
 there opens no view.
 
 `guides.ts` holds them all: for each, the path of its view (for a tab of Settings, the tab too: its name in the
-address and on the tab), the sentence, its numbers (a CSS selector of what each points at, or several for the
+address and on the tab; for the Stage in 3D, its `variant`, which `GuideWindow` takes while the device's
+`stageThreeD` is on, its picture `stage-3d.webp`, since 2026-12-22 at the owner's word), the sentence, its numbers (a CSS selector of what each points at, or several for the
 box around them; whether it gets a frame; its title and its line; for a row of keys too close together for a
 number each, such as the tabs of Settings, a line for each key under it) and how its picture is made: the
 example to load; the desk's hub methods to call then, such as SetStackLive or SetOutputs; the address to open
 (the view's, with its tab); a higher window, for General of Settings; what to click; what to press with the
-pointer, such as a light of the stage plan; and what parts of the page say instead of what the desk shows
+pointer, such as a light of the stage plan; what to click after that (`then`: the key 3D once a light of the plan
+is chosen); and what parts of the page say instead of what the desk shows
 (`texts`: the addresses of the PC in the network and its password, its folders, a line of a desk without sound;
 `words`: " (simulator)" in the names of simulated devices). The top bar's guide shows only the top of the page
 (its crop). A page without a guide (the cue sheet) has no **?**.
 
-The pictures, `frontend/public/guide/<view>.webp` and `settings-<tab>.webp` (21, about 1.4 MB together), are
+The pictures, `frontend/public/guide/<view>.webp`, `settings-<tab>.webp` and `stage-3d.webp` (23), are
 made from a desk by `frontend/scripts/guide-pictures.mjs`: it loads the example, opens the view in Edge (or
 Chrome) without a window at 1600 by 900, does the clicks, measures where the targets are, and draws the page (or
 its crop) inside a margin of 60 pixels with the numbers, arrows and frames over it (1720 by 1020 for a whole
-page). Where a number stands it finds by itself: beside its target or in the margin, on no text, no control and
+page). It waits until the window has the size it asked for before it measures (a first picture after the browser
+started came out as tiles now and then), and ends every process of its browser by its folder (Edge starts itself
+anew, and its other processes kept that folder). The guide of MIDI needs two simulated controllers
+(`sim.cmd apc-mini-mk2 --no-browser`, `sim.cmd x-touch-compact --no-browser`), Outputs and RDM the box and the node. Where a number stands it finds by itself: beside its target or in the margin, on no text, no control and
 no cell of a table, apart from the numbers before it and the other targets, with the shortest arrow that crosses
 the least. Where nothing near is free, a number gets its own place in `guides.ts` (a side, how far, how far
 along it, or on its corner). A target is cut to what the window shows (a long table ends at the bottom). Before
@@ -2265,6 +2280,12 @@ file, `publish\Lunet.exe` (about 60 MB, .NET included):
 publish.cmd        # builds the page, then publish\Lunet.exe
 ```
 
+* The notices of what Lunet is made with (the review's D1): `THIRD-PARTY-NOTICES.txt` at the top of the repository
+  (the desk program's packages and the light lists, with the texts of MIT and Apache 2.0), and the page build's own
+  `frontend/dist/lunet/3rdpartylicenses.txt` beside the folder that is packed; `publish.mjs` writes both into the
+  page's folder as `third-party-notices.txt` (`writeNotices`), so that Lunet.exe and Lunet for Linux carry it and
+  Settings, About links to it. A page built with `ng build` alone (a test copy) has none. A new package goes into
+  `THIRD-PARTY-NOTICES.txt` and the About tab's list (`about-panel.ts`) with its copyright line.
 * `backend/Lunet` holds the tray, the log window, and the sources of `DmxBox.Server` compiled in as well (a
   program cannot be put into another one's single file), with its packages (System.IO.Ports, DryWetMIDI,
   whose native library goes into the exe too). The page and the examples are resources of the exe;
@@ -2287,6 +2308,27 @@ publish.cmd        # builds the page, then publish\Lunet.exe
   only the files the release lacks and makes the checksums anew from the release's own files; it never replaces
   one that is out. The update takes Lunet.exe only with GitHub's SHA-256 of it (`digest`) and from GitHub's hosts
   (github.com and *.githubusercontent.com, also after a redirect).
+
+**Lunet.exe beside the desk of run.cmd** (moved from MANUAL.md, the review's D7, 2026-12-22):
+
+* `run.cmd` (the .NET 10 SDK and Node.js 22) starts the desk program and the page; then open
+  http://localhost:4200. Ctrl+C stops both. The top bar shows the version a release of the same commit has (0.1 and
+  the number of commits, as Lunet.exe does); without git it shows 0.1.0.
+* While the desk of `run.cmd` runs, Lunet.exe says that the port is taken and does not start. Both keep everything
+  in the same places (the projects in My Documents, the autosave and the LAN password in `%LOCALAPPDATA%\Lunet`), so
+  both work on the same things. Settings and the keyboard belong to the browser and the address: those of
+  http://localhost:4200 are not those of http://localhost:5080.
+* Lunet.exe takes settings as the desk program does, on the command line (`Lunet.exe --Box:Host=127.0.0.1`) or in
+  an `appsettings.json` beside the exe; `--Tray:OpenPage=false` starts it without opening the page. The setting
+  "Listen" ("Urls" before) says the addresses: "http://localhost:5080" keeps the desk on this PC for good. Windows
+  asks about the network for `Lunet.exe`, or for `DmxBox.Server` with run.cmd.
+* A phone gets a built copy of the page from the desk program (port 5080). `run.cmd` builds that copy when the
+  page's files have changed since the last time; while the desk runs, `npm run build` in `frontend` brings it up
+  to date. The PC itself keeps using http://localhost:4200, which shows every change at once.
+* The desk of run.cmd says, on the About tab, that it runs from the source code: git pull and run.cmd bring the new
+  version. A Lunet.exe made on a PC (publish.cmd) does not know where its releases are, and says so.
+* The page's limits of width (a phone, the top bar's lines) are in `frontend/src/app/desk/desk-types.ts`, and only
+  there; the rows of the top bar's links are the top bar's own (`top-bar.css`).
 
 **The rename from Lumenet (December 2026):** what people see or type says Lunet: the program and its files, the
 folders, the OSC addresses (`/lunet/...`), the Linux paths and services, the release files. The markers nobody
@@ -2355,7 +2397,7 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1433 tests; the inputs from other consoles mixed highest wins with their light through the master and Black out, where heads point as sent, a scanner's shutter closed by Black out kept closed and a parked channel kept, checked, changed while live, kept by the file as version 30 and taken by Import with the outputs, ArtDmx and sACN packets read, Art-Net and sACN heard over loopback with the higher sACN priority winning, a sender that stops or goes quiet let go, a late sACN packet and a cut or bent one passed over, an input taken out while it is sent to let go at once, a socket without the port of Art-Net said, the desk's own sACN and its own Art-Net passed over and let go at once when an output comes to send there, levels let go at a load, the outputs part exported and imported with its inputs, a turned head's timed preset starting where it points; a cue that goes with the cue before on one GO and Back to before it, Update into the memory of the cue that is on; a head's pan and tilt turned round or swapped and a channel that switches or keeps a floor, on the way out after the limits, kept by the file as version 29; the backups listed by project and one deleted, never another file; the monitor of the outputs, a USB interface noting its frames; a step of a sequence changed or taken out by its number, the sequence going on and Learn too; a crossfade sent with its lit channels only; the text of a cue, kept in one line, changed while the stack is live, refused for a step of a sequence and kept by the file as version 28; the address setting from the source that counts most; the network listened at only while LAN is lit, "--urls" taken out of the command line; a ZIP of the Load list opened again only when it changed; the last three versions of a project kept as Save replaces its file and one brought back not saved, the room of the disk read again as a file comes; a sound file refused that would leave too little room, a kept file not whole replaced, Clear unused keeping the project's and the undo steps' files, newer light lists that lost a tenth refused and Built-in lists, a show kept while Learn waits for its first GO; the kept show with what presets gave live, fades on their way, paused, cut and learned sequences, every field of the desk named as kept or not, written once a minute while nothing changes, a project from elsewhere found again, what the start could not bring back told to a page that comes in, a save naming its sounds without files and leaving no half file; a cue's pans and tilts gliding in its own time (file version 27), standing while the stack is paused, jumping with Next and Back; undo sharing the looks that did not change, the channel faders of a round in one message, the playback with only the effects and sounds that changed and whole every 30th round, a level from the Memories table sent alone; Release handing lights back to their effects and to what held them, in a glide, a head's own place in a position preset, copies of effects in their fades and gone with their effect or lights, an effect's times from its start and one-shots that end themselves, Begins on the next beat or cycle (file version 26), a color fading in on a light without color, wings that mirror, a wandering shape that swings, live values ending at a stop, a homed pan or tilt going by its home, a stale plan refused and a new overlap of lights refused, a frame of 612 cells under 25 ms; the keys of the show pressed by the desk itself from a controller or OSC, page or not, and by the PC's page while it gives them a meaning of its own; the frame at rest at the socket after a cue, a preset, a sequence and an effect, the light faded out or held as the desk program ends, Art-Net ports ended dark, the timecode and the nodes' answers on one socket, a USB interface found again by its serial number, Open DMX frames never closer than 24 ms, MIDI devices opened again when the devices change, a box that drops out leaving a gap, one output's socket failing alone, outputs changed while live; Learn and Pause of a sequence ended by Clear and the stack going live, an effect's key that wins over a cue's fade, the level a fader call answers with, a memory held for a solo put back when its page goes, the attributes a sequence gives named in the playback, the report on the PC only; nothing in the background ends the program (a voice of the mixer that fails, a WAV with a cut last frame, the host told to go on), the log in files and the report, the last frame of a sequence counted, a box sent its output again after a second, a start of a sound at its place through the real engine, each part of a project imported alone with its lights by their places, backups per project and none without a project, requests of other pages refused but GET; the rig in 3D (trusses, heights, how a light hangs, the file of version 25,
+`dotnet test backend/DmxBox.sln` (1434 tests; the clock asking Windows for its 1 ms timer only while something moves; the inputs from other consoles mixed highest wins with their light through the master and Black out, where heads point as sent, a scanner's shutter closed by Black out kept closed and a parked channel kept, checked, changed while live, kept by the file as version 30 and taken by Import with the outputs, ArtDmx and sACN packets read, Art-Net and sACN heard over loopback with the higher sACN priority winning, a sender that stops or goes quiet let go, a late sACN packet and a cut or bent one passed over, an input taken out while it is sent to let go at once, a socket without the port of Art-Net said, the desk's own sACN and its own Art-Net passed over and let go at once when an output comes to send there, levels let go at a load, the outputs part exported and imported with its inputs, a turned head's timed preset starting where it points; a cue that goes with the cue before on one GO and Back to before it, Update into the memory of the cue that is on; a head's pan and tilt turned round or swapped and a channel that switches or keeps a floor, on the way out after the limits, kept by the file as version 29; the backups listed by project and one deleted, never another file; the monitor of the outputs, a USB interface noting its frames; a step of a sequence changed or taken out by its number, the sequence going on and Learn too; a crossfade sent with its lit channels only; the text of a cue, kept in one line, changed while the stack is live, refused for a step of a sequence and kept by the file as version 28; the address setting from the source that counts most; the network listened at only while LAN is lit, "--urls" taken out of the command line; a ZIP of the Load list opened again only when it changed; the last three versions of a project kept as Save replaces its file and one brought back not saved, the room of the disk read again as a file comes; a sound file refused that would leave too little room, a kept file not whole replaced, Clear unused keeping the project's and the undo steps' files, newer light lists that lost a tenth refused and Built-in lists, a show kept while Learn waits for its first GO; the kept show with what presets gave live, fades on their way, paused, cut and learned sequences, every field of the desk named as kept or not, written once a minute while nothing changes, a project from elsewhere found again, what the start could not bring back told to a page that comes in, a save naming its sounds without files and leaving no half file; a cue's pans and tilts gliding in its own time (file version 27), standing while the stack is paused, jumping with Next and Back; undo sharing the looks that did not change, the channel faders of a round in one message, the playback with only the effects and sounds that changed and whole every 30th round, a level from the Memories table sent alone; Release handing lights back to their effects and to what held them, in a glide, a head's own place in a position preset, copies of effects in their fades and gone with their effect or lights, an effect's times from its start and one-shots that end themselves, Begins on the next beat or cycle (file version 26), a color fading in on a light without color, wings that mirror, a wandering shape that swings, live values ending at a stop, a homed pan or tilt going by its home, a stale plan refused and a new overlap of lights refused, a frame of 612 cells under 25 ms; the keys of the show pressed by the desk itself from a controller or OSC, page or not, and by the PC's page while it gives them a meaning of its own; the frame at rest at the socket after a cue, a preset, a sequence and an effect, the light faded out or held as the desk program ends, Art-Net ports ended dark, the timecode and the nodes' answers on one socket, a USB interface found again by its serial number, Open DMX frames never closer than 24 ms, MIDI devices opened again when the devices change, a box that drops out leaving a gap, one output's socket failing alone, outputs changed while live; Learn and Pause of a sequence ended by Clear and the stack going live, an effect's key that wins over a cue's fade, the level a fader call answers with, a memory held for a solo put back when its page goes, the attributes a sequence gives named in the playback, the report on the PC only; nothing in the background ends the program (a voice of the mixer that fails, a WAV with a cut last frame, the host told to go on), the log in files and the report, the last frame of a sequence counted, a box sent its output again after a second, a start of a sound at its place through the real engine, each part of a project imported alone with its lights by their places, backups per project and none without a project, requests of other pages refused but GET; the rig in 3D (trusses, heights, how a light hangs, the file of version 25,
 example 3 in 3D); how phones and tablets reach the PC as Windows has it, with a pretend
 Windows: the network's profile, and Windows Firewall's rules for the program or for its port, a block rule winning
 and the default where no rule speaks; projects from anywhere through a pretend Open window: the file kept, Save
@@ -2367,11 +2409,7 @@ stands at its end where it turns, the preview's colors at full as the lights get
 rings and a checker of several colors as long as their colors take to come round; a layer switched off: it gives nothing and the others play
 on, the effect itself off while it has layers and never alone, no sound heard for it, version 16 only with one;
 Pause of the Sounds view holding a sound through Pause and GO of the stack until Play, and Stop at once and
-back to the start; example 14, One LED bar: its one light a square wide so that a
-pattern of full size gives each of its four cells a color of its own, every kind of effect but a movement on
-it, its showreel, its stack and its console playing every effect; example 13, Layered effects: its lights of cells only, its heads
-from the library with every attribute its effects move found on them, a gobo rotation beside a rotating gobo
-wheel, and its console playing every effect; Effects 2: the patterns wipe, checker, spiral, fire and rain,
+back to the start; Effects 2: the patterns wipe, checker, spiral, fire and rain,
 bars and rings in all their colors and sparkles in each, add, mask and subtract on top of the effects that mix
 as usual and a movement that adds, square, triangle, Lissajous and drawn movements with their width, height
 and rotation, runs there and back, times and offsets and the preview of a round, intensities on a zoom, a gobo
@@ -2403,9 +2441,9 @@ page that presses the keys, and nothing without one; an input switched off; outp
 them, apart from an input of the same name, and a PC without one; the silence between the sounds of an
 output; a midi.json with the sound inputs of before), with the Open DMX and the music of sim.cmd (as an input
 and as an output); clocks that pause, go on and go back, with their click
-or hold switched off, and buttons of the beat lit one of a group at a time; example 12; a page that stops reading holding up no other page, and let go; the console (its checks, its list of groups, a clock's units, the desk that keeps
+or hold switched off, and buttons of the beat lit one of a group at a time; a page that stops reading holding up no other page, and let go; the console (its checks, its list of groups, a clock's units, the desk that keeps
 it, its clocks with the clock set by hand, a project file of version 12 with lights and groups by their places,
-the hub and undo, the consoles of examples 6 and 11, example 11 played from its console alone, and its shortcuts file; its faders
+the hub and undo, the consoles of the examples; its faders
 for MIDI, the desk's own or moved by the page that presses the keys, with their motors); the client, also against the simulator with two outputs, RDM
 through the client (the lights the simulator finds, GET and SET, refusals, a light that is not there, answers
 that come later over a line that loses packets) and through the hub with a simulated dmxbox 4, the
@@ -2449,7 +2487,7 @@ download checked by size and SHA-256, the stream of its steps, a GitHub that doe
 run.cmd; Pause of the stack's sounds (a paused voice of the mixer), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (559 tests of the page; the Inputs section of the Outputs tab, adding, setting and taking out inputs, a number out of range refused, what comes read every two seconds, and its helpers; With, ⧉, one time for chosen cues, Update and Go to cue on the Stack view, the uses of a memory said as Del empties it; Invert pan, Swap and a channel's curve on Patch, the page's output turning and curving as the desk's; the backups listed by project with Delete after asking; the monitor of an output; axe on every view; a field or ✕ of a numbered step of a sequence sent alone, by its number; a playback message that changes nothing keeping the page's lists; a crossfade's lit channels taken; a cue's own text in its Notes cell, also while live, on Main and the cue sheet; a change of an effect sent at once and the newest a moment later, the page's own copy kept meanwhile; a slow link marked in the version's place; the settings of another window taken, only what differs from the defaults kept; a sound file on its way stopped by Stop, files added meanwhile told; the plan's beam of a head turned as 3D turns it; a view that cannot be fetched said at the foot; Export's save window before the desk is asked; the window of a desk that does not respond taking the focus and giving it back; a click on the console's Stage adding a light, beside them clearing; a light's key on Fixtures by its own level; ▲ and ▼ keeping the focus; a time just under a minute as 1:00.0; the Earlier tab of Load; the sound files kept on the PC with Clear unused, Built-in lists on the Patch view; a save naming the sound files it went without; the Pan/tilt column of the Stack view kept through every edit of a cue and written on the cue sheet, a partial playback merged with what the page has, the channel faders of a round and a level of a look taken alone; the Begins row of an effect on the beat, a Release button, never an exact 0 for a position; a beat's flash of an effect sent down and up at once, a hidden page sending at once, the page telling when the keys of the faders are its own; When Lunet ends on the Outputs tab, on the PC only; news of a fader on its way is old, a solo that moves no channel fader, a fader of colors that keeps its mix, the notes left in Edit when they change elsewhere, Edit of the console off when the stack goes live, a flash let go with its button, keys let go on blur and none while offline, a dropped file refused, the notches of the wheel; a notice says what failed in the background; the stage in 3D (the plan in meters, frames, beams, trusses, the
+`npm test -- --watch=false` (560 tests of the page; the Stage's guide in 3D, shown while the Stage shows 3D; the Inputs section of the Outputs tab, adding, setting and taking out inputs, a number out of range refused, what comes read every two seconds, and its helpers; With, ⧉, one time for chosen cues, Update and Go to cue on the Stack view, the uses of a memory said as Del empties it; Invert pan, Swap and a channel's curve on Patch, the page's output turning and curving as the desk's; the backups listed by project with Delete after asking; the monitor of an output; axe on every view; a field or ✕ of a numbered step of a sequence sent alone, by its number; a playback message that changes nothing keeping the page's lists; a crossfade's lit channels taken; a cue's own text in its Notes cell, also while live, on Main and the cue sheet; a change of an effect sent at once and the newest a moment later, the page's own copy kept meanwhile; a slow link marked in the version's place; the settings of another window taken, only what differs from the defaults kept; a sound file on its way stopped by Stop, files added meanwhile told; the plan's beam of a head turned as 3D turns it; a view that cannot be fetched said at the foot; Export's save window before the desk is asked; the window of a desk that does not respond taking the focus and giving it back; a click on the console's Stage adding a light, beside them clearing; a light's key on Fixtures by its own level; ▲ and ▼ keeping the focus; a time just under a minute as 1:00.0; the Earlier tab of Load; the sound files kept on the PC with Clear unused, Built-in lists on the Patch view; a save naming the sound files it went without; the Pan/tilt column of the Stack view kept through every edit of a cue and written on the cue sheet, a partial playback merged with what the page has, the channel faders of a round and a level of a look taken alone; the Begins row of an effect on the beat, a Release button, never an exact 0 for a position; a beat's flash of an effect sent down and up at once, a hidden page sending at once, the page telling when the keys of the faders are its own; When Lunet ends on the Outputs tab, on the PC only; news of a fader on its way is old, a solo that moves no channel fader, a fader of colors that keeps its mix, the notes left in Edit when they change elsewhere, Edit of the console off when the stack goes live, a flash let go with its button, keys let go on blur and none while offline, a dropped file refused, the notches of the wheel; a notice says what failed in the background; the stage in 3D (the plan in meters, frames, beams, trusses, the
 scene, the rules of editing it, a light beside its truss on an arm, in `three-d.spec.ts`; the keys 2D and 3D, the slider
 Handles, the panel's 3D with its sliders and truss keys and trusses, a light on a truss moved on the plan); the marks of what each channel does over the Patch view's
 faders (`channel-roles.spec.ts`: letters, the names and ranges of a library's channels, fine channels), a press on one for its
@@ -2796,6 +2834,13 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **The review's batch 11, the last (2026-12-22):** the backend's 1434 tests pass, the page's 560 with lint, `npm ci`
+  installs from the new lock (`npm audit fix`: 14 advisories to 10, see decisions.md). The guide pictures were all
+  made again on a test copy (23, the Stage in 3D new, at the owner's word), each looked at: the MIDI tab with two
+  simulated controllers, Outputs and RDM with the box and the node, the rest without; the README's screenshots of the
+  Stage in 3D, the Stack, Main on a phone and the Outputs tab too. axe finds nothing on About and the Stage at 1366 and
+  on a phone. `publish.mjs`'s notices were tried on a copy of the page's folder (the repository's and the page's, 586
+  lines); the exe takes every file of that folder.
 * **The review's batch 10c (2026-12-22):** the backend's 1433 tests pass, the page's 559 with lint. The project's
   reviewer read the change first: its findings were fixed (Black out darkening the inputs too and any sender counting,
   at the owner's word; sACN's port in Allow; the inputs in the outputs part of Export; the sACN socket closed outside

@@ -124,7 +124,8 @@ lighting software such as QLC+ can use it.
 * **RDM:** sets up the lights from the desk
 * **Connections:** USB-C (box 0: micro-USB), DMX on 3-pin XLR, power over USB
 * **Box 4 also has:** DMX IN, MIDI IN and OUT, USB OUT to the next box
-* **Status:** the designs are ready; a first box 0, on a perfboard, is built and works
+* **Status:** built so far is one hand-made box, a Pico on a perfboard, which only sends DMX; RDM, the number switch
+  and boxes 1 to 4 are designs, tried on simulators
 
 **System requirements**
 
@@ -164,10 +165,14 @@ Nothing to install: `Lunet.exe` is the desk program, the page and the examples i
    put the new version in its place).
 2. Start it. Windows may say that it does not know the program, as it is not signed: **More info**, then
    **Run anyway**.
-3. The first time, the firewall asks whether Lunet may be reached from the network: allow it, so that phones
-   and tablets can use the desk (LAN). Missed it? Settings, LAN shows how it stands, with **Allow**.
+3. The first time LAN is switched on (or an output on the network is added), the firewall asks whether Lunet may
+   be reached from the network: allow it, so that phones and tablets can use the desk. Missed it? Settings, LAN
+   shows how it stands, with **Allow**.
 4. The page opens in the browser (http://localhost:5080) and asks what kind of shows you run.
 5. Plug in the dmxbox, or set up another output in Settings, Outputs.
+6. [First light in ten minutes](MANUAL.md#first-light-in-ten-minutes) takes it from there to a light that answers
+   and a first show; [Nothing lights up?](MANUAL.md#nothing-lights-up) is the list to go through when it does not,
+   and [Words](MANUAL.md#words) says what a universe, a patch, a memory and a cue are.
 
 Lunet then sits in the notification area of the taskbar (Windows 11 may hide it under ^): a click on its icon
 opens the page again, and its menu has Open Lunet, Show the log and Exit. **Updates:** Settings, About says
@@ -324,7 +329,7 @@ what goes out.
 
 ## What it runs on
 
-**The desk** runs on Windows 10 and 11 (64-bit), and its page in a current browser. With LAN switched on in
+**The desk** runs on Windows 10 and 11 (64-bit), on Linux and on a Raspberry Pi, and its page in a current browser. With LAN switched on in
 the page, phones and tablets in the same network can use it too: they get the same page, laid out for their
 screen, and get in with a password.
 
@@ -349,9 +354,10 @@ carries the data.
 | Soldered by external company | ❌ | ❌ | ✅ | ✅ | ✅ |
 | Case (black) | 3D printed | 3D printed | 3D printed | 3D printed | Aluminium or 3D printed |
 
-Box 0 is for development and for presenting the desk; boxes 1 to 4 are for the stage. The pictures are renders of
-the designs; none of the five has been built yet. The first box 0, a Raspberry Pi Pico on a perfboard, was built
-and works with the desk.
+Box 0 is for development and for presenting the desk; boxes 1 to 4 are for the stage. The table and the pictures are
+of the designs, renders: built so far is one hand-made box, a Raspberry Pi Pico on a perfboard, which only sends DMX
+(no number switch, no RDM) and works with the desk and a real light. RDM, the number switch and boxes 1 to 4 have been
+tried on simulators only.
 
 ## More
 
@@ -359,3 +365,6 @@ and works with the desk.
 * [DEV.md](DEV.md): the box's hardware and firmware, the PC side, how the desk is built and tested, the DX
   protocol, and what has been tried so far.
 * [LICENSE](LICENSE): all rights are kept; Lunet is not free to copy, change, pass on or sell.
+* [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt): the licenses of what Lunet is made with (.NET, NAudio, NLayer,
+  DryWetMIDI, the Open Fixture Library, the fixtures of QLC+); Lunet.exe and Lunet for Linux carry them, with those of
+  the page, and Settings, About links to them.

@@ -2,6 +2,7 @@ import { Service, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, UrlTree } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { DeskSettings } from '../desk/desk-settings';
 import { tabOf } from '../settings/settings-tabs';
 import { Guide, guideOf } from './guides';
 
@@ -13,6 +14,7 @@ import { Guide, guideOf } from './guides';
 @Service()
 export class GuideWindow {
   private readonly router = inject(Router);
+  private readonly settings = inject(DeskSettings);
 
   /** The address shown, as the router has it ("/settings#lan"). */
   private readonly address = toSignal(
@@ -23,8 +25,11 @@ export class GuideWindow {
     { initialValue: this.router.parseUrl(this.router.url) },
   );
 
-  /** The guide of the view shown, or of the tab shown on Settings; undefined on a page without one (the cue sheet). */
-  readonly guide = computed(() => guideAt(this.address()));
+  /**
+   * The guide of the view shown, or of the tab shown on Settings, or of the Stage in 3D while it shows 3D; undefined
+   * on a page without one (the cue sheet).
+   */
+  readonly guide = computed(() => guideAt(this.address(), this.settings.stageThreeD()));
 
   /** True while the window is open. */
   readonly open = signal(false);
@@ -45,8 +50,13 @@ export class GuideWindow {
   }
 }
 
-/** The guide of an address: /sequences that of Sequences, /settings#lan that of the LAN tab, /settings that of General. */
-function guideAt(address: UrlTree): Guide | undefined {
+/**
+ * The guide of an address: /sequences that of Sequences, /settings#lan that of the LAN tab, /settings that of General,
+ * /stage that of the Stage, or of the Stage in 3D while the Stage shows 3D.
+ */
+function guideAt(address: UrlTree, stageThreeD: boolean): Guide | undefined {
   const path = address.root.children['primary']?.segments[0]?.path ?? '';
-  return path === 'settings' ? guideOf(path, tabOf(address.fragment)) : guideOf(path);
+  if (path === 'settings') return guideOf(path, tabOf(address.fragment));
+  if (path === 'stage' && stageThreeD) return guideOf(path, undefined, '3d') ?? guideOf(path);
+  return guideOf(path);
 }

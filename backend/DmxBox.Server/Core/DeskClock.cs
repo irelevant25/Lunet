@@ -18,6 +18,7 @@ internal sealed class DeskClock : BackgroundService
     private readonly Desk _desk;
     private readonly IDeskClient _everyUi;
     private readonly ILogger<DeskClock> _log;
+    private readonly FineTimer _fine;
     private bool _wasMoving;
 
     // The playback sent last, whole, and how many went since the clock started: see Lighter.
@@ -31,11 +32,13 @@ internal sealed class DeskClock : BackgroundService
     /// <param name="desk">The desk.</param>
     /// <param name="everyUi">Reaches every UI that is connected.</param>
     /// <param name="log">Gets a line when a round fails.</param>
-    public DeskClock(Desk desk, IDeskClient everyUi, ILogger<DeskClock> log)
+    /// <param name="fine">Windows' 1 ms timer, asked for while something moves; a test puts in its own.</param>
+    public DeskClock(Desk desk, IDeskClient everyUi, ILogger<DeskClock> log, FineTimer? fine = null)
     {
         _desk = desk;
         _everyUi = everyUi;
         _log = log;
+        _fine = fine ?? new FineTimer();
     }
 
     /// <summary>
@@ -74,6 +77,9 @@ internal sealed class DeskClock : BackgroundService
         bool moving = _desk.Animating;
         if (moving || _wasMoving)
             await _everyUi.PlaybackChanged(Lighter(_desk.GetPlayback()));
+
+        // while something moves, the rounds come on time (Windows' 1 ms timer); when all stands still, the usual one
+        _fine.Set(moving);
 
         _wasMoving = moving;
         Volatile.Write(ref _lastRound, Environment.TickCount64);
@@ -126,5 +132,16 @@ internal sealed class DeskClock : BackgroundService
         {
             // The server is shutting down.
         }
+        finally
+        {
+            _fine.Set(false);
+        }
+    }
+
+    /// <inheritdoc/>
+    public override void Dispose()
+    {
+        _fine.Dispose();
+        base.Dispose();
     }
 }

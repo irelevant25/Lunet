@@ -8,6 +8,9 @@ is and how to get it; [DEV.md](DEV.md) is for building the box and changing the 
 <!-- contents: made from the headings by node .github/contents.mjs -->
 - [Starting it](#starting-it)
   - [The first start](#the-first-start)
+- [First light in ten minutes](#first-light-in-ten-minutes)
+- [Nothing lights up?](#nothing-lights-up)
+- [Words](#words)
 - [Lunet.exe](#lunetexe)
 - [Lunet on a Raspberry Pi or Linux](#lunet-on-a-raspberry-pi-or-linux)
 - [When Lunet stops in a show](#when-lunet-stops-in-a-show)
@@ -67,9 +70,7 @@ is and how to get it; [DEV.md](DEV.md) is for building the box and changing the 
 * **Lunet for Linux** (a Raspberry Pi 3, 4 or 5 with Raspberry Pi OS 64-bit, or a 64-bit Linux PC): from the
   same page, installed as a service with one command, see
   [Lunet on a Raspberry Pi or Linux](#lunet-on-a-raspberry-pi-or-linux).
-* **From the sources** (the .NET 10 SDK and Node.js 22): `run.cmd` starts the desk program and the page; then
-  open http://localhost:4200. Ctrl+C stops both. The top bar shows the version a release of the same commit
-  has (0.1 and the number of commits, as Lunet.exe does); without git it shows 0.1.0.
+* **From the sources:** for those who build Lunet themselves, see [DEV.md](DEV.md).
 
 The desk also works without a box: it shows "Outputs connected: 0" and sends the whole state as soon as a box
 answers. Besides the dmxbox it plays on Art-Net nodes, as sACN and on DMX USB interfaces, an Enttec DMX USB
@@ -83,9 +84,9 @@ The first time the page opens on a device (the PC, a phone, a tablet), it asks w
 
 | Setup | The views in the top bar | Rows on Main |
 |---|---|---|
-| **Theatre**: light and sound in one stack of cues, played with GO | Main, Stack, Stage, Sounds | sounds |
-| **Theatre with moving lights**: the same, with fixtures, effects, memories and sequences | all but Notes and MIDI | effects, sounds |
-| **Concert**: lights played live to the music | Main, Console, Sequences, Stage, Fixtures, Effects | effects |
+| **Theatre**: light and sound in one stack of cues, played with GO | Main, Stack, Patch, Stage, Sounds | sounds |
+| **Theatre with moving lights**: the same, with fixtures, effects, memories and sequences | all but Console and Notes | effects, sounds |
+| **Concert**: lights played live to the music | Main, Console, Sequences, Patch, Stage, Fixtures, Effects | effects |
 | **Everything** | all but Notes | effects, sounds |
 
 Settings is always there too, and Notes is in none of them: Settings shows it with a tick, for a show whose
@@ -94,6 +95,74 @@ notes are written there. **Use this setup** sets them on this device, and then o
 lights are put on their channels; the Stage view then puts them on the plan) and **Examples** (the Load window's tab of example shows). **Later** changes
 nothing. Either way the device is not asked again; **Setup…** in Settings (General, beside Views in the top bar)
 offers the setups any time, and Settings changes each view and row on its own.
+
+## First light in ten minutes
+
+From Lunet started to a light that answers, and a first show that plays. The words in **bold** are on the page;
+[Words](#words) says what the others mean.
+
+1. **Something that sends DMX.** Lunet needs one output; each kind is set up once, in **Settings**, **Outputs**:
+   * **a dmxbox:** plug it into the PC with its USB cable. The desk finds it by itself (on Windows 10, see
+     [Universes and outputs](#universes-and-outputs) for its driver, once).
+   * **an Art-Net node** in the network of the PC: it is in **Found on the network**; press **Add**. A node in
+     another network: **Add an output**, Art-Net node, its address.
+   * **sACN:** **Add an output**, sACN by multicast; every sACN receiver in the network can take it.
+   * **a DMX USB interface** (an Enttec DMX USB Pro, or an Open DMX USB cable): plug it in, then **Add an output**
+     with its kind and its serial port (COM3, say).
+2. **See it play.** The top left says **Outputs connected: 1**, with a green light. Amber: the output does not
+   answer; see [Nothing lights up?](#nothing-lights-up).
+3. **The light itself:** set its DMX address on the light (1, say) and the number of its channels (its mode), as
+   its manual says; plug its DMX cable into the output.
+4. **The first light:** on **Main**, raise the channel fader with the light's address (1). A light with a dimmer
+   lights up. The master is at full at first and Black out off.
+5. **Tell the desk what the light is:** on **Patch**, find it in the built-in lists (its maker and its model, and
+   the same mode as on the light) and drag it to its address. **Fixtures** then plays it as a light, with its
+   colors and, for a moving head, where it points; **Stage** shows it on the plan of the stage.
+6. **A first show:** **Load**, the tab **Examples**, **1 Looks and cues**: its lights stand at addresses 1 and on.
+   On **Stack**, the space bar (or **GO**) plays its cues one after the other.
+
+## Nothing lights up?
+
+Go through it from the top: the first thing that is not so is the one to mend.
+
+* **The top left:** **Outputs connected: 0**, or a light in amber? The output is not found or does not answer:
+  its cable; in **Settings**, **Outputs**, its line says why (Not answering, the reason under it). A dmxbox on
+  Windows 10 may need its driver once (see [Universes and outputs](#universes-and-outputs)). Art-Net and sACN
+  need the network of the PC: Windows asks once whether Lunet may use it, and that window is easily missed
+  (Settings, **LAN**, **Allow**).
+* **The universe:** the output plays the universe the light is on (**U1** in its line), and an Art-Net node takes
+  it at the Port-Address set on the node (most show 0:0:0 for their first port). **Monitor** under the output's
+  state shows the 512 levels that really go out.
+* **The light:** its address and its mode, set on the light itself, are those of the patch; its DMX cable is in
+  (and in the right socket: OUT of the box, IN of the light); a light at the end of a long line may need a
+  terminator.
+* **The desk:** the master is up; **Black out** is not lit (the key B switches it); no **SOLO** is held; a
+  channel parked in Settings, General stays at its level whatever the faders do; a light's **Limit** (Patch) keeps it
+  below full.
+* **A moving head** that points away: its pan and tilt (Fixtures), its shutter and its dimmer both open.
+* **No sound:** the volume of the sounds is -20 dB at first, and the device is chosen in **Settings**, **Sound**.
+
+## Words
+
+* **Universe:** the 512 channels one DMX cable carries. A project has 1 to 16; U1, U2 and on.
+* **Channel:** one of them, with a level from 0 to 255 (shown as 0 to 100 % where you choose so). A light takes one
+  channel or several, from its **address** on.
+* **Output:** what sends a universe out: a dmxbox, an Art-Net node, sACN, a DMX USB interface.
+* **Patch:** which light stands at which address, and what kind of light it is (its maker, its model, its mode).
+* **Light** (fixture): a lamp, a bar of LEDs, a moving head: one thing that takes channels.
+* **Attribute:** what a light has besides its light: where a head points (pan, tilt), a color wheel, a gobo.
+* **Look:** levels of channels and lights stored together.
+* **Memory:** a numbered place that holds a look or a sequence, with a fader of its own.
+* **Sequence:** steps that run one after the other by themselves (a chase).
+* **Cue:** one step of the stack, played with GO: a look or a change that fades in over its time.
+* **Stack:** the cues of a show in their order, one GO each.
+* **Effect:** something that moves by itself over the chosen lights: a pulse, a wave of colors, a circle of a head.
+* **Preset:** a color, a position or an effect that a key of the console gives the lights chosen there.
+* **Master:** the fader that dims all the light at once (not where heads point).
+* **Black out:** everything dark at once, and back.
+* **Independent:** a key at the side that holds a channel, a memory, an effect or a sound on its own.
+* **Port-Address:** where an Art-Net node takes a universe: Net, Sub-Net and Universe, 0:0:0 and on.
+* **RDM:** the way a light with it tells the box what it is, and takes its address from the desk.
 
 ## Lunet.exe
 
@@ -110,15 +179,12 @@ page and the examples are inside it, and so is .NET. Every release on the [Relea
 * **Show the log** shows what the desk program writes, as its console would (there is no console): warnings
   in yellow, errors in red. The window can be closed (Esc or ✕) as often as wanted; only Exit ends Lunet.
   The page itself has no output of its own here: it is built into the exe and comes from the desk program.
-* Started again while it runs, Lunet only opens the page. While the desk of `run.cmd` runs, it says that
-  the port is taken and does not start: only one desk at a time may talk to the box.
-* It keeps everything where the desk of `run.cmd` keeps it (the projects in My Documents, the autosave and
-  the LAN password in `%LOCALAPPDATA%\Lunet`), so both work on the same things. The examples are written to
-  `%LOCALAPPDATA%\Lunet\examples` at every start. Settings and the keyboard belong to the browser and the
-  address: those of http://localhost:4200 are not those of http://localhost:5080 (Export and Import take
-  them over).
-* Settings are given as for the desk program, on the command line (`Lunet.exe --Box:Host=127.0.0.1`) or
-  in an `appsettings.json` beside the exe; `--Tray:OpenPage=false` starts it without opening the page.
+* Started again while it runs, Lunet only opens the page. While another desk runs on the PC, it says that the
+  port is taken and does not start: only one desk at a time may talk to the box.
+* It keeps the projects in My Documents (Lunet), and the autosave and the LAN password in
+  `%LOCALAPPDATA%\Lunet`; the examples are written to `%LOCALAPPDATA%\Lunet\examples` at every start. Settings
+  and the keyboard belong to the browser and the address the page is opened at (Export and Import take them to
+  another).
 * **Updates:** the About tab of Settings says when a newer release is out, and a press puts it in place of
   this exe and starts it (see [Updates](#updates)).
 * The exe is not signed: Windows may say that it does not know it (More info, then Run anyway), and the
@@ -216,9 +282,9 @@ should be (Exit in the tray), it keeps nothing.
 The top bar has a link for each view: **Main**, **Console**, **Memories**, **Sequences**, **Stack**, **Patch**, **Stage**, **Fixtures**,
 **Effects**, **Sounds** and **Settings**, and **Notes** once Settings shows it (in this order until Settings gives them another). Main is the desk itself. Console has the controls you lay out for playing a show live (see [The console](#the-console)). Memories shows what is stored, and changes it with a double click. Sequences, Effects and Stack
 are for the things that run by themselves (see below), Patch puts the lights of the rig on their channels, Stage shows them in their colors,
-Fixtures plays them as fixtures, Notes holds the instructions for the show, MIDI sets up the MIDI controllers
-of the PC (see [MIDI controllers](#midi-controllers)), Settings is
-for how this device shows the desk and for its keyboard shortcuts (see [Settings](#settings) and
+Fixtures plays them as fixtures, Notes holds the instructions for the show, Settings is
+for how this device shows the desk, for its keyboard shortcuts and for the MIDI controllers of the PC (its MIDI tab, see
+[MIDI controllers](#midi-controllers)) (see [Settings](#settings) and
 [Keyboard](#keyboard)). Under the name the
 top bar says how many outputs play (Settings shows them, see [Universes and outputs](#universes-and-outputs));
 beside it stand **LAN**, **Undo** and **Redo**, at the right the keys of the project. Every window of the page
@@ -242,7 +308,7 @@ the top, one line each.
 view with numbers and arrows on what it has, and beside it what each number is for, under a sentence about the
 view (a press on the picture opens it as large as it is). A second tab, **Top bar**, does the same for the
 top bar. **H** again closes it, as do Esc and ✕. Settings has a guide for each of its tabs: the one of the tab
-that is shown. Settings, General, **Guide** hides the **?** (Hidden); H opens the guides all the same, as
+that is shown. The Stage has two: one of the plan, and one of the stage in 3D, shown while the Stage shows 3D. Settings, General, **Guide** hides the **?** (Hidden); H opens the guides all the same, as
 long as it is their shortcut (Settings, Keyboard). A translator of the browser (Chrome's, Edge's) leaves the
 numbers on the keys as they are, and the Console view as a whole, whose texts are its owner's.
 
@@ -307,8 +373,8 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   Black out closes (so does the master at zero). Settings, General, **Black out fades** gives it a time, the
   same both ways (at first at once): the end of a play fades out. **Parked channels** there hold a channel at a
   level of its own (`12=150, 13=255`), whatever the faders, Black out, Clear, the stack or a load do: the house
-  lights, a work light; the level above a parked channel's fader is yellow. It is the same on every output: a box, an Art-Net node, sACN, a USB interface. The blackout button on
-  a box switches Black out as the key does: the box goes dark by itself at once, and within a tenth of a
+  lights, a work light; the level above a parked channel's fader is yellow. It is the same on every output: a box, an Art-Net node, sACN, a USB interface. The blackout button of
+  the first box 0 (on its perfboard; the designs of boxes 0 to 4 have no buttons) switches Black out as the key does: the box goes dark by itself at once, and within a tenth of a
   second the desk takes over, with pan and tilt where they were. While no desk program runs, the button
   darkens the box by itself, pan and tilt too.
 * **Master** dims the light, not the attributes of the fixtures.
@@ -969,7 +1035,7 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   * **Fixtures** become lights of the stage at their addresses, of their kind; universe 1 of QLC+ is universe 1
     here, up to 16. A pack of dimmers that QLC+ makes itself is a light for each channel, one of its RGB panels a
     light of its cells. A fixture of a kind not found keeps its channels without a kind (X), and shows no light;
-    Edit on the Stage view gives it its kind later. The lights stand where QLC+'s 2D monitor has them, scaled to
+    the Patch view gives it its kind later. The lights stand where QLC+'s 2D monitor has them, scaled to
     the stage (a light without colors of its own in the color of its gel there); without a monitor, in rows.
     The groups of fixtures become groups of lights.
   * **Functions** take memories and effects, first those the virtual console plays, then the others in the
@@ -1095,7 +1161,9 @@ same levels on every kind of output, and so does a box: its own master stays at 
   can, see [When Lunet stops in a show](#when-lunet-stops-in-a-show).
 
 **dmxbox.** A box has an output, a DMX socket, for each universe it sends, and says how many when the desk
-finds it. The first box, a Pico on a perfboard, has one, at 192.168.7.1; its firmware takes a number too, from
+finds it. Windows 11, macOS and Linux take a box without a driver to install. Windows 10 has the driver too but may
+not pick it by itself: if the box shows as an unknown device, choose it once in Device Manager (update the driver
+of the unknown device, pick from the list, Network adapters, Microsoft, **UsbNcm Host Device**). The first box, a Pico on a perfboard, has one, at 192.168.7.1; its firmware takes a number too, from
 the Pico's pins GP4 to GP11 wired to ground (GP4 counts 1, GP5 2 ... GP11 128), which makes it 10.1.n.1, so two
 such Picos work side by side (the pins and the addresses they give: [firmware/archive/pico](firmware/archive/pico/README.md)). A box with a number switch answers at
 10.1.n.1 for the number n on its switch, and the desk finds it by itself on the PC's network adapters. dmxbox 0
@@ -1185,7 +1253,7 @@ channels of heads and colors too). They are near the bottom of the Outputs tab, 
   goes out, the desk's own stays, and the line says who sent last; **Cannot listen**, with why, when the port cannot
   be had. Of several sACN senders of one universe those of the highest priority count; of several senders the
   highest level wins.
-* **What mixes where:** the master, Black out, the box's button and the fade as Lunet ends take down the other
+* **What mixes where:** the master, Black out (its key or the first box 0's button) and the fade as Lunet ends take down the other
   console's light too, so Black out always makes the stage dark; where heads point and their wheels come as the other
   console sends them, and a parked channel stays at its level. The desk's own rules for its lights (limits, curves, a
   head turned round) are not the other console's. Record, Update and a button from the stage take the desk's own light
@@ -2259,12 +2327,11 @@ view the page keys stand under the title, and Clear, Groups, Presets and Edit un
 Stack and Stage views, Stack stays in one line with Back, GO, Pause and
 Next, which get narrower on a narrow phone; on the Stage view the title and its text take the first line
 and the keys the next. Narrower than 800 pixels (a phone), a row of 16 faders is shown as two lines of 8,
-and the top bar takes three lines (up to 470 pixels its ten links stand in two rows of five; eleven, with
-Notes shown, stand in two rows of six from there up to 550 pixels, and in three rows below). The numbering does not change on Main: a page is
+and the top bar takes three lines (up to 470 pixels its links stand in rows of five, so its eleven take three rows;
+from there up to about 535 pixels, eleven or, with Notes shown, twelve stand in two rows of six). The numbering does not change on Main: a page is
 still 32 channels or 16 memories. The Memories and Sequences views show a page of 8 memories there, in one
 line (on the Memories view over the 8 columns of its table), with 16 page keys. Narrower than 1366 pixels the top bar takes two lines, the links to the views under the rest.
-The limits are in `frontend/src/app/desk/desk-types.ts`, and only there; the two rows of links are the top
-bar's own. They count the page's pixels: at a zoom of 120 % (Settings) a window of 1440 pixels has 1200.
+These widths count the page's pixels: at a zoom of 120 % (Settings) a window of 1440 pixels has 1200.
 
 <img src="docs/screenshots/main-phone.png" alt="The Main view on a phone: the sections under each other" width="260">
 
@@ -2314,10 +2381,9 @@ The desk can be used from another device in the same network as the PC.
   who keeps sending wrong passwords can stop a new phone from getting in; a phone that got in before is not
   asked again, and the PC never needs the password.
 * The desk program listens in the network only while LAN is lit: before that only this PC reaches it. So Windows
-  asks whether it (`Lunet.exe`, or `DmxBox.Server` with run.cmd) may use the network the first time LAN is lit,
-  not at its first start (outputs to Art-Net or sACN and a box can make it ask too); the window is easily missed.
-  The setting "Listen" in appsettings.json ("Urls" before) says the addresses: "http://localhost:5080" keeps the desk
-  on this PC for good. Settings, LAN, **Phones and tablets** says how
+  asks whether Lunet may use the network the first time LAN is lit, not at its first start (outputs to Art-Net or
+  sACN, inputs and a box can make it ask too); the window is easily missed. Settings, LAN, **Phones and tablets**
+  says how
   it stands, as Windows has it: the network the phones come in through, **private** (other devices in it can
   find the PC) or **public** (Windows hides the PC there; **Network settings** opens Windows' settings of that
   network, where its Network profile type is made private), and whether **Windows Firewall** lets them in to
@@ -2329,9 +2395,6 @@ The desk can be used from another device in the same network as the PC.
   The page asks again when it comes back to the front, and with **Check again**, which says "Checking…" and then
   when it checked ("Checked at 09:41:05."). The firewall of an antivirus can still keep phones out: Windows does
   not tell of it.
-* The phone gets a built copy of the page from the desk program (port 5080). `run.cmd` builds that copy when
-  the page's files have changed since the last time; while the desk runs, `npm run build` in `frontend`
-  brings it up to date. The PC itself keeps using http://localhost:4200, which shows every change at once.
 
 ### Moving a fader
 
@@ -2478,12 +2541,12 @@ project saved. The file of the old version stays beside it as `Lunet.exe.old` un
 version that does not start within two minutes, or stops before it runs, is taken away again: the old one is
 put back and started, and the page says that the update did not start.
 
-* The desk of run.cmd says that it runs from the source code: git pull and run.cmd bring the new version.
-* A Lunet.exe made on a PC (publish.cmd) does not know where its releases are, and says so.
+* A Lunet.exe built on a PC from the sources does not know where its releases are, and says so.
 * A Lunet.exe in a folder it may not write (Program Files) says so; the new file then goes there by hand.
 
 An update is installed on the PC only; whether one is out, a phone or a tablet hears too (a desk on a
-Raspberry Pi without a screen has no other page). The tab also lists what Lunet is made with and their licenses. Lunet itself keeps all rights
+Raspberry Pi without a screen has no other page). The tab also lists what Lunet is made with and their licenses, and
+links to their notices, which Lunet carries. Lunet itself keeps all rights
 (the file LICENSE): it is not free to copy, change, pass on or sell.
 
 ### A report, when something goes wrong
@@ -2574,7 +2637,7 @@ turns amber), and a second one within four seconds does it.
 A MIDI controller plugged into the PC (an Akai APC mini, a Korg nanoKONTROL2, a Behringer X-Touch and many
 others) plays the desk: its keys press the desk's keys, its faders and knobs move its faders, and the desk
 lights its keys and moves its motorized faders back. The desk program takes the controller, not the page, so it
-works whichever pages are open, on Windows and macOS (on Linux only the simulators below). A controller with a
+works whichever pages are open, on Windows, macOS and Linux (there, the MIDI devices of ALSA). A controller with a
 DIN cable goes into MIDI IN of a dmxbox 4: the box is a MIDI device of the PC ("dmxbox 4"), and what comes
 in there reaches the desk as from any other device; what the desk sends to it goes out of the box's MIDI OUT.
 

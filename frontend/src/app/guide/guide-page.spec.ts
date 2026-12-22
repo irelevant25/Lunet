@@ -47,9 +47,12 @@ describe('the desk page: the guides', () => {
 
   it('every view has a ? key in the corner that opens its guide, with a tab for the top bar', async () => {
     for (const guide of GUIDES) {
+      // a guide of the view in 3D shows while the view does (the Stage), the others while it does not
+      TestBed.inject(DeskSettings).setStageThreeD(guide.variant?.id === '3d');
       await show(`/${guide.path}${guide.tab ? `#${guide.tab.id}` : ''}`);
       expect(button(guideLabel(guide))).toBeTruthy();
     }
+    TestBed.inject(DeskSettings).setStageThreeD(false);
 
     await show('/sequences');
     await press(button('Guide to the Sequences view'));
@@ -143,6 +146,27 @@ describe('the desk page: the guides', () => {
     await show('/midi');
     await press(button('Guide to the MIDI tab of Settings'));
     expect(picture()).toBe('guide/settings-midi.webp');
+  });
+
+  it('the Stage has a guide of its own in 3D, which the window shows while the Stage shows 3D', async () => {
+    await show('/stage');
+    await pressH();
+    expect(tabs()).toEqual(['Stage', 'Top bar']);
+    expect(picture()).toBe('guide/stage.webp');
+    await pressH();
+
+    // the key 3D: the guide of the stage in 3D, with its own picture; 2D again: the plan's
+    TestBed.inject(DeskSettings).setStageThreeD(true);
+    await fixture.whenStable();
+    expect(button('Guide to the Stage view in 3D')).toBeTruthy();
+    await pressH();
+    expect(tabs()).toEqual(['Stage in 3D', 'Top bar']);
+    expect(picture()).toBe('guide/stage-3d.webp');
+    expect(lines()[0]).toContain('The stage in 3D');
+    await pressH();
+    TestBed.inject(DeskSettings).setStageThreeD(false);
+    await fixture.whenStable();
+    expect(button('Guide to the Stage view')).toBeTruthy();
   });
 
   it('Settings can hide the ? key; H opens the guide all the same', async () => {

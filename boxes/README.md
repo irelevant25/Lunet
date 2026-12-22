@@ -22,7 +22,7 @@ and MIDI.
 | Folder | What |
 |---|---|
 | `boxN/` | One box: its board design, JLCPCB files, drawings, 3D pictures, case and parts list, and in `firmware/` its settings for the shared firmware with `build.cmd` and `flash.cmd` |
-| `datasheets/` | Datasheets of the parts of all boxes |
+| `datasheets/` | Datasheets and models of the parts of all boxes, the makers' own; where each came from: [datasheets/README.md](datasheets/README.md) |
 | `scripts/` | The code the boxes' scripts share: the schematic, the board, the routing, the checks, the JLCPCB files, the drawings, the printed case and the pictures; and `eagle.py`, which writes the EAGLE files of the perfboard designs |
 | `archive/` | The designs with an Ethernet port, until 2026-11-12 |
 

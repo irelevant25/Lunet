@@ -48,6 +48,8 @@ export interface GuideSetup {
   readonly clicks?: readonly string[];
   /** What is pressed with the pointer (down and up) after the clicks: a part that answers the pointer, not a click. */
   readonly presses?: readonly string[];
+  /** What is clicked after the presses: the key 3D, once a light of the plan was chosen. */
+  readonly then?: readonly string[];
   /**
    * What parts of the page say in the picture instead of what the desk shows there: for what belongs to the PC the
    * pictures are made on (its addresses in the network, its folders, a desk for tests without sound).
@@ -71,6 +73,11 @@ export interface Guide {
   readonly path: string;
   /** For a tab of Settings, each of which has a guide: its name in the address (/settings#lan), and on the tab. */
   readonly tab?: { readonly id: string; readonly title: string };
+  /**
+   * For a view with a guide of its own in another way of showing: the Stage in 3D (its name in the picture's file,
+   * stage-3d.webp, and how it is said: "in 3D"). The window shows it while the view is shown that way.
+   */
+  readonly variant?: { readonly id: '3d'; readonly title: string };
   /** The name of the view (Settings for each of its tabs). */
   readonly title: string;
   /** What the view is for, in a sentence or two, over the list. */
@@ -110,7 +117,8 @@ const SETTINGS_GUIDES: readonly Guide[] = [
       'How this device shows the desk, and what the desk program does as it starts. Each tab of Settings ' +
       'has a guide of its own.',
     // high enough for the whole of the left part, the autosave and the start too
-    setup: { example: '1 Looks and cues', height: 1300 },
+    // high enough for Black out's time and the parked channels at the bottom of the tab
+    setup: { example: '1 Looks and cues', height: 1420 },
     items: [
       {
         // in the margin, before the row of tabs
@@ -177,6 +185,12 @@ const SETTINGS_GUIDES: readonly Guide[] = [
         text: 'The last project at start; after a crash in a show, the show goes on.',
       },
       {
+        target: ['lm-main-view-panel .field:has(#blackout-fade)', 'lm-main-view-panel .field:has(#parked)'],
+        frame: true,
+        title: 'Black out and parked channels',
+        text: "Black out's time, both ways; channels that stay at a level of their own: 12=150.",
+      },
+      {
         target: 'lm-settings-view lm-views-panel ul.views',
         frame: true,
         title: 'Views',
@@ -212,7 +226,7 @@ const SETTINGS_GUIDES: readonly Guide[] = [
           target: 'lm-lan-panel ul.reach li:nth-child(2) .said',
           text:
             'Windows Firewall was not told about Lunet.exe yet, so it keeps them out. Windows asks when ' +
-            'the desk program starts; Allow tells it now.',
+            'LAN is first lit; Allow tells it now.',
         },
         { target: 'lm-lan-panel .check span[role="status"]', text: 'Checked at 20:15:00.' },
       ],
@@ -399,7 +413,7 @@ const SETTINGS_GUIDES: readonly Guide[] = [
     setup: {
       example: '1 Looks and cues',
       // high enough for the incoming messages; the keys of the stack open, with their controls
-      height: 1000,
+      height: 1080,
       clicks: ['lm-midi-targets section.kind:nth-child(6) button.head'],
       // two controllers of the simulators (sim.cmd apc-mini-mk2, x-touch-compact)
       words: [[' (simulator)', '']],
@@ -490,6 +504,8 @@ const SETTINGS_GUIDES: readonly Guide[] = [
         ],
         ['SetInputs', [{ kind: 'sacn', address: 1, universe: 1 }]],
       ],
+      // high enough for the inputs at the bottom of the tab
+      height: 1180,
       // a box and a node of the simulators (sim.cmd), at the addresses of a network
       texts: [
         { target: `${BOX_ROW} th small`, text: '10.1.1.1, switch 1, firmware 3.2' },
@@ -504,10 +520,10 @@ const SETTINGS_GUIDES: readonly Guide[] = [
         text: 'The desk finds a box by itself, on its USB cable.',
       },
       {
-        // in the strip between the two rows
+        // above the box's kind, left of its state: Monitor and Box stand under the state
         target: `${BOX_ROW} .state`,
-        side: 'below',
-        distance: 20,
+        side: 'left',
+        distance: 14,
         title: 'State',
         text: 'Connected, in green, or what is wrong.',
       },
@@ -520,8 +536,15 @@ const SETTINGS_GUIDES: readonly Guide[] = [
       },
       {
         target: `${BOX_ROW} .monitor-key`,
+        side: 'right',
         title: 'Monitor',
         text: 'What it really sends: each port, how often, its 512 levels.',
+      },
+      {
+        target: `${BOX_ROW} button[aria-label^="Box settings"]`,
+        side: 'right',
+        title: 'Box',
+        text: "The box's own settings: what it does when Lunet is quiet.",
       },
       {
         target: `${NODE_ROW} th`,
@@ -556,6 +579,12 @@ const SETTINGS_GUIDES: readonly Guide[] = [
         frame: true,
         title: 'Inputs from other consoles',
         text: 'Art-Net or sACN of a house desk, mixed in: the higher level wins.',
+      },
+      {
+        target: 'lm-outputs-panel .exit',
+        frame: true,
+        title: 'When Lunet ends',
+        text: 'Every output holds the last look, or the light fades out first (on the PC).',
       },
     ],
   },
@@ -1109,7 +1138,8 @@ export const GUIDES: readonly Guide[] = [
     intro:
       'The show, cue by cue: GO plays the next one. A cue brings a channel, a memory, a light, an effect or a ' +
       'sound up, and takes the cue before it down.',
-    setup: { example: '8 A theatre show', calls: [['SetStackLive', true]] },
+    // high enough for + Add cue under the fourteen cues
+    setup: { example: '8 A theatre show', calls: [['SetStackLive', true]], height: 1000 },
     items: [
       {
         target: 'lm-stack-view [data-action="stack.live"]',
@@ -1138,7 +1168,10 @@ export const GUIDES: readonly Guide[] = [
         text: 'With the music: each GO stores the moment of the sound in its cue.',
       },
       {
+        // under its key, beside Learn's: above it, the arrow would cross the stack's sentence
         target: 'lm-stack-view [data-action="stack.update"]',
+        side: 'below',
+        distance: 20,
         title: 'Update',
         text: 'Live: the channel faders go into the memory of the cue that is on.',
       },
@@ -1329,6 +1362,8 @@ export const GUIDES: readonly Guide[] = [
     setup: {
       example: '3 Patch and stage',
       calls: [['SetStackLive', true]],
+      // the plan from above, also when the picture of 3D was made just before
+      clicks: ['lm-stage-view [data-action="stage.2d"]'],
       presses: ['lm-stage-view .plan .light[data-light="9"]'],
     },
     items: [
@@ -1405,6 +1440,88 @@ export const GUIDES: readonly Guide[] = [
         frame: true,
         title: 'The light',
         text: 'As on Fixtures: its color, where it points, a fader for each channel.',
+      },
+    ],
+  },
+  {
+    path: 'stage',
+    variant: { id: '3d', title: '3D' },
+    title: 'Stage',
+    intro:
+      'The same stage in 3D: the trusses, every light at its height and hung as it is, its beam in the air in the ' +
+      'color it gives now. A drag turns the stage, the wheel brings it near.',
+    setup: {
+      example: '3 Patch and stage',
+      calls: [['SetStackLive', true]],
+      // a light chosen on the plan (its name stands over it in 3D, its faders at the right), then 3D
+      clicks: ['lm-stage-view [data-action="stage.2d"]'],
+      presses: ['lm-stage-view .plan .light[data-light="2"]'],
+      then: ['lm-stage-view [data-action="stage.3d"]'],
+    },
+    items: [
+      {
+        target: 'lm-stage-view lm-stage-3d canvas.gl',
+        side: 'on',
+        frame: true,
+        title: 'The stage in 3D',
+        text: 'A drag turns it, Shift and a drag moves it, the wheel zooms; a click chooses a light, a double click: up or down.',
+      },
+      {
+        target: [
+          'lm-stage-view lm-stage-3d .tools button:nth-child(1)',
+          'lm-stage-view lm-stage-3d .tools button:nth-child(4)',
+        ],
+        side: 'below',
+        distance: 28,
+        frame: true,
+        title: '3/4, Front, Top, Side',
+        text: 'Views ready to go: from the front a little from above, from the audience, from above, from the side.',
+      },
+      {
+        target: [
+          'lm-stage-view lm-stage-3d .tools button[aria-label="Zoom in"]',
+          'lm-stage-view lm-stage-3d .tools button[aria-label="Zoom out"]',
+        ],
+        side: 'below',
+        distance: 28,
+        frame: true,
+        title: '+ −',
+        text: 'Nearer and farther, as the wheel.',
+      },
+      {
+        target: 'lm-stage-view lm-stage-3d .tools button:nth-child(7)',
+        side: 'below',
+        distance: 28,
+        title: 'Beams',
+        text: 'The beams in the air, as haze shows them; the light on the floor and the wall stays.',
+      },
+      {
+        target: 'lm-stage-view .dimensions',
+        frame: true,
+        title: '2D, 3D',
+        text: 'Back to the plan from above; the stage stays as it was turned.',
+      },
+      {
+        target: 'lm-stage-view [data-action="stage.edit"]',
+        side: 'below',
+        distance: 31,
+        title: 'Edit',
+        text: 'In 3D: the trusses, and each light: its height, how it hangs, where it points; handles as in a 3D program.',
+      },
+      {
+        target: [
+          'lm-stage-view [data-action="stage.stack"]',
+          'lm-stage-view [data-action="stage.panel"]',
+        ],
+        frame: true,
+        title: 'Left panel, Right panel',
+        text: "Shows or hides the stack, and the light's faders: the more room for the stage.",
+      },
+      {
+        target: 'lm-stage-view lm-stack-keys',
+        frame: true,
+        title: 'Stack',
+        text: 'The show goes on as on the plan: GO, and the stage shows each cue.',
       },
     ],
   },
@@ -1808,17 +1925,19 @@ export const ALL_GUIDES: readonly Guide[] = [...GUIDES, TOP_BAR_GUIDE];
  * The guide of a view, by its path; of a tab of Settings, by its name in the address too ("lan"). Undefined for a
  * view without one.
  */
-export function guideOf(path: string, tab?: string): Guide | undefined {
-  return GUIDES.find((guide) => guide.path === path && guide.tab?.id === tab);
+export function guideOf(path: string, tab?: string, variant?: string): Guide | undefined {
+  return GUIDES.find((guide) => guide.path === path && guide.tab?.id === tab && guide.variant?.id === variant);
 }
 
 /** What a guide is called on its tab of the window: "Sequences", "Settings: LAN". */
 export function guideTitle(guide: Guide): string {
+  if (guide.variant) return `${guide.title} in ${guide.variant.title}`;
   return guide.tab ? `${guide.title}: ${guide.tab.title}` : guide.title;
 }
 
 /** What the ? key that opens a guide says of it: "Guide to the Sequences view", "Guide to the LAN tab of Settings". */
 export function guideLabel(guide: Guide): string {
+  if (guide.variant) return `Guide to the ${guide.title} view in ${guide.variant.title}`;
   return guide.tab
     ? `Guide to the ${guide.tab.title} tab of ${guide.title}`
     : `Guide to the ${guide.title} view`;
@@ -1826,7 +1945,7 @@ export function guideLabel(guide: Guide): string {
 
 /** The name of a guide, as its picture has it and the script that makes it: "main", "sequences", "settings-lan". */
 export function guideName(guide: Guide): string {
-  return (guide.path || 'main') + (guide.tab ? `-${guide.tab.id}` : '');
+  return (guide.path || 'main') + (guide.tab ? `-${guide.tab.id}` : '') + (guide.variant ? `-${guide.variant.id}` : '');
 }
 
 /** Where the picture of a guide is, among the files of the page. */

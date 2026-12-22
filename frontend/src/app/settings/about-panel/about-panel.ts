@@ -17,6 +17,7 @@ const MADE_WITH: readonly MadeWith[] = [
   { name: 'Angular', license: 'MIT', url: 'https://angular.dev' },
   { name: 'RxJS', license: 'Apache 2.0', url: 'https://rxjs.dev' },
   { name: 'NAudio', license: 'MIT', url: 'https://github.com/naudio/NAudio' },
+  { name: 'NLayer', license: 'MIT', url: 'https://github.com/naudio/NLayer' },
   { name: 'DryWetMIDI', license: 'MIT', url: 'https://github.com/melanchall/drywetmidi' },
   { name: 'Open Fixture Library', license: 'MIT', url: 'https://open-fixture-library.org' },
   { name: 'Fixtures of QLC+', license: 'Apache 2.0', url: 'https://github.com/mcallegari/qlcplus' },

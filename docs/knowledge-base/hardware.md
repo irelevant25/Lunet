@@ -6,7 +6,8 @@ itself. Each box has one isolated DMX output on a 3-pin XLR, RDM, and an 8-key s
 
 **Status:** the five designs are drawn and pass KiCad's checks (boxes 0 and 1 show one ERC warning since KiCad
 10.0.8: the library symbol of the MAX485E changed; see DEV.md); none is built. Only the first box 0, a Raspberry Pi
-Pico on a perfboard, exists, and it works with the desk and a real light.
+Pico on a perfboard, exists: it only sends DMX (no number switch, no RDM), and it works with the desk and a real light.
+RDM and the number switch have met simulators only (the review's D3: the README says so in one line).
 
 ## The five boxes
 

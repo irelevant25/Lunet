@@ -268,6 +268,36 @@ public sealed class PlaybackHubTests
     }
 
     [Fact]
+    public async Task DeskClockAsksForWindowsFineTimerOnlyWhileSomethingMoves()
+    {
+        var time = new ManualTime();
+        var desk = new Desk(time);
+        var fine = new RecordingFineTimer();
+        using var clock = new DeskClock(desk, new Listener(), Microsoft.Extensions.Logging.Abstractions.NullLogger<DeskClock>.Instance, fine);
+
+        await clock.StepAsync();
+        Assert.Empty(fine.Asked);                    // nothing moves: the usual timer
+
+        desk.BlackoutFade = 2;
+        desk.SetBlackout(true);                      // Black out on its way: something moves
+        await clock.StepAsync();
+        await clock.StepAsync();
+        Assert.Equal([true], fine.Asked);            // asked once, however many rounds
+
+        time.Pass(3);
+        await clock.StepAsync();
+        Assert.Equal([true, false], fine.Asked);     // all stands still: let go
+    }
+
+    // Windows' timer as a test sees it: what the clock asked, in order.
+    private sealed class RecordingFineTimer : FineTimer
+    {
+        public List<bool> Asked { get; } = [];
+
+        protected override void Ask(bool on) => Asked.Add(on);
+    }
+
+    [Fact]
     public async Task DeskClockTellsTheUisTheFadersTheStackMovesAndThePlayback()
     {
         var time = new ManualTime();

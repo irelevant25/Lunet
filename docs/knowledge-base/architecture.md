@@ -28,7 +28,8 @@ library.
 - `Core/Desk.cs` and its partial files (`Desk.Faders.cs`, `Desk.Attributes.cs`, `Desk.Effects.cs`,
   `Desk.EffectFrames.cs`, `Desk.LiveEffects.cs`, `Desk.Fades.cs`, `Desk.Stack*.cs`, `Desk.Sequences.cs`,
   `Desk.Sounds.cs`, `Desk.Pulse.cs`, `Desk.ShowState.cs`, ...). Everything that changes state runs under one lock.
-- **The clock** (`Core/DeskClock.cs`) ticks about 30 times a second: `Desk.Tick()` moves what moves (the stack,
+- **The clock** (`Core/DeskClock.cs`) ticks about 30 times a second, on Windows' 1 ms timer while something moves
+  (`Core/FineTimer.cs`; Windows 11 honors it for a program in the tray only when told): `Desk.Tick()` moves what moves (the stack,
   sequences, fades) and returns the faders that moved; the clock sends them to every page, and while anything
   moves (`Desk.Animating`) it sends the playback, with the levels the effects give, so the pages show effects as
   they run.

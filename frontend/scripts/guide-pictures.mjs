@@ -6,7 +6,7 @@
 // It needs a desk of its own to work with, never the one a show runs on: it loads examples into it. Start a
 // test copy of the desk program on another port first (see DEV.md, "Guides"), then, in frontend/:
 //   node scripts/guide-pictures.mjs [--desk http://localhost:5081] [--browser <path of Edge or Chrome>] [view ...]
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -137,6 +137,24 @@ await run(
   `localStorage.setItem('lumenet-settings', ${JSON.stringify(JSON.stringify({ hiddenViews: [] }))}); true`,
 );
 
+// a method that answers as a stream of one item (LoadExample, Save, Load and the like, since 2026-12-22): that item
+const ask = (method, ...values) =>
+  new Promise((resolve, reject) => {
+    let answer;
+    hub.stream(method, ...values).subscribe({ next: (item) => (answer = item), complete: () => resolve(answer), error: reject });
+  });
+
+// Waits until the page's window has the size asked for, asking again meanwhile.
+async function sized(width, height) {
+  for (let attempt = 0; attempt < 20; attempt++) {
+    const [w, h] = await run('[innerWidth, innerHeight]');
+    if (w === width && h === height) return;
+    await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+    await sleep(250);
+  }
+  console.log(`The window did not take the size ${width} × ${height}.`);
+}
+
 mkdirSync(out, { recursive: true });
 let problems = 0;
 for (const guide of wanted) {
@@ -145,7 +163,7 @@ for (const guide of wanted) {
   await hub.invoke('SetStackLive', false);
   // LAN off: while it is on, the top bar shows the addresses of this PC (the guide of LAN switches it on)
   await hub.invoke('SetLanAccess', false);
-  await hub.invoke('LoadExample', guide.setup.example);
+  await ask('LoadExample', guide.setup.example);
   for (const [method, ...values] of guide.setup.calls ?? []) await hub.invoke(method, ...values);
   await send('Emulation.setDeviceMetricsOverride', {
     width: WIDTH,
@@ -182,6 +200,18 @@ for (const guide of wanted) {
     }
     await sleep(600);
   }
+  // and what is clicked after them (the key 3D, once a light of the plan was chosen)
+  for (const click of guide.setup.then ?? []) {
+    if (
+      !(await run(
+        `(() => { const e = document.querySelector(${JSON.stringify(click)}); e?.click(); return !!e; })()`,
+      ))
+    ) {
+      console.log(`${name}: nothing to click at ${click}`);
+      problems++;
+    }
+    await sleep(1200);
+  }
 
   // what belongs to this PC (its addresses in the network, its folders) says other words in the picture
   for (const said of guide.setup.texts ?? []) {
@@ -212,6 +242,10 @@ for (const guide of wanted) {
     })(${JSON.stringify(guide.setup.words)})`);
   }
 
+  // the window at the guide's size before anything is measured: a first picture after the browser started was
+  // taken at the browser's own size now and then, and came out as tiles
+  await sized(WIDTH, guideWindowHeight(guide));
+
   // where the targets are on the page and where their numbers stand, then the page as it is (without the ?
   // key and notices)
   const { boxes, positions } = await run(
@@ -234,6 +268,7 @@ for (const guide of wanted) {
     deviceScaleFactor: 1,
     mobile: false,
   });
+  await sized(guidePictureSize(guide).width, guidePictureSize(guide).height);
   await run(
     `(${compose.toString()})(${JSON.stringify({ png: page.result.data, items: guide.items, boxes, positions, margin: MARGIN, crop: guide.crop ?? null })})`,
   );
@@ -251,10 +286,39 @@ for (const guide of wanted) {
 
 await hub.invoke('SetLanAccess', false);
 socket.close();
+// Edge starts itself anew and its other processes outlive the first one, which keep its folder: on Windows every
+// process of this browser goes, found by its folder in their command lines (only this run's, never another browser)
 browser.kill();
+if (process.platform === 'win32') {
+  try {
+    execFileSync(
+      'powershell',
+      [
+        '-NoProfile',
+        '-Command',
+        "Get-CimInstance Win32_Process -Filter \"Name='msedge.exe' or Name='chrome.exe'\" | " +
+          `Where-Object { $_.CommandLine -like '*${profile}*' } | ForEach-Object { Stop-Process -Id $_.ProcessId -Force }`,
+      ],
+      { stdio: 'ignore' },
+    );
+  } catch {
+    // what is left keeps its folder, which the loop below says
+  }
+}
 await hub.stop();
-await sleep(500);
-rmSync(profile, { recursive: true, force: true });
+// the browser's own folder: it may still hold a file for a moment after it was ended
+for (let attempt = 1; ; attempt++) {
+  await sleep(500);
+  try {
+    rmSync(profile, { recursive: true, force: true });
+    break;
+  } catch (error) {
+    if (attempt === 10) {
+      console.log(`The browser's folder ${profile} stays: ${error.message}`);
+      break;
+    }
+  }
+}
 process.exit(problems ? 1 : 0);
 
 /**

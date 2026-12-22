@@ -893,7 +893,7 @@ describe('the desk page: Settings', () => {
     // Allow lets devices in on private networks only: on a public one it is not offered
     expect(lines()).toEqual([
       "✕ A public network: Windows hides this PC from other devices in it. Make it private in Windows' settings (Network profile type). Network settings",
-      '✕ Windows Firewall was not told about Lunet.exe yet, so it keeps them out. Windows asks when the desk program starts; Allow tells it now. Allow lets devices in on private networks only: make this one private first.',
+      '✕ Windows Firewall was not told about Lunet.exe yet, so it keeps them out. Windows asks when LAN is first lit; Allow tells it now. Allow lets devices in on private networks only: make this one private first.',
     ]);
 
     await press(button('Network settings'));

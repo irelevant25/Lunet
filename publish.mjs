@@ -73,6 +73,11 @@ if (givenPage === undefined) {
   process.exit(1);
 }
 
+// The notices of what Lunet is made with go with the page into Lunet.exe and Lunet for Linux, where Settings, About
+// links to them: the repository's own, then the page build's list of what the page is made with, which lies beside
+// the folder that is packed (the review's D1).
+writeNotices(pageFolder);
+
 // ---- Lunet for Linux ----
 
 const linux = valueOf('--linux');
@@ -113,6 +118,19 @@ const megabytes = (statSync(exe).size / 1024 / 1024).toFixed(1);
 say(`Done: ${exe} (${megabytes} MB)`);
 
 // ---- helpers ----
+
+// third-party-notices.txt in the page's folder: THIRD-PARTY-NOTICES.txt and the build's 3rdpartylicenses.txt.
+function writeNotices(folder) {
+  const own = readFileSync(join(root, 'THIRD-PARTY-NOTICES.txt'), 'utf8');
+  const listed = join(folder, '..', '3rdpartylicenses.txt');
+  const page = existsSync(listed) ? readFileSync(listed, 'utf8') : '';
+  const rule = '='.repeat(80);
+  writeFileSync(
+    join(folder, 'third-party-notices.txt'),
+    page === '' ? own : `${own}\n${rule}\nWhat the page is made with, as its build lists it:\n\n${page}`,
+  );
+  say(`Notices of what Lunet is made with: ${page === '' ? 'the repository\'s (the page build listed none)' : 'the repository\'s and the page\'s'}.`);
+}
 
 // Lunet for Linux on one kind of processor (arm64: a Raspberry Pi 3, 4 or 5 with a 64-bit system; x64:
 // a PC): the desk program as one file "lunet" (.NET in it, no ICU needed), the page as wwwroot, the

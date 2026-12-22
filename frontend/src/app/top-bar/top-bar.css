@@ -311,9 +311,9 @@ h1 {
   margin: 0;
 }
 
-/* Ten links need about 450 pixels in one line: on a narrower phone (a bar of 450 pixels is a
-   window of 470) they stand in two rows of five, and in one line only where there is some room
-   to spare between them. */
+/* The links need about 450 pixels and more in one line: on a narrower phone (a bar of 450 pixels is a
+   window of 470) they stand in rows of five (eleven in three rows), and in one line only where there is
+   some room to spare between them. */
 @container (max-width: 450px) {
   :host-context(.phone) .views {
     display: grid;
@@ -322,8 +322,8 @@ h1 {
   }
 }
 
-/* Eleven links (Notes shown too) need about 510 pixels: a bar between 450 and 515 pixels has them in two
-   rows of six, so that the last one is not pushed out of the line. */
+/* Eleven links, or twelve with Notes shown, need about 510 pixels and more: a bar between 450 and 515 pixels
+   has them in two rows of six, so that the last one is not pushed out of the line. */
 @container (min-width: 450.01px) and (max-width: 515px) {
   :host-context(.phone) .views.many {
     display: grid;
