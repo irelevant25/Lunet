@@ -1916,8 +1916,9 @@ boxes the desk knows (a page cannot make it send to another address), off the hu
 
 Since 2026-12-22 (the review's S15): the addresses to listen on ("--urls" of the command line, which `Program.TakeUrls`
 takes out before the host is made, else "Listen" or "Urls" as it was named before from the source of settings that
-counts most, `Program.ListenSetting`: an ASPNETCORE_URLS of "http://localhost:5080" is not overruled by the "Listen" of
-the settings file the program brings, the review of batch 8g) become Kestrel's
+counts most, `Program.ListenSetting`, with ASPNETCORE_URLS and DOTNET_URLS first, as ASP.NET reads them before the
+settings file: a "http://localhost:5080" there is not overruled by the "Listen" of the settings file the program brings,
+the reviews of batches 8g and 8h) become Kestrel's
 endpoints through `Lan/PageEndpoints`, a source of settings ("Kestrel:Endpoints") that Kestrel binds again when it
 changes: this PC's own (localhost) always, and while LAN is lit the PC's addresses in the network (the address chosen
 for LAN, else `ThisPc.LanAddresses`), only where the setting lets the network in at all ("*" or "0.0.0.0"). It follows
@@ -2614,6 +2615,8 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **The review's batch 8i (2026-12-22):** the backend's 1367 tests pass. The security review of batch 8h found that
+  ASPNETCORE_URLS, read before the settings file, still lost to its "Listen": it now counts first.
 * **The review's batch 8h (2026-12-22):** the backend's 1367 tests pass. The security review of batch 8g found that the
   "Listen" of the settings file the program brings overruled a "Urls" set over it (an environment variable keeping the
   desk on this PC): the setting now comes from the source that counts most.

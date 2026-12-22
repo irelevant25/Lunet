@@ -67,13 +67,18 @@ public sealed class PageEndpointsTests
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Listen"] = "http://*:5080" })
             .AddInMemoryCollection(new Dictionary<string, string?> { ["urls"] = "http://localhost:5080" })
             .Build();
-        Assert.Equal("http://localhost:5080", DmxBox.Server.Program.ListenSetting(over));
+        Assert.Equal("http://localhost:5080", DmxBox.Server.Program.ListenSetting(over, NoVariables));
 
         IConfigurationRoot under = new ConfigurationBuilder()
             .AddInMemoryCollection(new Dictionary<string, string?> { ["urls"] = "http://localhost:5080" })
             .AddInMemoryCollection(new Dictionary<string, string?> { ["Listen"] = "http://*:5080" })
             .Build();
-        Assert.Equal("http://*:5080", DmxBox.Server.Program.ListenSetting(under));
-        Assert.Null(DmxBox.Server.Program.ListenSetting(new ConfigurationBuilder().Build()));
+        Assert.Equal("http://*:5080", DmxBox.Server.Program.ListenSetting(under, NoVariables));
+        Assert.Null(DmxBox.Server.Program.ListenSetting(new ConfigurationBuilder().Build(), NoVariables));
+
+        // ASPNETCORE_URLS is read before the settings file the program brings, and still counts over its "Listen"
+        Assert.Equal("http://localhost:5080", DmxBox.Server.Program.ListenSetting(under, name => name == "ASPNETCORE_URLS" ? "http://localhost:5080" : null));
     }
+
+    private static string? NoVariables(string name) => null;
 }

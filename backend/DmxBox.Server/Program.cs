@@ -513,9 +513,19 @@ internal static class Program
     /// brings is not overruled by the "Listen" in that file: "http://localhost:5080" set there keeps the desk on this PC.
     /// </summary>
     /// <param name="settings">The settings.</param>
+    /// <param name="environment">The variables of the environment; the process's own unless a test gives others.</param>
     /// <returns>The addresses; null when no source has them.</returns>
-    internal static string? ListenSetting(IConfigurationRoot settings)
+    internal static string? ListenSetting(IConfigurationRoot settings, Func<string, string?>? environment = null)
     {
+        // ASPNETCORE_URLS and DOTNET_URLS are read before the settings file, so its "Listen" came after them and won (the
+        // review of batch 8h): they count over it, as ASP.NET has them count over its own setting of the addresses
+        environment ??= Environment.GetEnvironmentVariable;
+        foreach (string variable in new[] { "ASPNETCORE_URLS", "DOTNET_URLS" })
+        {
+            if (environment(variable) is { } set && !string.IsNullOrWhiteSpace(set))
+                return set;
+        }
+
         foreach (IConfigurationProvider provider in settings.Providers.Reverse())
         {
             if (provider.TryGet("Listen", out string? listen) && !string.IsNullOrWhiteSpace(listen))
