@@ -137,7 +137,7 @@ internal static class Program
         // while LAN is lit (PageEndpoints); Kestrel binds them again when they change. They come from "--urls" of the
         // command line, else the setting "Listen", else "Urls" as it was named before (a settings file of before may still
         // have it: then Kestrel says once that it binds the endpoints instead), else every address.
-        listen ??= NonEmpty(builder.Configuration["Listen"]) ?? NonEmpty(builder.Configuration[WebHostDefaults.ServerUrlsKey]) ?? DefaultUrl;
+        listen ??= ListenSetting(builder.Configuration) ?? DefaultUrl;
         var endpoints = new PageEndpoints(listen);
         ((IConfigurationBuilder)builder.Configuration).Add(endpoints);
         builder.Configuration[WebHostDefaults.ServerUrlsKey] = "";
@@ -507,7 +507,25 @@ internal static class Program
         return ([.. rest], urls);
     }
 
-    private static string? NonEmpty(string? text) => string.IsNullOrWhiteSpace(text) ? null : text;
+    /// <summary>
+    /// The setting of the addresses to listen on, "Listen" or "Urls" as it was named before, from the source of settings
+    /// that counts most: the last that has either. A "Urls" (or ASPNETCORE_URLS) set over the settings file the program
+    /// brings is not overruled by the "Listen" in that file: "http://localhost:5080" set there keeps the desk on this PC.
+    /// </summary>
+    /// <param name="settings">The settings.</param>
+    /// <returns>The addresses; null when no source has them.</returns>
+    internal static string? ListenSetting(IConfigurationRoot settings)
+    {
+        foreach (IConfigurationProvider provider in settings.Providers.Reverse())
+        {
+            if (provider.TryGet("Listen", out string? listen) && !string.IsNullOrWhiteSpace(listen))
+                return listen;
+            if (provider.TryGet(WebHostDefaults.ServerUrlsKey, out string? urls) && !string.IsNullOrWhiteSpace(urls))
+                return urls;
+        }
+
+        return null;
+    }
 
     private static AllowedHosts ReadAllowedHosts(IConfiguration settings)
     {

@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Primitives;
 
 namespace DmxBox.Tests.Lan;
@@ -56,5 +57,23 @@ public sealed class PageEndpointsTests
         (string[] args, string? taken) = DmxBox.Server.Program.TakeUrls(line.Split('|'));
         Assert.Equal(rest.Split('|'), args);
         Assert.Equal(urls, taken);
+    }
+
+    [Fact]
+    public void TheSettingOfTheSourceThatCountsMostWinsWhateverItsName()
+    {
+        // the "Listen" of the settings file the program brings, and an "urls" set over it (an environment variable)
+        IConfigurationRoot over = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Listen"] = "http://*:5080" })
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["urls"] = "http://localhost:5080" })
+            .Build();
+        Assert.Equal("http://localhost:5080", DmxBox.Server.Program.ListenSetting(over));
+
+        IConfigurationRoot under = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["urls"] = "http://localhost:5080" })
+            .AddInMemoryCollection(new Dictionary<string, string?> { ["Listen"] = "http://*:5080" })
+            .Build();
+        Assert.Equal("http://*:5080", DmxBox.Server.Program.ListenSetting(under));
+        Assert.Null(DmxBox.Server.Program.ListenSetting(new ConfigurationBuilder().Build()));
     }
 }
