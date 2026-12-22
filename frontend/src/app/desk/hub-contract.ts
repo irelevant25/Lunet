@@ -659,6 +659,12 @@ export interface FoundNode {
   readonly dmxbox: boolean;
 }
 
+export interface HeldAttributes {
+  readonly channels: number[];
+  readonly levels: number[];
+  readonly memories: number[];
+}
+
 export interface HelloAnswer {
   readonly version: string;
   readonly desk: DeskState;
@@ -933,6 +939,7 @@ export interface Playback {
   readonly sequenceLearning?: SequenceLearnView | null;
   readonly sequencesPaused?: number[] | null;
   readonly sequenceAttributes?: number[] | null;
+  readonly attributes?: HeldAttributes | null;
   readonly crossfade?: StackCrossfade | null;
   readonly effects: EffectPlayback[];
   readonly effectLevels?: EffectLevels | null;

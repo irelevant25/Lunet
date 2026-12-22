@@ -146,6 +146,43 @@ internal sealed partial class Desk
 
     // Call with the lock held. The memory whose fader is up, holds the part (its number in PlanRoles.AttributeParts) and
     // took it last; -1 for none.
+    // Call with the lock held. The attribute channels that memories hold now, as PutAttributes gives them (no fader held
+    // with SOLO DOWN left out: the pages show the faders as the desk has them, SOLO apart); null in a rig without
+    // attributes. For the pages, so that they need no copy of the rule of the latest fader (the review's PG13).
+    private HeldAttributes? HeldAttributesNow(double now)
+    {
+        int[][] parts = _roles.AttributeParts;
+        if (parts.Length == 0)
+            return null;
+
+        var channels = new List<int>();
+        var levels = new List<int>();
+        var memories = new List<int>();
+        for (int at = 0; at < parts.Length; at++)
+        {
+            int[] part = parts[at];
+            int latest = LatestMemory(at, leftOut: null, sequencesOnly: false);
+            if (latest < 0)
+                continue;
+            foreach (int channel in part)
+            {
+                if (_memoryClaims[latest] <= _channelClaims[channel])
+                    continue; // its own fader took it after
+                if (AttributeOf(latest, channel, part, now) is not byte held)
+                    continue; // a sequence that gives it nothing: it goes out at its own fader
+                channels.Add(channel + 1);
+                levels.Add(held);
+                memories.Add(latest + 1);
+            }
+        }
+
+        int[] order = [.. Enumerable.Range(0, channels.Count).OrderBy(index => channels[index])];
+        return new HeldAttributes(
+            [.. order.Select(index => channels[index])],
+            [.. order.Select(index => levels[index])],
+            [.. order.Select(index => memories[index])]);
+    }
+
     private int LatestMemory(int part, HashSet<Fader>? leftOut, bool sequencesOnly)
     {
         if (_partsHeldOf != (_projectChanges, _roles))

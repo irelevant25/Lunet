@@ -150,6 +150,24 @@ public sealed record ChannelLevels(int[] Channels, int[] Levels)
     }
 }
 
+/// <summary>
+/// The channels of the lights' attributes that memories hold now, for the pages to show what the desk gives them
+/// instead of working it out again by a copy of its rules: each channel, its level and the memory that holds it (the
+/// latest fader that took its part, a look or a sequence that gives the channel something). An attribute channel not
+/// listed goes out at its own fader's level. Before effects, the master and SOLO.
+/// </summary>
+/// <param name="Channels">The channels, by number from 1, in order.</param>
+/// <param name="Levels">The level of each, 0-255.</param>
+/// <param name="Memories">The memory that holds each, 1-512.</param>
+/// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
+public sealed record HeldAttributes(int[] Channels, int[] Levels, int[] Memories)
+{
+    /// <summary>True when both hold the same channels at the same levels, held by the same memories.</summary>
+    public bool SameAs(HeldAttributes? other) =>
+        other is not null && Channels.SequenceEqual(other.Channels) && Levels.SequenceEqual(other.Levels)
+        && Memories.SequenceEqual(other.Memories);
+}
+
 /// <summary>What changes with time, for the UI: about 30 times a second while something runs.</summary>
 /// <param name="Levels">
 /// A level for every channel of the project, through its universes: what the running sequences give
@@ -203,6 +221,13 @@ public sealed record Playback(
     /// </summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public int[]? SequenceAttributes { get; init; }
+
+    /// <summary>
+    /// The attribute channels memories hold now, with what the desk gives them (see <see cref="HeldAttributes"/>); left
+    /// out in a rig without attributes, and with <see cref="Partial"/> while they are as they were the round before.
+    /// </summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public HeldAttributes? Attributes { get; init; }
 
     /// <summary>The stack's crossfade while one runs; left out while none does.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]

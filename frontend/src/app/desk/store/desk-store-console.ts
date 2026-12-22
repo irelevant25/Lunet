@@ -234,6 +234,7 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
       this.channels.update((levels) => withItem(levels, channel - 1, level));
       this.claimChannel(channel);
     }
+    if (changes.size > 0) this.ownClaimAt = performance.now();
   }
 
   /**

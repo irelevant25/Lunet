@@ -345,6 +345,48 @@ public sealed class PlaybackHubTests
     }
 
     [Fact]
+    public async Task TheAttributesMemoriesHoldGoWithThePlaybackOnlyWhenTheyChangedButOnWholeRounds()
+    {
+        var time = new ManualTime();
+        var desk = new Desk(time);
+        var uis = new Listener();
+        var clock = new DeskClock(desk, uis, Microsoft.Extensions.Logging.Abstractions.NullLogger<DeskClock>.Instance);
+
+        // a head whose tilt a look holds, and a chase on a channel of no light that keeps the clock sending
+        desk.SetStage(new StagePlan(16, 10, [new StageLight(1, "Head", 1, "PTD", null, 4, 4, 0)]));
+        desk.SetChannel(2, 40);
+        desk.SaveMemory(1);
+        desk.SetChannel(2, 0);
+        desk.SetMemoryLevel(1, 255);
+        desk.SetSequence(2, loop: true, [new Step("channel", 10, 200, Up: 0, Wait: 0.1, Down: 0), new Step("channel", 11, 200, Up: 0, Wait: 0.1, Down: 0)]);
+        desk.SetMemoryLevel(2, 255);
+        for (int round = 0; round < 3; round++)
+        {
+            time.Pass(0.033);
+            await clock.StepAsync();
+        }
+
+        // a look holds the whole part, where it points: the pan at 0 too
+        Assert.Equal([1, 2], uis.Playbacks[0].Attributes!.Channels);
+        Assert.Equal([0, 40], uis.Playbacks[0].Attributes!.Levels);
+        Assert.All(uis.Playbacks.Skip(1), playback => Assert.Null(playback.Attributes)); // as they were: left out
+
+        // the tilt's own fader takes it: the next round tells that the memory holds the pan only now
+        desk.SetChannel(2, 90);
+        time.Pass(0.033);
+        await clock.StepAsync();
+        Assert.Equal([1], uis.Playbacks[^1].Attributes!.Channels);
+
+        // a whole round carries them as they are
+        while (!(uis.Playbacks.Count > 1 && !uis.Playbacks[^1].Partial))
+        {
+            time.Pass(0.033);
+            await clock.StepAsync();
+        }
+        Assert.NotNull(uis.Playbacks[^1].Attributes);
+    }
+
+    [Fact]
     public async Task WhileAnEffectRunsEveryRoundOfTheClockCarriesThePlayback()
     {
         var time = new ManualTime();

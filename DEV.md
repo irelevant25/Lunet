@@ -1152,6 +1152,15 @@ state as soon as a box answers.
 * **What a sequence holds of a light** (`Playback.SequenceAttributes`): the attribute channels a running sequence
   really gives, by number from 1; the rest of a part it holds goes out at its own fader's level (`PutAttributes`),
   and the page shows that (`attributesTaken`), not 0.
+* **The desk's word on the attributes** (`Playback.Attributes`, `HeldAttributes`; the review's PG13): each attribute
+  channel a memory holds now (the latest fader that took its part, a look, or a sequence that gives the channel
+  something), its level as `PutAttributes` gives it and the memory; empty when none is held, missing in a rig without
+  attributes, and on the clock's lighter rounds only when it changed (`DeskClock.Lighter`). The page shows it in
+  place of its own copy of the rule of the latest fader (`attributesTaken`, `channelGives`) while it is as new as
+  what the page knows (`attributesCurrent`: no claim, no memory up or down, no look, sequence or plan changed since
+  it came, and 400 ms after a move of the page's own, `OWN_MOVE_MS`); else, and with a desk program of before it,
+  the page works it out itself as before. The desk sends no playback while nothing moves, so after a fader moved
+  elsewhere the page's own rules carry on until the next one.
 * **Settings** has a tab for each part (`settings/settings-tabs.ts`): the fragment of the address names it
   (`/settings#keyboard`), so links and shortcuts open a tab, and `/keyboard` leads to that one. The tabs
   stand in the middle, and so do their sections of 760 pixels at most (`settings-view.css`): General two

@@ -354,6 +354,37 @@ describe('the desk page: fixtures', () => {
     expect(store.shownChannels().slice(0, 5)).toEqual([10, 20, 8, 8, 255]); // the shutter at its own 8, not 0
   });
 
+  it('the attributes memories hold show what the desk gives them; right after its own move a page works them out itself', async () => {
+    connection.emit('StageChanged', { ...EMPTY_STAGE, lights: [stageLight(1, 'Head', 1, 'PTD', null, 2, 2)] } satisfies StagePlan);
+    await fixture.whenStable();
+    const now = vi.spyOn(performance, 'now').mockReturnValue(10_000);
+
+    // the desk says memory 3 holds where the head points, at 30 and 40: shown so, though this page has no look of it
+    connection.emit('PlaybackChanged', { ...connection.playback, attributes: { channels: [1, 2], levels: [30, 40], memories: [3, 3] } });
+    await fixture.whenStable();
+    expect(store.shownChannels().slice(0, 3)).toEqual([30, 40, 0]);
+    // a message of a lighter round without them: as they were
+    connection.emit('PlaybackChanged', { ...connection.playback, partial: true });
+    await fixture.whenStable();
+    expect(store.shownChannels().slice(0, 2)).toEqual([30, 40]);
+
+    // this page moves the tilt: until the desk can have had it, its own working out (its fader took the tilt)
+    store.setChannel(2, 90);
+    expect(store.shownChannels().slice(0, 2)).toEqual([0, 90]);
+    // a while later the desk's word again: the tilt its own, the pan still the memory's
+    now.mockReturnValue(10_500);
+    connection.emit('PlaybackChanged', { ...connection.playback, attributes: { channels: [1], levels: [30], memories: [3] } });
+    await fixture.whenStable();
+    expect(store.shownChannels().slice(0, 2)).toEqual([30, 90]);
+
+    // another device moves the pan's fader: no playback comes while nothing moves, so the desk's word is older than
+    // what the page knows, and the page works it out itself, as before (its fader took the pan)
+    connection.emit('ChannelChanged', 1, 50);
+    await fixture.whenStable();
+    expect(store.shownChannels().slice(0, 2)).toEqual([50, 90]);
+    now.mockRestore();
+  });
+
   it('a step of a sequence can be a fixture or a group, in a color', async () => {
     await planWithGroup(
       stageLight(1, 'Par', 11, 'RGB', null, 2, 8),

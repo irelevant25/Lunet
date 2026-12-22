@@ -72,6 +72,7 @@ export abstract class DeskStoreFaders extends DeskStoreState {
     if (this.channels()[channel - 1] === level) return;
     this.channels.update((levels) => withItem(levels, channel - 1, level));
     this.claimChannel(channel);
+    if (this.roles().attribute[channel - 1]) this.ownClaimAt = performance.now();
     this.sendFader(`channel ${channel}`, () => this.connection.invoke('SetChannel', channel, level), (held) =>
       this.channels.update((levels) => (levels[channel - 1] === held ? levels : withItem(levels, channel - 1, held))),
     );
@@ -79,6 +80,7 @@ export abstract class DeskStoreFaders extends DeskStoreState {
 
   setMemoryLevel(memory: number, level: number): void {
     if (this.memoryLevels()[memory - 1] === level) return;
+    if (level > 0 && this.memoryLevels()[memory - 1] === 0) this.ownClaimAt = performance.now();
     this.claimMemory(memory, level);
     this.memoryLevels.update((levels) => withItem(levels, memory - 1, level));
     this.sendFader(`memory ${memory}`, () => this.connection.invoke('SetMemoryLevel', memory, level), (held) =>

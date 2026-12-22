@@ -97,6 +97,8 @@ internal sealed class DeskClock : BackgroundService
         {
             Effects = [.. playback.Effects.Where(effect => !effects.Contains(effect))],
             Sounds = [.. playback.Sounds.Where(sound => !sounds.Contains(sound))],
+            // the attributes memories hold, only when they changed: a UI keeps what it has
+            Attributes = playback.Attributes is { } held && held.SameAs(before.Attributes) ? null : playback.Attributes,
             Partial = true,
         };
     }

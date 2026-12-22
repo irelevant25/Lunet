@@ -621,6 +621,13 @@ export interface ChannelLevels {
 }
 
 /** What changes with time, as the backend reports it about 30 times a second while something runs. */
+/** Attribute channels memories hold, by number from 1, with their levels and the memory that holds each. */
+export interface HeldAttributes {
+  readonly channels: readonly number[];
+  readonly levels: readonly number[];
+  readonly memories: readonly number[];
+}
+
 export interface Playback {
   /**
    * What the running sequences give right now (already scaled by their memory faders): only the
@@ -652,6 +659,12 @@ export interface Playback {
    * a part goes out at its own fader's level. Missing while none does.
    */
   sequenceAttributes?: number[] | null;
+  /**
+   * The attribute channels memories hold now, with what the desk gives them and the memory: the page shows those, not
+   * what its own copy of the rule of the latest fader works out (but right after its own moves). Missing in a rig
+   * without attributes; in a partial message, while they are as they were.
+   */
+  attributes?: HeldAttributes | null;
   stack: StackPlayback;
   /** The stack's crossfade while one runs; missing while none does. */
   crossfade?: StackCrossfade | null;

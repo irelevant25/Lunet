@@ -92,6 +92,9 @@ import {
   zeros,
 } from './desk-store-helpers';
 
+/** How long after its own move of an attribute's fader a page shows its own working out, not the desk's message. */
+const OWN_MOVE_MS = 400;
+
 /**
  * The first layer of DeskStore: the state of the desk as this page sees it (what the backend holds
  * and what only this page knows), and the way changes go out to the backend: fader moves collected
@@ -332,6 +335,17 @@ export abstract class DeskStoreState {
    */
   protected attributesTaken(shown: number[]): void {
     const own = this.channels();
+    // the desk's word, what it gives each attribute a memory holds (the review's PG13): only right after a move of this
+    // page's own, which the desk may not have had yet, the page works it out by its own copy of the rule
+    const sent = this.playback().attributes;
+    if (sent && this.attributesCurrent()) {
+      for (const part of this.roles().attributeParts) for (const channel of part) shown[channel] = own[channel];
+      sent.channels.forEach((channel, index) => {
+        if (channel - 1 < shown.length) shown[channel - 1] = sent.levels[index] ?? 0;
+      });
+      applyAxisHomes(shown, this.roles().axisHomes);
+      return;
+    }
     const looks = this.memoryLooks();
     const memoryClaims = this.memoryClaims();
     const channelClaims = this.channelClaims();
@@ -366,8 +380,42 @@ export abstract class DeskStoreState {
     const index = channel - 1;
     const at = this.roles().attributeParts.findIndex((item) => item.includes(index));
     if (at < 0) return true;
+    const sent = this.playback().attributes;
+    if (sent && this.attributesCurrent()) return !sent.channels.includes(channel);
     const latest = this.holders()[at];
     return !(latest >= 0 && this.memoryClaims()[latest] > this.channelClaims()[index]);
+  }
+
+  /** The desk's word on the held attributes came with a playback message: what the page knew then. */
+  protected noteAttributesSeen(): void {
+    this.attributesSeen = {
+      channelClaims: this.channelClaims(),
+      memoryClaims: this.memoryClaims(),
+      up: this.memoriesUp(),
+      looks: this.memoryLooks(),
+      sequences: this.sequences(),
+      roles: this.roles(),
+    };
+  }
+
+  /**
+   * True while the desk's last word on the held attributes is as new as what the page knows: no fader took a part, no
+   * memory went up or down, no look, sequence or plan changed since it came (from this page or another; the desk
+   * sends no playback while nothing moves), and this page moved no attribute's fader in the last moments, which the
+   * word may not have had yet. Else the page works them out by its own copy of the rule, as it did before.
+   */
+  private attributesCurrent(): boolean {
+    const seen = this.attributesSeen;
+    return (
+      !!seen &&
+      performance.now() - this.ownClaimAt >= OWN_MOVE_MS &&
+      seen.channelClaims === this.channelClaims() &&
+      seen.memoryClaims === this.memoryClaims() &&
+      seen.up === this.memoriesUp() &&
+      seen.looks === this.memoryLooks() &&
+      seen.sequences === this.sequences() &&
+      seen.roles === this.roles()
+    );
   }
 
   /**
@@ -507,6 +555,20 @@ export abstract class DeskStoreState {
   readonly channelClaims = signal<readonly number[]>(zeros(UNIVERSE_SIZE));
   readonly memoryClaims = signal<readonly number[]>(zeros(MEMORY_COUNT));
   protected claimCount = 0;
+  /** When this page itself last moved a fader that takes an attribute (performance.now()): see ownMoveFresh. */
+  protected ownClaimAt = Number.NEGATIVE_INFINITY;
+  /**
+   * What the page knew of the faders, the looks, the sequences and the plan when the desk's last word on the held
+   * attributes came: the word counts while all of it is as it was then (see attributesCurrent).
+   */
+  private attributesSeen: {
+    readonly channelClaims: readonly number[];
+    readonly memoryClaims: readonly number[];
+    readonly up: readonly number[];
+    readonly looks: unknown;
+    readonly sequences: unknown;
+    readonly roles: unknown;
+  } | null = null;
   // The color each fixture that mixes its color had last: brought up from dark, it comes back in it.
   protected readonly lastColors = new Map<number, [number, number, number]>();
   // The same for one cell of a fixture, the fader of "Colors as one" on the Patch view: by the channel of its first color.

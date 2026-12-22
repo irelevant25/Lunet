@@ -647,6 +647,11 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   keeps the look on stage (faders, memories, stack, sequences, attributes and presets; no effects, no master or Black
   out, no SOLO) in the first free memory as "Stage look N", and adds a button (toggle) that plays it, one step of
   Undo for both.
+- **The desk's word on the attributes (PG13), decided here:** the playback carries the attribute channels memories hold
+  with their levels; the page shows them, and keeps its own copy of the rule only for what the desk cannot have told
+  yet (its own move in the last 400 ms, or any fader, look, sequence or plan change since the last word, as the desk
+  sends no playback while nothing moves). The rest of the page's copy of the desk's rules (solo, the output, limits,
+  curves) stays as it is: they change nothing a memory holds.
 - **Earlier versions (F13), decided here:** the last three versions of each project, in "Earlier versions" beside its
   file (the review's own suggestion), set aside as the new file takes their place; the Earlier tab of Load brings one
   back as its project, not saved, so that Save makes it the project again.

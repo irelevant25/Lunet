@@ -637,7 +637,11 @@ export abstract class DeskStoreStack extends DeskStoreSolo {
   }
 
   protected takePlayback(playback: Playback): void {
-    this.playback.set(playback);
+    // the attributes memories hold come on most rounds only when they changed (partial): the page keeps what it has
+    const kept = this.playback().attributes;
+    const taken = playback.partial === true && playback.attributes == null && kept ? { ...playback, attributes: kept } : playback;
+    if (taken.attributes) this.noteAttributesSeen();
+    this.playback.set(taken);
     // On most rounds of its clock the desk program sends only the effects and the sounds that changed (partial): the
     // page keeps the others. Every 30th round, and every answer to a question, has them all.
     const whole = playback.partial !== true;

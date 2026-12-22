@@ -345,6 +345,40 @@ public sealed class DeskSequenceTests
     }
 
     [Fact]
+    public void ThePagesAreToldWhichAttributeChannelsMemoriesHoldAndWhatTheDeskGivesThem()
+    {
+        // a head: a look holds where it points; a sequence steps its tilt alone; the pan's own fader takes it back
+        _desk.SetStage(new StagePlan(16, 10, [new StageLight(1, "Head", 1, "PTD", null, 4, 4, 0)]));
+        Assert.Equal(new HeldAttributes([], [], []), _desk.GetPlayback().Attributes, new HeldComparer());
+
+        _desk.SetChannel(1, 30);
+        _desk.SetChannel(2, 40);
+        _desk.SaveMemory(1);
+        _desk.SetChannel(1, 0);
+        _desk.SetChannel(2, 0);
+        _desk.SetMemoryLevel(1, 255); // the look took both
+        Assert.Equal(new HeldAttributes([1, 2], [30, 40], [1, 1]), _desk.GetPlayback().Attributes, new HeldComparer());
+
+        _desk.SetSequence(2, loop: true, [new Step("channel", 2, 200, Up: 0, Wait: 1, Down: 0)]);
+        _desk.SetMemoryLevel(2, 255); // the sequence took the part later: it gives the tilt, the pan its own fader
+        Assert.Equal(new HeldAttributes([2], [200], [2]), _desk.GetPlayback().Attributes, new HeldComparer());
+        Assert.Equal((0, 200), (_desk.GetOutput()[0], _desk.GetOutput()[1]));
+
+        _desk.SetChannel(2, 90); // the tilt's own fader took it after: no memory holds it now
+        Assert.Equal(new HeldAttributes([], [], []), _desk.GetPlayback().Attributes, new HeldComparer());
+
+        // a rig without attributes: nothing to tell
+        _desk.SetStage(new StagePlan(16, 10, [new StageLight(1, "Par", 1, "DRGB", null, 4, 4, 0)]));
+        Assert.Null(_desk.GetPlayback().Attributes);
+    }
+
+    private sealed class HeldComparer : IEqualityComparer<HeldAttributes?>
+    {
+        public bool Equals(HeldAttributes? x, HeldAttributes? y) => x is null ? y is null : x.SameAs(y);
+        public int GetHashCode(HeldAttributes? obj) => 0;
+    }
+
+    [Fact]
     public void TheFirstTickAfterASequenceCameToRestCountsOneChangeMore()
     {
         // An output read the desk just before the step came all the way in, between two ticks. Without one

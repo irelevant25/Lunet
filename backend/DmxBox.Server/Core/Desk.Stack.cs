@@ -173,6 +173,7 @@ internal sealed partial class Desk
                 SequenceLearning = _sequenceLearn is { } learn ? new SequenceLearnView(learn.Memory, learn.Step + 1) : null,
                 SequencesPaused = PausedSequencesNow() is { Length: > 0 } paused ? paused : null,
                 SequenceAttributes = attributes.Length > 0 ? attributes : null,
+                Attributes = HeldAttributesNow(now),
                 Crossfade = CrossfadeForUi(),
                 Effects = EffectPlaybacksNow(now),
                 EffectLevels = EffectLevelsForUi(now),
