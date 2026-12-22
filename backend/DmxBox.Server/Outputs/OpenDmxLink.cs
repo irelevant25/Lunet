@@ -52,6 +52,7 @@ internal sealed class OpenDmxLink : ISerialOutputLink
     private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(1);
 
     private readonly Desk _desk;
+    private readonly OutputMonitor? _monitor;
     private readonly string _name;
     private readonly Func<string, IOpenDmxPort> _portAt;
     private readonly Action<string, string> _report;
@@ -88,9 +89,11 @@ internal sealed class OpenDmxLink : ISerialOutputLink
         Action<string, string> report,
         ILogger logger,
         Action<TimeSpan>? pause = null,
-        Func<IReadOnlyList<SerialPortId>>? ids = null)
+        Func<IReadOnlyList<SerialPortId>>? ids = null,
+        OutputMonitor? monitor = null)
     {
         _desk = desk;
+        _monitor = monitor;
         _name = name;
         _at = name;
         _universe = universe;
@@ -238,6 +241,7 @@ internal sealed class OpenDmxLink : ISerialOutputLink
         _pause(BreakTime);
         port.SetBreak(false);
         port.Write(frame);
+        _monitor?.Sent(OutputMonitor.KeyOf(OutputPlan.OpenDmx, _name), 1, universe, levels);
     }
 
     private void Close(TimeSpan now, Exception reason)

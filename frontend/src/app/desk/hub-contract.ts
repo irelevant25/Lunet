@@ -18,6 +18,7 @@ export interface DeskHubMethods {
   CopyMemory(from: number, to: number): void;
   CopySound(from: number, to: number): void;
   CutLanDevice(id: string): LanDeviceView[];
+  DeleteBackup(file: string): BackupView;
   DeleteEffect(number: number): void;
   DeleteMemory(memory: number): void;
   DeleteSequenceStep(memory: number, cue: string): void;
@@ -26,6 +27,7 @@ export interface DeskHubMethods {
   ExportProject(): string;
   GetAutosave(): AutosaveOptions;
   GetBackup(): BackupView;
+  GetBackupList(): BackupProjectView[];
   GetBoxes(): BoxView[];
   GetConsole(): ConsolePlan;
   GetConsoleBeats(): number[];
@@ -167,6 +169,7 @@ export interface DeskHubMethods {
   UseBuiltInLights(): LightsInfo;
   UseMidiPreset(preset: string, device: string): MidiState;
   WatchMidi(on: boolean): MidiMonitorLine[];
+  WatchOutput(kind: string, target: string): OutputWatch;
 }
 
 /** The methods that answer as a stream: the page takes their last item. */
@@ -242,6 +245,18 @@ export interface DeskClientEvents {
 export interface AutosaveOptions {
   readonly on: boolean;
   readonly seconds: number;
+}
+
+export interface BackupFileView {
+  readonly file: string;
+  readonly bytes: number;
+  readonly at: number;
+}
+
+export interface BackupProjectView {
+  readonly project: string;
+  readonly bytes: number;
+  readonly backups: BackupFileView[];
 }
 
 export interface BackupSetup {
@@ -870,10 +885,22 @@ export interface OutputPort {
   readonly address: number;
 }
 
+export interface OutputPortWatch {
+  readonly port: number;
+  readonly universe: number;
+  readonly framesPerSecond: number;
+  readonly secondsSince: number;
+  readonly lit: ChannelLevels | null;
+}
+
 export interface OutputView {
   readonly plan: OutputPlan;
   readonly state: 'connected' | 'missing' | 'sending' | 'conflict';
   readonly detail: string;
+}
+
+export interface OutputWatch {
+  readonly ports: OutputPortWatch[];
 }
 
 export interface Playback {

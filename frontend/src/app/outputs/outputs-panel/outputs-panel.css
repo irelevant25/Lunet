@@ -311,3 +311,20 @@ input.wide {
 .add input {
   width: 12em;
 }
+
+/* Monitor under the state of an output: lit while its monitor is open */
+.monitor-key {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.monitor-key[aria-pressed='true'] {
+  border-color: var(--channel);
+  color: var(--channel);
+}
+
+/* the monitor's line, under the lines of its output, across the table */
+tr.monitor td {
+  padding-top: 0;
+}

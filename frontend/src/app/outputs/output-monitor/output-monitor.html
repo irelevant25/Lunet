@@ -1,0 +1,29 @@
+@if (problem()) {
+  <p class="problem" role="alert">{{ problem() }}</p>
+} @else if (ports(); as list) {
+  @if (list.length === 0) {
+    <p class="hint" role="status">It has sent nothing yet.</p>
+  }
+  @for (port of list; track port.port) {
+    <div class="port">
+      <p class="said" role="status">{{ port.said }}</p>
+      <!-- the 512 levels as they went out, 32 to a row; a level shows as the brightness of its square -->
+      <div
+        class="grid"
+        role="img"
+        [attr.aria-label]="port.said + (port.lit ? ', the highest at ' + port.highest : '')"
+      >
+        @for (level of port.levels; track $index) {
+          <span
+            class="cell"
+            [class.on]="level > 0"
+            [style.--level]="level / 255"
+            [title]="'Channel ' + ($index + 1) + ': ' + level"
+          ></span>
+        }
+      </div>
+    </div>
+  }
+} @else {
+  <p class="hint">Asking the desk program…</p>
+}

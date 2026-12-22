@@ -1025,7 +1025,11 @@ same levels on every kind of output, and so does a box: its own master stays at 
   said, or why it does not answer), what it **plays** (U1 to the project's last universe, or Off, which sends
   nothing) and where that goes **on the cable**: an output of a box, the Port-Address of an Art-Net port, the
   sACN universe of a port, the DMX socket of a USB interface. ✕ takes a port out, or an output with one port;
-  **+ Port** gives an Art-Net or sACN output another port.
+  **+ Port** gives an Art-Net or sACN output another port. **Monitor** under the state shows, under the output's
+  lines, what it really sends, port by port: the universe, how many times a second it went out (or how long ago it
+  last did) and its 512 levels as they went, in a grid of 32 by 16, each square as bright as its level (the pointer
+  says the channel and the level). For a dmxbox it is what the desk sent the box, which makes the DMX itself. An
+  output sends a change at once and the same frame again about once a second (Art-Net and sACN a few times more).
 * **Found on the network (Art-Net poll):** the Art-Net nodes that answered the search, which starts when
   Settings opens; **Search again** asks once more. **Add** puts a node into the table with a port for each of
   its own.
@@ -2356,6 +2360,10 @@ keyboard of the PC, and the MIDI. The Backup tab sets where they go and when:
   that holds no project is no backup: it is refused and deletes nothing.
 * **Back up now** makes one at once. Under it the tab says how many the folder holds and when the newest
   was made.
+* **In the folder** lists the backups by project, the project with the newest first: a line for each, with how
+  many backups it has and how big they are together, and over them all how many and how big. A press on a
+  project's line opens it: each backup with its date and time, its size and **Delete**, which asks first and then
+  takes it out of the folder for good (only a backup's file; nothing else in the folder).
 
 Import brings a backup back, part by part. The desk program keeps the setup in `backup.json` beside the LAN
 password. On the PC only.

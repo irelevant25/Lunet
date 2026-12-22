@@ -621,6 +621,8 @@ internal static class Program
             autosaveFile,
             provider.GetRequiredService<ILogger<Autosave>>()));
         services.AddHostedService(provider => provider.GetRequiredService<Autosave>());
+        // what each output and box sent last, for the monitor of the Outputs tab
+        services.AddSingleton(_ => new OutputMonitor());
         services.AddSingleton(provider => new BoxNetwork(
             provider.GetRequiredService<Desk>(),
             provider.GetRequiredService<IHubContext<DeskHub, IDeskClient>>().Clients.All,
@@ -630,7 +632,8 @@ internal static class Program
             discover,
             box,
             provider.GetRequiredService<ILoggerFactory>(),
-            simulators: provider.GetRequiredService<Simulators>()));
+            simulators: provider.GetRequiredService<Simulators>(),
+            monitor: provider.GetRequiredService<OutputMonitor>()));
 
         // The same network as above: the host starts and stops it, the hub asks it for the boxes.
         services.AddHostedService(provider => provider.GetRequiredService<BoxNetwork>());
@@ -681,7 +684,8 @@ internal static class Program
                 provider.GetRequiredService<ILoggerFactory>(),
                 simulators: provider.GetRequiredService<Simulators>(),
                 holdAtExit: () => provider.GetRequiredService<StartOptionsStore>().Current.ExitFade == 0,
-                artNet: provider.GetRequiredService<ArtNetShared>());
+                artNet: provider.GetRequiredService<ArtNetShared>(),
+                monitor: provider.GetRequiredService<OutputMonitor>());
         });
 
         // The same outputs: the host starts and stops them, the hub asks them for their states.

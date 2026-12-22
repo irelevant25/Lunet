@@ -608,6 +608,58 @@ describe('the desk page: Settings', () => {
     }
   });
 
+  it('Backup lists the backups in the folder by project, with their sizes and times, and Delete takes one out after asking', async () => {
+    connection.backup = { ...connection.backup, folder: 'G:\\My Drive\\Lunet backups', count: 3 };
+    const at = (time: string) => new Date(`2026-12-22T${time}`).getTime();
+    connection.backupList = [
+      {
+        project: 'Concert',
+        bytes: 1_300_000_000,
+        backups: [
+          { file: 'Lunet backup - Concert - 2026-12-22 14.05.33.zip', bytes: 700_000_000, at: at('14:05:33') },
+          { file: 'Lunet backup - Concert - 2026-12-22 11.00.00.zip', bytes: 600_000_000, at: at('11:00:00') },
+        ],
+      },
+      {
+        project: 'Rehearsal',
+        bytes: 240_000,
+        backups: [{ file: 'Lunet backup - Rehearsal - 2026-12-21 20.00.00.zip', bytes: 240_000, at: at('09:30:00') }],
+      },
+    ];
+    await show('/settings#backup');
+    await until(() => page.querySelector('lm-backup-panel .list') !== null);
+    expect(textOf('lm-backup-panel .list h4')).toBe('In the folder: 3 backups of 2 projects, 1.3 GB');
+    const projects = () =>
+      [...page.querySelectorAll('lm-backup-panel details.project summary')].map((summary) =>
+        summary.textContent?.replace(/\s+/g, ' ').trim(),
+      );
+    expect(projects()).toEqual(['Concert 2 backups, 1.3 GB', 'Rehearsal 1 backup, 240 KB']);
+
+    // opened: each backup with its date, time and size, and Delete
+    const concert = page.querySelector<HTMLDetailsElement>('lm-backup-panel details.project')!;
+    concert.open = true;
+    await fixture.whenStable();
+    expect(
+      [...concert.querySelectorAll('li')].map((line) => [line.querySelector('.when')?.textContent, line.querySelector('.size')?.textContent]),
+    ).toEqual([
+      ['22 Dec 2026, 14:05:33', '700 MB'],
+      ['22 Dec 2026, 11:00:00', '600 MB'],
+    ]);
+
+    // Delete asks first; Cancel leaves it, Delete there takes it out and the list is asked again
+    await press(button('Delete the backup of Concert of 22 Dec 2026, 11:00:00'));
+    expect(textOf('lm-confirm-dialog h2')).toBe('Delete the backup of Concert?');
+    expect(textOf('lm-confirm-dialog .text')).toBe('The one of 22 Dec 2026, 11:00:00, 600 MB, goes from the folder for good.');
+    await press(buttonIn('lm-confirm-dialog', 'Cancel'));
+    expect(connection.methods()).not.toContain('DeleteBackup');
+    await press(button('Delete the backup of Concert of 22 Dec 2026, 11:00:00'));
+    await press(buttonIn('lm-confirm-dialog', 'Delete'));
+    await until(() => textOf('lm-backup-panel .done') !== undefined);
+    expect(connection.last('DeleteBackup')).toEqual(['Lunet backup - Concert - 2026-12-22 11.00.00.zip']);
+    expect(textOf('lm-backup-panel .done')).toBe('The backup of Concert of 22 Dec 2026, 11:00:00 is deleted.');
+    expect(projects()).toEqual(['Concert 1 backup, 700 MB', 'Rehearsal 1 backup, 240 KB']);
+  });
+
   it('Backup and About belong to the PC: a phone sets and updates nothing, but hears that a newer Lunet is out', async () => {
     connection.emit('LanAccessChanged', { ...connection.lan, local: false });
     await show('/settings#backup');

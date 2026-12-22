@@ -46,6 +46,7 @@ internal sealed class BoxLink : IDisposable
     private static readonly TimeSpan RetryInterval = TimeSpan.FromSeconds(1);
 
     private readonly Desk _desk;
+    private readonly OutputMonitor? _monitor;
     private readonly IBox _box;
     private readonly IDeskClient _clients;
     private readonly ILogger<BoxLink> _logger;
@@ -92,9 +93,11 @@ internal sealed class BoxLink : IDisposable
         string host,
         ILogger<BoxLink> logger,
         Func<int[]>? universesOf = null,
-        Action? changed = null)
+        Action? changed = null,
+        OutputMonitor? monitor = null)
     {
         _desk = desk;
+        _monitor = monitor;
         _box = box;
         _clients = clients;
         _logger = logger;
@@ -345,9 +348,24 @@ internal sealed class BoxLink : IDisposable
         // The count first, then the output: a change in between is sent once more than
         // needed, but never missed.
         long changes = _desk.OutputChanges;
-        _box.SetLevels(FrameOf(_desk.OutputFrame()));
+        byte[] frame = FrameOf(_desk.OutputFrame());
+        _box.SetLevels(frame);
         _sentOutput = changes;
         _sentAt = _now;
+
+        // for the monitor of the Outputs tab: what each output of the box was sent
+        if (_monitor is not null)
+        {
+            int[] universes = _universesOf();
+            for (int index = 0; index * Desk.UniverseSize < frame.Length; index++)
+            {
+                _monitor.Sent(
+                    OutputMonitor.KeyOf("box", _status.Host),
+                    index + 1,
+                    index < universes.Length ? universes[index] : 0,
+                    frame.AsSpan(index * Desk.UniverseSize, Desk.UniverseSize));
+            }
+        }
     }
 
     // The box's levels: for each of its outputs, the 512 levels of the universe it plays; zeros

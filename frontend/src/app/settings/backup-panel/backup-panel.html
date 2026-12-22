@@ -59,6 +59,42 @@
       {{ view.count }} in the folder, the newest from {{ view.lastAt | date: 'd MMM y, HH:mm' }}.
     </p>
   }
+  @if (list().length > 0) {
+    <!-- the backups in the folder: a project's line opens its backups -->
+    <section class="list" aria-labelledby="backup-list-title">
+      <h4 id="backup-list-title">
+        In the folder: {{ total().backups }} {{ total().backups === 1 ? 'backup' : 'backups' }} of
+        {{ total().projects }} {{ total().projects === 1 ? 'project' : 'projects' }}, {{ size(total().bytes) }}
+      </h4>
+      @for (project of list(); track project.project) {
+        <details class="project">
+          <summary>
+            <span class="name">{{ project.project }}</span>
+            <span class="sum">
+              {{ project.backups.length }} {{ project.backups.length === 1 ? 'backup' : 'backups' }},
+              {{ size(project.bytes) }}
+            </span>
+          </summary>
+          <ul>
+            @for (backup of project.backups; track backup.file) {
+              <li [title]="backup.file">
+                <span class="when">{{ when(backup.at) }}</span>
+                <span class="size">{{ size(backup.bytes) }}</span>
+                <button
+                  type="button"
+                  class="delete"
+                  [attr.aria-label]="'Delete the backup of ' + project.project + ' of ' + when(backup.at)"
+                  (click)="askDelete(project.project, backup)"
+                >
+                  Delete
+                </button>
+              </li>
+            }
+          </ul>
+        </details>
+      }
+    </section>
+  }
   <p class="hint">
     A backup is one ZIP of everything Export takes, the sounds too; Import brings it back. A folder
     that Google Drive for desktop, OneDrive or Dropbox syncs goes to the cloud by itself.
@@ -74,3 +110,5 @@
 } @else {
   <p class="hint">{{ unavailable() || 'Asking the desk program…' }}</p>
 }
+
+<lm-confirm-dialog />

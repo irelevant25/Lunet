@@ -39,6 +39,8 @@ import {
 } from '../midi/midi';
 import { NOTE_LINE_SEPARATOR } from '../desk/notes';
 import type {
+  BackupProjectView,
+  OutputWatch,
   BackupSetup,
   BackupView,
   ConsoleClock,
@@ -253,6 +255,10 @@ export class FakeConnection {
     problem: null,
     googleDrive: 'G:\\My Drive\\Lunet backups',
   };
+  /** What an output sent, as the backend answers "WatchOutput" (the monitor of the Outputs tab). */
+  outputWatch: OutputWatch = { ports: [] };
+  /** The backups in the folder by project, as the backend answers "GetBackupList"; "DeleteBackup" takes one out. */
+  backupList: BackupProjectView[] = [];
   /** The versions, as the backend answers "CheckUpdate": this one is the newest. */
   update: UpdateInfo = {
     current: '0.1.0',
@@ -407,6 +413,18 @@ export class FakeConnection {
     if (method === 'GetMidi') return this.midi;
     if (method === 'WatchMidi') return args[0] ? this.midiLines : undefined;
     if (method === 'GetBackup') return this.backup;
+    if (method === 'GetBackupList') return this.backupList;
+    if (method === 'WatchOutput') return this.outputWatch;
+    if (method === 'DeleteBackup') {
+      const file = args[0] as string;
+      this.backupList = this.backupList
+        .map((project) => {
+          const backups = project.backups.filter((backup) => backup.file !== file);
+          return { ...project, backups, bytes: backups.reduce((sum, backup) => sum + backup.bytes, 0) };
+        })
+        .filter((project) => project.backups.length > 0);
+      return (this.backup = { ...this.backup, count: this.backup.count - 1 });
+    }
     if (method === 'SetBackup')
       return (this.backup = { ...this.backup, ...(args[0] as BackupSetup) });
     if (method === 'CheckUpdate') return this.update;
@@ -559,6 +577,7 @@ export const QUESTIONS = [
   'WatchMidi',
   // the backups and the newest version, asked for when their tabs of Settings open
   'GetBackup',
+  'GetBackupList',
   'CheckUpdate',
   // the boxes and their lights with RDM, asked for when the RDM tab of Settings opens
   'GetRdmBoxes',

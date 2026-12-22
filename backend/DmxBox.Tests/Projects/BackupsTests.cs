@@ -85,6 +85,43 @@ public sealed class BackupsTests : IDisposable
     }
 
     [Fact]
+    public void TheListHasTheBackupsByProjectWithTheirSizesAndTimesAndOneCanBeDeleted()
+    {
+        Backups backups = Make();
+        Assert.Empty(backups.List());   // no folder yet
+        backups.Set(new BackupSetup(Target, OnSave: true, Keep: 30));
+        var concert = new List<string>();
+        for (int backup = 0; backup < 2; backup++)
+        {
+            _now = _now.AddMinutes(1);
+            concert.Add(backups.Write(ExportText(null), "Concert").File);
+        }
+
+        _now = _now.AddMinutes(1);
+        string rehearsal = backups.Write(ExportText(null), "Rehearsal").File;
+        File.WriteAllText(Path.Combine(Target, "notes.txt"), "mine");   // no backup: not listed, never deleted
+
+        BackupProjectView[] list = backups.List();
+        Assert.Equal(["Rehearsal", "Concert"], list.Select(project => project.Project));   // the newest backup first
+        Assert.Equal([rehearsal], list[0].Backups.Select(backup => backup.File));
+        Assert.Equal([concert[1], concert[0]], list[1].Backups.Select(backup => backup.File));
+        long[] sizes = [.. list[1].Backups.Select(backup => new FileInfo(Path.Combine(Target, backup.File)).Length)];
+        Assert.Equal(sizes, list[1].Backups.Select(backup => backup.Bytes));
+        Assert.Equal(sizes.Sum(), list[1].Bytes);
+        Assert.All(list[1].Backups, backup => Assert.True(backup.At > 0));
+
+        // one goes; a name that is no backup's, or one outside the folder, is refused and nothing goes
+        Assert.Equal(2, backups.Delete(concert[0]).Count);
+        Assert.False(File.Exists(Path.Combine(Target, concert[0])));
+        Assert.Throws<DeskException>(() => backups.Delete(concert[0]));
+        Assert.Throws<DeskException>(() => backups.Delete("notes.txt"));
+        Assert.Throws<DeskException>(() => backups.Delete(Path.Combine("..", concert[1])));
+        Assert.Throws<DeskException>(() => backups.Delete(""));
+        Assert.True(File.Exists(Path.Combine(Target, "notes.txt")));
+        Assert.Equal([concert[1]], backups.List()[1].Backups.Select(backup => backup.File));
+    }
+
+    [Fact]
     public void EachProjectKeepsItsOwnNewestBackups()
     {
         // Thirty saves of one show in an evening once deleted every backup of another.

@@ -70,6 +70,35 @@ describe('the desk page: universes and outputs', () => {
     expect(page.querySelector('#output-exit')).toBeNull();
   });
 
+  it('Monitor of an output shows what it really sends, port by port: how often and its 512 levels', async () => {
+    connection.emit('BoxesChanged', [
+      { address: '198.51.100.7', connected: true, firmware: '1.0', outputs: 1, universes: [1], kind: 'automatic', model: null },
+    ] satisfies BoxView[]);
+    connection.outputWatch = {
+      ports: [{ port: 1, universe: 1, framesPerSecond: 3.5, secondsSince: 0.2, lit: { channels: [1, 37], levels: [255, 128] } }],
+    };
+    await show('/settings#outputs');
+    const key = page.querySelector<HTMLButtonElement>('lm-outputs-panel button.monitor-key')!;
+    expect(key.getAttribute('aria-label')).toMatch(/^Monitor of dmxbox/);
+    expect(key.getAttribute('aria-pressed')).toBe('false');
+    await press(key);
+    await until(() => page.querySelector('lm-output-monitor .said') !== null);
+    expect(connection.last('WatchOutput')).toEqual(['box', '198.51.100.7']);
+    expect(textOf('lm-output-monitor .said')).toBe('Port 1, U1: 3.5 times a second, 2 channels above zero');
+    const cells = [...page.querySelectorAll('lm-output-monitor .cell')];
+    expect(cells.length).toBe(512);
+    expect(cells.filter((cell) => cell.classList.contains('on')).map((cell) => cell.getAttribute('title'))).toEqual([
+      'Channel 1: 255',
+      'Channel 37: 128',
+    ]);
+
+    // it stops: the line says how long ago it sent; Monitor again closes it
+    connection.outputWatch = { ports: [{ ...connection.outputWatch.ports[0], framesPerSecond: 0, secondsSince: 4 }] };
+    await until(() => textOf('lm-output-monitor .said')?.includes('nothing sent for 4 s') === true);
+    await press(key);
+    expect(page.querySelector('lm-output-monitor')).toBeNull();
+  });
+
   it('the top left counts the boxes, and the Outputs panel of Settings says which universe each output of a box plays', async () => {
     const boxes: BoxView[] = [
       {

@@ -601,6 +601,13 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   60 %), CLIP and "Audience" without their dimming; the Memories table can be reached by the keyboard. axe-core is a
   package for development only (MPL-2.0, not in Lunet.exe); the page's test runs it in jsdom, the script on the test
   desk runs all of it.
+- **The backups list (F14, the owner's word above), decided here:** under Back up now, "In the folder: N backups of
+  M projects, size"; a line per project (count, size), the newest project first, opening to each backup's date,
+  time and size with Delete, which asks in the confirm window and deletes only a backup's file. On the PC only.
+- **The monitor of an output (X3), decided here:** Monitor under the state of an output on the Outputs tab, one open
+  at a time, under its lines: for each port the universe, how often it sent (or how long ago) and a grid of its 512
+  levels; for a dmxbox, what the desk sent it (the box frames the DMX itself). The page asks four times a second
+  while it is open.
 - **Earlier versions (F13), decided here:** the last three versions of each project, in "Earlier versions" beside its
   file (the review's own suggestion), set aside as the new file takes their place; the Earlier tab of Load brings one
   back as its project, not saved, so that Save makes it the project again.

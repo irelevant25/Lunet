@@ -50,6 +50,7 @@ import {
 } from '../outputs';
 import { bringToTop } from '../../shared/scroll';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
+import { OutputMonitor } from '../output-monitor/output-monitor';
 
 /** How often the panel reads the serial ports of the PC while it is shown: an interface plugged in shows. */
 const PORTS_EVERY_MS = 2000;
@@ -139,6 +140,8 @@ interface Row {
   readonly index: number;
   /** For screen readers: "output 1 of dmxbox 192.168.7.1", "port 2 of Node 2". */
   readonly label: string;
+  /** What the monitor asks for of the output, its kind and where it goes; null for a box not added yet. */
+  readonly monitor: { readonly kind: string; readonly target: string; readonly key: string } | null;
 }
 
 /**
@@ -151,7 +154,7 @@ interface Row {
  */
 @Component({
   host: { id: 'outputs', role: 'region', 'aria-labelledby': 'outputs-title' },
-  imports: [LampButton],
+  imports: [LampButton, OutputMonitor],
   selector: 'lm-outputs-panel',
   styleUrl: './outputs-panel.css',
   templateUrl: './outputs-panel.html',
@@ -237,6 +240,15 @@ export class OutputsPanel {
   );
 
   /** The lines of the table: the boxes first, then the other outputs in the project's order. */
+  /** The output whose monitor is open (its kind and where it goes), one at a time; null for none. */
+  protected readonly monitored = signal<string | null>(null);
+
+  /** Monitor of an output: opens what it sends under its lines, or closes it. */
+  protected toggleMonitor(row: Row): void {
+    const key = row.monitor?.key ?? null;
+    this.monitored.update((open) => (open === key ? null : key));
+  }
+
   protected readonly rows = computed<readonly Row[]>(() => {
     const rows: Row[] = [];
     for (const box of this.store.boxes()) {
@@ -263,6 +275,7 @@ export class OutputsPanel {
           view: null,
           index: -1,
           label: `output ${part + 1} of dmxbox ${box.address}`,
+          monitor: box.kind === 'new' ? null : { kind: 'box', target: box.address, key: `box ${box.address}` },
         }),
       );
     }
@@ -291,6 +304,7 @@ export class OutputsPanel {
           view,
           index,
           label: ports.length > 1 ? `port ${part + 1} of ${name}` : name,
+          monitor: { kind: view.plan.kind, target: view.plan.target, key: `${view.plan.kind} ${view.plan.target}` },
         }),
       );
     });

@@ -95,8 +95,10 @@ internal sealed class OutputNetwork : BackgroundService
         Func<string, IOpenDmxPort>? openDmxAt = null,
         Func<bool>? holdAtExit = null,
         ArtNetShared? artNet = null,
-        Func<IReadOnlyList<SerialPortId>>? serialIds = null)
+        Func<IReadOnlyList<SerialPortId>>? serialIds = null,
+        OutputMonitor? monitor = null)
     {
+        Monitor = monitor ?? new OutputMonitor();
         _desk = desk;
         _clients = clients;
         _pc = pc;
@@ -114,8 +116,11 @@ internal sealed class OutputNetwork : BackgroundService
         _logger = loggers.CreateLogger<OutputNetwork>();
         _usbLogger = loggers.CreateLogger<UsbLink>();
         _openDmxLogger = loggers.CreateLogger<OpenDmxLink>();
-        _network = new NetworkOutputs(desk, pc, settings, ArtNetSocketNow, isBox, Report, _logger);
+        _network = new NetworkOutputs(desk, pc, settings, ArtNetSocketNow, isBox, Report, _logger, Monitor);
     }
+
+    /// <summary>What each output sent last, for the monitor of the Outputs tab.</summary>
+    public OutputMonitor Monitor { get; }
 
     /// <summary>The outputs as the Outputs window shows them, in the project's order, each with its state.</summary>
     public OutputView[] Outputs => _views;
@@ -336,8 +341,8 @@ internal sealed class OutputNetwork : BackgroundService
 
             Action<string, string> report = (state, detail) => Report(identity, state, detail);
             ISerialOutputLink link = plan.Kind == OutputPlan.OpenDmx
-                ? new OpenDmxLink(_desk, plan.Target, universe, _openDmxAt, _usbNames, report, _openDmxLogger, ids: _serialIds)
-                : new UsbLink(_desk, plan.Target, universe, _usbAt, _usbNames, report, _usbLogger, _serialIds);
+                ? new OpenDmxLink(_desk, plan.Target, universe, _openDmxAt, _usbNames, report, _openDmxLogger, ids: _serialIds, monitor: Monitor)
+                : new UsbLink(_desk, plan.Target, universe, _usbAt, _usbNames, report, _usbLogger, _serialIds, Monitor);
             _usb[identity] = Start($"USB {plan.Target}", link.Run, link);
         }
     }

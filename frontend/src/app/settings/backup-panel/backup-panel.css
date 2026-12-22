@@ -126,3 +126,95 @@ button:hover:not(:disabled) {
 .status {
   color: var(--channel);
 }
+
+/* ---- the backups in the folder: a line for each project, which opens its backups (an accordion) */
+.list {
+  max-width: 70ch;
+  margin: 4px 0 12px;
+}
+
+.list h4 {
+  margin: 0 0 6px;
+  color: var(--legend);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.project {
+  border: 1px solid var(--edge);
+  border-radius: 3px;
+  background: var(--panel);
+}
+
+.project + .project {
+  margin-top: 4px;
+}
+
+.project summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  min-height: 32px;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* a sign that the line opens, and turns as it does */
+.project summary::before {
+  content: '▸';
+  color: var(--legend-dim);
+}
+
+.project[open] summary::before {
+  content: '▾';
+}
+
+.project summary .name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 600;
+}
+
+.project summary .sum {
+  color: var(--legend-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.project ul {
+  margin: 0;
+  padding: 0 10px 8px;
+  list-style: none;
+}
+
+.project li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 4px 0;
+  border-top: 1px solid var(--edge);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.project li .when {
+  flex: 1 1 auto;
+}
+
+.project li .size {
+  min-width: 7ch;
+  color: var(--legend-dim);
+  text-align: right;
+}
+
+/* takes a backup out of the folder, after the window asked */
+.project li .delete {
+  min-width: 34px;
+  height: 30px;
+  border-color: color-mix(in srgb, var(--danger) 60%, var(--edge));
+  color: var(--danger);
+}

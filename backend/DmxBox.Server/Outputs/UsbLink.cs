@@ -43,6 +43,7 @@ internal sealed class UsbLink : ISerialOutputLink
     private const int MaxReceived = 4096;
 
     private readonly Desk _desk;
+    private readonly OutputMonitor? _monitor;
     private bool _askHeld;   // opened while the desk held its output: its questions and first frame wait until it lets go
     private readonly string _name;
     private readonly Func<string, IDmxPort> _portAt;
@@ -88,9 +89,11 @@ internal sealed class UsbLink : ISerialOutputLink
         Func<string[]> names,
         Action<string, string> report,
         ILogger logger,
-        Func<IReadOnlyList<SerialPortId>>? ids = null)
+        Func<IReadOnlyList<SerialPortId>>? ids = null,
+        OutputMonitor? monitor = null)
     {
         _desk = desk;
+        _monitor = monitor;
         _name = name;
         _at = name;
         _finder = new SerialPortFinder(name, names, ids ?? SerialPortIds.Now);
@@ -293,6 +296,7 @@ internal sealed class UsbLink : ISerialOutputLink
         _port!.Write(EnttecPro.DmxMessage(levels));
         _last = levels;
         _sentAt = now;
+        _monitor?.Sent(OutputMonitor.KeyOf(OutputPlan.Usb, _name), 1, _universe, levels);
     }
 
     private void ReadAnswers(IDmxPort port, TimeSpan now)

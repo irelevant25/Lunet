@@ -1,0 +1,45 @@
+/* The monitor of an output: for each port a line and a grid of its 512 levels as they went out. */
+:host {
+  display: block;
+  padding: 6px 0 8px;
+}
+
+.port + .port {
+  margin-top: 10px;
+}
+
+.said,
+.hint,
+.problem {
+  margin: 0 0 6px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.hint {
+  color: var(--legend-dim);
+}
+
+.problem {
+  color: var(--memory);
+}
+
+/* 32 squares to a row, 16 rows: a universe */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(32, minmax(0, 1fr));
+  gap: 1px;
+  max-width: 640px;
+}
+
+.cell {
+  aspect-ratio: 1;
+  min-width: 0;
+  background: var(--well);
+  outline: 1px solid color-mix(in srgb, var(--edge) 60%, transparent);
+  outline-offset: -1px;
+}
+
+.cell.on {
+  background: color-mix(in srgb, var(--channel) calc(20% + var(--level) * 80%), var(--well));
+}

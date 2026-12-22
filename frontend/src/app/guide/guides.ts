@@ -518,6 +518,11 @@ const SETTINGS_GUIDES: readonly Guide[] = [
         text: 'The universe the output plays; Off: none.',
       },
       {
+        target: `${BOX_ROW} .monitor-key`,
+        title: 'Monitor',
+        text: 'What it really sends: each port, how often, its 512 levels.',
+      },
+      {
         target: `${NODE_ROW} th`,
         title: 'Art-Net node',
         text: 'Added by its address, or from the list of those found.',
@@ -626,6 +631,12 @@ const SETTINGS_GUIDES: readonly Guide[] = [
         distance: 32,
         title: 'Back up now',
         text: 'One more backup, at once.',
+      },
+      {
+        target: 'lm-backup-panel .list',
+        frame: true,
+        title: 'In the folder',
+        text: 'The backups by project; a line opens its backups, each with Delete.',
       },
       {
         target: 'lm-backup-panel p.hint a',

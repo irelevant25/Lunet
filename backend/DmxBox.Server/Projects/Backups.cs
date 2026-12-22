@@ -52,6 +52,20 @@ public sealed record BackupSetup(string Folder, bool OnSave, int Keep)
 public sealed record BackupView(
     string Folder, bool OnSave, int Keep, string? Last, long? LastAt, int Count, string? Problem, string? GoogleDrive);
 
+/// <summary>The backups of one project in the folder, as the Backup tab lists them.</summary>
+/// <param name="Project">The project, as the names of its backups say it.</param>
+/// <param name="Bytes">How big they are together.</param>
+/// <param name="Backups">Each of them, the newest first.</param>
+/// <remarks>Public only because the hub's answers are.</remarks>
+public sealed record BackupProjectView(string Project, long Bytes, BackupFileView[] Backups);
+
+/// <summary>One backup in the folder.</summary>
+/// <param name="File">Its file's name.</param>
+/// <param name="Bytes">How big it is.</param>
+/// <param name="At">When it was made, in milliseconds since 1970 (UTC).</param>
+/// <remarks>Public only because the hub's answers are.</remarks>
+public sealed record BackupFileView(string File, long Bytes, long At);
+
 /// <summary>A backup that was made: its file, and the sound files of the project it could not hold.</summary>
 /// <param name="File">The file's name.</param>
 /// <param name="Missing">The sound files the desk program does not have.</param>
@@ -101,6 +115,89 @@ internal sealed partial class Backups
         {
             lock (_lock)
                 return ViewLocked();
+        }
+    }
+
+    /// <summary>
+    /// The backups in the folder by project, with their sizes and times: the project with the newest backup first, its
+    /// backups the newest first. Empty while no folder is chosen or it cannot be read.
+    /// </summary>
+    public BackupProjectView[] List()
+    {
+        lock (_lock)
+        {
+            if (_setup.Folder.Length == 0)
+                return [];
+
+            FileInfo[] backups;
+            try
+            {
+                var folder = new DirectoryInfo(_setup.Folder);
+                backups = folder.Exists ? BackupsIn(folder) : [];
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException)
+            {
+                return [];
+            }
+
+            return [.. backups
+                .Select(file => (Project: ProjectOf(file.Name), File: file))
+                .Where(entry => entry.Project is not null)
+                .GroupBy(entry => entry.Project!, StringComparer.Ordinal)
+                .Select(group => new BackupProjectView(
+                    group.Key,
+                    group.Sum(entry => SizeOf(entry.File)),
+                    [.. group.Select(entry => new BackupFileView(
+                        entry.File.Name,
+                        SizeOf(entry.File),
+                        new DateTimeOffset(entry.File.LastWriteTimeUtc).ToUnixTimeMilliseconds()))]))];
+        }
+    }
+
+    /// <summary>
+    /// Deletes one backup of the folder, by its file's name: only a file whose name is a backup's (it begins with
+    /// <see cref="Prefix"/> and ends with its time), right in the folder, never another file.
+    /// </summary>
+    /// <param name="file">The name of the backup's file.</param>
+    /// <returns>The backups now.</returns>
+    /// <exception cref="DeskException">The name is no backup's, the backup is not there, or it cannot be deleted.</exception>
+    public BackupView Delete(string? file)
+    {
+        if (string.IsNullOrEmpty(file) || Path.GetFileName(file) != file || ProjectOf(file) is null)
+            throw new DeskException($"\"{file}\" is no backup.");
+
+        lock (_lock)
+        {
+            if (_setup.Folder.Length == 0)
+                throw new DeskException("No folder of backups is chosen.");
+
+            string path = Path.Combine(_setup.Folder, file);
+            if (!File.Exists(path))
+                throw new DeskException($"The backup \"{file}\" is not in the folder (any more).");
+
+            try
+            {
+                File.Delete(path);
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                throw new DeskException($"The backup \"{file}\" cannot be deleted: {e.Message}");
+            }
+
+            return ViewLocked();
+        }
+    }
+
+    // How big a file is; 0 for one gone meanwhile.
+    private static long SizeOf(FileInfo file)
+    {
+        try
+        {
+            return file.Length;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return 0;
         }
     }
 

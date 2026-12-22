@@ -81,6 +81,19 @@
                 @if (row.detail) {
                   <small>{{ row.detail }}</small>
                 }
+                @if (row.monitor; as monitor) {
+                  <!-- what it really sends, under its lines -->
+                  <button
+                    type="button"
+                    class="plain monitor-key"
+                    [attr.aria-pressed]="monitored() === monitor.key"
+                    [attr.aria-label]="'Monitor of ' + row.name"
+                    title="What it really sends: each port's levels and how often"
+                    (click)="toggleMonitor(row)"
+                  >
+                    Monitor
+                  </button>
+                }
               }
             </td>
             <td>
@@ -214,6 +227,13 @@
               }
             </td>
           </tr>
+          @if (row.last && row.monitor && monitored() === row.monitor.key) {
+            <tr class="monitor">
+              <td colspan="6">
+                <lm-output-monitor [kind]="row.monitor.kind" [target]="row.monitor.target" />
+              </td>
+            </tr>
+          }
         }
       </tbody>
     </table>

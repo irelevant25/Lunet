@@ -2,7 +2,7 @@ import { Service, inject, signal } from '@angular/core';
 import { DeskConnection } from '../desk/desk-connection';
 import { DeskSettings } from '../desk/desk-settings';
 import { DeskStore } from '../desk/desk-store';
-import type { BackupSetup, BackupView } from '../desk/hub-contract';
+import type { BackupProjectView, BackupSetup, BackupView } from '../desk/hub-contract';
 import { DeskMidi } from '../midi/desk-midi';
 import { TRANSFER_PARTS, TransferPart, exportText } from './transfer';
 
@@ -35,6 +35,22 @@ export class DeskBackups {
 
   /** The backups as the desk program has them; null until asked, and where it does not answer. */
   readonly view = signal<BackupView | null>(null);
+
+  /** The backups in the folder by project, with their sizes and times, the newest first; empty until asked. */
+  readonly list = signal<readonly BackupProjectView[]>([]);
+
+  /** Asks the desk program for the backups in the folder. Rejects with its message, as fetch does. */
+  async fetchList(): Promise<readonly BackupProjectView[]> {
+    const list = (await this.connection.invoke('GetBackupList')) ?? [];
+    this.list.set(list);
+    return list;
+  }
+
+  /** Deletes one backup of the folder, by its file's name, and asks for the list again. Rejects with why not. */
+  async delete(file: string): Promise<void> {
+    this.view.set(await this.connection.invoke('DeleteBackup', file));
+    await this.fetchList();
+  }
 
   /** Asks the desk program for the backups. Rejects with its message: on another device, an older desk program. */
   async fetch(): Promise<BackupView> {

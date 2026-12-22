@@ -7,6 +7,17 @@ namespace DmxBox.Server.Api;
 internal partial class DeskHub
 {
     /// <summary>
+    /// What an output sent last, for the monitor of the Outputs tab: for each of its ports the universe, the levels as
+    /// they went out and how many times a second they went. The page asks again while its monitor is open.
+    /// </summary>
+    /// <param name="kind">The kind of the output ("artnet", "sacn", "usb", "opendmx"), or "box".</param>
+    /// <param name="target">Where it goes, as the output lists it, or the box's address.</param>
+    public OutputWatch WatchOutput(string kind, string target)
+    {
+        return _outputs.Monitor.Watch(OutputMonitor.KeyOf(kind, target));
+    }
+
+    /// <summary>
     /// Changes how many universes the project has, 1 to 16 (see <see cref="Desk.SetUniverses"/>).
     /// Every UI gets the whole desk again: it has more channels, or fewer.
     /// </summary>

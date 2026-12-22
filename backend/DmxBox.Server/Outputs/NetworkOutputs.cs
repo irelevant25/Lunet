@@ -45,6 +45,7 @@ internal sealed class NetworkOutputs : IDisposable
     private readonly Func<string, bool> _isBox;
     private readonly Action<string, string, string> _report;
     private readonly ILogger _logger;
+    private readonly OutputMonitor? _monitor;
     private SacnSender? _sacnSender;
 
     private volatile OutputPlan[] _wanted = [];
@@ -72,7 +73,8 @@ internal sealed class NetworkOutputs : IDisposable
         Func<ArtNetSocket> artNet,
         Func<string, bool> isBox,
         Action<string, string, string> report,
-        ILogger logger)
+        ILogger logger,
+        OutputMonitor? monitor = null)
     {
         _desk = desk;
         _pc = pc;
@@ -81,6 +83,7 @@ internal sealed class NetworkOutputs : IDisposable
         _isBox = isBox;
         _report = report;
         _logger = logger;
+        _monitor = monitor;
     }
 
     // The desk as an sACN source, called "Lunet", with the CID of this PC: read, or made, when
@@ -312,6 +315,7 @@ internal sealed class NetworkOutputs : IDisposable
                 port.ArtNet.Target = target;
                 port.ArtNet.Send(levels);
                 Sent(port, now, target, levels);
+                Noted(link, port, levels);
             }
 
             return null;
@@ -354,6 +358,7 @@ internal sealed class NetworkOutputs : IDisposable
                 Sacn.Send(socket, target, port.Port.Address, levels, plan.Priority);
                 port.Socket = socket;
                 Sent(port, now, target, levels);
+                Noted(link, port, levels);
             }
         }
         catch (SocketException e)
@@ -395,6 +400,12 @@ internal sealed class NetworkOutputs : IDisposable
         }
 
         return now - port.SentAt >= KeepAlive ? levels : null;
+    }
+
+    // A frame of a port for the monitor of the Outputs tab.
+    private void Noted(Link link, PortState port, byte[] levels)
+    {
+        _monitor?.Sent(OutputMonitor.KeyOf(link.Plan.Kind, link.Plan.Target), Array.IndexOf(link.Ports, port) + 1, port.Port.Universe, levels);
     }
 
     private static void Sent(PortState port, TimeSpan now, IPEndPoint target, byte[] levels)

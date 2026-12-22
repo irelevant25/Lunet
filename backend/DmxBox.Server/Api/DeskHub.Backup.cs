@@ -14,6 +14,21 @@ internal partial class DeskHub
         return _backups.View;
     }
 
+    /// <summary>The backups in the folder by project, with their sizes and times. Only on the PC.</summary>
+    public BackupProjectView[] GetBackupList()
+    {
+        RequireLocal("The backups can only be seen on the PC.");
+        return _backups.List();
+    }
+
+    /// <summary>Deletes one backup of the folder, by its file's name. Only on the PC.</summary>
+    /// <param name="file">The name of the backup's file.</param>
+    public BackupView DeleteBackup(string file)
+    {
+        RequireLocal("The backups can only be deleted on the PC.");
+        return _backups.Delete(file);
+    }
+
     /// <summary>Where the backups go, whether a save makes one and how many are kept (backup.json). Only on the PC.</summary>
     /// <param name="setup">The setup.</param>
     public BackupView SetBackup(BackupSetup setup)

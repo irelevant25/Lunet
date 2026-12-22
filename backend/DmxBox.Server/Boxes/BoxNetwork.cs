@@ -31,6 +31,7 @@ internal sealed class BoxNetwork : BackgroundService
     private static readonly TimeSpan StopWait = TimeSpan.FromSeconds(3);
 
     private readonly Desk _desk;
+    private readonly OutputMonitor? _monitor;
     private readonly IDeskClient _clients;
     private readonly ThisPc _pc;
     private readonly string? _configured;
@@ -79,9 +80,11 @@ internal sealed class BoxNetwork : BackgroundService
         IBox? box,
         ILoggerFactory loggers,
         Func<string, IBox>? boxAt = null,
-        Simulators? simulators = null)
+        Simulators? simulators = null,
+        OutputMonitor? monitor = null)
     {
         _desk = desk;
+        _monitor = monitor;
         _clients = clients;
         _pc = pc;
         _discover = discover;
@@ -331,7 +334,7 @@ internal sealed class BoxNetwork : BackgroundService
                 : new RealBox(address[..colon], int.Parse(address[(colon + 1)..], CultureInfo.InvariantCulture));
         }
 
-        var link = new BoxLink(_desk, box, _clients, address, _linkLogger, () => PlaysOf(address), Rewire);
+        var link = new BoxLink(_desk, box, _clients, address, _linkLogger, () => PlaysOf(address), Rewire, _monitor);
         var stop = new CancellationTokenSource();
         var thread = new Thread(() => link.Run(stop.Token))
         {

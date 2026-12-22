@@ -1,6 +1,7 @@
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
-import { SENDING_STOPPED, fileSize, uploadSoundFile } from '../sound-files';
+import { fileSize } from '../../shared/file-size';
+import { SENDING_STOPPED, uploadSoundFile } from '../sound-files';
 import { SOUND_FILE_ENDINGS, newSound, timeText } from '../sounds';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { RecordSection } from '../../shared/record-section/record-section';
