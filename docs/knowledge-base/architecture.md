@@ -17,7 +17,8 @@ library.
   The same file started with `--guard` watches the desk and restarts it after a crash (`Guard/`). On Linux and the
   Raspberry Pi a systemd service runs it (`linux/`).
 - **The dmxbox**: a USB box that turns the desk's frames into DMX; see [hardware.md](hardware.md). The desk also
-  sends Art-Net, sACN and to Enttec DMX USB Pro and Open DMX interfaces (`Outputs/`).
+  sends Art-Net, sACN and to Enttec DMX USB Pro and Open DMX interfaces (`Outputs/`), and takes Art-Net and sACN
+  in from other consoles (the inputs).
 - `run.cmd` / `run.mjs` start the owner's development desk: the desk program (Release, port 5080) and the page
   (served from `frontend/dist/lunet/browser`, or `ng serve` on 4200). Checks never use it: see
   [testing-and-checking.md](testing-and-checking.md).
@@ -42,6 +43,12 @@ library.
 - **One Art-Net socket** (`Outputs/ArtNetShared.cs`): the outputs (frames, polls, the nodes' answers) and the
   Art-Net timecode share it (`ArtNetSocket.Heard`); with two sockets on port 6454 Windows handed what is sent to
   the PC's own address to one of them only. A test desk whose timecode port differs keeps a socket of its own.
+- **Inputs** (`Outputs/InputNetwork.cs`, the review's O17): ArtDmx through that one socket, sACN on a socket of its
+  own at 5568, only while the project lists inputs. `Desk.PutInputs` mixes what they give into `GetOutput`, highest
+  wins, after the desk's own output (`OwnOutput`), its turns and its curves and before the parked channels; their light
+  goes through the master, Black out, the come-back and the exit fade as the desk's own does. Glides and timed presets
+  start from `OwnOutput`. The desk's own sACN (its CID) and its own Art-Net from this PC are passed over, or its light
+  would hold itself up.
 - **When Lunet ends** (`StartOptions.ExitFade`, Settings > Outputs, PC only): 0 holds (no sACN terminate, no
   Art-Net zeros: `NetworkOutputs.HoldAtExit`), 1-5 s fades the light out first (`Outputs/ExitFade.cs`, the hosted
   service added last so the host stops it first, while the clock and outputs still run; `Desk.FadeOutForExit`).

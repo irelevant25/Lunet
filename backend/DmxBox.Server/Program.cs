@@ -690,6 +690,23 @@ internal static class Program
 
         // The same outputs: the host starts and stops them, the hub asks them for their states.
         services.AddHostedService(provider => provider.GetRequiredService<OutputNetwork>());
+
+        // The inputs: what other consoles send, by Art-Net through the one Art-Net socket, or by sACN at a port of its own
+        // (5568; a test desk takes another, "--Inputs:SacnPort=5569"). The desk's own sACN, heard again, is passed over.
+        services.AddSingleton(provider =>
+        {
+            OutputNetwork? outputs = null;
+            return new InputNetwork(
+                provider.GetRequiredService<Desk>(),
+                provider.GetRequiredService<ThisPc>(),
+                provider.GetRequiredService<ArtNetShared>(),
+                outputSettings.ArtNetReplyPort,
+                outputSettings.Bind,
+                settings.GetValue("Inputs:SacnPort", SacnSender.DefaultPort),
+                () => (outputs ??= provider.GetRequiredService<OutputNetwork>()).SacnCid,
+                provider.GetRequiredService<ILoggerFactory>().CreateLogger<InputNetwork>());
+        });
+        services.AddHostedService(provider => provider.GetRequiredService<InputNetwork>());
     }
 
     // The MIDI controllers of this PC: the system's (DryWetMIDI on Windows and macOS, ALSA's raw MIDI
@@ -855,7 +872,12 @@ internal static class Program
             provider.GetRequiredService<LanAccess>(),
             provider.GetRequiredService<ILanProbe>(),
             Environment.ProcessPath ?? "Lunet",
-            () => [builder.Configuration.GetValue("Timecode:ArtNetPort", ArtNetSender.DefaultPort), provider.GetRequiredService<OscControl>().Port]));
+            () =>
+            [
+                builder.Configuration.GetValue("Timecode:ArtNetPort", ArtNetSender.DefaultPort),
+                provider.GetRequiredService<OscControl>().Port,
+                builder.Configuration.GetValue("Inputs:SacnPort", SacnSender.DefaultPort),   // the inputs' sACN; their Art-Net is the port above
+            ]));
 
         builder.WebHost.ConfigureKestrel(kestrel => kestrel.ConfigureEndpointDefaults(listen => listen.Use(next =>
         {

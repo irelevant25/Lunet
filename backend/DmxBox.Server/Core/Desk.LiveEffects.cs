@@ -139,8 +139,9 @@ internal sealed partial class Desk
 
         lock (_lock)
         {
-            // where the heads point now, the effects' moves and all
-            byte[]? before = position && seconds > 0 ? GetOutput() : null;
+            // where the heads point now, the effects' moves and all, in the desk's own terms (before a head's turns and
+            // the curves, without another console's light): the faders start there
+            byte[]? before = position && seconds > 0 ? OwnOutput(Now) : null;
 
             // A copy whose every layer gives what the preset gives lets the lights go; a copy of a layered effect keeps
             // them for its other layers (a color preset on a copy with a movement layer: the heads go on moving), and

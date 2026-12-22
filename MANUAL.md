@@ -1171,6 +1171,34 @@ CH340 or CP2102 chip with an RS-485 driver), at a serial port of this PC: each p
   its USB Serial Converter, Properties, Advanced, tick **Load VCP**, then plug it in again. A simulated one of
   `sim.cmd opendmx` is at a port SIM1 (SIM2 and on) as well.
 
+**Inputs from other consoles.** A house desk or a guest's console can send its light in by Art-Net or sACN, each
+into a universe of the project, where it mixes with the desk's own: the higher level wins, channel by channel (the
+channels of heads and colors too). They are near the bottom of the Outputs tab, above When Lunet ends.
+
+* **Add an input**, Art-Net or sACN (E1.31): it comes as the first Port-Address (0:0:0 and on) or sACN universe
+  (1 and on) that no input has yet, into the first universe of the project that no input goes into. Its line sets
+  what it **comes as**, the Port-Address (Net, Sub-Net and Universe, as the other console sends) or the sACN
+  universe (1 to 63999), and **into** which universe of the project it goes. ✕ takes it out. A project has 16
+  inputs at most, and no two come as the same Port-Address or the same sACN universe.
+* **Its state:** **Receiving**, with who sends (an address; for sACN with the name the console gives itself,
+  "House (192.0.2.5)"); **Quiet** once nothing came for 2.5 seconds (sACN) or 4 seconds (Art-Net): the light it gave
+  goes out, the desk's own stays, and the line says who sent last; **Cannot listen**, with why, when the port cannot
+  be had. Of several sACN senders of one universe those of the highest priority count; of several senders the
+  highest level wins.
+* **What mixes where:** the master, Black out, the box's button and the fade as Lunet ends take down the other
+  console's light too, so Black out always makes the stage dark; where heads point and their wheels come as the other
+  console sends them, and a parked channel stays at its level. The desk's own rules for its lights (limits, curves, a
+  head turned round) are not the other console's. Record, Update and a button from the stage take the desk's own light
+  only. Main, Stage and 3D show the desk's own light; the **Monitor** of an output shows the mix that goes out.
+* The desk listens only for the inputs the project has: Art-Net on the port it sends from (6454, which other Art-Net
+  programs on the PC can share), sACN on UDP port 5568, by the multicast group of each universe on every network of
+  the PC or sent to the PC's own address. What the desk itself sends is not taken in again: its own sACN, and
+  Art-Net from this PC to a Port-Address an output of the project sends to (marked ⚠ under the inputs). Any device
+  that sends to an input's address counts, as at a DMX node; the line says who. Where Windows Firewall holds them
+  back, **Allow** on the LAN tab lets them in (see [A phone or a tablet](#a-phone-or-a-tablet-lan)).
+* The inputs are part of the project (a file of version 30); their changes go into Undo, they can be changed while
+  the stack is live, as the outputs can, and Import takes them with the outputs.
+
 ### RDM
 
 A light with RDM tells its dmxbox what it is, and takes its DMX address, its mode and its name from the desk,
@@ -2295,7 +2323,7 @@ The desk can be used from another device in the same network as the PC.
   network, where its Network profile type is made private), and whether **Windows Firewall** lets them in to
   the desk program. Where it does not, because that window was missed or closed with Cancel, **Allow** asks
   Windows to let them in: on private networks only, and only at the doors the desk uses (the port of the page,
-  and those of Art-Net and OSC; after a new port of OSC, Allow again). On a public network Allow is not offered:
+  and those of Art-Net, sACN for the inputs and OSC; after a new port of OSC, Allow again). On a public network Allow is not offered:
   make the network private first. Windows asks on the PC first, and the line says what came of it; the page goes
   on meanwhile. **Take back**, beside "lets them in", takes the desk's rules out of Windows Firewall again.
   The page asks again when it comes back to the front, and with **Check again**, which says "Checking…" and then

@@ -23,7 +23,7 @@ namespace DmxBox.Server.Projects;
 /// sounds.json      sounds
 /// notes.json       notes
 /// main.json        channelNotes, independents, memoryIndependents, effectIndependents, soundIndependents
-/// outputs.json     boxes, outputs
+/// outputs.json     boxes, outputs, inputs
 /// </code>
 /// <para>
 /// The memories come as one part with their sequences: a memory holds a look or a sequence, and its name is the
@@ -53,7 +53,7 @@ internal static class ProjectParts
         ["sounds"] = [("sounds", ["sounds"])],
         ["notes"] = [("notes", ["notes"])],
         ["main"] = [("main", ["channelNotes", "independents", "memoryIndependents", "effectIndependents", "soundIndependents"])],
-        ["outputs"] = [("outputs", ["boxes", "outputs"])],
+        ["outputs"] = [("outputs", ["boxes", "outputs", "inputs"])],
     };
 
     // Every property a part names.
@@ -381,7 +381,7 @@ internal static class ProjectParts
         }
 
         if (parts.Contains("outputs"))
-            taken = taken with { Boxes = [.. from.Boxes], Outputs = [.. from.Outputs] };
+            taken = taken with { Boxes = [.. from.Boxes], Outputs = [.. from.Outputs], Inputs = [.. from.Inputs] };
 
         return taken;
     }

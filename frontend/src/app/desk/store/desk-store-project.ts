@@ -4,6 +4,8 @@ import {
   DEFAULT_STAGE_HEIGHT,
   EMPTY_STAGE,
   FoundNode,
+  InputPlan,
+  InputView,
   NetworkChoice,
   NO_HISTORY,
   OutputPlan,
@@ -121,6 +123,33 @@ export abstract class DeskStoreProject extends DeskStoreStack {
    */
   async setOutputs(outputs: readonly OutputPlan[]): Promise<void> {
     await this.connection.invoke('SetOutputs', outputs);
+  }
+
+  /**
+   * The project's inputs, with whether levels come and from whom; null when the desk program did not answer (or is
+   * one of before them), so that a page keeps what it shows rather than an empty list it could send back.
+   */
+  async fetchInputs(): Promise<InputView[] | null> {
+    try {
+      const views = (await this.connection.invoke('GetInputs')) ?? [];
+      return views.map((view) => ({
+        ...view,
+        plan: { kind: view.plan.kind === 'sacn' ? 'sacn' : 'artnet', address: view.plan.address, universe: view.plan.universe },
+      }));
+    } catch {
+      return null;
+    }
+  }
+
+  /**
+   * The project's inputs as the Outputs tab changed them: one added, given another address or universe, or taken out.
+   * One step of Undo. Rejects with the desk's message when it refuses the list (an input twice, an address that is none).
+   */
+  async setInputs(inputs: readonly InputPlan[]): Promise<void> {
+    await this.connection.invoke(
+      'SetInputs',
+      inputs.map((input) => ({ kind: input.kind, address: input.address, universe: input.universe })),
+    );
   }
 
   /**

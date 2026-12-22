@@ -26,6 +26,7 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     private readonly ProjectStore _projects;
     private readonly BoxNetwork _boxes;
     private readonly OutputNetwork _outputs;
+    private readonly InputNetwork _inputs;
     private readonly LanAccess _lan;
     private readonly UndoHistory _history;
     private readonly Autosave _autosave;
@@ -50,6 +51,7 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     /// <param name="projects">The projects folder and the open project.</param>
     /// <param name="boxes">The boxes, for their state and what they play.</param>
     /// <param name="outputs">The outputs besides the boxes: Art-Net, sACN and DMX USB interfaces.</param>
+    /// <param name="inputs">The inputs: what other consoles send by Art-Net or sACN.</param>
     /// <param name="lan">Whether other devices in the network may use the desk.</param>
     /// <param name="history">Undo and redo for what the project holds.</param>
     /// <param name="autosave">Keeps the work that is not saved yet.</param>
@@ -71,6 +73,7 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
         ProjectStore projects,
         BoxNetwork boxes,
         OutputNetwork outputs,
+        InputNetwork inputs,
         LanAccess lan,
         UndoHistory history,
         Autosave autosave,
@@ -96,6 +99,7 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
         _projects = projects;
         _boxes = boxes;
         _outputs = outputs;
+        _inputs = inputs;
         _lan = lan;
         _history = history;
         _autosave = autosave;
@@ -428,6 +432,7 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     {
         _boxes.Refresh();
         _outputs.Refresh();
+        _inputs.Refresh();
         await Clients.All.DeskChanged(_desk.GetState());
         await TellProjectAsync();
     }

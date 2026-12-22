@@ -152,6 +152,7 @@ public sealed class ProjectPartsTests
         desk.AddStackStep(new Step(Step.Group, 2, 255, 0, 0, 0));
         desk.SetNotes("For the show");
         desk.SetChannelNote(1, "Left");
+        desk.SetInputs([new InputPlan(InputPlan.Sacn, 7, 1)]);   // in the outputs part, with the boxes and the outputs
         return desk;
     }
 

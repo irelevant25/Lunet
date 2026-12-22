@@ -13,6 +13,8 @@ import {
   EMPTY_STAGE,
   FoundNode,
   ImportAnswer,
+  InputPlan,
+  InputView,
   LanAccess,
   MEMORY_COUNT,
   NetworkChoice,
@@ -259,6 +261,8 @@ export class FakeConnection {
   outputWatch: OutputWatch = { ports: [], answerMs: null };
   /** What the PC's adapters say of the boxes (GetBoxNotes). */
   boxNotes: string[] = [];
+  /** The project's inputs, as the backend answers "GetInputs"; "SetInputs" puts new plans in, none receiving. */
+  inputs: InputView[] = [];
   /** The backups in the folder by project, as the backend answers "GetBackupList"; "DeleteBackup" takes one out. */
   backupList: BackupProjectView[] = [];
   /** The versions, as the backend answers "CheckUpdate": this one is the newest. */
@@ -419,6 +423,13 @@ export class FakeConnection {
     if (method === 'UpdateCueMemory') return { memory: 2, channels: 1 };
     if (method === 'WatchOutput') return this.outputWatch;
     if (method === 'GetBoxNotes') return this.boxNotes;
+    if (method === 'GetInputs') return this.inputs;
+    if (method === 'SetInputs') {
+      this.inputs = (args[0] as InputPlan[]).map(
+        (plan) => this.inputs.find((view) => sameInput(view.plan, plan)) ?? { plan, receiving: false, from: null, problem: null },
+      );
+      return undefined;
+    }
     if (method === 'DeleteBackup') {
       const file = args[0] as string;
       this.backupList = this.backupList
@@ -565,6 +576,8 @@ export const QUESTIONS = [
   'GetSoundInputs',
   'GetSerialPorts',
   'GetNetworks',
+  // the project's inputs from other consoles, asked for every few seconds while the Outputs tab is shown
+  'GetInputs',
   'GetEffects',
   'PreviewEffect',
   // the sounds of the project, and the device of the sound (asked for by the Sounds view)
@@ -643,6 +656,11 @@ export const MIDI: MidiState = {
     },
   ],
 };
+
+/** True for the same input in the same place: the same kind and address, going into the same universe. */
+function sameInput(a: InputPlan, b: InputPlan): boolean {
+  return a.kind === b.kind && a.address === b.address && a.universe === b.universe;
+}
 
 /** A step on a channel, with all three times at one second unless said otherwise. */
 export function step(number: number, value: number, more: Partial<TimedStep> = {}): TimedStep {

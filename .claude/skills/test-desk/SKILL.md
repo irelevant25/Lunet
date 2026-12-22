@@ -37,8 +37,12 @@ example `-Extra '--Guard:On=true','--Guard:RestartsDesk=true'` for the guard tha
     `Emulation.setDeviceMetricsOverride({ mobile: true })` and `Emulation.setTouchEmulationEnabled`.
   - A device's settings live in its browser profile (localStorage `lumenet-settings`): one profile per check.
 - Simulated devices (DEV.md, "Simulated devices: sim.cmd"): `sim.cmd music --bpm 120`, `sim.cmd dmxbox --lights 5`,
-  `sim.cmd artnet`, a MIDI controller, each with `--folder <scratch>/desk/Simulators`, so that only this copy
-  finds them. Keep a simulator's input open; the line `q` stops it.
+  `sim.cmd artnet --port 6457`, `sim.cmd sacn --port 5571`, a MIDI controller, each with
+  `--folder <scratch>/desk/Simulators`, so that only this copy finds them. Keep a simulator's input open; the line
+  `q` stops it.
+- The test copy sends Art-Net to port 6457 and sACN to 5571, never to 6454 or 5568: the owner's desk takes other
+  consoles' light in there (its inputs), and a copy's frames sent there would light their stage. Send nothing to
+  6454 or 5568 yourself either; the copy's own inputs are heard at its Art-Net socket's port and at 5569.
 - Never press **Allow** (Settings, LAN: Windows' admin prompt) or **Open file** (Windows' Open window) in a
   script: either shows on the owner's screen.
 - Look at every picture you take before it goes anywhere: the LAN tab shows the PC's real address, adapter and

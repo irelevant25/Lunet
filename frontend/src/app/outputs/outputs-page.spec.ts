@@ -247,6 +247,79 @@ describe('the desk page: universes and outputs', () => {
     expect(connection.last('SetBoxes')).toEqual([[]]);
   });
 
+  it('the Outputs panel lists the inputs from other consoles: adds them, sets where they come and go, says what comes, takes one out', async () => {
+    connection.emit('DeskChanged', twoUniverses());
+    await show('/settings#outputs');
+    await until(() => page.querySelector('lm-inputs-section') !== null);
+    expect(page.querySelector('lm-inputs-section ul')).toBeNull();
+
+    // an Art-Net input: the first free Port-Address, into the first universe no input goes into
+    await press(page.querySelector<HTMLButtonElement>('lm-inputs-section .add button'));
+    await until(() => page.querySelectorAll('lm-inputs-section li').length === 1);
+    expect(connection.last('SetInputs')).toEqual([[{ kind: 'artnet', address: 0, universe: 1 }]]);
+
+    // an sACN input: universe 1, into universe 2
+    await choose('lm-inputs-section #input-kind', 'sacn');
+    await press(page.querySelector<HTMLButtonElement>('lm-inputs-section .add button'));
+    await until(() => page.querySelectorAll('lm-inputs-section li').length === 2);
+    expect(connection.last('SetInputs')).toEqual([
+      [
+        { kind: 'artnet', address: 0, universe: 1 },
+        { kind: 'sacn', address: 1, universe: 2 },
+      ],
+    ]);
+
+    // the Sub-Net of the Art-Net input, and the universe the sACN input goes into
+    const subNet = page.querySelector<HTMLInputElement>('lm-inputs-section input[aria-label="Sub-Net of Art-Net 0:0:0"]')!;
+    subNet.value = '1';
+    subNet.dispatchEvent(new Event('change'));
+    await until(() => page.querySelector('lm-inputs-section input[aria-label="Sub-Net of Art-Net 0:1:0"]') !== null);
+    await choose('lm-inputs-section select[aria-label="The universe of the project sACN universe 1 goes into"]', '1');
+    expect(connection.last('SetInputs')).toEqual([
+      [
+        { kind: 'artnet', address: 16, universe: 1 },
+        { kind: 'sacn', address: 1, universe: 1 },
+      ],
+    ]);
+
+    // a number out of range is refused, and the field shows the address again
+    const net = page.querySelector<HTMLInputElement>('lm-inputs-section input[aria-label="Net of Art-Net 0:1:0"]')!;
+    const sent = connection.calls.filter((call) => call.method === 'SetInputs').length;
+    net.value = '200';
+    net.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(textOf('lm-inputs-section .error')).toBe('The Net is 0 to 127.');
+    expect(net.value).toBe('0');
+    expect(connection.calls.filter((call) => call.method === 'SetInputs').length).toBe(sent);
+
+    // what comes: the lamp and the sender, read every few seconds
+    connection.inputs = [
+      { ...connection.inputs[0], receiving: true, from: '192.0.2.5' },
+      { ...connection.inputs[1], from: 'House (192.0.2.7)' },
+    ];
+    await wait(2100);
+    expect(textOf('lm-inputs-section li:first-child small')).toBe('From 192.0.2.5');
+    expect(textOf('lm-inputs-section li:first-child .state')).toBe('Receiving');
+    expect(textOf('lm-inputs-section li:last-child .state')).toBe('Quiet');
+    expect(textOf('lm-inputs-section li:last-child small')).toBe('Quiet. Last from House (192.0.2.7)');
+
+    // ✕ takes one out
+    await press(page.querySelector<HTMLButtonElement>('lm-inputs-section button[aria-label="Take out sACN universe 1"]'));
+    await until(() => page.querySelectorAll('lm-inputs-section li').length === 1);
+    expect(connection.last('SetInputs')).toEqual([[{ kind: 'artnet', address: 16, universe: 1 }]]);
+
+    // another device changed the list meanwhile: nothing is sent, and the list as it is now is shown
+    const before = connection.calls.filter((call) => call.method === 'SetInputs').length;
+    connection.inputs = [
+      ...connection.inputs,
+      { plan: { kind: 'sacn', address: 9, universe: 2 }, receiving: false, from: null, problem: null },
+    ];
+    await press(page.querySelector<HTMLButtonElement>('lm-inputs-section button[aria-label="Take out Art-Net 0:1:0"]'));
+    await until(() => page.querySelectorAll('lm-inputs-section li').length === 2);
+    expect(connection.calls.filter((call) => call.method === 'SetInputs').length).toBe(before);
+    expect(textOf('lm-inputs-section .error')).toBe('Another device changed the inputs meanwhile: here they are as they are now.');
+  });
+
   it('the Outputs panel adds no output that is in the list already', async () => {
     connection.emit('OutputsChanged', [
       {

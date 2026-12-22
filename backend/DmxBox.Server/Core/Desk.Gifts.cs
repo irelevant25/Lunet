@@ -37,7 +37,7 @@ internal sealed partial class Desk
         lock (_lock)
         {
             double now = Now;
-            byte[] before = GetOutput();
+            byte[] before = OwnOutput(now);   // the glide's start, in the desk's own terms as the glide is
             bool changed = false;
             var gliding = new HashSet<int>();
             foreach (int id in chosen)

@@ -377,6 +377,9 @@
   <p class="error" role="alert">{{ error() }}</p>
 }
 
+<!-- what other consoles send in, mixed with the desk's light: the project's, as the outputs are -->
+<lm-inputs-section [locked]="locked()" />
+
 <!-- what every output does as the desk program ends: belongs to the PC (its start options), not to the project -->
 @if (exitOptions(); as options) {
   <div class="exit">

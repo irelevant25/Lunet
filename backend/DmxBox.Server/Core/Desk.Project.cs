@@ -108,6 +108,7 @@ internal partial class Desk
                 Universes = _universes,
                 Boxes = _boxes,
                 Outputs = _outputs,
+                Inputs = _inputs,
                 MemoryIndependents = Copy(_memoryIndependents),
                 Sequences = Copy(_sequences),
                 Effects = Copy(_effects),
@@ -156,6 +157,9 @@ internal partial class Desk
         _universes = project.Universes;
         _boxes = project.Boxes;
         _outputs = project.Outputs;
+        _inputs = project.Inputs;
+        foreach (int universe in _inputLevels.Keys.Where(universe => !_inputs.Any(input => input.Universe == universe)).ToList())
+            _inputLevels.Remove(universe);   // what an input of the project before gave
         PutStage(project.Stage ?? StagePlan.Empty);
         _stagePicture = project.Stage is null ? null : project.StagePicture;
         PutConsole(project.Console ?? ConsolePlan.Empty);

@@ -122,7 +122,37 @@ internal partial class DeskHub
             changed = _desk.SetOutputs(outputs);
 
         if (changed)
+        {
             _outputs.Refresh();
+            _inputs.Refresh();   // an output that now sends to an input's Port-Address: the desk's own frames let go at once
+        }
+
+        await TellProjectAsync();
+    }
+
+    /// <summary>
+    /// The project's inputs as the Outputs tab shows them (see <see cref="InputNetwork.Inputs"/>): what other consoles send
+    /// by Art-Net or sACN, whether it comes, and from whom. The tab reads them every two seconds while it is open.
+    /// </summary>
+    public InputView[] GetInputs()
+    {
+        return _inputs.Inputs;
+    }
+
+    /// <summary>
+    /// Takes the project's inputs as the Outputs tab changed them (see <see cref="Desk.SetInputs"/>): an input added, given
+    /// another address or universe, or taken out. They are wiring, as the outputs are: they change while the stack is live
+    /// too.
+    /// </summary>
+    /// <param name="inputs">The whole list as it is to be.</param>
+    public async Task SetInputs(InputPlan[] inputs)
+    {
+        bool changed;
+        using (_history.Change("the inputs"))
+            changed = _desk.SetInputs(inputs);
+
+        if (changed)
+            _inputs.Refresh();
 
         await TellProjectAsync();
     }

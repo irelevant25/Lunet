@@ -37,7 +37,8 @@ desk sends over USB to the DMX512 cable of the lights.
   solo up and down, and a rate for everything that runs.
 * **Several boxes at once**, each output playing a universe: by themselves, or as the project says. Besides
   the box, **Art-Net** nodes, **sACN** and DMX USB interfaces, the **Enttec DMX USB Pro** and the cheap
-  **Open DMX USB** cables, play the universes as well.
+  **Open DMX USB** cables, play the universes as well. A house desk or a guest's console can send its light in by
+  Art-Net or sACN, mixed with the desk's own, the higher level winning.
 * **A console for playing live:** pages of buttons, button matrices, sliders, knobs, a pad for moving heads
   and clocks, laid out by yourself on a grid of the size each page needs. Looks one at a time in a group, colors for the groups at a touch,
   flashes while held, the tempo, a clock of the song; on a tablet too. A **Stage** on a page chooses lights, and
@@ -99,6 +100,7 @@ lighting software such as QLC+ can use it.
 * **Runs on:** Windows, Linux, Raspberry Pi
 * **Used from:** a web browser; phones, tablets and other computers in the same network too, with a password
 * **Sends DMX through:** dmxbox, Art-Net, sACN, Enttec DMX USB Pro, Open DMX USB
+* **Takes in:** Art-Net and sACN from other consoles, the higher level winning
 * **Size:** up to 16 universes (8,192 channels), 512 memories, 512 effects and 512 sounds
 * **Controllers:** MIDI (ready for Akai APC mini mk2, Korg nanoKONTROL2, Behringer X-Touch Mini and Compact),
   OSC (QLab, TouchOSC)

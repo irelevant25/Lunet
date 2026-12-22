@@ -37,6 +37,13 @@ internal sealed class ProjectFile
     public List<ProjectFileOutput?>? Outputs { get; set; }
 
     /// <summary>
+    /// The inputs: what other consoles send by Art-Net or sACN into universes of the project, see
+    /// <see cref="InputPlan"/>. Written only for a project that has some (version 30).
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<ProjectFileInput?>? Inputs { get; set; }
+
+    /// <summary>
     /// The notes of the project, instructions for the show, see <see cref="ProjectNotes"/>.
     /// Written only for a project that has some; files from before there were such notes do not
     /// have the property, nor do imported shows.
@@ -147,6 +154,19 @@ internal sealed class ProjectFilePort
     /// <summary>The Port-Address of Art-Net, the universe of sACN; none for USB.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? Address { get; set; }
+}
+
+/// <summary>An input, as it stands in a project file, see <see cref="InputPlan"/>.</summary>
+internal sealed class ProjectFileInput
+{
+    /// <summary>"artnet" or "sacn".</summary>
+    public string? Kind { get; set; }
+
+    /// <summary>The universe it comes as: an Art-Net Port-Address, 0 to 32767, or an sACN universe, 1 to 63999.</summary>
+    public int? Address { get; set; }
+
+    /// <summary>The universe of the project it goes into.</summary>
+    public int? Universe { get; set; }
 }
 
 /// <summary>The stage plan, as it stands in a project file.</summary>

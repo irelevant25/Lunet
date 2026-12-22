@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace DmxBox.Server.Projects;
 
-// The universes of a project file, its boxes and its outputs besides the boxes.
+// The universes of a project file, its boxes, its outputs besides the boxes, and its inputs.
 internal static partial class ProjectFormat
 {
     // The universes of the project: 1 for a file before version 5.
@@ -86,6 +86,29 @@ internal static partial class ProjectFormat
         try
         {
             return Desk.CheckedOutputs(plans, number => $"Output {number} of the file");
+        }
+        catch (DeskException e)
+        {
+            throw Bad(e.Message);
+        }
+    }
+
+    // The inputs; none for a file without them, as every file before version 30 is.
+    private static InputPlan[] InputsOf(List<ProjectFileInput?>? listed)
+    {
+        if (listed is null)
+            return [];
+
+        var plans = new InputPlan?[listed.Count];
+        for (int index = 0; index < listed.Count; index++)
+        {
+            ProjectFileInput input = listed[index] ?? throw Bad("The list of inputs in the file has an empty entry.");
+            plans[index] = new InputPlan(input.Kind ?? "", input.Address ?? -1, input.Universe ?? 0);
+        }
+
+        try
+        {
+            return Desk.CheckedInputs(plans, number => $"Input {number} of the file");
         }
         catch (DeskException e)
         {

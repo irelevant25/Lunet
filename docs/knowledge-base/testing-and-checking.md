@@ -23,7 +23,9 @@
 ## The test desk
 
 Every check by hand or by script runs on a copy of the desk of its own (the test-desk skill,
-`.claude/scripts/testdesk.ps1`): port 5081, folders of its own, no box, outputs on loopback. Why:
+`.claude/scripts/testdesk.ps1`): port 5081, folders of its own, no box, outputs on loopback, and its Art-Net and
+sACN sent to ports of their own (6457, 5571; its simulated node and receiver take `--port` with them), since the
+owner's desk takes other consoles' light in at 6454 and 5568 (its inputs, 2026-12-22). Why:
 
 - 2026-11-18 a check script ran against the desk the owner had open, with a real box and light connected and
   their project unsaved: it pressed Clear, set levels and overwrote memories and notes. A check that is harmless

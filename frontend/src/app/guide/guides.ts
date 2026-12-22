@@ -488,6 +488,7 @@ const SETTINGS_GUIDES: readonly Guide[] = [
           'SetOutputs',
           [{ kind: 'artnet', target: '127.0.0.3', ports: [{ universe: 2, address: 0 }] }],
         ],
+        ['SetInputs', [{ kind: 'sacn', address: 1, universe: 1 }]],
       ],
       // a box and a node of the simulators (sim.cmd), at the addresses of a network
       texts: [
@@ -549,6 +550,12 @@ const SETTINGS_GUIDES: readonly Guide[] = [
         frame: true,
         title: 'Add an output',
         text: 'An Art-Net node, sACN, a DMX USB Pro or an Open DMX, and its ports.',
+      },
+      {
+        target: 'lm-inputs-section',
+        frame: true,
+        title: 'Inputs from other consoles',
+        text: 'Art-Net or sACN of a house desk, mixed in: the higher level wins.',
       },
     ],
   },

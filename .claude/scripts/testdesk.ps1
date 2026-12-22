@@ -56,6 +56,10 @@ $arguments = @(
     '--Timecode:Bind=127.0.0.1',
     '--Timecode:ArtNetPort=6455',
     '--Outputs:ArtNetReplyPort=0',
+    # its Art-Net and sACN go to ports of their own: the owner's desk takes other consoles' light in at 6454 and 5568
+    '--Outputs:ArtNetPort=6457',
+    '--Outputs:SacnPort=5571',
+    '--Inputs:SacnPort=5569',
     '--Sound:Output=none'
 ) + $Extra
 $process = Start-Process -FilePath $exe -ArgumentList $arguments -WorkingDirectory (Split-Path $exe) -WindowStyle Hidden `

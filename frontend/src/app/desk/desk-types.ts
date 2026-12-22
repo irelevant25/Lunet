@@ -874,6 +874,34 @@ export interface OutputView {
   detail: string;
 }
 
+/**
+ * An input of the project (InputPlan there): what another console, a house desk or a guest's, sends by Art-Net or sACN
+ * into a universe of the project, where it mixes with the desk's own light, the higher level wins.
+ */
+export interface InputPlan {
+  kind: InputKind;
+  /** Art-Net: the 15-bit Port-Address (Net, Sub-Net, Universe). sACN: the universe, 1 to 63999. */
+  address: number;
+  /** The universe of the project it goes into. */
+  universe: number;
+}
+
+export type InputKind = 'artnet' | 'sacn';
+
+/** The most inputs a project can have. */
+export const MAX_INPUTS = 16;
+
+/** An input as the Outputs tab shows it: whether levels come, and from whom. */
+export interface InputView {
+  plan: InputPlan;
+  /** True while levels come (a sender quiet for 2.5 s, sACN, or 4 s, Art-Net, is gone). */
+  receiving: boolean;
+  /** Who sends, or sent last: an address, for sACN with the sender's name ("House (192.0.2.5)"); null before any came. */
+  from: string | null;
+  /** Why nothing can come, "UDP port 5568 of sACN cannot be used: ..."; null while it can. */
+  problem: string | null;
+}
+
 /** An Art-Net node that answered the search of the Outputs window. */
 export interface FoundNode {
   ip: string;

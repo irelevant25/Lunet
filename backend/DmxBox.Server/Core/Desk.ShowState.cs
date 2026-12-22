@@ -102,13 +102,26 @@ internal partial class Desk
         if (_exitSeconds <= 0)
             return;
 
-        byte factor = (byte)Math.Round((1 - Math.Clamp((now - _exitStart) / _exitSeconds, 0, 1)) * MaxLevel);
+        byte factor = GoOutShare(now);
         bool[] attribute = _roles.Attribute;
         for (int channel = 0; channel < output.Length; channel++)
         {
             if (!attribute[channel])
                 output[channel] = Scale(output[channel], factor);
         }
+    }
+
+    // Call with the lock held. How much of the light is left as the desk program ends with a fade: 255 while it does not.
+    private byte GoOutShare(double now)
+    {
+        return _exitSeconds <= 0 ? (byte)MaxLevel : (byte)Math.Round((1 - Math.Clamp((now - _exitStart) / _exitSeconds, 0, 1)) * MaxLevel);
+    }
+
+    // Call with the lock held. How much of the light is through while it comes back in after a restart: 255 while it does
+    // not come back.
+    private byte ComeBackShare(double now)
+    {
+        return ComingBack(now) ? (byte)Math.Round(Math.Clamp((now - _comeBackStart) / _comeBackSeconds, 0, 1) * MaxLevel) : (byte)MaxLevel;
     }
 
     // Call with the lock held. True while the light comes back in (ReleaseOutput).
@@ -124,7 +137,7 @@ internal partial class Desk
         if (!ComingBack(now))
             return;
 
-        byte factor = (byte)Math.Round(Math.Clamp((now - _comeBackStart) / _comeBackSeconds, 0, 1) * MaxLevel);
+        byte factor = ComeBackShare(now);
         bool[] attribute = _roles.Attribute;
         for (int channel = 0; channel < output.Length; channel++)
         {

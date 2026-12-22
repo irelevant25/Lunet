@@ -64,6 +64,9 @@ public sealed class SacnSender
     private readonly byte[] _name = new byte[NameLength];
     private readonly Dictionary<int, byte> _sequences = [];
 
+    /// <summary>The source's CID, as it was given.</summary>
+    public Guid Cid { get; }
+
     /// <summary>Prepares a source. Nothing is sent until <see cref="Send"/>.</summary>
     /// <param name="cid">The source's CID, the same every time the program runs.</param>
     /// <param name="sourceName">The name receivers show for the source, at most 63 bytes of UTF-8; longer is cut.</param>
@@ -72,6 +75,7 @@ public sealed class SacnSender
         ArgumentNullException.ThrowIfNull(sourceName);
 
         // The CID goes into the packet in the order UUIDs are written in: big-endian.
+        Cid = cid;
         _cid = cid.ToByteArray(bigEndian: true);
         byte[] name = Encoding.UTF8.GetBytes(sourceName);
         name.AsSpan(0, Math.Min(name.Length, NameLength - 1)).CopyTo(_name);

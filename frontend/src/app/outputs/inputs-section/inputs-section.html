@@ -1,0 +1,111 @@
+<section aria-labelledby="inputs-title">
+  <h4 id="inputs-title">Inputs from other consoles</h4>
+  <p class="hint">
+    Another console's Art-Net or sACN, each into a universe of the project: the higher level wins, and Black out
+    darkens it too. The project keeps this list.
+  </p>
+
+  @if (views().length > 0) {
+    <ul aria-label="The inputs of the project, and the universe each goes into">
+      @for (view of views(); track $index; let index = $index) {
+        <li>
+          <span class="kind" [class]="view.plan.kind">{{ kindLabel(view.plan.kind) }}</span>
+          <span class="comes together">
+            @if (view.plan.kind === 'artnet') {
+              <span>Port-Address</span>
+              <span class="together fields">
+                <input
+                  lmNumberField="whole"
+                  min="0"
+                  [max]="partMax('net')"
+                  [value]="part(view.plan, 'net')"
+                  [disabled]="locked()"
+                  [attr.aria-label]="'Net of ' + said(view.plan)"
+                  (change)="onPart(index, 'net', $event)"
+                />:<input
+                  lmNumberField="whole"
+                  min="0"
+                  [max]="partMax('subNet')"
+                  [value]="part(view.plan, 'subNet')"
+                  [disabled]="locked()"
+                  [attr.aria-label]="'Sub-Net of ' + said(view.plan)"
+                  (change)="onPart(index, 'subNet', $event)"
+                />:<input
+                  lmNumberField="whole"
+                  min="0"
+                  [max]="partMax('universe')"
+                  [value]="part(view.plan, 'universe')"
+                  [disabled]="locked()"
+                  [attr.aria-label]="'Universe of the Port-Address of ' + said(view.plan)"
+                  (change)="onPart(index, 'universe', $event)"
+                />
+              </span>
+            } @else {
+              <span>Universe</span>
+              <input
+                class="wide"
+                lmNumberField="whole"
+                min="1"
+                [max]="maxUniverse"
+                [value]="view.plan.address"
+                [disabled]="locked()"
+                [attr.aria-label]="'Universe of ' + said(view.plan)"
+                (change)="onSacnUniverse(index, $event)"
+              />
+            }
+          </span>
+          <span class="into together">
+            <span aria-hidden="true">into</span>
+            <select
+              [disabled]="locked()"
+              [attr.aria-label]="'The universe of the project ' + said(view.plan) + ' goes into'"
+              (change)="onUniverse(index, $event)"
+            >
+              @for (universe of universeChoices(view.plan); track universe) {
+                <option [value]="universe" [selected]="universe === view.plan.universe">
+                  U{{ universe }}{{ universe > store.universes() ? ' (not in the project)' : '' }}
+                </option>
+              }
+            </select>
+          </span>
+          <span class="said">
+            <span class="state" [class.on]="view.receiving" [class.fault]="view.problem !== null">
+              <span class="light" aria-hidden="true"></span>
+              {{ view.problem ? 'Cannot listen' : view.receiving ? 'Receiving' : 'Quiet' }}
+            </span>
+            <small>{{ detail(view) }}</small>
+          </span>
+          <button
+            type="button"
+            class="remove"
+            [disabled]="locked()"
+            [attr.aria-label]="'Take out ' + said(view.plan)"
+            [title]="'Take out ' + said(view.plan)"
+            (click)="remove(index)"
+          >
+            ✕
+          </button>
+        </li>
+      }
+    </ul>
+  }
+
+  <div class="add">
+    <label for="input-kind">Add an input</label>
+    <select id="input-kind" [disabled]="locked() || full()" (change)="onAddKind($event)">
+      <option value="artnet" [selected]="addKind() === 'artnet'">Art-Net</option>
+      <option value="sacn" [selected]="addKind() === 'sacn'">sACN (E1.31)</option>
+    </select>
+    <button lmLamp type="button" tone="system" [disabled]="locked() || full()" (click)="add()">Add</button>
+  </div>
+  @if (full()) {
+    <p class="hint" role="status">A project has {{ maxInputs }} inputs at most.</p>
+  }
+
+  @for (remark of remarks(); track remark) {
+    <p class="remark"><span aria-hidden="true">⚠</span> {{ remark }}</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+</section>

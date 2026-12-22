@@ -91,6 +91,9 @@ internal sealed class NetworkOutputs : IDisposable
     // the first sACN packet goes out.
     private SacnSender Sacn => _sacnSender ??= new SacnSender(SacnSource.Cid(_settings.CidFile, _logger), AppInfo.Name);
 
+    /// <summary>The desk's CID as an sACN source once it sent sACN; null before. Any thread.</summary>
+    public Guid? SacnCid => _sacnSender?.Cid;
+
     /// <summary>The outputs to play from the next round on: those of the project that go over the network. Any thread.</summary>
     /// <param name="plans">Art-Net and sACN outputs; others are left out.</param>
     public void Play(OutputPlan[] plans)

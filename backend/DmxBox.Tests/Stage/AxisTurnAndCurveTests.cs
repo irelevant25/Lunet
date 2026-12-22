@@ -87,6 +87,18 @@ public sealed class AxisTurnAndCurveTests
     }
 
     [Fact]
+    public void ATimedPositionPresetOnATurnedHeadStartsWhereTheHeadPoints()
+    {
+        // before, the preset's faders started from what went out, turned round already: the head jumped to its mirror
+        _desk.SetStage(EffectRuleTests.Plan(EffectRuleTests.Spot() with { PanInvert = true }));
+        _desk.SetChannel(Pan, 50);
+        int[] before = Head();
+
+        _desk.GiveLights([5], ConsolePreset.PositionKind, [Pan], [200], 2);
+        Assert.Equal(before, Head());
+    }
+
+    [Fact]
     public void TheFileKeepsThemAsVersion29()
     {
         var light = EffectRuleTests.Spot() with { PanInvert = true, SwapPanTilt = true, Curves = [new ChannelCurve(5, ChannelCurve.Floor, 5)] };

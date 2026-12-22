@@ -329,8 +329,10 @@ internal sealed partial class Desk
     /// that light (Desk.Effects.cs). Then each light is held to its limit, the master scales the
     /// result, and blackout makes it dark. The attributes of the lights (a pan, a tilt) come from
     /// the fader that took them last, untouched by all of that, see Desk.Attributes.cs; a movement
-    /// effect moves a head from there. Last of all a pan or a tilt with limits of its light stays
-    /// between them (<see cref="StageLight.PanLow"/>).
+    /// effect moves a head from there. A pan or a tilt with limits of its light stays between them
+    /// (<see cref="StageLight.PanLow"/>). Then a head's turns and the curves of the channels, what
+    /// other consoles send (the inputs, highest wins, their light through the master and Black out
+    /// too), and last of all the parked channels.
     /// </summary>
     /// <returns>A level for every channel of the project's universes; channel 1 is at index 0.</returns>
     public byte[] GetOutput()
@@ -338,57 +340,18 @@ internal sealed partial class Desk
         lock (_lock)
         {
             double now = Now;
-            (HashSet<Fader> up, HashSet<Fader> down) = SoloFaders();
-            EffectFrame? effects = EffectFrameAt(now, down);
-            byte[] output;
-            if (up.Count > 0)
-            {
-                // Only the held keys shine: the effects give no light, but heads still move.
-                output = SoloUpOutput(up, now);
-            }
-            else
-            {
-                output = FadersOutput(now, down);
-                effects?.PutLight(output, touched: null);
+            byte[] output = OwnOutput(now);
 
-                // A channel held with SOLO DOWN is dark, whatever holds it up, an effect too.
-                foreach (Fader fader in down.Where(fader => fader.Channel))
-                    output[fader.Number - 1] = 0;
-            }
-
-            FinishLight(output, now);
-            if (_roles.AttributeParts.Length > 0)
-                PutAttributes(output, now, down);
-            GlideCues(output, now);
-
-            effects?.PutAttributes(output, touched: null);
-
-            // a light that has only its shutter to go dark by (a scanner, a discharge head): Black out, and the master at
-            // zero, close it; where it points and its wheels stay (the owner's word, 2026-12-22)
-            if ((_blackout && BlackoutFactor(now) == 0) || _master == 0)
-            {
-                foreach (ShutterRule shutter in _roles.Shutters)
-                {
-                    if (shutter.Channel < output.Length)
-                        output[shutter.Channel] = shutter.Closed;
-                }
-            }
-
-            ComeBack(output, now);
-            GlideBack(output, now);
-            GoOut(output, now);
-
-            // last of all: a pan or a tilt held between limits of its light stays there, whatever moved it; and a parked
-            // channel stays at its level, whatever the rest did
-            foreach (AxisLimit limit in _roles.AxisLimits)
-                limit.Apply(output);
-
-            // then a head's pan and tilt as its own channels take them (turned round, swapped), and the curves of the
+            // a head's pan and tilt as its own channels take them (turned round, swapped), and the curves of the
             // channels: what the desk gives stays the desk's own until here, so movements start from where heads point
             foreach (AxisTurn turn in _roles.AxisTurns)
                 turn.Apply(output);
             foreach (CurveRule curve in _roles.Curves)
                 curve.Apply(output);
+
+            // what other consoles send by Art-Net or sACN (the project's inputs), highest wins, their light through the
+            // master and Black out as the desk's own; and last of all a parked channel, which stays at its level
+            PutInputs(output, now);
             foreach ((int channel, byte level) in _parked)
             {
                 if (channel < output.Length)
@@ -397,6 +360,59 @@ internal sealed partial class Desk
 
             return output;
         }
+    }
+
+    // Call with the lock held. What the desk itself gives now, in its own terms: the light of the faders, the memories,
+    // the stack and the sequences with the effects, the master and Black out, the attributes, the glides, and the
+    // limits of pan and tilt; before a head's turns, the curves, the inputs and the parked channels. A glide and a
+    // timed preset start from here, so that a turned head or another console's light is no start of the desk's own.
+    private byte[] OwnOutput(double now)
+    {
+        (HashSet<Fader> up, HashSet<Fader> down) = SoloFaders();
+        EffectFrame? effects = EffectFrameAt(now, down);
+        byte[] output;
+        if (up.Count > 0)
+        {
+            // Only the held keys shine: the effects give no light, but heads still move.
+            output = SoloUpOutput(up, now);
+        }
+        else
+        {
+            output = FadersOutput(now, down);
+            effects?.PutLight(output, touched: null);
+
+            // A channel held with SOLO DOWN is dark, whatever holds it up, an effect too.
+            foreach (Fader fader in down.Where(fader => fader.Channel))
+                output[fader.Number - 1] = 0;
+        }
+
+        FinishLight(output, now);
+        if (_roles.AttributeParts.Length > 0)
+            PutAttributes(output, now, down);
+        GlideCues(output, now);
+
+        effects?.PutAttributes(output, touched: null);
+
+        // a light that has only its shutter to go dark by (a scanner, a discharge head): Black out, and the master at
+        // zero, close it; where it points and its wheels stay (the owner's word, 2026-12-22)
+        if ((_blackout && BlackoutFactor(now) == 0) || _master == 0)
+        {
+            foreach (ShutterRule shutter in _roles.Shutters)
+            {
+                if (shutter.Channel < output.Length)
+                    output[shutter.Channel] = shutter.Closed;
+            }
+        }
+
+        ComeBack(output, now);
+        GlideBack(output, now);
+        GoOut(output, now);
+
+        // a pan or a tilt held between limits of its light stays there, whatever moved it
+        foreach (AxisLimit limit in _roles.AxisLimits)
+            limit.Apply(output);
+
+        return output;
     }
 
     // Call with the lock held. The light the faders give, highest wins: the channel faders, the

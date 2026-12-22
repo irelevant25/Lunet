@@ -676,6 +676,26 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   that changed, whole once a second (every 30th round) so a page that missed one has it then; the channel faders
   of a round go in one message when more than one moved; a level from the Memories table goes alone, not as the
   whole desk; undo shares the looks that did not change.
+- **Inputs from other consoles (O17, the review's own way: "an input per universe from Art-Net or sACN, highest wins
+  with the desk's own output"); the owner's word 2026-12-22: Black out takes them down too, and any sender counts:**
+  an input comes as a Port-Address or an sACN universe and goes into a universe of the project; 16 at most. Highest
+  wins on every channel, attributes too; the light of an input goes through the master, Black out (and the box's
+  button), the light coming back after a restart and the fade as Lunet ends, as the desk's own does, so Black out
+  always makes the stage dark; attributes come as they are; a shutter Black out closes stays closed; a parked channel
+  stays parked; the desk's rules of its own lights (limits, tops, turns, curves) do not apply to another console's
+  light. Any device that sends to an input's address counts, LAN lit or not, as at a node; the line shows who; Allow
+  on the LAN tab lets sACN's 5568 in too. A sender quiet for 2.5 s (sACN, E1.31's own time) or 4 s (Art-Net) is let go
+  and its light with it, not held; of several sACN senders the highest priority counts. Record, Update, a button from
+  the stage and the pages' views (Main, Stage, 3D) show and take the desk's own light only; a glide and a timed preset
+  start from the desk's own output (before turns, curves and inputs); the Monitor of an output shows the mix. The
+  desk's own sACN (by its CID) and Art-Net from this PC to a Port-Address the project sends are not taken in. They are
+  the rig's, as the outputs: New keeps them, they change while live, Export and Import carry them in the outputs part;
+  the file says version 30. A new input takes the first free address of its kind and the first universe no input goes
+  into; its address and universe change on its line; on a phone each input is a block of four lines.
+
+- **H1 and the last part of H9 (the owner's word, 2026-12-22):** a soft start on the OUT of boxes 3 and 4 and a 1 MΩ
+  resistor between the two grounds are not drawn into boxes 0 to 4; they belong to the next design of a box. The
+  clock (T5): a 1 ms timer of Windows while something moves, still 30 ticks a second.
 
 ## Waiting for the owner
 

@@ -22,7 +22,7 @@ and up, for lights on a plan), `height`, `texts` (what a field shows), `words` (
 4. Levels carry over between pictures on one desk: views that show levels (Main, Memories) each get a freshly
    started test desk.
 5. Outputs and RDM need the simulated box and Art-Net node running (`sim.cmd dmxbox --lights 5`,
-   `sim.cmd artnet`, both with `--folder <scratch>/desk/Simulators`); every other picture is made without them,
+   `sim.cmd artnet --port 6457`, both with `--folder <scratch>/desk/Simulators`; the test copy sends Art-Net to 6457); every other picture is made without them,
    or the top bar's count of outputs shows them.
 
 ## Mask, then look

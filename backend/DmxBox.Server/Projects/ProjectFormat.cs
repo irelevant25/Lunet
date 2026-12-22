@@ -159,21 +159,25 @@ namespace DmxBox.Server.Projects;
 /// "tiltInvert", "swapPanTilt"), a channel of a light with a curve ("curves": a switch or a floor), or a cue of the stack
 /// that goes with the cue before ("with"). An older program would send them as they are, or play such a cue on a GO of
 /// its own, so a project with any of it says version 29.
+/// Version 30 has inputs ("inputs": what another console sends by Art-Net or sACN, each into a universe of the project,
+/// where it mixes with the desk's light, highest wins). An older program would lose them at the next save, so a project
+/// with any says version 30.
 /// </remarks>
 internal static partial class ProjectFormat
 {
     /// <summary>What a project file says it is, in its "format".</summary>
     public const string FormatName = "lumenet-project";
 
-    // The newest version this program reads, and the one it writes for a project with a head turned round or a channel
-    // with a curve (see the remarks). Version 28 has a cue with a text of its own; version 27 has a cue whose heads glide; version 26 has an effect that begins on the next beat or cycle; version 25 has the rig in 3D; version 24 has a head that rests at a home of its own; version 23 has a muted step of a sequence; version 22 has a kind of light with a channel that gives light only up to a value of its own; version 21 has a light whose pan or tilt is
+    // The newest version this program reads, and the one it writes for a project with inputs (see the remarks). Version 29
+    // has a head turned round or a channel with a curve; version 28 has a cue with a text of its own; version 27 has a cue whose heads glide; version 26 has an effect that begins on the next beat or cycle; version 25 has the rig in 3D; version 24 has a head that rests at a home of its own; version 23 has a muted step of a sequence; version 22 has a kind of light with a channel that gives light only up to a value of its own; version 21 has a light whose pan or tilt is
     // held between limits, or presets on the console. Version 20 has a console page of its own size; version 19 has a light at no place or at several of the plan; version 18 has an effect on the beat; version 17 has a sound louder than its file; version 16 has a layer of an effect that is switched off; version 15 an effect of Effects 2; version 14 more than 8 universes
     // or a memory, an effect or a sound numbered beyond 128, 64 and 64; version 13 an Open DMX USB, a console's
     // Sound to light, a button of the beat or a clock without its click or hold; version 12 a console; version 11
     // muted cues; version 10 cues at moments of sounds; version 9 sounds; version 8 sequences that add, release
     // or play effects; version 7 effects; version 6 a stack with steps that add or release; version 5 the
     // universes and the boxes.
-    private const int CurrentVersion = 29;
+    private const int CurrentVersion = 30;
+    private const int VersionWithTurns = 29;
     private const int VersionWithTexts = 28;
     private const int VersionWithMoves = 27;
     private const int VersionWithBegins = 26;
@@ -256,7 +260,9 @@ internal static partial class ProjectFormat
         bool texts = project.Stack.Any(step => step.Step.Text is not null);
         bool turns = project.Stage?.Lights.Any(light => light.HasAxisTurns || light.Curves.Length > 0) == true
             || project.Stack.Any(step => step.Step.With);
-        int version = turns ? CurrentVersion
+        bool inputs = project.Inputs.Length > 0;
+        int version = inputs ? CurrentVersion
+            : turns ? VersionWithTurns
             : texts ? VersionWithTexts
             : moves ? VersionWithMoves
             : version26 ? VersionWithBegins
@@ -294,6 +300,7 @@ internal static partial class ProjectFormat
                 ? null
                 : project.Boxes.Select(box => new ProjectFileBox { Address = box.Address, Universes = [.. box.Universes] }).ToList<ProjectFileBox?>(),
             Outputs = project.Outputs.Length == 0 ? null : project.Outputs.Select(FileOutput).ToList<ProjectFileOutput?>(),
+            Inputs = inputs ? project.Inputs.Select(input => new ProjectFileInput { Kind = input.Kind, Address = input.Address, Universe = input.Universe }).ToList<ProjectFileInput?>() : null,
             Notes = project.Notes.Length == 0 ? null : project.Notes,
             Memories = [],
             ChannelNotes = NotesThatAreNotEmpty(project.ChannelNotes),
@@ -373,6 +380,7 @@ internal static partial class ProjectFormat
             Universes = universes,
             Boxes = BoxesOf(file.Boxes),
             Outputs = OutputsOf(file.Outputs),
+            Inputs = InputsOf(file.Inputs),
             MemoryIndependents = MemoryIndependentsOf(file.MemoryIndependents, version),
             Sequences = SequencesOf(file.Sequences, looks),
             Effects = EffectsOf(file.Effects),

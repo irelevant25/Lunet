@@ -122,6 +122,12 @@ internal sealed class OutputNetwork : BackgroundService
     /// <summary>What each output sent last, for the monitor of the Outputs tab.</summary>
     public OutputMonitor Monitor { get; }
 
+    /// <summary>
+    /// The desk's CID as an sACN source once it sent sACN, null before: the inputs pass over what comes from it, the
+    /// desk's own sACN heard again. Any thread.
+    /// </summary>
+    public Guid? SacnCid => _network.SacnCid;
+
     /// <summary>The outputs as the Outputs window shows them, in the project's order, each with its state.</summary>
     public OutputView[] Outputs => _views;
 

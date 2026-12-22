@@ -35,6 +35,7 @@ export interface DeskHubMethods {
   GetConsoleClocks(): ConsoleClock[];
   GetEffects(): Effect[];
   GetHistory(): HistoryState;
+  GetInputs(): InputView[];
   GetLanAccess(): LanState;
   GetLanDevices(): LanDeviceView[];
   GetLanReach(): LanReach;
@@ -113,6 +114,7 @@ export interface DeskHubMethods {
   SetEffectControl(number: number, control: string, value: number): EffectPlayback;
   SetEffectIndependent(index: number, effect: number): void;
   SetIndependent(index: number, channel: number): void;
+  SetInputs(inputs: readonly InputPlanSent[]): void;
   SetLanAccess(on: boolean): void;
   SetLanAddress(address: string | null): void;
   SetLanPassword(password: string): void;
@@ -695,6 +697,29 @@ export interface HistoryState {
 export interface ImportAnswer {
   readonly project: ProjectInfo;
   readonly report: string[];
+}
+
+export interface InputPlan {
+  readonly kind: string;
+  readonly address: number;
+  readonly universe: number;
+  readonly said: string;
+  readonly identity: string;
+}
+
+export interface InputPlanSent {
+  readonly kind: string;
+  readonly address: number;
+  readonly universe: number;
+  readonly said?: string;
+  readonly identity?: string;
+}
+
+export interface InputView {
+  readonly plan: InputPlan;
+  readonly receiving: boolean;
+  readonly from: string | null;
+  readonly problem: string | null;
 }
 
 export interface LanDeviceView {
