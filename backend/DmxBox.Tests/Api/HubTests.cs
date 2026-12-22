@@ -1253,6 +1253,45 @@ public sealed class HubTests
     // The next message of the server with this name. What undo and redo would do comes along with
     // many changes; a test that does not ask for it by name passes over it, the others see it in
     // its place.
+    [Fact]
+    public async Task AButtonFromTheStageKeepsTheLookOnStageInAMemoryAndTheConsoleAsOneStep()
+    {
+        await using TestServer server = await TestServer.StartAsync();
+        await using HubClient ui = await server.ConnectAsync();
+        await using HubClient other = await server.ConnectAsync();
+
+        await ui.InvokeAsync("SetChannel", 2, 90);
+        var console = new
+        {
+            pages = new object[]
+            {
+                new
+                {
+                    name = "Looks",
+                    controls = new object[]
+                    {
+                        new { id = 1, kind = "button", x = 1, y = 1, width = 1, height = 1, targets = new object[] { new { kind = "memory", number = 7 } } },
+                    },
+                },
+            },
+        };
+        await ui.InvokeAsync("StoreStageLook", 7, "Stage look", console);
+
+        // every page hears of the console, and of the desk (the memory, its name)
+        HubMessage message = await other.NextMessageAsync();
+        while (message.Name != "ConsoleChanged")
+            message = await other.NextMessageAsync();
+        Assert.Equal(1, message.Arguments[0].GetProperty("pages")[0].GetProperty("controls").GetArrayLength());
+        Assert.Equal("""{"undo":"the look on stage into memory 7","redo":null}""", (await ui.InvokeAsync("GetHistory")).GetRawText());
+        int[] look = Numbers((await ui.InvokeAsync("GetMemories")).GetProperty("7"));
+        Assert.Equal([0, 90, 0], look[..3]);
+
+        // one Undo takes both back
+        await ui.InvokeAsync("Undo");
+        Assert.False((await ui.InvokeAsync("GetMemories")).TryGetProperty("7", out _));
+        Assert.Equal(0, (await ui.InvokeAsync("GetConsole")).GetProperty("pages").GetArrayLength());
+    }
+
     private static async Task<HubMessage> NextAsync(HubClient ui, string expectedName)
     {
         HubMessage message = await ui.NextMessageAsync();

@@ -639,6 +639,14 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   chosen one moved puts them all at its level (not each by as much: "set together"); a touch screen without a
   keyboard has no way to choose them yet. A sequence's block edge drags the wait in tenths, at the scale the drag
   began with.
+- **The console's Edit and a button from the stage (W14, as the owner picked it: "Edit: move and copy", "Button from
+  the stage"; not the master of all effects, colors by name, nor the sound comforts), decided here:** Ctrl or Shift
+  and a click choose several controls; they move, copy, go to another page and are deleted together, as they lie to
+  each other, where all have room (on another page where they stood first); a moved control takes its page along to be
+  shown, a copied one leaves the page as it is. A copied page comes right after it, named "… copy". Button from stage
+  keeps the look on stage (faders, memories, stack, sequences, attributes and presets; no effects, no master or Black
+  out, no SOLO) in the first free memory as "Stage look N", and adds a button (toggle) that plays it, one step of
+  Undo for both.
 - **Earlier versions (F13), decided here:** the last three versions of each project, in "Earlier versions" beside its
   file (the review's own suggestion), set aside as the new file takes their place; the Earlier tab of Load brings one
   back as its project, not saved, so that Save makes it the project again.

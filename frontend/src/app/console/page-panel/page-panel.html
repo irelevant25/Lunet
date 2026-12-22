@@ -58,6 +58,16 @@
     <button
       lmLamp
       type="button"
+      tone="copy"
+      title="A copy of the page with its controls, right after it"
+      [disabled]="pages() >= maxPages"
+      (click)="copiedPage.emit()"
+    >
+      Copy
+    </button>
+    <button
+      lmLamp
+      type="button"
       tone="delete"
       title="Takes the page away with its controls (Undo brings it back)"
       (click)="removed.emit()"
@@ -73,13 +83,24 @@
         {{ kind.name }}
       </button>
     }
+    <button
+      lmLamp
+      type="button"
+      tone="system"
+      class="kind"
+      title="A button that brings back the look on stage now: the look goes into the first free memory, and the button plays it"
+      (click)="fromStage.emit()"
+    >
+      Button from stage
+    </button>
   </div>
   @if (message()) {
     <p class="message" role="status">{{ message() }}</p>
   }
   <p class="hint">
     A new control comes to the first place with room. Drag a control to move it, its corner to make
-    it bigger or smaller; a click shows its settings.
+    it bigger or smaller; a click shows its settings. Ctrl or Shift and a click choose several, to move,
+    copy or send them to another page together.
   </p>
 }
 <button

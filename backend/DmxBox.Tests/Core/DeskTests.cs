@@ -185,6 +185,26 @@ public sealed class DeskTests
     }
 
     [Fact]
+    public void TheLookOnStageGoesIntoAMemoryBeforeTheMasterAndWithoutEffects()
+    {
+        var desk = new Desk(new ManualTime());
+        Store(desk, memory: 2, (Channel: 3, Level: 200));
+        desk.SetChannel(1, 100);
+        desk.SetMemoryLevel(2, 128); // half: channel 3 at 100
+        desk.SetMaster(0);           // the master and Black out do not count
+        desk.SetBlackout(true);
+
+        desk.StoreLookOnStage(5);
+        Assert.Equal([100, 0, 100, 0], Looks(desk)[4]![..4]);
+        Assert.True(desk.GetState().MemoryStored[4]);
+
+        // while the stack is live nothing that is stored changes
+        desk.AddStackStep(new Step("channel", 1, 255, 0, 0, 0));
+        desk.SetStackLive(true);
+        Assert.Throws<DeskException>(() => desk.StoreLookOnStage(6));
+    }
+
+    [Fact]
     public void OutputCounterMovesWithEveryChangeThatCanAlterTheOutput()
     {
         var desk = new Desk();

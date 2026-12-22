@@ -2142,16 +2142,23 @@ output: + and - change its tempo, S gives silence.
 **Edit** shows the squares of the grid and a panel at the right. It goes off when the stack goes live, also from
 another device: the controls play again at once (the console is not changed while the stack is live). With no control chosen, the panel has the
 page shown: its name, its **Grid** (squares across and down, 1 to 32 across and 1 to 20 down), **←** and
-**→** to move it among the pages, **Del** to take it away (one with controls after a question), **+ Page** for
-a new one, and under **Add** the kinds of controls; a new one comes to the first place with room. A page is
+**→** to move it among the pages, **Copy** for a copy of it with its controls right after it ("Opener copy"),
+**Del** to take it away (one with controls after a question), **+ Page** for a new one, and under **Add** the kinds
+of controls; a new one comes to the first place with room. **Button from stage**, the last of them, keeps the look
+on stage now (the light the faders, the memories, the stack and the sequences give, and where every light points
+and what color it has, before the master and Black out; effects cannot be kept in a look) in the first free memory,
+named "Stage look" and its number, and puts a button that plays it on the page: one step of Undo for both. A page is
 no smaller than its controls reach: to make it narrower or lower, move them first (the panel says how far they
 reach). More squares make each of them smaller, fewer make them bigger; a new page has the grid of the page
 shown. A project with a page of another grid than 16 by 10 says version 20 in its file, which an older Lunet
 does not open. A drag moves a
 control (only where there is room), the corner of the chosen one makes it bigger or smaller, and a click shows
 its settings in the panel: label, color, what it drives and what its kind has besides. **Copy** makes another
-like it, **Del** takes it away, and Undo brings back what was changed. The arrow keys move the chosen control
-a square. While the stack is live the console cannot be laid out, as nothing that is stored can change; it can
+like it, **Del** takes it away, **To page** with **Move** or **Copy** takes it (or a copy of it) to another page,
+where it stood when there is room there, else to the first place with room; and Undo brings back what was changed.
+The arrow keys move the chosen control a square. **Ctrl** or **Shift** and a click choose several controls (a click
+on a chosen one with them takes it out again): the panel then says how many, a drag of one of them or the arrow keys
+move them all where all have room, and Copy, Del and To page work on all of them, as they lie to each other. While the stack is live the console cannot be laid out, as nothing that is stored can change; it can
 always be played.
 
 ### On a tablet and a phone

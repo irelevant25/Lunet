@@ -502,6 +502,8 @@
   <lm-control-keys [control]="control()" />
 }
 
+<lm-to-page [pages]="pages()" [index]="index()" (sent)="sent.emit($event)" />
+
 <div class="footer">
   <button
     lmLamp

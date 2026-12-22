@@ -97,53 +97,59 @@
             ></span>
           }
         }
+        <!-- In Edit a control is something to place: what it drives is inert, and a key over it (.handle) takes the
+             keyboard and says what it is; the pointer goes to the place itself. -->
         @for (control of controls(); track control.id) {
           <div
             class="place"
             [style.grid-area]="area(control)"
-            [class.chosen]="editing() && selected() === control.id"
-            [attr.tabindex]="editing() ? 0 : null"
-            [attr.role]="editing() ? 'button' : null"
-            [attr.aria-label]="
-              editing() ? 'Move or set up: ' + (control.label || control.kind) : null
-            "
+            [class.chosen]="editing() && chosenIds().has(control.id)"
             (pointerdown)="onControlDown($event, control)"
-            (keydown)="onControlKey($event, control)"
           >
             @switch (control.kind) {
               @case ('button') {
-                <lm-console-button [control]="control" [editing]="editing()" />
+                <lm-console-button [control]="control" [editing]="editing()" [inert]="editing()" />
               }
               @case ('matrix') {
-                <lm-console-matrix [control]="control" [editing]="editing()" />
+                <lm-console-matrix [control]="control" [editing]="editing()" [inert]="editing()" />
               }
               @case ('slider') {
-                <lm-console-slider [control]="control" [editing]="editing()" />
+                <lm-console-slider [control]="control" [editing]="editing()" [inert]="editing()" />
               }
               @case ('knob') {
-                <lm-console-knob [control]="control" [editing]="editing()" />
+                <lm-console-knob [control]="control" [editing]="editing()" [inert]="editing()" />
               }
               @case ('pad') {
-                <lm-console-pad [control]="control" [editing]="editing()" />
+                <lm-console-pad [control]="control" [editing]="editing()" [inert]="editing()" />
               }
               @case ('clock') {
-                <lm-console-clock [control]="control" [editing]="editing()" />
+                <lm-console-clock [control]="control" [editing]="editing()" [inert]="editing()" />
               }
               @case ('music') {
-                <lm-console-music [control]="control" [editing]="editing()" />
+                <lm-console-music [control]="control" [editing]="editing()" [inert]="editing()" />
               }
               @case ('stage') {
-                <lm-console-stage [control]="control" [editing]="editing()" />
+                <lm-console-stage [control]="control" [editing]="editing()" [inert]="editing()" />
               }
               @case ('label') {
                 <span
                   [class]="'label size-' + control.size"
                   [style.color]="control.color || null"
+                  [inert]="editing()"
                   >{{ control.label }}</span
                 >
               }
             }
-            @if (editing() && selected() === control.id && control.kind !== 'matrix') {
+            @if (editing()) {
+              <button
+                type="button"
+                class="handle"
+                [attr.aria-label]="'Move or set up: ' + (control.label || control.kind)"
+                [attr.aria-pressed]="chosenIds().has(control.id)"
+                (keydown)="onControlKey($event, control)"
+              ></button>
+            }
+            @if (editing() && selected() === control.id && !several() && control.kind !== 'matrix') {
               <span
                 class="grip"
                 title="Drag to make it bigger or smaller"
@@ -170,16 +176,30 @@
   </div>
 
   @if (editing()) {
-    @if (chosen(); as control) {
+    @if (several()) {
+      <lm-several-panel
+        [count]="chosenIds().size"
+        [pages]="pageNames()"
+        [index]="pageIndex()"
+        [message]="message()"
+        (copied)="copyChosen()"
+        (removed)="removeChosen()"
+        (sent)="sendToPage($event)"
+        (closed)="closeChosen()"
+      />
+    } @else if (chosen(); as control) {
       <lm-control-panel
         [control]="control"
         [page]="page()!"
+        [pages]="pageNames()"
+        [index]="pageIndex()"
         [groups]="groups()"
         [soundToLights]="soundToLights()"
         (changed)="change($event)"
         (copied)="copy(control)"
         (removed)="remove(control)"
-        (closed)="selected.set(null)"
+        (sent)="sendToPage($event)"
+        (closed)="closeChosen()"
         (groupAsked)="askGroup()"
       />
     } @else {
@@ -192,13 +212,15 @@
         (sized)="sizePage($event)"
         (moved)="movePage($event)"
         (removed)="askRemovePage()"
+        (copiedPage)="copyPage()"
         (pageAdded)="addPage()"
         (added)="add($event)"
+        (fromStage)="addFromStage()"
       />
     }
   }
 </div>
-@if (editing() && chosen() && message()) {
+@if (editing() && chosen() && !several() && message()) {
   <p class="message" role="status">{{ message() }}</p>
 }
 

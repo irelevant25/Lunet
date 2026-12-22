@@ -27,6 +27,28 @@ internal partial class DeskHub
         await TellProjectAsync();
     }
 
+    /// <summary>
+    /// A button "from the stage" (the console's Edit): the look on stage now into a memory, with its name, and the
+    /// console with the button that plays it, as one step of the history.
+    /// </summary>
+    /// <param name="memory">The memory to keep the look in, 1-512: a free one, as the page chose it.</param>
+    /// <param name="name">The memory's name.</param>
+    /// <param name="plan">The console with the new button.</param>
+    public async Task StoreStageLook(int memory, string name, ConsolePlan plan)
+    {
+        bool changed;
+        using (_history.Change($"the look on stage into memory {memory}"))
+        {
+            _desk.StoreLookOnStage(memory);
+            _desk.SetMemoryNote(memory, name);
+            changed = _desk.SetConsole(plan, Context.ConnectionId);
+        }
+
+        if (changed)
+            await Clients.All.ConsoleChanged(_desk.ConsoleForPages);
+        await TellDeskAsync();
+    }
+
     /// <summary>The clocks of the console that were started, each with how long it has run and whether it is paused.</summary>
     public ConsoleClock[] GetConsoleClocks()
     {

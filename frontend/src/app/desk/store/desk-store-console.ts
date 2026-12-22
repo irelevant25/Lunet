@@ -107,6 +107,18 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
     });
   }
 
+  /**
+   * A button from the stage: the look on stage now into a free memory with this name, and the console with the button
+   * that plays it (shown at once), as one step of Undo. A refusal says why and fetches the console the desk has.
+   */
+  storeStageLook(memory: number, name: string, plan: ConsolePlan): void {
+    this.consolePlan.set(plan);
+    this.connection.invoke('StoreStageLook', memory, name, plan).catch((error: Error) => {
+      this.say(error.message);
+      void this.fetchConsole();
+    });
+  }
+
   /** Shows a page of the console, from 0. */
   showConsolePage(index: number): void {
     this.consolePage.set(Math.max(0, index));

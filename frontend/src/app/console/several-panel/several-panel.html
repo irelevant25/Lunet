@@ -1,0 +1,19 @@
+<header>
+  <h3>{{ count() }} controls</h3>
+  <button lmLamp type="button" tone="system" class="close" aria-label="Choose none of them" (click)="closed.emit()">✕</button>
+</header>
+<p class="hint">
+  A drag of one of them, or the arrow keys, move them all. Ctrl or Shift and a click chooses one more, or one less.
+</p>
+<lm-to-page [pages]="pages()" [index]="index()" (sent)="sent.emit($event)" />
+<div class="footer">
+  <button lmLamp type="button" tone="copy" title="Copies of them, where there is room for all" (click)="copied.emit()">
+    Copy
+  </button>
+  <button lmLamp type="button" tone="delete" title="Takes them away (Undo brings them back)" (click)="removed.emit()">
+    Del
+  </button>
+</div>
+@if (message()) {
+  <p class="message" role="status">{{ message() }}</p>
+}

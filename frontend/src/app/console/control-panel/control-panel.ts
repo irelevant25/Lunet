@@ -21,6 +21,7 @@ import { STANDARD_KEY_COLORS } from '../../desk/key-colors';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { ControlKeys } from '../control-keys/control-keys';
 import { TargetField } from '../target-field/target-field';
+import { ToPage } from '../to-page/to-page';
 import {
   ALL_UNITS,
   BUTTON_TARGETS,
@@ -53,7 +54,7 @@ import { NumberField } from '../../shared/number-field';
     role: 'complementary',
     '[attr.aria-label]': "'Settings of the ' + kindName().toLowerCase()",
   },
-  imports: [NumberField, ControlKeys, LampButton, TargetField],
+  imports: [NumberField, ControlKeys, LampButton, TargetField, ToPage],
   selector: 'lm-control-panel',
   styleUrl: './control-panel.css',
   templateUrl: './control-panel.html',
@@ -62,6 +63,9 @@ export class ControlPanel {
   readonly control = input.required<ConsoleControl>();
   /** The page it is on: a matrix grows only where there is room. */
   readonly page = input.required<ConsolePage>();
+  /** The names of the console's pages, and the one shown (from 0): to move or copy it to another. */
+  readonly pages = input<readonly string[]>([]);
+  readonly index = input(0);
   /** The names of the groups of buttons in the console, to choose from. */
   readonly groups = input<readonly string[]>([]);
   /** The Sound to light controls of the console, for a button of the beat to follow. */
@@ -69,6 +73,8 @@ export class ControlPanel {
   readonly changed = output<Partial<ConsoleControl>>();
   readonly copied = output<void>();
   readonly removed = output<void>();
+  /** Move or Copy to another page. */
+  readonly sent = output<{ readonly page: number; readonly copy: boolean }>();
   readonly closed = output<void>();
   /** The + beside the group: a new group, whose name the view asks for, for this control. */
   readonly groupAsked = output<void>();

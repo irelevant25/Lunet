@@ -129,8 +129,19 @@ h2 {
   outline: 2px solid var(--system);
 }
 
-.grid.editing .place:focus-visible {
+/* the key over a control in Edit: for the keyboard (Enter shows its settings, the arrows move it) and screen readers */
+.handle {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.handle:focus-visible {
   outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .grip {

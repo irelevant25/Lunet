@@ -112,6 +112,62 @@ describe('the desk page: the Console view', () => {
     expect(page.querySelector('lm-page-panel')).not.toBeNull();
   });
 
+  it('Edit chooses several controls with Ctrl or Shift, copies them and sends them to another page, copies a page, and makes a button from the stage', async () => {
+    connection.emit('ConsoleChanged', {
+      pages: [
+        { name: 'Opener', controls: [control('button', 1, 1, 1, 1, 1), control('button', 2, 2, 1, 1, 1), control('label', 3, 1, 5, 3, 1)], columns: 16, rows: 10 },
+        { name: 'Encore', controls: [], columns: 16, rows: 10 },
+      ],
+      groups: [],
+      presets: [],
+    } satisfies ConsolePlan);
+    await fixture.whenStable();
+    await show('/console');
+    await press(button('Edit the console'));
+    // the places of the controls, in their order on the page: buttons 1 and 2 first
+    const place = (id: number) => page.querySelectorAll<HTMLElement>('lm-console-view .place')[id - 1];
+    const click = async (element: HTMLElement, options: MouseEventInit = {}) => {
+      element.dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0, ...options }));
+      element.dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0, ...options }));
+      await fixture.whenStable();
+    };
+
+    // a click chooses one; Ctrl and a click one more: the panel of several shows
+    await click(place(1));
+    expect(textOf('lm-control-panel h3')).toBe('Button');
+    await click(place(2), { ctrlKey: true });
+    expect(textOf('lm-several-panel h3')).toBe('2 controls');
+    expect(page.querySelectorAll('lm-console-view .place.chosen').length).toBe(2);
+
+    // Copy: copies of both where both have room, chosen then
+    await press(buttonIn('lm-several-panel', 'Copy'));
+    let [plan] = connection.last('SetConsole') as [ConsolePlan];
+    expect(plan.pages[0].controls.map((each) => [each.id, each.x, each.y])).toEqual([[1, 1, 1], [2, 2, 1], [3, 1, 5], [4, 3, 1], [5, 4, 1]]);
+
+    // to the page Encore: moved there where they stood, and that page shows with them chosen
+    await press(buttonIn('lm-several-panel', 'Move to that page'));
+    [plan] = connection.last('SetConsole') as [ConsolePlan];
+    expect(plan.pages.map((each) => each.controls.map((item) => item.id))).toEqual([[1, 2, 3], [4, 5]]);
+    expect(store.shownConsolePage()).toBe(1);
+    expect(textOf('lm-several-panel h3')).toBe('2 controls');
+
+    // Copy of the page shown: right after it, with its controls
+    await press(buttonIn('lm-several-panel', 'Choose none of them'));
+    await press(buttonIn('lm-page-panel', 'Copy'));
+    [plan] = connection.last('SetConsole') as [ConsolePlan];
+    expect(plan.pages.map((each) => each.name)).toEqual(['Opener', 'Encore', 'Encore copy']);
+    expect(store.shownConsolePage()).toBe(2);
+
+    // Button from stage: the look on stage into the first free memory, and a button that plays it, in one call
+    await press(button('Button from stage'));
+    const [memory, name, withButton] = connection.last('StoreStageLook') as [number, string, ConsolePlan];
+    const free = store.memoryStored().findIndex((stored) => !stored) + 1;
+    expect([memory, name]).toEqual([free, `Stage look ${free}`]);
+    const added = withButton.pages[2].controls.at(-1)!;
+    expect([added.kind, added.targets]).toEqual(['button', [target('memory', free)]]);
+    expect(store.consolePlan()).toEqual(withButton); // shown at once
+  });
+
   it('a button switches its memory, one of a group switches the others off, and a key of the group starts its clock', async () => {
     await consoleWith(
       control('button', 1, 1, 1, 1, 1, {
@@ -918,7 +974,9 @@ describe('the desk page: the Console view', () => {
     expect(page.querySelectorAll('lm-console-view .square').length).toBe(160);
     expect(page.querySelector('button[data-action="console.1"]')).toBeNull(); // nothing to press while laid out
 
-    const place = page.querySelector<HTMLElement>('lm-console-view .place')!;
+    // the key over the control while it is laid out takes the keyboard
+    const place = page.querySelector<HTMLElement>('lm-console-view .place .handle')!;
+    expect(place.getAttribute('aria-label')).toMatch(/^Move or set up: /);
     place.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
     await fixture.whenStable();
     expect((connection.last('SetConsole') as [ConsolePlan])[0].pages[0].controls[0].x).toBe(2);
@@ -1029,9 +1087,9 @@ describe('the desk page: the Console view', () => {
     expect(store.channels().slice(3, 5)).toEqual([0, 0]);
   });
 
-  /** Chooses a control while the console is laid out, as Enter on it does. */
+  /** Chooses a control while the console is laid out, as Enter on the key over it does. */
   async function choose(index: number): Promise<void> {
-    const place = page.querySelectorAll<HTMLElement>('lm-console-view .place')[index];
+    const place = page.querySelectorAll<HTMLElement>('lm-console-view .place .handle')[index];
     place.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await fixture.whenStable();
   }

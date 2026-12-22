@@ -4,7 +4,12 @@ import {
   consoleFaderName,
   consoleKey,
   fits,
+  fitsAll,
   freeSpot,
+  groupSpot,
+  shifted,
+  withControlsOnPage,
+  withPageCopied,
   groupNameProblem,
   groupsOf,
   matrixPlace,
@@ -35,6 +40,33 @@ describe('the console', () => {
   });
   const button = (id: number, x: number, y: number, width = 1, height = 1) =>
     newControl('button', id, { x, y, width, height }, { groups: [] });
+
+  it('moves, copies and sends several controls together, as they lie to each other, and copies a page', () => {
+    const opener = page(button(1, 1, 1), button(2, 2, 1), button(3, 4, 1));
+    // the first two a square down: room; onto the third: none; off the page: none
+    expect(fitsAll(opener, shifted(opener.controls.slice(0, 2), 0, 1))).toBe(true);
+    expect(fitsAll(opener, shifted(opener.controls.slice(0, 2), 2, 0))).toBe(false);
+    expect(fitsAll(opener, shifted(opener.controls.slice(0, 2), 0, -1))).toBe(false);
+    // copies of the first two: where both have room, row by row from the top left
+    const copies = groupSpot(opener, opener.controls.slice(0, 2), false)!;
+    expect([...copies.values()].map((place) => [place.x, place.y])).toEqual([[5, 1], [6, 1]]);
+
+    const plan = { pages: [opener, page(button(9, 1, 1))], groups: [], presets: [] };
+    // to the second page: where they stand, unless there is no room there
+    const there = groupSpot(plan.pages[1], opener.controls.slice(0, 2), true)!;
+    expect([...there.values()].map((place) => [place.x, place.y])).toEqual([[2, 1], [3, 1]]);
+    const moved = withControlsOnPage(plan, [1, 2], 1, there, false);
+    expect(moved.ids).toEqual([1, 2]);
+    expect(moved.plan.pages.map((each) => each.controls.map((control) => control.id))).toEqual([[3], [9, 1, 2]]);
+    const copied = withControlsOnPage(plan, [1, 2], 1, there, true);
+    expect(copied.ids).toEqual([10, 11]);
+    expect(copied.plan.pages[0].controls.length).toBe(3);
+
+    // a page copied: right after it, its controls with numbers of their own
+    const twice = withPageCopied(plan, 0);
+    expect(twice.pages.map((each) => each.name)).toEqual(['Opener', 'Opener copy', 'Opener']);
+    expect(twice.pages[1].controls.map((control) => control.id)).toEqual([10, 11, 12]);
+  });
 
   it('lays its controls on a grid of 16 by 10 squares, none over another', () => {
     const opener = page(button(1, 1, 1, 2, 2), button(2, 16, 10));

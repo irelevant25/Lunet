@@ -25,6 +25,7 @@ import { GroupsDialog } from '../groups-dialog/groups-dialog';
 import { PresetsDialog } from '../presets-dialog/presets-dialog';
 import { NewGroupDialog } from '../new-group-dialog/new-group-dialog';
 import { PagePanel } from '../page-panel/page-panel';
+import { SeveralPanel } from '../several-panel/several-panel';
 import {
   CONTROL_KINDS,
   DEFAULT_COLUMNS,
@@ -33,15 +34,21 @@ import {
   MAX_PAGES,
   MAX_ROWS,
   fits,
+  fitsAll,
   freeSpot,
   groupNameProblem,
+  groupSpot,
   groupsOf,
   newControl,
   nextControlId,
   reachOf,
+  shifted,
+  target,
   withAdded,
   withControl,
+  withControlsOnPage,
   withGroup,
+  withPageCopied,
   withoutControl,
 } from '../console';
 import type { ConsoleControl, ConsolePlan, Place } from '../console';
@@ -59,7 +66,13 @@ interface Drag {
   readonly y: number;
   /** The square of the control that the pointer took, from its top left square. */
   readonly within: { readonly x: number; readonly y: number };
+  /** The square the pointer took, for several controls moved together. */
+  readonly start: { readonly x: number; readonly y: number };
   readonly resize: boolean;
+  /** Ctrl or Shift was held: a click chooses one more control, or one less. */
+  readonly adds: boolean;
+  /** The controls that move with it, when several are chosen and it is one of them. */
+  readonly together: readonly number[] | null;
   moved: boolean;
 }
 
@@ -100,6 +113,7 @@ interface Drag {
     MeasuredWidth,
     NewGroupDialog,
     PagePanel,
+    SeveralPanel,
   ],
   selector: 'lm-console-view',
   styleUrl: './console-view.css',
@@ -117,10 +131,20 @@ export class ConsoleView {
    */
   protected readonly editing = computed(() => this.editMode() && this.canEdit());
   protected readonly selected = signal<number | null>(null);
+  /** The controls chosen together with Ctrl or Shift and a click, the one whose settings show among them; empty for one. */
+  private readonly group = signal<ReadonlySet<number>>(new Set());
+  /** The numbers of the controls chosen: several, or the one whose settings show, or none. */
+  protected readonly chosenIds = computed<ReadonlySet<number>>(() => {
+    const group = this.group();
+    if (group.size > 1) return group;
+    const one = this.selected();
+    return one === null ? new Set() : new Set([one]);
+  });
+  protected readonly several = computed(() => this.chosenIds().size > 1);
   /** What the last try to add or change a control said, when there was no room. */
   protected readonly message = signal('');
-  /** The place a control is dragged or resized to, before it is put there. */
-  protected readonly moving = signal<{ id: number; place: Place } | null>(null);
+  /** The places controls are dragged or resized to, by their numbers, before they are put there. */
+  protected readonly moving = signal<ReadonlyMap<number, Place> | null>(null);
   /** The height the grid may have, in pixels: what the window has under the view's keys. */
   protected readonly roomHeight = signal<number | null>(null);
 
@@ -133,6 +157,8 @@ export class ConsoleView {
   );
   /** The names of the groups of buttons and clocks, for their settings. */
   protected readonly groups = computed<readonly string[]>(() => groupsOf(this.plan()));
+  /** The names of the pages, for Move and Copy to another page. */
+  protected readonly pageNames = computed(() => this.plan().pages.map((_, index) => this.pageName(index)));
   /** The Sound to light controls of the console, for a button of the beat to follow: by label and page. */
   protected readonly soundToLights = computed(() =>
     this.plan().pages.flatMap((page, index) =>
@@ -182,8 +208,7 @@ export class ConsoleView {
 
   /** Where a control stands now: where it is being dragged to, or where it is. */
   protected placeOf(control: ConsoleControl): Place {
-    const moving = this.moving();
-    return moving?.id === control.id ? moving.place : control;
+    return this.moving()?.get(control.id) ?? control;
   }
 
   protected area(control: ConsoleControl): string {
@@ -197,14 +222,31 @@ export class ConsoleView {
 
   protected toggleEdit(): void {
     this.editMode.set(!this.editing());
-    this.selected.set(null);
-    this.message.set('');
+    this.closeChosen();
   }
 
   protected showPage(index: number): void {
     this.store.showConsolePage(index);
+    this.closeChosen();
+  }
+
+  /** None chosen: the panel shows the page. */
+  protected closeChosen(): void {
     this.selected.set(null);
+    this.group.set(new Set());
     this.message.set('');
+  }
+
+  /** These controls chosen together, the last one's settings shown while it is alone. */
+  private choose(ids: readonly number[]): void {
+    this.group.set(ids.length > 1 ? new Set(ids) : new Set());
+    this.selected.set(ids.at(-1) ?? null);
+  }
+
+  /** Ctrl or Shift and a click: one more control chosen, or one less. */
+  private toggleChosen(id: number): void {
+    const ids = [...this.chosenIds()];
+    this.choose(ids.includes(id) ? ids.filter((each) => each !== id) : [...ids, id]);
   }
 
   // ---------------------------------------------------------------- the pages
@@ -259,6 +301,19 @@ export class ConsoleView {
       ...plan,
       pages: plan.pages.map((item, at) => (at === index ? { ...item, columns, rows } : item)),
     });
+  }
+
+  /** A copy of the page shown right after it, with its grid and controls, and shown. */
+  protected copyPage(): void {
+    const plan = this.plan();
+    if (!this.page()) return;
+    if (plan.pages.length >= MAX_PAGES) {
+      this.message.set(`A console has ${MAX_PAGES} pages at most.`);
+      return;
+    }
+    const index = this.pageIndex();
+    this.put(withPageCopied(plan, index));
+    this.showPage(index + 1);
   }
 
   protected movePage(step: -1 | 1): void {
@@ -336,6 +391,33 @@ export class ConsoleView {
     this.selected.set(control.id);
   }
 
+  /**
+   * A button from the stage: the look on stage now goes into the first free memory, named "Stage look" and its number,
+   * and a button that plays it comes to the first place with room on the page shown, as one step of Undo.
+   */
+  protected addFromStage(): void {
+    const page = this.page();
+    if (!page) return;
+    const memory = this.store.memoryStored().slice(0, this.store.shownMemories()).findIndex((stored) => !stored) + 1;
+    if (memory === 0) {
+      this.message.set('Every memory holds something: empty one first (Memories, Del) for the look on stage.');
+      return;
+    }
+    const spot = freeSpot(page, 1, 1);
+    if (!spot) {
+      this.message.set('No room for a button on this page. Move or take away a control, or use another page.');
+      return;
+    }
+    const plan = this.plan();
+    const control: ConsoleControl = {
+      ...newControl('button', nextControlId(plan), { ...spot, width: 1, height: 1 }, this.store.stage()),
+      targets: [target('memory', memory)],
+    };
+    this.store.storeStageLook(memory, `Stage look ${memory}`, withAdded(plan, this.pageIndex(), control));
+    this.choose([control.id]);
+    this.message.set(`The look on stage is in memory ${memory} now; this button plays it.`);
+  }
+
   /** A change from the settings of the chosen control, into the control as the console has it now. */
   protected change(change: Partial<ConsoleControl>): void {
     const current = this.chosen();
@@ -375,6 +457,55 @@ export class ConsoleView {
     this.selected.set(null);
   }
 
+  /** Copies of the controls chosen, as they lie to each other, at the first place on the page with room for all. */
+  protected copyChosen(): void {
+    const page = this.page();
+    const controls = this.controls().filter((control) => this.chosenIds().has(control.id));
+    if (!page || controls.length === 0) return;
+    const places = groupSpot(page, controls, false);
+    if (!places) {
+      this.message.set('No room on this page for copies of all of them.');
+      return;
+    }
+    const done = withControlsOnPage(this.plan(), [...places.keys()], this.pageIndex(), places, true);
+    this.message.set('');
+    this.put(done.plan);
+    this.choose(done.ids);
+  }
+
+  /** Del of several controls: all of them, as one step of Undo. */
+  protected removeChosen(): void {
+    const ids = this.chosenIds();
+    let plan = this.plan();
+    for (const id of ids) plan = withoutControl(plan, id);
+    this.put(plan);
+    this.closeChosen();
+  }
+
+  /**
+   * The controls chosen to another page: where they stand, when there is room there, else where there is room for all
+   * of them, as they lie to each other. Moved, the page they went to shows, with them chosen; copied, this one stays.
+   */
+  protected sendToPage(sent: { readonly page: number; readonly copy: boolean }): void {
+    const to = this.plan().pages[sent.page];
+    const controls = this.controls().filter((control) => this.chosenIds().has(control.id));
+    if (!to || sent.page === this.pageIndex() || controls.length === 0) return;
+    const places = groupSpot(to, controls, true);
+    const name = this.pageName(sent.page);
+    if (!places) {
+      this.message.set(`No room on ${name} for ${controls.length === 1 ? 'it' : 'all of them'}: make room there first.`);
+      return;
+    }
+    const done = withControlsOnPage(this.plan(), [...places.keys()], sent.page, places, sent.copy);
+    this.put(done.plan);
+    if (sent.copy) {
+      this.message.set(`${controls.length === 1 ? 'A copy is' : 'Copies are'} on ${name} now.`);
+      return;
+    }
+    this.showPage(sent.page);
+    this.choose(done.ids);
+  }
+
   private put(plan: ConsolePlan): void {
     this.store.setConsole(plan);
   }
@@ -387,20 +518,24 @@ export class ConsoleView {
     event.stopPropagation();
     const square = this.squareAt(event.clientX, event.clientY);
     this.grid()?.nativeElement.setPointerCapture?.(event.pointerId);
+    const adds = event.ctrlKey || event.metaKey || event.shiftKey;
     this.drag = {
       id: control.id,
       pointer: event.pointerId,
       x: event.clientX,
       y: event.clientY,
       within: { x: square.x - control.x, y: square.y - control.y },
+      start: square,
       resize,
+      adds,
+      together: !resize && !adds && this.several() && this.chosenIds().has(control.id) ? [...this.chosenIds()] : null,
       moved: false,
     };
   }
 
   protected onGridDown(event: PointerEvent): void {
     // a press on the grid beside the controls: none is chosen, the panel shows the page
-    if (this.editing() && event.target === event.currentTarget) this.selected.set(null);
+    if (this.editing() && event.target === event.currentTarget) this.closeChosen();
   }
 
   protected onGridMove(event: PointerEvent): void {
@@ -413,6 +548,13 @@ export class ConsoleView {
     if (!control || !page) return;
 
     const square = this.squareAt(event.clientX, event.clientY);
+    if (drag.together) {
+      // several chosen: all of them by as many squares, where all have room
+      const moved = this.controls().filter((item) => drag.together!.includes(item.id));
+      const places = shifted(moved, square.x - drag.start.x, square.y - drag.start.y);
+      if (fitsAll(page, places)) this.moving.set(places);
+      return;
+    }
     const place: Place = drag.resize
       ? {
           x: control.x,
@@ -426,7 +568,7 @@ export class ConsoleView {
           width: control.width,
           height: control.height,
         };
-    if (fits(page, place, control.id)) this.moving.set({ id: control.id, place });
+    if (fits(page, place, control.id)) this.moving.set(new Map([[control.id, place]]));
   }
 
   protected onGridUp(event: PointerEvent): void {
@@ -437,17 +579,25 @@ export class ConsoleView {
     this.moving.set(null);
     const control = this.controls().find((item) => item.id === drag.id);
     if (!control) return;
-    if (drag.moved && moving?.id === control.id) {
-      const place = moving.place;
-      if (
-        place.x !== control.x ||
-        place.y !== control.y ||
-        place.width !== control.width ||
-        place.height !== control.height
-      )
-        this.put(withControl(this.plan(), { ...control, ...place }));
+    if (drag.moved && moving) {
+      const changed = this.controls().filter((item) => {
+        const place = moving.get(item.id);
+        return !!place && (place.x !== item.x || place.y !== item.y || place.width !== item.width || place.height !== item.height);
+      });
+      if (changed.length > 0) this.put(this.withPlaces(changed, moving));
     }
-    if (!drag.moved || !drag.resize) this.selected.set(control.id);
+    if (!drag.moved && drag.adds) this.toggleChosen(control.id);
+    else if (!drag.together && (!drag.moved || !drag.resize)) this.choose([control.id]);
+  }
+
+  // the plan with these controls at their places
+  private withPlaces(controls: readonly ConsoleControl[], places: ReadonlyMap<number, Place>): ConsolePlan {
+    let plan = this.plan();
+    for (const control of controls) {
+      const place = places.get(control.id);
+      if (place) plan = withControl(plan, { ...control, ...place });
+    }
+    return plan;
   }
 
   /** The arrow keys move the chosen control a square; Enter chooses one. */
@@ -455,7 +605,8 @@ export class ConsoleView {
     if (!this.editing()) return;
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      this.selected.set(control.id);
+      if (event.ctrlKey || event.metaKey || event.shiftKey) this.toggleChosen(control.id);
+      else this.choose([control.id]);
       return;
     }
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[
@@ -464,6 +615,12 @@ export class ConsoleView {
     const page = this.page();
     if (!step || !page) return;
     event.preventDefault();
+    if (this.several() && this.chosenIds().has(control.id)) {
+      const moved = this.controls().filter((item) => this.chosenIds().has(item.id));
+      const places = shifted(moved, step[0], step[1]);
+      if (fitsAll(page, places)) this.put(this.withPlaces(moved, places));
+      return;
+    }
     const place = {
       x: control.x + step[0],
       y: control.y + step[1],

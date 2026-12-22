@@ -24,6 +24,33 @@ internal partial class Desk
     }
 
     /// <summary>
+    /// Stores the look on stage now in a memory, as a button of the console made "from the stage" plays it again: the
+    /// light the channel faders, the memories, the stack and the sequences give (highest wins), and every light's
+    /// attributes as they stand (the latest takes them, presets of the console too), before the master and Black out;
+    /// without what effects give, which a look cannot hold, and without SOLO. Replaces what the memory held.
+    /// </summary>
+    /// <param name="memory">Memory number, 1-512.</param>
+    /// <exception cref="DeskException">The stack is live.</exception>
+    public void StoreLookOnStage(int memory)
+    {
+        RequireMemory(memory);
+
+        lock (_lock)
+        {
+            RequireUnlocked();
+            double now = Now;
+            HashSet<Fader> none = [];
+            byte[] look = FadersOutput(now, none);
+            if (_roles.AttributeParts.Length > 0)
+                PutAttributes(look, now, none);
+            GlideCues(look, now);
+            _memories[memory - 1] = Widened(look);
+            _sequences[memory - 1] = null;
+            CountLookChange();
+        }
+    }
+
+    /// <summary>
     /// Update (the review's V9): the channel faders the hand put above zero go into the look of the memory of the cue
     /// that is on (the latest cue on that plays a memory's look), and back to zero, so that the stage stays as it is and
     /// the memory has it from now on; the memory takes its parts of the lights again (latest takes precedence). Also

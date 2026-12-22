@@ -1,0 +1,12 @@
+@if (others().length > 0) {
+  <label [for]="id">To page</label>
+  <div class="row">
+    <select [id]="id" (change)="onPage($event)">
+      @for (item of others(); track item.page) {
+        <option [value]="item.page" [selected]="item.page === target()">{{ item.name }}</option>
+      }
+    </select>
+    <button lmLamp type="button" tone="system" aria-label="Move to that page" (click)="send(false)">Move</button>
+    <button lmLamp type="button" tone="copy" aria-label="Copy to that page" title="This stays as well" (click)="send(true)">Copy</button>
+  </div>
+}

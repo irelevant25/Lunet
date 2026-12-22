@@ -304,6 +304,91 @@ export function freeSpot(
   return null;
 }
 
+// ---------------------------------------------------------------- several controls at once (Edit)
+
+/**
+ * True when these places (by the numbers of their controls) all lie on the page, on none of its other controls, and on
+ * none of each other: several controls moved together.
+ */
+export function fitsAll(page: ConsolePage, places: ReadonlyMap<number, Place>): boolean {
+  const list = [...places.values()];
+  for (const place of list) {
+    if (place.x < 1 || place.y < 1 || place.x + place.width - 1 > page.columns || place.y + place.height - 1 > page.rows)
+      return false;
+    if (page.controls.some((control) => !places.has(control.id) && overlaps(control, place))) return false;
+  }
+  return list.every((place, index) => list.slice(index + 1).every((other) => !overlaps(place, other)));
+}
+
+/** The places of controls moved by so many squares across and down, by their numbers. */
+export function shifted(controls: readonly ConsoleControl[], dx: number, dy: number): Map<number, Place> {
+  return new Map(controls.map((control) => [control.id, { x: control.x + dx, y: control.y + dy, width: control.width, height: control.height }]));
+}
+
+/**
+ * Where controls laid out together go on a page, as they lie to each other, by their numbers: where they stand, when
+ * `stay` and they fit there; else the first place with room for all of them, row by row from the top left. Every
+ * control of the page is in the way, they themselves too (their copies go beside them). Null when there is none.
+ */
+export function groupSpot(page: ConsolePage, controls: readonly ConsoleControl[], stay: boolean): Map<number, Place> | null {
+  if (controls.length === 0) return null;
+  const tried = (dx: number, dy: number): Map<number, Place> | null => {
+    const places = shifted(controls, dx, dy);
+    // tried as new controls, so that none of the page counts as moved out of the way
+    const probe = new Map([...places.values()].map((place, index) => [-1 - index, place]));
+    return fitsAll(page, probe) ? places : null;
+  };
+  if (stay) {
+    const there = tried(0, 0);
+    if (there) return there;
+  }
+  const left = Math.min(...controls.map((control) => control.x));
+  const top = Math.min(...controls.map((control) => control.y));
+  for (let y = 1; y <= page.rows; y++)
+    for (let x = 1; x <= page.columns; x++) {
+      const places = tried(x - left, y - top);
+      if (places) return places;
+    }
+  return null;
+}
+
+/**
+ * The plan with controls of one page moved to another page (`copy`: copies of them, with numbers of their own, the
+ * first for the first), at these places, by their numbers.
+ */
+export function withControlsOnPage(
+  plan: ConsolePlan,
+  ids: readonly number[],
+  to: number,
+  places: ReadonlyMap<number, Place>,
+  copy: boolean,
+): { plan: ConsolePlan; ids: number[] } {
+  const moving = ids.map((id) => findControl(plan, id)?.control).filter((control): control is ConsoleControl => !!control);
+  let next = nextControlId(plan);
+  const placed = moving.map((control) => ({ ...control, ...places.get(control.id)!, id: copy ? next++ : control.id }));
+  const gone = new Set(copy ? [] : ids);
+  return {
+    plan: {
+      ...plan,
+      pages: plan.pages.map((page, index) => {
+        const kept = page.controls.filter((control) => !gone.has(control.id));
+        return index === to ? { ...page, controls: [...kept, ...placed] } : { ...page, controls: kept };
+      }),
+    },
+    ids: placed.map((control) => control.id),
+  };
+}
+
+/** The plan with a copy of a page right after it: its grid and its controls (with numbers of their own), "… copy". */
+export function withPageCopied(plan: ConsolePlan, index: number): ConsolePlan {
+  const page = plan.pages[index];
+  if (!page || plan.pages.length >= MAX_PAGES) return plan;
+  let next = nextControlId(plan);
+  const name = `${page.name || `Page ${index + 1}`} copy`.slice(0, MAX_LABEL);
+  const copy: ConsolePage = { ...page, name, controls: page.controls.map((control) => ({ ...control, id: next++ })) };
+  return { ...plan, pages: [...plan.pages.slice(0, index + 1), copy, ...plan.pages.slice(index + 1)] };
+}
+
 /** The squares the controls of a page reach across and down: the page can be no smaller. */
 export function reachOf(page: ConsolePage): { columns: number; rows: number } {
   return {

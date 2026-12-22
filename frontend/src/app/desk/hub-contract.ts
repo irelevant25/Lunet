@@ -163,6 +163,7 @@ export interface DeskHubMethods {
   StartClean(): void;
   StartConsoleClocks(group: string): void;
   StopLiveEffects(lights: readonly number[]): void;
+  StoreStageLook(memory: number, name: string, plan: ConsolePlanSent): void;
   TapTempo(bpm: number | null, first: boolean): void;
   Undo(): string;
   UpdateCueMemory(): CueUpdated;

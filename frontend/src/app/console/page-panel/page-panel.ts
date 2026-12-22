@@ -30,8 +30,12 @@ export class PagePanel {
   readonly sized = output<{ columns: number; rows: number }>();
   readonly moved = output<-1 | 1>();
   readonly removed = output<void>();
+  /** Copy: the page with its controls, right after it. */
+  readonly copiedPage = output<void>();
   readonly pageAdded = output<void>();
   readonly added = output<number>();
+  /** From stage: a button that plays the look on stage now, kept in the first free memory. */
+  readonly fromStage = output<void>();
 
   protected readonly kinds = CONTROL_KINDS;
   protected readonly maxLabel = MAX_LABEL;

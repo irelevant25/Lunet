@@ -6,6 +6,9 @@
 //   SIZES=1366,phone VIEWS=/,/stack node ...                some of them
 //   EXAMPLE="5 Effects" node ...                            another example on the desk first (else "9 A concert")
 //
+// "/console#edit" is the Console view laid out (Edit lit, two controls chosen with Ctrl and a click): it is among the
+// views at first.
+//
 // In Git Bash put MSYS_NO_PATHCONV=1 before VIEWS: it turns "/patch" into a path of Windows otherwise.
 //
 // It prints each rule that fails with where and a few of its places, writes them all to <scratch>/axe-views.json,
@@ -28,7 +31,7 @@ const all = [
 const sizes = all.filter((size) => (process.env.SIZES ?? '1366,1600,1920,phone').split(',').includes(size.name));
 const views = (
   process.env.VIEWS ??
-  '/,/console,/memories,/sequences,/stack,/cue-sheet,/patch,/stage,/fixtures,/effects,/sounds,/notes,/settings'
+  '/,/console,/console#edit,/memories,/sequences,/stack,/cue-sheet,/patch,/stage,/fixtures,/effects,/sounds,/notes,/settings'
 ).split(',');
 
 const failed = {};
@@ -46,11 +49,23 @@ for (const size of sizes) {
     await sleep(300);
     await browser.run(axe);
     for (const view of views) {
-      await browser.run(`(() => { const link = [...document.querySelectorAll('a[href]')].find(a => a.getAttribute('href') === ${JSON.stringify(view)});
-        if (link) link.click(); else { history.pushState(null, '', ${JSON.stringify(view)}); dispatchEvent(new PopStateEvent('popstate')); } })()`);
+      const [path, state] = view.split('#');
+      await browser.run(`(() => { const link = [...document.querySelectorAll('a[href]')].find(a => a.getAttribute('href') === ${JSON.stringify(path)});
+        if (link) link.click(); else { history.pushState(null, '', ${JSON.stringify(path)}); dispatchEvent(new PopStateEvent('popstate')); } })()`);
       await sleep(1500);
+      if (state === 'edit') {
+        // Edit lit, a control chosen by a click and one more by Ctrl and a click
+        await browser.run(`document.querySelector('button[aria-label="Edit the console"]')?.click()`);
+        await sleep(500);
+        for (const [index, ctrl] of [[0, false], [1, true]]) {
+          const at = await browser.middle('lm-console-view .place', index);
+          if (at) await browser.click(at.x, at.y, { ctrl });
+          await sleep(300);
+        }
+      }
       const rules = await browser.run(`axe.run(document, { resultTypes: ['violations'] }).then(r => r.violations.map(v => ({ id: v.id, impact: v.impact,
         nodes: v.nodes.map(n => n.target.join(' ') + ' :: ' + (n.failureSummary || '').split('\\n').slice(1, 2).join('').trim().slice(0, 160)) })))`);
+      if (state === 'edit') await browser.run(`document.querySelector('button[aria-label="Edit the console"]')?.click()`);
       for (const rule of rules ?? []) {
         failed[rule.id] ??= { impact: rule.impact, where: {}, places: [] };
         failed[rule.id].where[`${size.name} ${view}`] = rule.nodes.length;

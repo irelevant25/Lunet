@@ -1217,7 +1217,13 @@ them (`VirtualConsole/ConsolePlan.cs`, `Core/Desk.Console.cs`) and checks them w
 grid, `ConsolePage.Columns` by `Rows`, 16 by 10 unless set, 1 to 32 across and 1 to 20 down; no control
 off its page or over another, numbers unique in the console, what each kind may drive), and the page
 sends them whole (`SetConsole`, one step of the history for changes in quick succession, as while a control is
-dragged). In a project file they are "console" (version 12; 13 with a Sound to light, kind "music", a button of
+dragged). Several controls chosen in Edit (`chosenIds`: Ctrl or Shift and a click) move by a drag or the arrows
+where all have room (`shifted`, `fitsAll`), and are copied or sent to another page as they lie to each other
+(`groupSpot`: where they stood on another page when there is room, else the first place with room for all, every
+control of the page in the way; `withControlsOnPage`); a page is copied with `withPageCopied` (`console.ts`).
+Button from stage is `StoreStageLook`: `Desk.StoreLookOnStage` (what `FadersOutput`, the attributes and the
+glides of cues give, before the master, Black out, effects and SOLO), the memory's name and the console with the new
+button, in one step of the history. In a project file they are "console" (version 12; 13 with a Sound to light, kind "music", a button of
 the mode "beat", or a clock without its "click" or "hold"; 20 with a page of its own grid, its "columns" and
 "rows", written only when not 16 and 10); a light or a group is named by its place in the
 plan's lists, as in the steps. The groups of buttons are a list of the plan (`Groups`: those made in the

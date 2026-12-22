@@ -40,7 +40,9 @@ memories or levels above zero mean someone is using that desk.
 - `.claude/scripts/cdp.mjs` drives a headless Edge or Chrome and talks to the test desk's hub (the ui-checker
   agent uses it). Measure rather than guess: places and sizes from `getBoundingClientRect`, values from the hub.
 - **axe** (`frontend/CLAUDE.md`: no AXE violation): `node .claude/scripts/axe-views.mjs` runs all of axe on every
-  view at the four sizes on the test desk (exit code 1 while anything fails; `SIZES`, `VIEWS`, `EXAMPLE`). The
+  view at the four sizes on the test desk, and on the Console view laid out (`/console#edit`: Edit lit, two controls
+  chosen), exit code 1 while anything fails; `SIZES`, `VIEWS`, `EXAMPLE`. In Edit a control's frame is no key: a key
+  over it (`.handle`) says what it is, and what it drives is `inert` (axe found both faults there in December). The
   page's own test `src/app/accessibility.spec.ts` runs axe on every view in jsdom, which cannot judge colors nor
   whether a key's name holds what it prints: those only the script sees. A key's name holds what it prints, in its
   order ("Channels 1-32 (U1)" for a key that prints 1-32, "Del: delete memory"); two printed lines need a space
