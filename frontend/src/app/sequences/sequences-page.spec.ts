@@ -9,7 +9,7 @@ describe('the desk page: sequences', () => {
   let fixture: ComponentFixture<App>;
   let page: HTMLElement;
   let store: DeskStore;
-  const { show, button, memoryKey, press, twoUniverses, choose } = deskPageHelpers(() => ({
+  const { show, button, memoryKey, press, twoUniverses, choose, stackStands } = deskPageHelpers(() => ({
     connection,
     fixture,
     page,
@@ -401,6 +401,48 @@ describe('the desk page: sequences', () => {
     expect(button('GO').title).toBe('The step that stands gets the time it stood, and the next one starts');
     await press(button('Learn: GO times the steps'));
     expect(connection.last('LearnSequence')).toEqual([3, false]);
+  });
+
+  it('the right edge of a step on the timeline drags its wait, in tenths of a second, and sends that step alone', async () => {
+    connection.sequences[3] = {
+      loop: true,
+      steps: [
+        { ...step(5, 200), cue: '1.0' },
+        { ...step(6, 100, { wait: 0 }), cue: '2.0' },
+      ],
+    };
+    connection.emit('DeskChanged', connection.welcome.desk);
+    await fixture.whenStable();
+    await show('/sequences');
+    await press(button('Work on memory 3'));
+    const blocks = () => [...page.querySelectorAll<HTMLElement>('lm-sequence-timeline .block')];
+    const track = page.querySelector<HTMLElement>('lm-sequence-timeline .track')!;
+    Object.defineProperty(track, 'getBoundingClientRect', {
+      value: () => ({ left: 100, width: 300, top: 0, height: 30, right: 400, bottom: 30, x: 100, y: 0 }),
+    });
+    const edge = blocks()[0].querySelector<HTMLElement>('.edge')!;
+    const pointer = async (type: string, clientX: number) => {
+      edge.dispatchEvent(new MouseEvent(type, { clientX, button: 0, bubbles: true, cancelable: true }));
+      await fixture.whenStable();
+    };
+
+    // a round of 3 s on 300 pixels: 50 pixels to the right are half a second more of step 1.0's wait
+    await pointer('pointerdown', 300);
+    await pointer('pointermove', 350);
+    expect(page.querySelector('lm-sequence-timeline .aim')?.textContent?.trim()).toBe('Wait 1.5 s');
+    expect(Math.round(parseFloat(blocks()[0].style.width))).toBe(71); // 2.5 of 3.5 s
+    await pointer('pointermove', 352); // 1.52 s: a tenth at most
+    await pointer('pointerup', 352);
+    expect(connection.last('UpdateSequenceStep')).toEqual([3, '1.0', step(5, 200, { wait: 1.5 })]);
+    expect(page.querySelector('lm-sequence-timeline .aim')).toBeNull();
+
+    // to the left, no wait at all; while the stack is live there is no edge
+    await pointer('pointerdown', 300);
+    await pointer('pointermove', 0);
+    await pointer('pointerup', 0);
+    expect(connection.last('UpdateSequenceStep')).toEqual([3, '1.0', step(5, 200, { wait: 0 })]);
+    await stackStands({ ...connection.playback.stack, live: true });
+    expect(page.querySelectorAll('lm-sequence-timeline .edge').length).toBe(0);
   });
 
   it('Back, GO, Pause and Next go through a sequence as through the stack', async () => {

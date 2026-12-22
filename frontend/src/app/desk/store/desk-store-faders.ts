@@ -316,6 +316,32 @@ export abstract class DeskStoreFaders extends DeskStoreState {
     this.run('SetMemoryChannel', memory, channel, level);
   }
 
+  /**
+   * Gives several channels of the look of a memory one level, from a range chosen in the table of the Memories view:
+   * shown at once, one step of Undo, and the desk program tells every page the channels that changed
+   * (MemoryChannelsChanged). An empty memory gets a look with those channels (a 0 leaves it empty).
+   */
+  setMemoryChannels(memory: number, channels: readonly number[], level: number): void {
+    if (this.live() || this.memorySequence()[memory - 1] || channels.length === 0) return;
+    const look = this.memoryLooks()[memory];
+    if (channels.every((channel) => (look ? look[channel - 1] === level : level === 0))) return;
+
+    this.takeMemoryChannels(memory, channels, level);
+    this.run('SetMemoryChannels', memory, [...channels], level);
+  }
+
+  /** Several channels of the look of a memory at one level, from the desk program or this page. */
+  protected takeMemoryChannels(memory: number, channels: readonly number[], level: number): void {
+    const looks = this.memoryLooks();
+    const look = looks[memory];
+    if (channels.every((channel) => (look ? look[channel - 1] === level : level === 0))) return;
+
+    const changed = (look ?? zeros(this.channelCount())).slice();
+    for (const channel of channels) changed[channel - 1] = level;
+    this.memoryLooks.set({ ...looks, [memory]: changed });
+    if (!look) this.markStored(memory, 'look');
+  }
+
   /** One level of the look of a memory, from the desk program or this page: the copy of the look follows. */
   protected takeMemoryChannel(memory: number, channel: number, level: number): void {
     const looks = this.memoryLooks();

@@ -43,9 +43,12 @@
             [mark]="store.channelMarks()[channel - 1]"
             [parked]="parkedLevel(channel)"
             [locked]="store.live()"
-            (valueChange)="store.setChannel(channel, $event)"
+            [pickable]="true"
+            [picked]="picked().has(channel)"
+            (valueChange)="move(channel, $event)"
             (noteChange)="store.setChannelNote(channel, $event)"
             (keyPress)="store.pressChannel(channel)"
+            (keyPick)="pick(channel, $event)"
             (keyHold)="store.holdKey('channel', channel, $event)"
           />
         }

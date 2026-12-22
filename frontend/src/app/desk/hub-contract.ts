@@ -116,6 +116,7 @@ export interface DeskHubMethods {
   SetLanPassword(password: string): void;
   SetMaster(value: number): number;
   SetMemoryChannel(memory: number, channel: number, value: number): void;
+  SetMemoryChannels(memory: number, channels: readonly number[], value: number): void;
   SetMemoryIndependent(index: number, memory: number): void;
   SetMemoryLevel(memory: number, value: number): number;
   SetMemoryNote(memory: number, text: string): void;
@@ -214,6 +215,7 @@ export interface DeskClientEvents {
   LiveEffectsChanged(effects: LiveEffectView[]): void;
   MasterChanged(value: number): void;
   MemoryChannelChanged(memory: number, channel: number, value: number): void;
+  MemoryChannelsChanged(memory: number, channels: number[], value: number): void;
   MemoryIndependentChanged(index: number, memory: number): void;
   MemoryLevelChanged(memory: number, value: number): void;
   MemoryNoteChanged(memory: number, text: string): void;

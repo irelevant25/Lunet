@@ -105,6 +105,7 @@
           [once]="mode() === 'once'"
           [random]="mode() === 'random'"
           [locked]="locked()"
+          (waitChange)="changeStep($event.index, { ...steps()[$event.index], wait: $event.wait })"
         />
       }
 

@@ -925,7 +925,10 @@ state as soon as a box answers.
   of the round there (`aim`, as `sound-wave`'s `hover`); a step's tooltip its real length, and at another pace its
   length at 1× as well. It stands under the keys, as wide as the table (1180
   pixels at most, `.round`); the time stands at the right end of the row of keys, over the end of the track, so that
-  the track keeps its width whatever the speed makes of the numbers.
+  the track keeps its width whatever the speed makes of the numbers. The right edge of a block (`.edge`, 7 pixels,
+  not while live nor while Learn times) drags the step's wait in tenths of the sequence's own seconds, at the scale
+  the round had when the drag began (the blocks keep it, so the edge stays under the pointer), and hands the step to
+  the view (`waitChange`), which sends it alone as a change in the table (`UpdateSequenceStep`).
 * **The Sequences view's top** is the Effects view's (2026-12-16, at the owner's word): Main's
   `lm-memory-section` with `choosing` (a row as wide as the window, `viewMemoriesPerPage` and `viewFirstMemory`;
   names choose `inspectedMemory`, the key of an empty memory too; Copy and Del of its own record section first),
@@ -1109,6 +1112,13 @@ state as soon as a box answers.
   zero (SOLO DOWN) for its sequence and the attributes of its lights. The page tells the desk first
   (`HoldSolo`), so the desk keeps the level to return to (`Desk._soloReturns`) and `DropSolo` puts the fader
   back when that page goes away while it holds the key.
+* **Keys of a grid** (`keyboard.ts`, `gridKey`): an element with `data-own-keys` (the Memories table, a grid with
+  one cell in the order of Tab and the arrows moving it) keeps its arrows, Home, End and Ctrl with A, C, Home or End
+  from the shortcuts while a cell has the focus; with `data-own-keys="all"` (not while the stack is live) also Enter,
+  F2, Delete, Backspace (Back of the stack by default), Escape and the digits. Space stays GO.
+* **Faders chosen together** (`channel-section`): Ctrl (⌘) and a click on a channel's key (`fader-strip`'s
+  `pickable`, `keyPick`, no hold of a solo then), Shift and a click for a run; a fader of the chosen moved sends
+  them all at its level (`setChannels`). Esc lets them go. Only Main's channels have it.
 * **Held keys** (`keyboard.ts`): everything a shortcut holds is let go on the window's `blur` and when the page
   is hidden; the shortcuts and `midiKey` press nothing while the page is offline or the desk does not answer
   (`DeskAlive.stuck`). A console button that goes away while a finger holds it lets go itself (`DestroyRef`).
@@ -2065,7 +2075,8 @@ Since 2026-12-22 (the review's C8), what grew with a big show on a small compute
   flashes in an effect (`followWhileFlashing`): its held looks must end on time.
 * **A level of a look** from the Memories table (`SetMemoryChannel`) goes to every page as
   `MemoryChannelChanged`, not as the whole desk, after which every page fetched every look, the sequences, the
-  stack, the plan and the console again.
+  stack, the plan and the console again; a range chosen in the table (`SetMemoryChannels`, one step of Undo,
+  "channels 2 to 4 (U1) of memory 5") as `MemoryChannelsChanged` with the channels that changed.
 
 ### The way back into a show
 

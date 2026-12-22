@@ -92,19 +92,26 @@ h2 {
   scrollbar-width: thin;
 }
 
-/* it scrolls: the keyboard reaches it, and its arrows scroll it */
-.table-box:focus-visible {
-  outline: 2px solid var(--system);
-  outline-offset: -2px;
+/* the cell that has the keyboard: framed while it has the focus */
+.matrix td:focus {
+  outline: none;
 }
 
-/* 512 cells (a universe) in columns of equal width. The rows share the height that is there. */
+.matrix td:focus-visible,
+.matrix.ranged td:focus {
+  outline: 2px solid var(--system);
+  outline-offset: -1px;
+}
+
+/* 512 cells (a universe) in columns of equal width. The rows share the height that is there. A drag
+   over it chooses a range of channels, not text: Ctrl + C copies their levels. */
 .matrix {
   width: 100%;
   height: 100%;
   border-collapse: separate;
   border-spacing: var(--strip-gap) 2px;
   table-layout: fixed;
+  user-select: none;
 }
 
 /* for screen readers only */
@@ -141,6 +148,14 @@ caption {
   background: color-mix(in srgb, var(--channel) calc(14% + var(--part) * 38%), var(--well));
   color: #fff;
   font-weight: 600;
+}
+
+/* a range chosen: its cells tinted with the color of the system, over what they show */
+.matrix td.chosen {
+  background-image: linear-gradient(
+    color-mix(in srgb, var(--system) 34%, transparent),
+    color-mix(in srgb, var(--system) 34%, transparent)
+  );
 }
 
 /* A channel of a light of the patch: framed in the light's color, the frame thicker at the light's

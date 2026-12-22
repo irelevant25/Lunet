@@ -140,6 +140,37 @@ describe('the desk page', () => {
     expect(connection.calls).toContainEqual({ method: 'SetChannel', args: [3, 255] });
   });
 
+  it('Ctrl and a click on channel keys choose their faders: one of them moved puts them all at its level', async () => {
+    const key = (channel: number) => page.querySelector<HTMLButtonElement>(`button[aria-label^="Channel ${channel} (U1) key"]`)!;
+    const click = async (channel: number, options: MouseEventInit) => {
+      key(channel).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...options }));
+      await fixture.whenStable();
+    };
+    await click(2, { ctrlKey: true });
+    await click(4, { ctrlKey: true });
+    await click(6, { shiftKey: true }); // the run from 4
+    expect(key(2).classList.contains('picked')).toBe(true);
+    expect(key(3).classList.contains('picked')).toBe(false);
+    expect(key(5).getAttribute('aria-label')).toBe('Channel 5 (U1) key, chosen');
+    expect(store.channels().slice(0, 6)).toEqual([0, 0, 0, 0, 0, 0]); // choosing presses no key
+
+    const fader = (channel: number) => page.querySelector<HTMLElement>(`lm-fader[aria-label="Channel ${channel} (U1)"]`)!;
+    fader(5).dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+    await fixture.whenStable();
+    expect(store.channels().slice(0, 7)).toEqual([0, 255, 0, 255, 255, 255, 0]);
+    // a fader not chosen moves alone
+    fader(3).dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+    await fixture.whenStable();
+    expect(store.channels().slice(0, 7)).toEqual([0, 255, 255, 255, 255, 255, 0]);
+
+    // Esc lets them go; Ctrl and a click on a chosen one takes it out
+    await click(2, { ctrlKey: true });
+    expect(key(2).classList.contains('picked')).toBe(false);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+    expect(page.querySelectorAll('button.picked').length).toBe(0);
+  });
+
   it('quick steps on a fader all count, also before the page has drawn the first one', async () => {
     const fader = page.querySelector<HTMLElement>('lm-fader[aria-label="Channel 4 (U1)"]');
     for (let step = 0; step < 3; step++) {

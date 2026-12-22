@@ -455,6 +455,7 @@ public sealed class PlaybackHubTests
         public Task MemoryLevelChanged(int memory, int value) => Note($"MemoryLevelChanged {memory} {value}");
 
         public Task MemoryChannelChanged(int memory, int channel, int value) => throw new NotSupportedException();
+        public Task MemoryChannelsChanged(int memory, int[] channels, int value) => throw new NotSupportedException();
 
         public List<Playback> Playbacks { get; } = [];
 

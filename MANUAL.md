@@ -227,8 +227,8 @@ with Esc; a drag that begins inside it and ends outside leaves it open. A number
 on paper: a comma counts as a point (2,5 is 2.5), and the arrow keys up and down step it, within what the field
 takes; a phone shows its keys of numbers for it. The text of the page can be selected
 and copied, as on any page; the keys, the faders, the links of the top bar and the things that are dragged
-(the stage plan, a color field, a position pad) cannot, so that a press, a double click or a drag there never
-selects text. At the right of Main the
+(the stage plan, a color field, a position pad, the Memories table) cannot, so that a press, a double click or a
+drag there never selects text. At the right of Main the
 **Stack** lies across the top, and under it stand four columns: the **Master** section (Black out and the
 master fader with its level) over **Record**; the **General** section (Clear, Solo up, Solo down, Rate, the
 tempo fader with the tempo on top, and Tempo under it); the **Sound** section (MUTE, LISTEN and the volume
@@ -251,6 +251,10 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   column scrolls (with the wheel, a finger, the mouse held down on it and pulled, or the keyboard) and keeps
   the lit key in sight. In a project of several universes a key for each, U1, U2 and on, stands
   above the faders and chooses the universe (see [Universes and outputs](#universes-and-outputs)).
+  **Ctrl** (⌘ on a Mac) and a click on the keys under faders choose those faders (their keys get a frame),
+  **Shift** and a click the run from the one chosen last: a fader of one of them moved puts them all at its
+  level, to set a row of lights together. Ctrl and a click on a chosen one takes it out, Esc lets them all go;
+  a fader that is not chosen moves alone, as ever. Choosing presses no key.
 * **Memories:** one row of faders (or none, 2 or 4), with page keys for the memories shown (128 at first, up to
   512; see [Settings](#settings)). A memory holds a look:
   the levels the channel faders were set to at the moment it was saved. Its fader plays that look at the
@@ -426,6 +430,15 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     nothing. An empty memory gets a look with that one channel; the level of a memory that holds a sequence
     is changed on the Sequences view, so only the note can change here. Each change is a step of Undo, and
     while the stack is live nothing changes.
+  * **The table is a grid, as in a spreadsheet.** A click on a cell gives it the keyboard; the arrows move it,
+    Home and End to the ends of its row (with Ctrl to the first and the last channel). A digit typed starts the
+    level in the cell's field, Enter or F2 open the fields as a double click does, and Enter in them keeps what
+    was typed and gives the keyboard back to the cell; Delete or Backspace put the level at 0. A drag over
+    cells, Shift and a click, or Shift and the arrows choose a range of channels in their order (tinted): a
+    level typed then goes to all of them as one step of Undo (its field alone shows: no note changes), and
+    Delete puts them at 0; Ctrl + A chooses the whole universe, Esc ends the range, and Ctrl + C copies their
+    levels as text, a line for each row of the table. So a drag over the table no longer selects its text.
+    While the stack is live the arrows still move, and Backspace is Back of the stack, as everywhere.
 
 ![The Patch view: example 3 with its lights on the channels of U1, Par 2 chosen, and the faders of the universe in the colors of their lights](docs/screenshots/patch.png)
 
@@ -1266,7 +1279,10 @@ faders show what it gives in red.
   green and a white line stands where the sequence is. Disabled steps are left out. At random there is no
   line, as the order is new every round, but the time in the round shows. The pointer over the timeline
   shows the time of the round where it points, as on the wave of a sound, and on a step how long that step
-  lasts; at another speed also its own time, as in the table ("2.7 s at 0.75× (2.0 s at 1×)").
+  lasts; at another speed also its own time, as in the table ("2.7 s at 0.75× (2.0 s at 1×)"). The right
+  edge of a step can be dragged sideways: its wait gets longer or shorter in tenths of a second of the
+  sequence's own time ("Wait 1.5 s" shows over it while it moves), and the step goes to the desk alone, as a
+  change in the table does; not while the stack is live, nor while Learn times the steps.
 * **Back, GO, Pause and Next** (over the timeline) go through the sequence as the stack's keys go
   through its cues, and look the same. **GO** starts a sequence whose fader is down (the fader goes to
   full, the first step comes), lets a paused one go on, and starts one played once again from its first

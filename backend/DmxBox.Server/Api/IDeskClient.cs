@@ -45,6 +45,14 @@ public interface IDeskClient
     /// <param name="value">The level the look gives the channel now, 0-255.</param>
     Task MemoryChannelChanged(int memory, int channel, int value);
 
+    /// <summary>
+    /// Several channels of the look of a memory got one level (a range chosen in the table of the Memories view).
+    /// </summary>
+    /// <param name="memory">Memory number, 1-128.</param>
+    /// <param name="channels">The channels whose level changed, in order.</param>
+    /// <param name="value">The level the look gives each of them now, 0-255.</param>
+    Task MemoryChannelsChanged(int memory, int[] channels, int value);
+
     /// <summary>The master fader was moved.</summary>
     /// <param name="value">The fader's new level, 0-255.</param>
     Task MasterChanged(int value);

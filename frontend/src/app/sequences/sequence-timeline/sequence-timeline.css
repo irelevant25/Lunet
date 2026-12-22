@@ -80,6 +80,21 @@
   background: color-mix(in srgb, var(--key-play) 30%, transparent);
 }
 
+/* the right edge of a step: a drag sideways sets its wait; it shows as the pointer comes near */
+.edge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 7px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.edge:hover {
+  background: color-mix(in srgb, var(--legend) 45%, transparent);
+}
+
 /* the step Learn holds until GO: it grows with the time it stands */
 .block.held {
   background: repeating-linear-gradient(

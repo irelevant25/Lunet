@@ -55,15 +55,25 @@
 
     <!-- One cell for each channel: the level in the middle, the channel number (drawn by the
          style sheet from data-channel) small in the corner, and the channel's note under the
-         level (drawn from data-note). One element a cell, nothing more. A double click on a cell
-         lays fields over it, to change the level and the note (lm-cell-editor). -->
-    <div #tableBox class="table-box" tabindex="0" role="region" aria-label="The levels of the memory">
+         level (drawn from data-note). One element a cell, nothing more. A double click on a cell,
+         a digit typed or Enter lays fields over it, to change the level and the note
+         (lm-cell-editor); the shortcuts leave the grid its own keys (data-own-keys), while the stack is live
+         those that move only, as nothing in it changes then. -->
+    <div #tableBox class="table-box" role="region" aria-label="The levels of the memory">
       <table
         class="matrix"
+        role="grid"
+        tabindex="-1"
+        aria-multiselectable="true"
+        [attr.data-own-keys]="store.live() ? 'moves' : 'all'"
         [class.with-notes]="withNotes()"
         [class.editable]="!store.live()"
-        (mousedown)="onTableDown($event)"
+        [class.ranged]="ranged()"
+        (pointerdown)="onTableDown($event)"
+        (pointerover)="onTableOver($event)"
+        (pointerup)="onTableUp()"
         (dblclick)="onTableDouble($event)"
+        (keydown)="onTableKey($event)"
       >
         <caption>
           The channels of memory {{ store.inspectedMemory() }}{{ universeKeys().length > 0 ? ', universe ' + universe() : '' }}
@@ -78,11 +88,14 @@
                   [class.from]="cell.mark?.first"
                   [class.to]="cell.mark?.last"
                   [class.shared]="cell.mark?.shared"
+                  [class.chosen]="chosen(cell.number)"
                   [style.--mark]="cell.mark?.color ?? null"
                   [style.--part]="cell.level > 0 ? cell.level / 255 : null"
                   [attr.data-channel]="cell.number"
                   [attr.data-note]="cell.note"
                   [attr.aria-label]="cell.name"
+                  [attr.aria-selected]="chosen(cell.number)"
+                  [attr.tabindex]="cell.number === cursor() ? 0 : -1"
                 >
                   {{ cell.level }}
                 </td>
@@ -100,6 +113,8 @@
           [style.min-height.px]="edit.height"
           [channelName]="edit.channelName"
           [memory]="edit.memory"
+          [count]="edit.channels.length"
+          [typed]="edit.typed"
           [level]="edit.level"
           [note]="edit.note"
           [fixture]="edit.fixture"

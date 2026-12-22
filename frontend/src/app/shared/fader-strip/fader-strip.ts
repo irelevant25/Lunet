@@ -201,17 +201,35 @@ export class FaderStrip {
   readonly chosen = input(false);
   readonly choose = output<void>();
 
+  /** True where Ctrl (⌘ on a Mac) and a click on the key choose its fader, to move with the others chosen: Main's channels. */
+  readonly pickable = input(false);
+  /** True for a fader chosen so: its key is framed, and moving it moves the others chosen. */
+  readonly picked = input(false);
+  /** Ctrl and a click on the key (false), or Shift and a click (true: the run from the one chosen last). */
+  readonly keyPick = output<boolean>();
+
   /** What a screen reader calls the key: "Channel 5 key", and the steps it is used in. */
   protected readonly keyName = computed(() => {
     const steps = this.steps();
-    if (steps.length === 0) return `${this.name()} key`;
-    return `${this.name()} key, in ${steps.length === 1 ? 'step' : 'steps'} ${steps.join(', ')}`;
+    const picked = this.picked() ? ', chosen' : '';
+    if (steps.length === 0) return `${this.name()} key${picked}`;
+    return `${this.name()} key${picked}, in ${steps.length === 1 ? 'step' : 'steps'} ${steps.join(', ')}`;
   });
+
+  /** A click on the key presses it; with Ctrl or Shift, where faders are chosen, it chooses its fader instead. */
+  protected onKeyClick(event: MouseEvent): void {
+    if (this.picks(event)) this.keyPick.emit(event.shiftKey);
+    else this.keyPress.emit();
+  }
+
+  private picks(event: MouseEvent): boolean {
+    return this.pickable() && (event.ctrlKey || event.metaKey || event.shiftKey);
+  }
 
   // The main button of a mouse, or a finger or a pen. The key keeps the pointer until it is
   // let go, so that a solo hold ends also when the pointer has left the key by then.
   protected onPointerDown(event: PointerEvent): void {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || this.picks(event)) return;
     (event.currentTarget as Element).setPointerCapture?.(event.pointerId);
     this.keyHold.emit(true);
   }

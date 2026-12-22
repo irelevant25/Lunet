@@ -631,6 +631,14 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   small-screen layout (a tablet too, a little softer), up to 2 on a PC; the room, trusses and stands are kept while
   only the light changes; the effect preview draws when its moment looks other; the Stage view's plan is sized by a
   watcher of sizes. The console's Stage keeps its size container: it changes its look twice a second only.
+- **A programmer's tools of the tables (V12), decided here:** the Memories table chooses a range of channels in their
+  order (as text is chosen), not a rectangle of cells, as the rows change with the window; Enter in the fields gives
+  the keyboard back to the same cell (it does not move on); Delete and Backspace put the cell or the range at 0; a
+  drag chooses cells, so it selects no text (Ctrl + C copies the levels, a line a row). While the stack is live the
+  table keeps only the keys that move, so Backspace stays Back. On Main, Ctrl and a click choose channel faders and a
+  chosen one moved puts them all at its level (not each by as much: "set together"); a touch screen without a
+  keyboard has no way to choose them yet. A sequence's block edge drags the wait in tenths, at the scale the drag
+  began with.
 - **Earlier versions (F13), decided here:** the last three versions of each project, in "Earlier versions" beside its
   file (the review's own suggestion), set aside as the new file takes their place; the Earlier tab of Load brings one
   back as its project, not saved, so that Save makes it the project again.

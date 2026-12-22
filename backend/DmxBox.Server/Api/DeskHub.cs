@@ -368,6 +368,42 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     }
 
     /// <summary>
+    /// Gives several channels of the look of a memory one level, as a range chosen in the table of the Memories view
+    /// does: one step of the history. Every UI hears of the channels that changed
+    /// (<see cref="IDeskClient.MemoryChannelsChanged"/>).
+    /// </summary>
+    /// <param name="memory">Memory number, 1-128. It must not hold a sequence.</param>
+    /// <param name="channels">The channels, each from 1 to the channels of the project's universes.</param>
+    /// <param name="value">The level the look gives them, 0-255.</param>
+    public async Task SetMemoryChannels(int memory, int[] channels, int value)
+    {
+        int[] changed;
+        using (_history.Change($"{ChannelsName(channels)} of memory {memory}"))
+        {
+            changed = _desk.SetMemoryChannels(memory, channels, value);
+            if (changed.Length == 0)
+                return;
+        }
+
+        await Clients.All.MemoryChannelsChanged(memory, changed, value);
+        await TellProjectAsync();
+    }
+
+    // "channel 3 (U1)", "channels 2 to 4 (U1)", "channels 510 (U1) to 3 (U2)": for the history.
+    private static string ChannelsName(int[] channels)
+    {
+        if (channels.Length == 0 || channels.Min() < 1)
+            return "channels";
+        int first = channels.Min(), last = channels.Max();
+        if (first == last)
+            return $"channel {Desk.ChannelLabel(first)}";
+        bool oneUniverse = (first - 1) / Desk.UniverseSize == (last - 1) / Desk.UniverseSize;
+        return oneUniverse
+            ? $"channels {(first - 1) % Desk.UniverseSize + 1} to {Desk.ChannelLabel(last)}"
+            : $"channels {Desk.ChannelLabel(first)} to {Desk.ChannelLabel(last)}";
+    }
+
+    /// <summary>
     /// What every stored memory holds. A UI asks after "Hello" and again after every
     /// <see cref="IDeskClient.DeskChanged"/>, because that is when a look may have changed.
     /// </summary>

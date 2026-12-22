@@ -37,6 +37,7 @@ export class DeskStore extends DeskStoreConsole {
     });
     // one level of a look, from the Memories table of any page: no look is fetched again
     connection.on('MemoryChannelChanged', (memory, channel, level) => this.takeMemoryChannel(memory, channel, level));
+    connection.on('MemoryChannelsChanged', (memory, channels, level) => this.takeMemoryChannels(memory, channels, level));
     connection.on('ChannelNoteChanged', (channel, text) =>
       this.channelNotes.update((notes) => withItem(notes, channel - 1, text)),
     );

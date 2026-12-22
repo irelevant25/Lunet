@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
 import { UNIVERSE_SIZE, stripNumbers } from '../../desk/desk-types';
 import { channelKeysArmed } from '../../desk/function-mode';
@@ -17,15 +17,48 @@ import { LampButton } from '../../shared/lamp-button/lamp-button';
  * column, which scrolls when they are too many for its height and keeps the lit one in sight; the
  * rows scroll sideways only when a channel size chosen in Settings makes them wider than the
  * window. The key under a fader puts it to full, and back to zero.
+ *
+ * Ctrl (⌘) and a click on keys choose their faders, Shift and a click the run from the one chosen last:
+ * a fader of one of them moved puts them all at its level. Esc lets them go.
  */
 @Component({
   imports: [DragScroll, FaderStrip, LampButton, PressedInSight, MeasuredWidth],
+  host: { '(document:keydown.escape)': 'letGo()' },
   selector: 'lm-channel-section',
   styleUrl: './channel-section.css',
   templateUrl: './channel-section.html',
 })
 export class ChannelSection {
   protected readonly store = inject(DeskStore);
+
+  /** The channels whose faders move together, chosen with Ctrl and a click on their keys; and the one chosen last. */
+  protected readonly picked = signal<ReadonlySet<number>>(new Set());
+  private lastPicked: number | null = null;
+
+  /** Ctrl and a click: the channel is chosen, or no more; Shift and a click: the run from the one chosen last to it. */
+  protected pick(channel: number, run: boolean): void {
+    const picked = new Set(this.picked());
+    if (run && this.lastPicked !== null) {
+      const [from, to] = [Math.min(this.lastPicked, channel), Math.max(this.lastPicked, channel)];
+      for (let each = from; each <= to; each++) picked.add(each);
+    } else if (picked.has(channel)) picked.delete(channel);
+    else picked.add(channel);
+    this.lastPicked = picked.has(channel) ? channel : null;
+    this.picked.set(picked);
+  }
+
+  /** A fader moved: with the others chosen, when it is one of them. */
+  protected move(channel: number, level: number): void {
+    const picked = this.picked();
+    if (picked.size > 1 && picked.has(channel)) this.store.setChannels(new Map([...picked].map((each): [number, number] => [each, level])));
+    else this.store.setChannel(channel, level);
+  }
+
+  protected letGo(): void {
+    if (this.picked().size === 0) return;
+    this.picked.set(new Set());
+    this.lastPicked = null;
+  }
 
   /** The channel numbers of the rows on the page that is shown. */
   protected readonly rows = computed(() => {

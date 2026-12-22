@@ -102,6 +102,7 @@ internal sealed class RecordingClient : IDeskClient
     public Task ChannelsChanged(int[] channels, int[] values) => throw new NotSupportedException();
 
     public Task MemoryChannelChanged(int memory, int channel, int value) => throw new NotSupportedException();
+    public Task MemoryChannelsChanged(int memory, int[] channels, int value) => throw new NotSupportedException();
 
     /// <inheritdoc />
     public Task MemoryLevelChanged(int memory, int value) => throw new NotSupportedException();

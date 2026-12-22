@@ -272,7 +272,7 @@ export class Keyboard {
       return;
     }
 
-    if (event.repeat || typing(event.target) || !this.answering()) return;
+    if (event.repeat || typing(event.target) || gridKey(event) || !this.answering()) return;
     // While a window is open the shortcuts rest, but for the one of the key the window names: it closes it.
     const dialog = openWindow();
     if (dialog && !dialog.hasAttribute(CLOSING_ACTION)) return;
@@ -515,6 +515,22 @@ function ticks(target: EventTarget | null): boolean {
 }
 
 /** True while the keyboard types into a field: then a shortcut must not take the key. */
+/**
+ * A key that a grid of cells (`data-own-keys`: the Memories table) takes for itself while one of its cells has the
+ * focus: the arrows, Home and End, Ctrl with A, C, Home or End; and where it changes things (`data-own-keys="all"`)
+ * Enter, F2, Delete, Backspace (Back of the stack elsewhere), Escape and the digits. Space stays GO.
+ */
+function gridKey(event: KeyboardEvent): boolean {
+  const grid = event.target instanceof Element ? event.target.closest('[data-own-keys]') : null;
+  if (!grid) return false;
+  if (event.ctrlKey || event.metaKey) return ['a', 'c', 'home', 'end'].includes(event.key.toLowerCase());
+  if (GRID_MOVES.has(event.key)) return true;
+  return grid.getAttribute('data-own-keys') === 'all' && (GRID_CHANGES.has(event.key) || /^[0-9]$/.test(event.key));
+}
+
+const GRID_MOVES = new Set(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End']);
+const GRID_CHANGES = new Set(['Enter', 'F2', 'Delete', 'Backspace', 'Escape']);
+
 function typing(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
   if (target.isContentEditable) return true;

@@ -99,6 +99,19 @@
         [attr.title]="block.title"
       >
         <span class="cue notranslate" translate="no">{{ block.cue }}</span>
+        @if (edges()) {
+          <!-- its right edge: a drag sideways sets its wait (the table under it types it) -->
+          <span
+            class="edge"
+            aria-hidden="true"
+            title="Drag to make the wait longer or shorter"
+            (pointerdown)="onEdgeDown($event, block.place)"
+            (pointermove)="onEdgeMove($event)"
+            (pointerup)="onEdgeUp()"
+            (pointercancel)="onEdgeLost()"
+            (lostpointercapture)="onEdgeLost()"
+          ></span>
+        }
       </span>
     }
     @if (playhead() !== null) {

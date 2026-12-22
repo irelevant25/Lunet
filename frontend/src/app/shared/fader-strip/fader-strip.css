@@ -115,6 +115,12 @@ lm-fader {
   pointer-events: none;
 }
 
+/* a fader chosen with Ctrl and a click on its key (Main's channels): it moves the others chosen */
+.number.picked {
+  outline: 2px solid var(--system);
+  outline-offset: 2px;
+}
+
 /* a key that carries step numbers moves its own number down a little, out of their way */
 .number.marked {
   padding-top: 9px;

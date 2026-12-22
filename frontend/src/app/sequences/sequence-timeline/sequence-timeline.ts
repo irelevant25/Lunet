@@ -1,6 +1,6 @@
-import { Component, computed, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, output, signal } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
-import { TimedStep } from '../../desk/desk-types';
+import { MAX_STEP_SECONDS, TimedStep } from '../../desk/desk-types';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 
 /** A step of the timeline: one that is played, where its time starts in the round and how long it lasts. */
@@ -26,6 +26,16 @@ interface TimelineBlock {
 
 /** The shortest a step lasts, as the desk has it (SequenceTimeline.ShortestStep). */
 const SHORTEST_STEP = 0.05;
+
+/** A drag of the right edge of a step: which, the wait it had, where it began, and the seconds of a pixel then. */
+interface EdgeDrag {
+  readonly place: number;
+  readonly from: number;
+  readonly x: number;
+  readonly perPixel: number;
+  /** The length of the round when it began: the blocks keep that scale while the edge moves. */
+  readonly scale: number;
+}
 
 /**
  * How long a step of a sequence lasts, from its start to the start of the next: its fade in (a release: its fade
@@ -84,6 +94,13 @@ export class SequenceTimeline {
   readonly random = input(false);
   /** True while the stack is live: nothing that is stored can be changed, so no Learn. */
   readonly locked = input(false);
+  /** The right edge of a step dragged: its new wait, by its place in the list (from 0), in tenths of a second. */
+  readonly waitChange = output<{ readonly index: number; readonly wait: number }>();
+
+  /** The drag of an edge going on, and the wait it gives now; null while none is dragged. */
+  private readonly edge = signal<(EdgeDrag & { readonly wait: number }) | null>(null);
+  /** True where the edges of the steps can be dragged: not while the stack is live, nor while Learn times them. */
+  protected readonly edges = computed(() => !this.locked() && !this.learning());
 
   /** True while this sequence is being learned. */
   protected readonly learning = computed(() => this.store.playback().sequenceLearning?.memory === this.memory());
@@ -101,10 +118,12 @@ export class SequenceTimeline {
   protected readonly played = computed(() => {
     const time = this.time();
     const held = this.heldStep();
+    const edge = this.edge();
     let start = 0;
-    return this.steps().flatMap((step, index) => {
-      if (step.disabled) return [];
+    return this.steps().flatMap((each, index) => {
+      if (each.disabled) return [];
       const place = index + 1;
+      const step = edge?.place === place ? { ...each, wait: edge.wait } : each;
       const length = place === held && time !== null ? Math.max(stepLength(step), time - start) : stepLength(step);
       const block = { step, place, start, length };
       start += length;
@@ -133,7 +152,8 @@ export class SequenceTimeline {
   }
 
   protected readonly blocks = computed<readonly TimelineBlock[]>(() => {
-    const total = this.length() || 1;
+    // while an edge is dragged, the scale it began at (or the longer round): the edge stays under the pointer
+    const total = Math.max(this.edge()?.scale ?? 0, this.length()) || 1;
     const playback = this.store.playback();
     const on = new Set(playback.sequenceOn?.[this.memory()] ?? []);
     const current = playback.sequenceSteps[this.memory()] ?? 0;
@@ -225,6 +245,7 @@ export class SequenceTimeline {
 
   /** The pointer over the track: the time of the round where it points shows there, in the seconds it really takes. */
   protected onPointerMove(event: PointerEvent): void {
+    if (this.edge()) return; // the edge says its wait
     const total = this.real(this.length());
     const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
     if (total <= 0 || box.width <= 0) {
@@ -236,7 +257,55 @@ export class SequenceTimeline {
   }
 
   protected onPointerLeave(): void {
+    if (!this.edge()) this.aim.set(null);
+  }
+
+  /**
+   * A press on the right edge of a step: a drag sideways makes its wait longer or shorter, in tenths of a second of
+   * the sequence's own time (as the table writes it), and the wait shows over the edge while it moves.
+   */
+  protected onEdgeDown(event: PointerEvent, place: number): void {
+    const step = this.steps()[place - 1];
+    const track = (event.currentTarget as HTMLElement).closest('.track')?.getBoundingClientRect();
+    if (!step || !track || track.width <= 0 || event.button !== 0 || !this.edges()) return;
+    event.preventDefault();
+    event.stopPropagation();
+    (event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+    const scale = this.length();
+    this.edge.set({ place, from: step.wait, x: event.clientX, perPixel: scale / track.width, scale, wait: step.wait });
+    this.showWait();
+  }
+
+  protected onEdgeMove(event: PointerEvent): void {
+    const edge = this.edge();
+    if (!edge) return;
+    const wait = Math.min(MAX_STEP_SECONDS, Math.max(0, Math.round((edge.from + (event.clientX - edge.x) * edge.perPixel) * 10) / 10));
+    if (wait !== edge.wait) this.edge.set({ ...edge, wait });
+    this.showWait();
+  }
+
+  /** The edge let go: the step gets its new wait. Lost (a window over it, Esc): nothing changes. */
+  protected onEdgeUp(): void {
+    const edge = this.edge();
+    this.edge.set(null);
     this.aim.set(null);
+    if (edge && edge.wait !== edge.from) this.waitChange.emit({ index: edge.place - 1, wait: edge.wait });
+  }
+
+  protected onEdgeLost(): void {
+    if (!this.edge()) return;
+    this.edge.set(null);
+    this.aim.set(null);
+  }
+
+  // over the edge dragged: "Wait 1.5 s"
+  private showWait(): void {
+    const edge = this.edge();
+    const block = edge && this.played().find((each) => each.place === edge.place);
+    if (!edge || !block) return;
+    const total = Math.max(edge.scale, this.length()) || 1;
+    const part = Math.min(1, (block.start + block.length) / total);
+    this.aim.set({ part, time: `Wait ${timelineSeconds(edge.wait)}` });
   }
 
   /** Why Learn cannot be pressed, as its tooltip; empty when it can. */

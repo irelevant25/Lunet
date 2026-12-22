@@ -266,6 +266,28 @@ public sealed class HubTests
     }
 
     [Fact]
+    public async Task ARangeOfTheMemoriesViewGetsOneLevelAsOneStepOfTheHistory()
+    {
+        await using TestServer server = await TestServer.StartAsync();
+        await using HubClient ui = await server.ConnectAsync();
+        await using HubClient other = await server.ConnectAsync();
+
+        // channels 2 to 4 at half: one step, and every UI hears of the channels that changed
+        await ui.InvokeAsync("SetMemoryChannels", 5, new[] { 4, 2, 3 }, 128);
+        await AssertNextAsync(other, "MemoryChannelsChanged", "[5,[2,3,4],128]");
+        await AssertNextAsync(other, "ProjectChanged", """[{"name":"Untitled","path":null,"unsaved":true}]""");
+        await AssertNextAsync(other, "HistoryChanged", """[{"undo":"channels 2 to 4 (U1) of memory 5","redo":null}]""");
+        int[] look = Numbers((await ui.InvokeAsync("GetMemories")).GetProperty("5"));
+        Assert.Equal([0, 128, 128, 128, 0], look[..5]);
+
+        // only those that change are told; the same level again changes nothing
+        await ui.InvokeAsync("SetMemoryChannels", 5, new[] { 3, 4, 5 }, 128);
+        await AssertNextAsync(other, "MemoryChannelsChanged", "[5,[5],128]");
+        await AssertRefusedAsync("The channel must be from 1 to 512, not 0.", ui, "SetMemoryChannels", 5, new[] { 0, 1 }, 1);
+        await AssertRefusedAsync("Choose at least one channel.", ui, "SetMemoryChannels", 5, Array.Empty<int>(), 1);
+    }
+
+    [Fact]
     public async Task APageThatComesInHearsWhatTheStartCouldNotBringBack()
     {
         await using TestServer server = await TestServer.StartAsync();

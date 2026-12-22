@@ -176,6 +176,43 @@ internal partial class Desk
         }
     }
 
+    /// <summary>
+    /// Gives several channels of the look of a memory one level, as a range chosen in the table of the Memories
+    /// view does: one change of the project. An empty memory gets a look with those channels (0 leaves it empty).
+    /// </summary>
+    /// <returns>The channels whose level changed, in order; none when each had that level already.</returns>
+    public int[] SetMemoryChannels(int memory, IReadOnlyCollection<int> channels, int level)
+    {
+        RequireMemory(memory);
+        RequireLevel(level);
+        if (channels.Count == 0)
+            throw new DeskException("Choose at least one channel.");
+        foreach (int channel in channels)
+            RequireChannel(channel);
+
+        lock (_lock)
+        {
+            RequireUnlocked();
+            if (_sequences[memory - 1] is not null)
+                throw new DeskException($"Memory {memory} holds a sequence. Change it on the Sequences page.");
+
+            byte[]? look = _memories[memory - 1];
+            int[] changed = channels
+                .Distinct()
+                .Order()
+                .Where(channel => look is null ? level != 0 : look[channel - 1] != level)
+                .ToArray();
+            if (changed.Length == 0)
+                return changed; // the level each has already: the project must not count as unsaved
+
+            look ??= _memories[memory - 1] = new byte[MaxChannels];
+            foreach (int channel in changed)
+                look[channel - 1] = (byte)level;
+            CountLookChange();
+            return changed;
+        }
+    }
+
     // Call with the lock held.
     private byte[] StoredLook(int memory)
     {

@@ -237,6 +237,71 @@ describe('the desk page: the Memories view', () => {
     expect(editor()).toBeNull();
   });
 
+  it('the Memories table is a grid: arrows move, a digit types a level, a range gets one level as one step', async () => {
+    await show('/memories');
+    await press(button('Look at memory 2'));
+    const cell = (channel: number) =>
+      page.querySelectorAll<HTMLElement>('lm-memories-view table.matrix td')[channel - 1];
+    const fields = () => [...(page.querySelector('lm-cell-editor')?.querySelectorAll<HTMLInputElement>('input') ?? [])];
+    const key = async (target: HTMLElement, name: string, options: KeyboardEventInit = {}) => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...options }));
+      await fixture.whenStable();
+    };
+    const chosen = () =>
+      [...page.querySelectorAll<HTMLElement>('lm-memories-view td.chosen')].map((each) => Number(each.dataset['channel']));
+    const table = page.querySelector('lm-memories-view table.matrix')!;
+    expect(table.getAttribute('role')).toBe('grid');
+    expect(cell(1).getAttribute('tabindex')).toBe('0'); // one cell is the stop of Tab
+    expect(cell(2).getAttribute('tabindex')).toBe('-1');
+
+    // the arrows move the keyboard from cell to cell
+    cell(1).focus();
+    await key(cell(1), 'ArrowRight');
+    expect(document.activeElement).toBe(cell(2));
+    await key(cell(2), 'End');
+    await key(document.activeElement as HTMLElement, 'Home');
+    expect(document.activeElement).toBe(cell(1));
+    await key(cell(1), 'ArrowRight');
+
+    // a digit opens the fields with it; Enter keeps it, and the keyboard goes back to the cell
+    await key(cell(2), '7');
+    expect(fields().map((field) => field.value)).toEqual(['7', '', '']);
+    fields()[0].value = '75';
+    await key(fields()[0], 'Enter');
+    expect(connection.last('SetMemoryChannel')).toEqual([2, 2, 75]);
+    expect(document.activeElement).toBe(cell(2));
+
+    // Shift and the arrows choose a range; a level typed goes to all of it, in one call (one step of Undo)
+    await key(cell(2), 'ArrowRight', { shiftKey: true });
+    await key(document.activeElement as HTMLElement, 'ArrowRight', { shiftKey: true });
+    expect(chosen()).toEqual([2, 3, 4]);
+    expect(cell(3).getAttribute('aria-selected')).toBe('true');
+    await key(cell(4), '9');
+    expect(fields().length).toBe(1); // the level alone: no channel's note changes
+    expect(page.querySelector('lm-cell-editor')?.getAttribute('aria-label')).toBe('Channels 2 to 4 (U1) in memory 2');
+    fields()[0].value = '50%';
+    await key(fields()[0], 'Enter');
+    expect(connection.last('SetMemoryChannels')).toEqual([2, [2, 3, 4], 128]);
+    expect(store.memoryLooks()[2].slice(1, 4)).toEqual([128, 128, 128]);
+
+    // Delete puts the range at zero; Escape ends the range
+    await key(cell(4), 'Delete');
+    expect(connection.last('SetMemoryChannels')).toEqual([2, [2, 3, 4], 0]);
+    await key(cell(4), 'Escape');
+    expect(chosen()).toEqual([]);
+
+    // Backspace is the table's here, not Back of the stack; while the stack is live the table changes nothing,
+    // and Backspace is Back again
+    const backs = () => connection.calls.filter((call) => call.method === 'StackPrevious').length;
+    await key(cell(4), 'Backspace', { code: 'Backspace' }); // the shortcuts go by the place of the key
+    expect(backs()).toBe(0);
+    await stackStands({ ...connection.playback.stack, live: true });
+    await key(cell(4), 'Backspace', { code: 'Backspace' });
+    expect(backs()).toBe(1);
+    await key(cell(4), '5');
+    expect(fields()).toEqual([]);
+  });
+
   it('Copy and Del of the Memories view keep to looks, and those of the Sequences view to sequences', async () => {
     const record = (view: string) =>
       [...page.querySelectorAll(`${view} lm-record-section button`)].map((item) =>

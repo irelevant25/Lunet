@@ -52,6 +52,10 @@ export class CellEditor {
   readonly levelLocked = input(false);
   /** The field that gets the focus: the level, or the first line of the note. */
   readonly start = input<'level' | 'note'>('level');
+  /** How many channels the level goes to: more than one for a range chosen in the table, and then only the level shows. */
+  readonly count = input(1);
+  /** A digit typed on the cell, which opened the fields: the level starts with it, the cursor after it. */
+  readonly typed = input<string | null>(null);
   /** What was typed; null after Escape. */
   readonly done = output<CellEdit | null>();
 
@@ -64,9 +68,13 @@ export class CellEditor {
   constructor() {
     afterNextRender(() => {
       const fields = this.host.querySelectorAll('input');
-      const field = this.start() === 'note' || this.levelLocked() ? fields[1] : fields[0];
+      const field = (this.start() === 'note' || this.levelLocked()) && fields.length > 1 ? fields[1] : fields[0];
       field?.focus();
-      field?.select();
+      const typed = this.typed();
+      if (typed !== null && field === fields[0] && !this.levelLocked()) {
+        field.value = typed;
+        field.setSelectionRange(typed.length, typed.length);
+      } else field?.select();
     });
   }
 
@@ -97,6 +105,13 @@ export class CellEditor {
     }
 
     const [level, first, second] = Array.from(this.host.querySelectorAll('input'));
+    if (this.count() > 1) {
+      // a range: the level alone, the note of no channel changes
+      const typed = levelFrom(level?.value ?? '') ?? Math.round(Number(level?.value));
+      if (level?.value.trim() === '' || !Number.isFinite(typed)) this.done.emit(null);
+      else this.done.emit({ level: Math.min(MAX_LEVEL, Math.max(0, typed)), note: this.note() });
+      return;
+    }
     // a per cent too ("50%"); a number past full is held at full
     const typed = levelFrom(level?.value ?? '') ?? Math.round(Number(level?.value));
     const kept =

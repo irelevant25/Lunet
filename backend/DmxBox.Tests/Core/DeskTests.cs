@@ -399,6 +399,27 @@ public sealed class DeskTests
     }
 
     [Fact]
+    public void ARangeOfTheMemoriesViewGetsOneLevelAsOneChange()
+    {
+        var desk = new Desk(new ManualTime());
+        Store(desk, memory: 1, (Channel: 1, Level: 200));
+        long changes = desk.ProjectChanges;
+
+        Assert.Equal([2, 3], desk.SetMemoryChannels(1, [3, 2, 1, 2], 200)); // channel 1 had it already
+        Assert.Equal(changes + 1, desk.ProjectChanges);
+        Assert.Equal([200, 200, 200, 0], Looks(desk)[0]![..4]);
+        Assert.Empty(desk.SetMemoryChannels(1, [1, 2], 200));
+        Assert.Equal(changes + 1, desk.ProjectChanges);
+
+        // an empty memory: 0 leaves it empty, a level gives it a look of those channels
+        Assert.Empty(desk.SetMemoryChannels(6, [1, 2], 0));
+        Assert.False(desk.GetState().MemoryStored[5]);
+        Assert.Equal([7, 8], desk.SetMemoryChannels(6, [8, 7], 30));
+        Assert.Equal(2, Looks(desk)[5]!.Count(level => level > 0));
+        Assert.Throws<DeskException>(() => desk.SetMemoryChannels(6, [], 30));
+    }
+
+    [Fact]
     public void TheTableOfTheMemoriesViewChangesOneLevelOfALook()
     {
         var desk = new Desk(new ManualTime());

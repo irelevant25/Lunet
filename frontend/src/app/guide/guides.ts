@@ -912,7 +912,7 @@ export const GUIDES: readonly Guide[] = [
       {
         target: 'lm-memories-view table.matrix td[data-channel="1"]',
         title: 'A channel',
-        text: 'Its number, its note and its level; a double click changes it.',
+        text: 'Its number, its note and its level; a double click, or a digit typed, changes it. Arrows move, a drag chooses several.',
       },
       {
         // under its memory key, where that memory has no note
@@ -1028,7 +1028,7 @@ export const GUIDES: readonly Guide[] = [
         target: 'lm-sequences-view lm-sequence-timeline .track',
         frame: true,
         title: 'Timeline',
-        text: 'One round: each step as long as it lasts, and where the sequence is.',
+        text: 'One round: each step as long as it lasts, and where the sequence is. Drag the right edge of a step for its wait.',
       },
       {
         target: `${SEQUENCE_ROW}:first-child`,

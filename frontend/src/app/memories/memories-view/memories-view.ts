@@ -33,7 +33,11 @@ interface Cell {
 interface Editing {
   readonly memory: number;
   readonly channel: number;
+  /** The channels the level goes to: the one of the cell, or every channel of a range chosen. */
+  readonly channels: readonly number[];
   readonly channelName: string;
+  /** A digit typed on the cell, which opened the fields: the level starts with it. */
+  readonly typed: string | null;
   readonly level: number;
   readonly note: string;
   /** What the stage plan says the channel is, shown dimmed where the note is empty. */
@@ -58,9 +62,16 @@ const EDITOR_MIN_WIDTH = 64;
  * A double click changes what it shows: on the note under a memory key, that note; on a cell,
  * the level the memory gives the channel, or (under the level) the channel's note. Not while the
  * stack is live, which locks everything that is stored.
+ *
+ * The table is a grid as in a spreadsheet: one cell has the keyboard (the arrows, Home and End move
+ * it), a digit typed or Enter opens its fields, Delete puts it at zero. A drag, Shift and a click or
+ * Shift and the arrows choose a range of channels, in their order: a level typed then goes to all of
+ * them, as one step of Undo, and Ctrl + C copies their levels as text.
  */
 @Component({
   imports: [CellEditor, DragScroll, LampButton, NoteLines, PressedInSight, RecordSection],
+  // with nothing selected the browser sends its copy to the body, not to the cell that has the focus
+  host: { '(document:copy)': 'onTableCopy($event)' },
   selector: 'lm-memories-view',
   styleUrl: './memories-view.css',
   templateUrl: './memories-view.html',
@@ -71,6 +82,16 @@ export class MemoriesView {
 
   /** The cell whose fields lie over the table; null while none is changed. */
   protected readonly editing = signal<Editing | null>(null);
+
+  /** The cell that has the keyboard (its number in the universe shown, 1 to 512), and where the range chosen began. */
+  protected readonly cursor = signal(1);
+  private readonly anchor = signal(1);
+  /** The first and last channel of the range chosen (in the universe shown); one channel: the cursor alone. */
+  private readonly range = computed(() => [Math.min(this.anchor(), this.cursor()), Math.max(this.anchor(), this.cursor())] as const);
+  /** True while the range holds more than one channel: its cells are tinted. */
+  protected readonly ranged = computed(() => this.range()[0] !== this.range()[1]);
+  /** True while a drag of the mouse chooses a range. */
+  private dragging = false;
 
   /** The universe chosen with the U keys; the last one there is when the project has fewer. */
   /** The universe the table shows: the desk's, which the U keys of Main and Patch choose too. */
@@ -122,6 +143,9 @@ export class MemoriesView {
     this.store.channelNames().some((note) => note.trim() !== ''),
   );
 
+  /** As many cells in a row as memory keys stand in a line: 32, 16, or 8 on a phone. */
+  private readonly perRow = computed(() => (this.store.phone() ? STRIPS_PER_LINE_PHONE : this.store.windowStripsPerRow()));
+
   /**
    * The rows of the table: the 512 channels of the universe shown, as many in a row as memory
    * keys stand in a line (32, 16, or 8 on a phone), each with the note of its channel.
@@ -130,7 +154,7 @@ export class MemoriesView {
     const look = this.look();
     const notes = this.store.channelNames();
     const marks = this.store.channelMarks();
-    const perRow = this.store.phone() ? STRIPS_PER_LINE_PHONE : this.store.windowStripsPerRow();
+    const perRow = this.perRow();
     const start = universeStart(this.universe());
     const rows: Cell[][] = [];
     for (let first = start; first < start + UNIVERSE_SIZE; first += perRow) {
@@ -178,12 +202,38 @@ export class MemoriesView {
     return `${name}: ${up} of ${look.length} channels ${up === 1 ? 'is' : 'are'} above zero.`;
   });
 
+  /** True for a cell of the range chosen, while it holds more than one channel. */
+  protected chosen(number: number): boolean {
+    const [first, last] = this.range();
+    return first !== last && number >= first && number <= last;
+  }
+
   /**
-   * The second press of a double click that lays the fields over a cell selects none of its
-   * digits. A drag over the table still selects its levels, to copy them.
+   * A press on a cell gives it the keyboard; with Shift it ends a range at it, and a drag of the
+   * mouse from it chooses the range it goes over. A finger scrolls the table, as ever.
    */
-  protected onTableDown(event: MouseEvent): void {
-    if (event.detail > 1 && !this.store.live()) event.preventDefault();
+  protected onTableDown(event: PointerEvent): void {
+    const number = cellNumber(event.target);
+    if (number === null || event.button !== 0 || this.editing()) return;
+    this.cursor.set(number);
+    if (!event.shiftKey) this.anchor.set(number);
+    this.dragging = event.pointerType === 'mouse';
+  }
+
+  protected onTableOver(event: PointerEvent): void {
+    if (!this.dragging) return;
+    if (event.buttons !== 1) {
+      this.dragging = false;
+      return;
+    }
+    const number = cellNumber(event.target);
+    if (number !== null) this.cursor.set(number);
+  }
+
+  protected onTableUp(): void {
+    if (!this.dragging) return;
+    this.dragging = false;
+    this.focusCursor();
   }
 
   /**
@@ -194,26 +244,132 @@ export class MemoriesView {
   protected onTableDouble(event: MouseEvent): void {
     const cell = (event.target as Element).closest<HTMLElement>('td[data-channel]');
     if (!cell || this.store.live() || this.editing()) return;
+    const number = Number(cell.dataset['channel']);
+    this.cursor.set(number);
+    this.anchor.set(number);
+    this.editAt(number, null, this.withNotes() && event.clientY > levelBottom(cell) ? 'note' : 'level');
+  }
+
+  /**
+   * The keys of the grid: the arrows move the cell that has the keyboard (Home and End to the ends of
+   * its row, with Ctrl to the first and the last channel), with Shift they choose a range; a digit,
+   * Enter or F2 open the fields, Delete and Backspace put the range at zero, Escape ends the range,
+   * Ctrl + A chooses all. The page's shortcuts leave these keys to the table (keyboard.ts).
+   */
+  protected onTableKey(event: KeyboardEvent): void {
+    if (this.editing() || !(event.target instanceof HTMLElement) || !event.target.matches('td[data-channel]')) return;
+    const at = this.cursor();
+    const perRow = this.perRow();
+    const rowStart = at - ((at - 1) % perRow);
+    const control = event.ctrlKey || event.metaKey;
+    let to: number;
+    switch (event.key) {
+      case 'ArrowLeft':
+        to = at - 1;
+        break;
+      case 'ArrowRight':
+        to = at + 1;
+        break;
+      case 'ArrowUp':
+        to = at - perRow;
+        break;
+      case 'ArrowDown':
+        to = at + perRow;
+        break;
+      case 'Home':
+        to = control ? 1 : rowStart;
+        break;
+      case 'End':
+        to = control ? UNIVERSE_SIZE : Math.min(UNIVERSE_SIZE, rowStart + perRow - 1);
+        break;
+      case 'Enter':
+      case 'F2':
+        event.preventDefault();
+        if (!this.store.live()) this.editAt(at, null);
+        return;
+      case 'Delete':
+      case 'Backspace':
+        event.preventDefault();
+        this.setRange(0);
+        return;
+      case 'Escape':
+        if (this.ranged()) {
+          event.preventDefault();
+          this.anchor.set(at);
+        }
+        return;
+      default:
+        if (control && event.key.toLowerCase() === 'a') {
+          event.preventDefault();
+          this.anchor.set(1);
+          this.cursor.set(UNIVERSE_SIZE);
+          this.focusCursor();
+        } else if (!control && !event.altKey && /^[0-9]$/.test(event.key)) {
+          event.preventDefault();
+          if (!this.store.live()) this.editAt(at, event.key);
+        }
+        return;
+    }
+    event.preventDefault();
+    if (to < 1 || to > UNIVERSE_SIZE) return;
+    this.cursor.set(to);
+    if (!event.shiftKey) this.anchor.set(to);
+    this.focusCursor();
+  }
+
+  /** Ctrl + C (or the browser's Copy) on the table: the levels of the range, a line for each row of it, as text. */
+  protected onTableCopy(event: ClipboardEvent): void {
+    const focused = document.activeElement;
+    if (this.editing() || !event.clipboardData || !(focused instanceof HTMLElement) || !focused.matches('td[data-channel]')) return;
+    if (!this.tableBox().nativeElement.contains(focused) || document.getSelection()?.isCollapsed === false) return;
+    const [first, last] = this.range();
+    const look = this.look();
+    const start = universeStart(this.universe()) - 1;
+    const perRow = this.perRow();
+    const lines: string[] = [];
+    for (let number = first; number <= last; ) {
+      const end = Math.min(last, number - ((number - 1) % perRow) + perRow - 1);
+      const levels: number[] = [];
+      for (let each = number; each <= end; each++) levels.push(look?.[start + each - 1] ?? 0);
+      lines.push(levels.join('\t'));
+      number = end + 1;
+    }
+    event.clipboardData.setData('text/plain', lines.join('\n'));
+    event.preventDefault();
+  }
+
+  /** The fields over the cell of this number: for the range chosen when the cell is in it, else for the cell alone. */
+  private editAt(number: number, typed: string | null, start: 'level' | 'note' = 'level'): void {
+    const box = this.tableBox().nativeElement;
+    const cell = box.querySelector<HTMLElement>(`td[data-channel="${number}"]`);
+    if (!cell || this.store.live() || this.editing()) return;
 
     const memory = this.store.inspectedMemory();
-    const channel = universeStart(this.universe()) - 1 + Number(cell.dataset['channel']);
-    const box = this.tableBox().nativeElement;
+    const first = universeStart(this.universe()) - 1;
+    const channel = first + number;
+    const [from, to] = this.range();
+    const channels =
+      from !== to && number >= from && number <= to ? Array.from({ length: to - from + 1 }, (_, index) => first + from + index) : [channel];
     const zoom = pageZoom(); // the rectangles are in the window's pixels, the editor's place in the page's
     const frame = box.getBoundingClientRect();
     const place = cell.getBoundingClientRect();
     const width = Math.max(place.width / zoom, EDITOR_MIN_WIDTH);
-
-    const underLevel = this.withNotes() && event.clientY > levelBottom(cell);
+    const sequence = this.store.memorySequence()[memory - 1];
 
     this.editing.set({
       memory,
       channel,
-      channelName: `Channel ${channelLabel(channel)}`,
+      channels,
+      channelName:
+        channels.length > 1
+          ? `Channels ${channelNumber(channels[0])} to ${channelLabel(channels[channels.length - 1])}`
+          : `Channel ${channelLabel(channel)}`,
+      typed: sequence ? null : typed,
       level: this.look()?.[channel - 1] ?? 0,
       note: this.store.channelNotes()[channel - 1] ?? '',
       fixture: this.store.fixtureLabels()[channel - 1] ?? '',
-      sequence: this.store.memorySequence()[memory - 1],
-      start: underLevel ? 'note' : 'level',
+      sequence,
+      start,
       left: Math.max(0, Math.min((place.left - frame.left) / zoom + box.scrollLeft, box.clientWidth - width)),
       top: (place.top - frame.top) / zoom + box.scrollTop,
       width,
@@ -224,10 +380,34 @@ export class MemoriesView {
   /** The fields are left: what was typed goes to the desk, the level and the note each if it changed. */
   protected finishEdit(typed: CellEdit | null): void {
     const edit = this.editing();
+    // Enter or Escape in the fields: the keyboard goes back to the cell (a press elsewhere keeps where it went)
+    const keys = this.tableBox().nativeElement.contains(document.activeElement);
     this.editing.set(null);
+    if (keys) this.focusCursor();
     if (!edit || !typed) return;
+    if (edit.channels.length > 1) {
+      if (!edit.sequence) this.store.setMemoryChannels(edit.memory, edit.channels, typed.level);
+      return;
+    }
     if (!edit.sequence && typed.level !== edit.level) this.store.setMemoryChannel(edit.memory, edit.channel, typed.level);
     if (typed.note !== edit.note) this.store.setChannelNote(edit.channel, typed.note);
+  }
+
+  /** The range chosen (or the cell that has the keyboard) at one level, as one step of Undo. */
+  private setRange(level: number): void {
+    const memory = this.store.inspectedMemory();
+    if (this.store.live() || this.store.memorySequence()[memory - 1]) return;
+    const first = universeStart(this.universe()) - 1;
+    const [from, to] = this.range();
+    const channels = Array.from({ length: to - from + 1 }, (_, index) => first + from + index);
+    if (channels.length === 1) this.store.setMemoryChannel(memory, channels[0], level);
+    else this.store.setMemoryChannels(memory, channels, level);
+  }
+
+  /** The cell that has the keyboard takes the focus, and comes into sight. */
+  private focusCursor(): void {
+    const cell = this.tableBox().nativeElement.querySelector<HTMLElement>(`td[data-channel="${this.cursor()}"]`);
+    cell?.focus({ preventScroll: false });
   }
 
   /**
@@ -257,6 +437,12 @@ export class MemoriesView {
   protected keyTone(memory: number): LampTone {
     return this.store.memorySequence()[memory - 1] ? 'sequence' : 'memory';
   }
+}
+
+/** The number of the cell (1 to 512) that an event came from, or null outside the cells. */
+function cellNumber(target: EventTarget | null): number | null {
+  const cell = target instanceof Element ? target.closest<HTMLElement>('td[data-channel]') : null;
+  return cell ? Number(cell.dataset['channel']) : null;
 }
 
 /**
