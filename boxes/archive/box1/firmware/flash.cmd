@@ -1,0 +1,5 @@
+@echo off
+rem Puts dmxbox1.hex (build.cmd makes it) onto a dmxbox 1 through J2, with
+rem firmware\archive\pic32-box1\flash.cmd: "flash.cmd" for an MPLAB Snap, "flash.cmd PK4" or
+rem "flash.cmd PK5" for a PICkit 4 or 5.
+call "%~dp0..\..\..\..\firmware\archive\pic32-box1\flash.cmd" %1 "%~dp0dmxbox1.hex"

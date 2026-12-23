@@ -17,7 +17,8 @@ SPEC, from the box: "usb" [(label, ref or (x, y) on the board)] the USB sockets;
 XLRs have the same flange and hole); "name" (x, z) where
 the box's name and "Lunet" go on the lid. If the box's sockets and switch differ from boxes 3 and 4's: "usb_hole"
 (width, height, corner radius) and "usb_height" (its middle above the board), "key_xs" (the switch's keys' x on the
-board, from the left) and "key_height" (their middle above the board).
+board, from the left) and "key_height" (their middle above the board). Panel sockets (box 5): "usb_d", the diameter of
+their round holes.
 """
 import os
 
@@ -84,6 +85,7 @@ def layout(spec):
     return {
         "usb": [(label, *to_case(*(at if isinstance(at, tuple) else place[at][:2]))) for label, at in spec["usb"]],
         "usb_hole": spec.get("usb_hole", (USB_W, USB_H, USB_R)),
+        "usb_d": spec.get("usb_d"),
         "usb_height": spec.get("usb_height", 1.63),
         "keys": keys,
         "key_height": spec.get("key_height", 5.7),
@@ -107,8 +109,11 @@ def base(lay):
     usb_y = P.BOARD_TOP + lay["usb_height"]
     usb_w, usb_h, usb_r = lay["usb_hole"]
     for _, x, _ in lay["usb"]:
-        body = body.cut(cq.Workplane("XY", origin=(0, 0, Z0 - 1)).center(x, usb_y).sketch()
-                        .rect(usb_w, usb_h).vertices().fillet(usb_r).finalize().extrude(P.WALL + 2))
+        at = cq.Workplane("XY", origin=(0, 0, Z0 - 1)).center(x, usb_y)
+        if lay["usb_d"]:                    # a panel socket, held by its nut inside
+            body = body.cut(at.circle(lay["usb_d"] / 2).extrude(P.WALL + 2))
+        else:
+            body = body.cut(at.sketch().rect(usb_w, usb_h).vertices().fillet(usb_r).finalize().extrude(P.WALL + 2))
     # side wall: the slot in front of SW1's keys
     keys = lay["keys"]
     key_y = P.BOARD_TOP + lay["key_height"]
@@ -124,8 +129,9 @@ def base(lay):
                             .circle(SCREW_D / 2).extrude(P.BACK_WALL + 2))
     # labels: above the USB-C sockets, and the value of each key above the slot
     texts = []
+    usb_label_y = usb_y + (lay["usb_d"] / 2 + 4.0 if lay["usb_d"] else usb_h / 2 + 5.25)   # clear of a socket's collar
     for name, x, _ in lay["usb"]:
-        texts.append(label(name, 3.6, (x, usb_y + usb_h / 2 + 5.25, Z0), (-1, 0, 0), (0, 0, -1)))
+        texts.append(label(name, 3.6, (x, usb_label_y, Z0), (-1, 0, 0), (0, 0, -1)))
     for k, z in enumerate(keys):            # reading upwards, as the keys are only 2.54 mm apart
         texts.append(label(str(2 ** k), 2.4, (OW / 2, key_y + SLOT_H / 2 + 1.2, z), (0, 1, 0), (1, 0, 0),
                            halign="left"))

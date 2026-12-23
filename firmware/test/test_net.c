@@ -1,5 +1,5 @@
-// PC test of the RP2040 firmware of the dmxboxes, as the box whose box.h it is built with (build.cmd: box 4,
-// then boxes 3, 2 and 0). No board and no USB cable are needed:
+// PC test of the RP2040 firmware of the dmxboxes, as the box whose box.h it is built with (build.cmd: box 5,
+// then box 0). No board and no USB cable are needed:
 // fake_pico.c plays the hardware, the USB library (TinyUSB) and the computer at
 // the other end of the cable.
 //
@@ -11,7 +11,7 @@
 //      lights that answer RDM on its DMX line
 //
 //   Windows:      build.cmd (also builds and runs test_rdm.c)
-//   Linux/macOS:  cc -std=c11 -Wall -Wextra -Ifake_pico -I../../boxes/box4/firmware -I../rp2040/src -I../common \
+//   Linux/macOS:  cc -std=c11 -Wall -Wextra -Ifake_pico -I../../boxes/box5/firmware -I../rp2040/src -I../common \
 //                    -I../sim -I. test_net.c fake_pico.c firmware_main.c ../common/usb_net.c \
 //                    ../common/usb_descriptors.c ../common/net.c ../common/dhcp_server.c ../common/engine.c \
 //                    ../common/artnet.c ../common/ctrl.c ../common/presets.c ../common/rdm.c ../common/dmx_in.c \

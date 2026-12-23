@@ -1,0 +1,271 @@
+(kicad_sch
+	(version 20250610)
+	(generator "eeschema")
+	(generator_version "9.99")
+	(uuid "3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05")
+	(paper "A3")
+	(title_block
+		(title "dmxbox 5: RP2040-Plus, DMX OUT and IN, USB hub")
+		(date "2026-12-23")
+		(rev "1")
+		(company "Lunet")
+		(comment 2 "Made by boxes/box5/scripts/make_schematic.py from circuit.py:")
+		(comment 1 "change those, not this file.")
+	)
+	(lib_symbols)
+	(sheet
+		(at 30.48 60.96)
+		(size 76.2 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "88116d95-282b-56d3-a8d8-5a5a7a58c10c")
+		(property "Sheetname" "USB, power and hub"
+			(at 30.48 60.25 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "dmxbox5_power.kicad_sch"
+			(at 30.48 86.96 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+				(hide yes)
+			)
+		)
+		(instances
+			(project "dmxbox5"
+				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05"
+					(page "2")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 121.92 60.96)
+		(size 76.2 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "beedcf39-0e65-5be5-913a-483aee94502a")
+		(property "Sheetname" "RP2040-Plus, LEDs, box number"
+			(at 121.92 60.25 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "dmxbox5_module.kicad_sch"
+			(at 121.92 86.96 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+				(hide yes)
+			)
+		)
+		(instances
+			(project "dmxbox5"
+				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05"
+					(page "3")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 213.36 60.96)
+		(size 76.2 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "19504880-eb20-54db-b9dc-9f3f3b93fd51")
+		(property "Sheetname" "DMX OUT with RDM"
+			(at 213.36 60.25 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "dmxbox5_dmx.kicad_sch"
+			(at 213.36 86.96 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+				(hide yes)
+			)
+		)
+		(instances
+			(project "dmxbox5"
+				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05"
+					(page "4")
+				)
+			)
+		)
+	)
+	(sheet
+		(at 304.8 60.96)
+		(size 76.2 25.4)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(fields_autoplaced yes)
+		(stroke
+			(width 0.1524)
+			(type solid)
+		)
+		(fill
+			(color 0 0 0 0)
+		)
+		(uuid "b73a1919-8853-5eaf-8465-e5905c4bea2d")
+		(property "Sheetname" "DMX IN"
+			(at 304.8 60.25 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left bottom)
+			)
+		)
+		(property "Sheetfile" "dmxbox5_dmx_in.kicad_sch"
+			(at 304.8 86.96 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left top)
+				(hide yes)
+			)
+		)
+		(instances
+			(project "dmxbox5"
+				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05"
+					(page "5")
+				)
+			)
+		)
+	)
+	(text "dmxbox 5: a USB network adapter for the Lunet desk (and any Art-Net program) with one DMX output with RDM, one"
+		(exclude_from_sim no)
+		(at 30.48 116.84 0)
+		(effects
+			(font
+				(size 1.778 1.778)
+			)
+			(justify left bottom)
+		)
+		(uuid "562d351c-f026-5669-b5f8-0e4b9fc74c2d")
+	)
+	(text "DMX input, and a USB hub so that boxes can be chained: computer -> box 1 -> box 2 -> ... Every part is soldered"
+		(exclude_from_sim no)
+		(at 30.48 121.92 0)
+		(effects
+			(font
+				(size 1.778 1.778)
+			)
+			(justify left bottom)
+		)
+		(uuid "c45f3686-5d2e-5d24-b5c4-9b10e115a6bb")
+	)
+	(text "by hand, through-hole where there is one."
+		(exclude_from_sim no)
+		(at 30.48 127 0)
+		(effects
+			(font
+				(size 1.778 1.778)
+			)
+			(justify left bottom)
+		)
+		(uuid "619506a8-fd85-5e8c-a679-67ddfd6b901a")
+	)
+	(text "The Waveshare RP2040-Plus sits in two socket strips and takes a short cable with a USB-C plug from J5. The USB"
+		(exclude_from_sim no)
+		(at 30.48 137.16 0)
+		(effects
+			(font
+				(size 1.778 1.778)
+			)
+			(justify left bottom)
+		)
+		(uuid "a28f2172-8e08-56cf-a641-f0e0c3cc555f")
+	)
+	(text "sockets IN, OUT and POWER are panel sockets in the box wall on cables to J1, J2 and J3; you make the cables"
+		(exclude_from_sim no)
+		(at 30.48 142.24 0)
+		(effects
+			(font
+				(size 1.778 1.778)
+			)
+			(justify left bottom)
+		)
+		(uuid "eba073d9-f24b-5d7a-a743-9868411cc624")
+	)
+	(text "from J4 and J8 to the XLR sockets."
+		(exclude_from_sim no)
+		(at 30.48 147.32 0)
+		(effects
+			(font
+				(size 1.778 1.778)
+			)
+			(justify left bottom)
+		)
+		(uuid "7370044d-06d5-51ad-b3b4-2478bc5a85ee")
+	)
+	(text "Made by boxes/box5/scripts/make_schematic.py from boxes/box5/scripts/circuit.py."
+		(exclude_from_sim no)
+		(at 30.48 157.48 0)
+		(effects
+			(font
+				(size 1.778 1.778)
+			)
+			(justify left bottom)
+		)
+		(uuid "639fa1ff-bad7-550b-b0c0-bef09fbe3465")
+	)
+	(sheet_instances
+		(path "/"
+			(page "1")
+		)
+	)
+	(embedded_fonts no)
+)

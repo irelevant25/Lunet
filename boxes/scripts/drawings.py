@@ -4,7 +4,8 @@
   NAME_assembly.pdf       the board from above: where every part goes, with its name (for soldering)
   NAME_copper.pdf         the two copper layers (top, then bottom seen from above)
 
-The board is drawn at 1.5 : 1, in the middle of the A4 sheet: at any scale but 1 : 1 KiCad centres it on the
+The board is drawn at 1.5 : 1 (a larger board at the scale its make_drawings.py gives, so that it stays clear of the
+title block: box 5's at 1.2 : 1), in the middle of the A4 sheet: at any scale but 1 : 1 KiCad centres it on the
 sheet (at 1 : 1 it would sit where the board's own corner is, at the sheet's corner, across the frame).
 
 Runs with any Python 3 once KiCad is installed.
@@ -24,16 +25,16 @@ def cli(*args):
         raise SystemExit(f"kicad-cli {' '.join(args)}:\n{r.stdout}\n{r.stderr}")
 
 
-def main():
+def main(scale=SCALE):
     out, name = box.OUT, box.NAME
     sch = os.path.join(out, name + ".kicad_sch")
     pcb = box.BOARD
     cli("sch", "export", "pdf", "-o", os.path.join(out, name + "_schematic.pdf"), sch)
     cli("pcb", "export", "pdf", "--layers", "F.Fab,F.Silkscreen,Edge.Cuts", "--mode-single", "--include-border-title",
-        "--scale", SCALE,
+        "--scale", str(scale),
         "-o", os.path.join(out, name + "_assembly.pdf"), pcb)
     cli("pcb", "export", "pdf", "--layers", "F.Cu,B.Cu,Edge.Cuts", "--mode-multipage", "--include-border-title",
-        "--scale", SCALE,
+        "--scale", str(scale),
         "--cl", "Edge.Cuts", "-o", os.path.join(out, name + "_copper.pdf"), pcb)
     print(f"wrote {name}_schematic.pdf, {name}_assembly.pdf, {name}_copper.pdf")
     return 0

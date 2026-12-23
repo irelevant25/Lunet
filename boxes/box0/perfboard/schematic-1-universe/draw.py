@@ -2,7 +2,7 @@
 
 Run from the repository root:
 
-    uv run --no-project --python 3.13 --with resvg-py --with pillow python boxes/box1/perfboard/schematic-1-universe/draw.py
+    uv run --no-project --python 3.13 --with resvg-py --with pillow python boxes/box0/perfboard/schematic-1-universe/draw.py
 
 It writes dmxbox_schematic.svg/.png, dmxbox_breadboard.svg/.png and dmxbox_drawings.pdf next to
 this file. Add --md to also print the wire list as a Markdown table (the one in DEV.md).

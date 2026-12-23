@@ -1,6 +1,6 @@
 // The firmware of the RP2040 dmxboxes (box.h says which one): USB in, one DMX512
 // output with RDM; MIDI in and out, DMX IN and the OUT socket for the next box
-// where the box has them (box 4).
+// where the box has them (box 5 its DMX IN and chain; the archived box 4 had MIDI too).
 //
 // The box is plugged into a computer (or into the OUT socket of another box)
 // and shows up there as a network adapter (and a MIDI interface). Art-Net and

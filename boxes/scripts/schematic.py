@@ -6,13 +6,16 @@ a power symbol or a no-connect mark; neighbouring pins of one part on one net sh
 joins all wires that carry the same name, so the drawing needs no long wires. Names used on more than one sheet
 are global labels (the flag-shaped ones).
 
-The script refuses to write when two nets would touch, when a pin is neither in a net nor marked free, or when
-texts overlap each other or a part. check.py then compares KiCad's own net list with circuit.py.
+The script refuses to write when two nets would touch, when a pin is neither in a net nor marked free, when texts
+overlap each other, a part or its pins (with their numbers), when something crosses the border of a block, leaves
+the frame or lies over the title block, or when a title is too long for the title block. check.py then compares
+KiCad's own net list with circuit.py.
 Runs with any Python 3.10 or later.
 
 What the box's make_schematic.py gives (D below): SHEETS [(key, title, file, page)], PLACE {ref: (sheet, x, y,
 rotation)}, BLOCKS, NOTES, FLAGS, TEXT_AT, DIRECT (see box 4's for what each holds), ROOT_UUID, DATE, ROOT_TITLE
-and ROOT_LINES (the title sheet's text).
+and ROOT_LINES (the title sheet's text); and STUBS {pin: length} (optional, box 5's): a longer wire before a pin's
+name, where its flag would cover the name of the pin next to it.
 """
 import math
 import os
@@ -32,6 +35,12 @@ DCDC_SYMBOL = box.NAME + ":" + DCDC_NAME
 DCDC_DESCRIPTION = getattr(circuit, "DCDC_DESCRIPTION", "Isolated DC-DC 5 V to 5 V, 1 W, SMD: Mornsun B0505XT-1WR3 "
                                                         "and the parts that copy it")
 MADE_BY = f"boxes/{box.FOLDER}/scripts/make_schematic.py"
+FRAME = (12.0, 12.0, 408.0, 285.0)    # an A3 sheet inside its frame's border, mm
+TITLE_BLOCK = (300.0, 253.0)          # the title block's top left corner: the frame's corner below and right of it
+TITLE_MAX = 56                        # letters of a title that fit the title block's Title line
+# the title block's note, in two lines that fit its width (KiCad draws comment 2 above comment 1)
+MADE_BY_LINES = [["comment", 2, Q(f"Made by {MADE_BY} from circuit.py:")],
+                 ["comment", 1, Q("change those, not this file.")]]
 
 D = None              # the box's make_schematic module
 NS = None             # the namespace of the UUIDs: every UUID is made from names, so they stay the same
@@ -78,25 +87,42 @@ class Boxes:
         self.items.append((min(x1, x2), min(y1, y2), max(x1, x2), max(y1, y2), owner, what))
 
     def text(self, s, x, y, angle, justify, owner, what, size=1.27, glob=False):
-        w = 1.0 * size / 1.27 * len(s) + 0.3 + (2.6 if glob else 0)
-        # a label sits on its wire: its letters reach about 1.3 mm above it
-        h = (1.3 if justify and justify.startswith("label") else 1.6) * size / 1.27
+        # KiCad's letters of 1.27 mm are about 1.1 mm wide (measured on its PDF: LED_USB is 8.0 mm long)
+        w = 1.1 * size / 1.27 * len(s) + 0.3 + (2.6 if glob else 0)
+        if glob:
+            # a global label's flag is centred on its wire, 2.54 mm high: two on neighbouring pins touch
+            h = 1.27 * size / 1.27
+            if angle == 0:
+                self.add(x, y - h, x + w, y + h, owner, what)
+            elif angle == 180:
+                self.add(x - w, y - h, x, y + h, owner, what)
+            elif angle == 90:
+                self.add(x - h, y - w, x + h, y, owner, what)
+            else:
+                self.add(x - h, y, x + h, y + w, owner, what)
+            return
+        # a label sits on its wire: its letters stand about 0.15 to 1.6 mm above it
+        h = 1.6 * size / 1.27
+        if justify and justify.startswith("label"):
+            lift = 0.15 * size / 1.27
+            if justify == "label0":
+                self.add(x, y - h, x + w, y - lift, owner, what)
+            elif justify == "label180":
+                self.add(x - w, y - h, x, y - lift, owner, what)
+            elif justify == "label90":
+                self.add(x - h, y - w, x - lift, y, owner, what)
+            else:  # label270
+                self.add(x - h, y, x - lift, y + w, owner, what)
+            return
         if angle in (0, 180):
             if justify == "left":
                 self.add(x, y - h / 2, x + w, y + h / 2, owner, what)
             elif justify == "right":
                 self.add(x - w, y - h / 2, x, y + h / 2, owner, what)
-            elif justify == "label0":
-                self.add(x, y - h, x + w, y, owner, what)
-            elif justify == "label180":
-                self.add(x - w, y - h, x, y, owner, what)
             else:
                 self.add(x - w / 2, y - h / 2, x + w / 2, y + h / 2, owner, what)
         else:
-            if justify == "label90":
-                self.add(x - h, y - w, x, y, owner, what)
-            else:  # label270
-                self.add(x - h, y, x, y + w, owner, what)
+            self.add(x - h / 2, y - w / 2, x + h / 2, y + w / 2, owner, what)
 
     def overlaps(self):
         out = []
@@ -105,11 +131,17 @@ class Boxes:
             a = it[i]
             for j in range(i + 1, len(it)):
                 b = it[j]
-                if a[4] == b[4] and (a[5] == "body" or b[5] == "body"):
+                if a[4] == b[4] and (a[5] == "body" or b[5] == "body" or a[5] == b[5] == "pin"):
                     continue
                 if a[0] < b[2] - 0.05 and b[0] < a[2] - 0.05 and a[1] < b[3] - 0.05 and b[1] < a[3] - 0.05:
                     out.append(f"{a[5]} of {a[4]} overlaps {b[5]} of {b[4]}")
         return out
+
+
+def pin_numbers_shown(lib_id):
+    """Whether the symbol shows the numbers of its pins."""
+    p = find(lib_symbol(lib_id), "pin_numbers")
+    return not (p and ("hide" in [str(v) for v in p[1:]] or (find(p, "hide") and str(find(p, "hide")[1]) == "yes")))
 
 
 def body_box(lib_id, x, y, r):
@@ -309,6 +341,17 @@ class Sheet:
             self.boxes.text(value, *vpos, 0, vj.split()[0] if vj else None, ref, "value")
             if bb:
                 self.boxes.add(bb[0] + 0.25, bb[1] + 0.25, bb[2] - 0.25, bb[3] - 0.25, ref, "body")
+            # each pin's line, with its number above it (left of it when it stands upright)
+            num = 1.5 if pin_numbers_shown(lib_id) else 0.2
+            for _, _, _, px, py, pa, plen, _ in lib_pins(lib_id):
+                ax, ay = rot(px, py, r)
+                dx, dy = rot(math.cos(math.radians(pa)), math.sin(math.radians(pa)), r)
+                x1, y1 = x + ax, y + ay
+                x2, y2 = x1 + dx * plen, y1 + dy * plen
+                if abs(dy) < 0.5:
+                    self.boxes.add(min(x1, x2) + 0.3, y1 - num, max(x1, x2) - 0.3, y1 + 0.2, ref, "pin")
+                else:
+                    self.boxes.add(x1 - num, min(y1, y2) + 0.3, x1 + 0.2, max(y1, y2) - 0.3, ref, "pin")
 
     def wire(self, x1, y1, x2, y2):
         self.items.append(["wire", ["pts", ["xy", x1, y1], ["xy", x2, y2]],
@@ -356,7 +399,7 @@ class Sheet:
     def text(self, s, x, y, size=1.27, bold=False):
         self.items.append(["text", Q(s), ["exclude_from_sim", "no"], ["at", x, y, 0],
                            effects(size=size, justify="left bottom", bold=bold), ["uuid", Q(uid("text", self.key, s))]])
-        w = 1.0 * size / 1.27 * len(s)
+        w = 1.1 * size / 1.27 * len(s)
         self.boxes.add(x, y - 1.6 * size / 1.27, x + w, y, f"text {s[:20]}", "text")
 
     def rect(self, x1, y1, x2, y2):
@@ -418,7 +461,8 @@ def draw_sheet(key):
                 sh.touch(ax, ay, net, pin)
                 continue
             ox, oy = rot(math.cos(math.radians(pa + 180)), math.sin(math.radians(pa + 180)), r)
-            ex, ey = r2(ax + ox * STUB), r2(ay + oy * STUB)
+            stub = getattr(D, "STUBS", {}).get(pin, STUB)
+            ex, ey = r2(ax + ox * stub), r2(ay + oy * stub)
             ends.append((net, dir_angle(ox, oy), (ax, ay), (ex, ey), pin))
         # neighbouring pins of one net on one side share one wire and one name
         groups = []
@@ -435,9 +479,9 @@ def draw_sheet(key):
             net, out = g[0][0], g[0][1]
             for _, _, (ax, ay), (ex, ey), pin in g:
                 sh.wire(ax, ay, ex, ey)
-                sh.touch(ax, ay, net, pin)
-                sh.touch(ex, ey, net, pin)
-                sh.touch(r2((ax + ex) / 2), r2((ay + ey) / 2), net, pin)
+                n = max(2, int(round(math.dist((ax, ay), (ex, ey)) / 1.27)))
+                for i in range(n + 1):
+                    sh.touch(r2(ax + (ex - ax) * i / n), r2(ay + (ey - ay) * i / n), net, pin)
             for a, b in zip(g, g[1:]):
                 sh.wire(*a[3], *b[3])
             for e in g[1:-1]:
@@ -492,6 +536,21 @@ def draw_sheet(key):
         sh.text(s, x, y)
 
     sh.problems += sh.boxes.overlaps()
+    # nothing half in a block, outside the frame or over the title block
+    blocks = D.BLOCKS.get(key, [])
+    for x1, y1, x2, y2, owner, what in sh.boxes.items:
+        for title, bx1, by1, bx2, by2 in blocks:
+            inside = bx1 - 0.1 <= x1 and x2 <= bx2 + 0.1 and by1 - 0.1 <= y1 and y2 <= by2 + 0.1
+            outside = x2 <= bx1 + 0.1 or x1 >= bx2 - 0.1 or y2 <= by1 + 0.1 or y1 >= by2 - 0.1
+            if not inside and not outside:
+                sh.problems.append(f"{what} of {owner} crosses the border of the block \"{title[:40]}\"")
+        if x1 < FRAME[0] or y1 < FRAME[1] or x2 > FRAME[2] or y2 > FRAME[3]:
+            sh.problems.append(f"{what} of {owner} leaves the frame")
+        if x2 > TITLE_BLOCK[0] and y2 > TITLE_BLOCK[1]:
+            sh.problems.append(f"{what} of {owner} lies over the title block")
+    for title, x1, y1, x2, y2 in blocks:
+        if x2 > TITLE_BLOCK[0] and y2 > TITLE_BLOCK[1]:
+            sh.problems.append(f"the block \"{title[:40]}\" lies over the title block")
     return sh
 
 
@@ -502,8 +561,7 @@ def sheet_file(sh, title):
     return ["kicad_sch", ["version", 20250610], ["generator", Q("eeschema")], ["generator_version", Q("9.99")],
             ["uuid", Q(uid("file", sh.key))], ["paper", Q("A3")],
             ["title_block", ["title", Q(f"{box.TITLE}: {title}")], ["date", Q(D.DATE)], ["rev", Q("1")],
-             ["company", Q("Lunet")],
-             ["comment", 1, Q(f"Made by {MADE_BY} from circuit.py: change those, not this file.")]],
+             ["company", Q("Lunet")]] + MADE_BY_LINES,
             libs] + sh.items + [["embedded_fonts", "no"]]
 
 
@@ -528,8 +586,7 @@ def root_file():
     return ["kicad_sch", ["version", 20250610], ["generator", Q("eeschema")], ["generator_version", Q("9.99")],
             ["uuid", Q(D.ROOT_UUID)], ["paper", Q("A3")],
             ["title_block", ["title", Q(D.ROOT_TITLE)],
-             ["date", Q(D.DATE)], ["rev", Q("1")], ["company", Q("Lunet")],
-             ["comment", 1, Q(f"Made by {MADE_BY} from circuit.py: change those, not this file.")]],
+             ["date", Q(D.DATE)], ["rev", Q("1")], ["company", Q("Lunet")]] + MADE_BY_LINES,
             ["lib_symbols"]] + items + [["sheet_instances", ["path", Q("/"), ["page", Q("1")]]],
                                         ["embedded_fonts", "no"]]
 
@@ -553,6 +610,9 @@ def main(design):
     """Draws the sheets of DESIGN (the box's make_schematic module) and writes them, unless a check fails."""
     use(design)
     problems = [f"{ref} has no place" for ref in circuit.PARTS if ref not in D.PLACE]
+    for title in [D.ROOT_TITLE] + [f"{box.TITLE}: {t}" for _, t, _, _ in D.SHEETS]:
+        if len(title) > TITLE_MAX:
+            problems.append(f"the title \"{title}\" is longer than the title block takes ({TITLE_MAX} letters)")
     sheets = {}
     for key, title, fname, page in D.SHEETS:
         sh = draw_sheet(key)

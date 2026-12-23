@@ -69,8 +69,8 @@ A base and a lid printed in black PETG, the labels in white, 70 × 141 × 36 mm 
 micro-USB in the front wall and the XLR in the middle of the back wall.
 [case_print/dmxbox0_base.stl](case_print/dmxbox0_base.stl) and [case_print/dmxbox0_lid.stl](case_print/dmxbox0_lid.stl),
 each already turned as it prints. Pictures: [from the front](3d/dmxbox0_print_front.png),
-[from the back](3d/dmxbox0_print_back.png), [opened](3d/dmxbox0_print_open.png). Print it as box 4's case
-([box 4's BOM.md](../box4/BOM.md#4-the-case)).
+[from the back](3d/dmxbox0_print_back.png), [opened](3d/dmxbox0_print_open.png). Print it as box 5's case
+([box 5's BOM.md](../box5/BOM.md#5-the-case)): the same settings.
 
 ## 5. Putting it together
 

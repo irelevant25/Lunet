@@ -11,7 +11,7 @@ rem CMake and Ninja are taken from the PATH, or else from Visual Studio.
 setlocal
 set "BOX=%~1"
 if "%BOX%"=="" (
-    echo Which box? build.cmd 0, 2, 3 or 4
+    echo Which box? build.cmd 0 or 5
     exit /b 1
 )
 for %%d in ("%~dp0..\..\boxes\box%BOX%\firmware") do set "BOXDIR=%%~fd"

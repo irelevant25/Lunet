@@ -1,6 +1,6 @@
-// The firmware of the dmxboxes - build-time configuration, the same for the
-// RP2040 firmware (firmware/rp2040: boxes 1, 3 and 4) and the PIC32 firmware
-// (firmware/pic32: box 1). Everything you are likely to change lives here;
+// The firmware of the dmxboxes - build-time configuration of the RP2040 firmware
+// (firmware/rp2040: boxes 0 and 5; the PIC32 firmware of box 1 is archived in
+// firmware/archive/pic32-box1). Everything you are likely to change lives here;
 // what sets one box apart from the others (its name, MIDI, the chain, the
 // pins) is in its own box.h, in boxes/boxN/firmware, which build.cmd puts on
 // the include path. This file holds numbers only, so the simulator
@@ -60,7 +60,7 @@
 #endif
 #define DMX_CHANNELS (512 * DMX_OUTPUTS)   // 512 for each: Lunet counts the outputs from it
 // Break and mark after break: 193 and 17 us on the RP2040 (rp2040/src/dmx_tx.pio),
-// 180 and 40 us on the PIC32 (pic32/src/dmx_line.c).
+// 180 and 40 us on the archived PIC32 (archive/pic32-box1/src/dmx_line.c).
 
 // ---------------------------------------------------------------- RDM
 // The box's own RDM ID: manufacturer 7FF0 (E1.20 keeps 7FF0 to 7FFF for

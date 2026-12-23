@@ -13,7 +13,7 @@ these pages point there instead of repeating them.
 | [git-and-releases.md](git-and-releases.md) | commits, versions, the release run, lessons |
 | [docs-and-pictures.md](docs-and-pictures.md) | the README, the manual, DEV.md, the guides, pictures and privacy |
 | [examples.md](examples.md) | the nine example shows and how they are made |
-| [hardware.md](hardware.md) | the five dmxboxes, their files, firmware and the decisions behind them |
+| [hardware.md](hardware.md) | the dmxboxes (box 0 and box 5; boxes 1 to 4 archived), their files, firmware and the decisions behind them |
 
 Keep it current with the update-knowledge-base skill (`.claude/skills/update-knowledge-base/`): English, plain
 words, nothing private (the repo is public), old decisions left as they were and new ones added at the end.

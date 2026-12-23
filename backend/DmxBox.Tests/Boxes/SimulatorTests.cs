@@ -136,8 +136,8 @@ public sealed class SimulatorTests : IDisposable
     }
 
     [Theory]
-    [InlineData("dmxbox", 512, "dmxbox 4", "dmxbox 4 - RP2040 USB Art-Net node with RDM and MIDI")]
-    [InlineData("dmxbox-2-universes", 1024, "dmxbox 4", "dmxbox 4 - RP2040 USB Art-Net node with RDM and MIDI")]
+    [InlineData("dmxbox", 512, "dmxbox 5", "dmxbox 5 - RP2040 USB Art-Net node with RDM and DMX IN")]
+    [InlineData("dmxbox-2-universes", 1024, "dmxbox 5", "dmxbox 5 - RP2040 USB Art-Net node with RDM and DMX IN")]
     public void EachBoxSimulatorIsItsBox(string device, int channels, string shortName, string longName)
     {
         BoxModel model = BoxSimulator.Models.Single(item => item.Device == device);

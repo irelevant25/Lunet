@@ -128,8 +128,10 @@ for (const path of binaries) {
 console.log(`${binaries.length} binary files scanned whole, and ${unpacked} parts unpacked from them`);
 console.log('pictures: their pixels are not read; look at every picture that changed (paths, addresses, names on screen)');
 
-// text files: the lines they add
-const diff = git('diff', '--cached', '-U0', '--no-color').toString('utf8').split('\n');
+// text files: the lines they add. --no-textconv: Git for Windows turns a PDF into text for a diff (its astextplain
+// helper), which hung for good on a PDF with much text (a schematic of five A3 sheets, 2026-12-23); the PDFs are
+// read whole above, as binary files.
+const diff = git('diff', '--cached', '-U0', '--no-color', '--no-textconv').toString('utf8').split('\n');
 let file = '';
 let lines = 0;
 for (const line of diff) {

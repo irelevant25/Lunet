@@ -58,9 +58,9 @@ public sealed class EndToEndTests
         Assert.Equal("3.3", info.Firmware);
         Assert.Equal(512, info.Channels);
         Assert.Equal(255, info.Master);
-        Assert.Equal(BoxAbilities.Rdm | BoxAbilities.Midi | BoxAbilities.Chain | BoxAbilities.DmxIn | BoxAbilities.Settings, info.Abilities);
+        Assert.Equal(BoxAbilities.Rdm | BoxAbilities.Chain | BoxAbilities.DmxIn | BoxAbilities.Settings, info.Abilities);   // box 5: no MIDI
         Assert.Equal(0, info.BoxNumber);
-        Assert.Equal(4, info.Model);
+        Assert.Equal(5, info.Model);
         Assert.Equal(5000, info.SupplyMillivolts);
         Assert.Equal(BoxSettings.Usual, info.Settings);
         Assert.False(info.WentQuiet);
@@ -293,7 +293,7 @@ public sealed class EndToEndTests
             port: sim.ArtNetPort);
 
         ArtNetNode node = Assert.Single(nodes);
-        Assert.Equal("dmxbox 4", node.ShortName);
+        Assert.Equal("dmxbox 5", node.ShortName);
         Assert.Equal(0, node.Universe);
     }
 

@@ -10,7 +10,7 @@
 //   7. fades on the box (engine.c): one that ended stays over
 //
 //   Windows:      build.cmd (also builds and runs test_net.c)
-//   Linux/macOS:  cc -std=c11 -Wall -Wextra -I../../boxes/box4/firmware -I../common -I../sim test_rdm.c \
+//   Linux/macOS:  cc -std=c11 -Wall -Wextra -I../../boxes/box5/firmware -I../common -I../sim test_rdm.c \
 //                    ../common/rdm.c ../common/ctrl.c ../common/artnet.c ../common/engine.c ../common/presets.c \
 //                    ../common/dmx_in.c ../common/midi_parse.c ../sim/rdm_lights.c -o test_rdm && ./test_rdm
 #include <stdio.h>

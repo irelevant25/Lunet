@@ -1,6 +1,6 @@
 @echo off
-rem Builds the simulators of dmxbox 4 on Windows with the Visual Studio C compiler:
-rem   dmxbox_sim.exe   dmxbox 4: one output, 512 channels, lights with RDM on its line
+rem Builds the simulators of dmxbox 5 on Windows with the Visual Studio C compiler:
+rem   dmxbox_sim.exe   dmxbox 5: one output, 512 channels, lights with RDM on its line, a DMX IN
 rem   dmxbox_sim2.exe  the same with two outputs, 1024 channels (no such box: for the tests)
 rem Needs Visual Studio (any edition) with the "Desktop development with C++" workload.
 setlocal
@@ -17,11 +17,11 @@ if not defined VSDIR (
 call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" >nul 2>&1 || exit /b 1
 
 cd /d "%~dp0"
-rem The code the box runs (..\common, config.h too) and box 4's box.h
-rem (boxes\box4\firmware), and the lights of the line.
+rem The code the box runs (..\common, config.h too) and box 5's box.h
+rem (boxes\box5\firmware), and the lights of the line.
 set "COMMON=..\common"
 set "CORE=sim.c rdm_lights.c %COMMON%\engine.c %COMMON%\artnet.c %COMMON%\ctrl.c %COMMON%\presets.c %COMMON%\rdm.c %COMMON%\dmx_in.c ws2_32.lib"
-set "CL_FLAGS=/nologo /std:c11 /O2 /W3 /D_CRT_SECURE_NO_WARNINGS /I"..\..\boxes\box4\firmware" /I"%COMMON%""
+set "CL_FLAGS=/nologo /std:c11 /O2 /W3 /D_CRT_SECURE_NO_WARNINGS /I"..\..\boxes\box5\firmware" /I"%COMMON%""
 for %%d in (one two) do if not exist obj\%%d mkdir obj\%%d
 cl %CL_FLAGS% /Fo"obj\one\\" /Fe"dmxbox_sim.exe" %CORE% || exit /b 1
 cl %CL_FLAGS% /DDMX_OUTPUTS=2 /Fo"obj\two\\" /Fe"dmxbox_sim2.exe" %CORE% || exit /b 1

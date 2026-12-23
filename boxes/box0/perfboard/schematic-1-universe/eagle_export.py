@@ -1,9 +1,9 @@
 """Writes the box with the Pico as EAGLE files: dmxbox.sch (the schematic) and dmxbox.brd (the carrier
-board of boxes/box1/perfboard/3d, with its tracks). EAGLE, Fusion Electronics and KiCad open them.
+board of boxes/box0/perfboard/3d, with its tracks). EAGLE, Fusion Electronics and KiCad open them.
 
 Run from the repository root:
 
-    uv run --no-project --python 3.13 python boxes/box1/perfboard/schematic-1-universe/eagle_export.py
+    uv run --no-project --python 3.13 python boxes/box0/perfboard/schematic-1-universe/eagle_export.py
 
 The board comes from dmxbox_board.json next to this file: every pad with its net, the tracks, the
 outline and the mounting holes, as the 3D model has them (100 x 66 mm, every track on the bottom).
@@ -71,7 +71,7 @@ def design(board):
     return eagle.Design(name="dmxbox: the box with the Pico (one DMX output)", parts=parts, nets=nets,
                         outline=[tuple(p) for p in board["outline"]], holes=[tuple(h) for h in board["holes"]],
                         tracks=tracks, texts=texts,
-                        note="Written by boxes/box1/perfboard/schematic-1-universe/eagle_export.py from dmxbox_board.json.")
+                        note="Written by boxes/box0/perfboard/schematic-1-universe/eagle_export.py from dmxbox_board.json.")
 
 
 def main():

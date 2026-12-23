@@ -729,6 +729,44 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   which in 3D they do not. Beat flash is a quarter of the beat. The console's Stage holds every light's color, not
   only those in effects, so a fast sequence flashes no more than 3 times a second there either.
 
+## 2026-12-23: box 5
+
+- **Box 5, boxes 1 to 4 archived (the owner's words):** "Put boxes 1, 2, 3 and 4 into the archive and create the box 5
+  as we were talked about earlier", after their plan of 2026-12-22: "Box 5 will be the next idea and most likely the
+  final candidate with Waveshare RP2040-Plus instead of pico and I will not have midi in and out support on the
+  dmxbox only dmx in, dmx out, usb-c for power supply, usb-c for connecting with pc and usb-c for connecting with
+  other dmxbox so no more two versions of firmware but only one". Their answers for it: the module's USB by a "Short
+  cable inside", with a "Plug pigtail to a header"; "All by hand"; the case "Printed only"; the USB-C sockets panel
+  sockets on cables with 6-pin JST PH plugs, wired to the board, and so a hub chip of its own: "the fe1.1s with
+  ssop-28 could be a good alternative"; "THVD2410, SOIC-8"; OUT a "Panel socket without resistors"; H9's 1 MΩ on
+  "box 5".
+- **Decided here for that (2026-12-23):** the board 130 × 90 mm: the JST headers of the panel sockets and the module's
+  cable along the front edge, the module in socket strips along one side, the box-number switch at the other, the DMX
+  side right of the gap with DMX OUT and DMX IN at the back edge. The hub's port 1 to OUT, port 2 to the module, 3 and
+  4 free; it watches IN's 5 V and says it is self-powered while a charger is on POWER. H1 as a gate resistor and
+  capacitor (22 kΩ, 100 nF: OUT rises in about 3 ms), not a load switch with a limit. Through-hole where there is a
+  part: a 1N5822 for POWER, a 2N7000, axial resistors, ceramic and electrolytic capacitors with leads, an HC-49/S
+  crystal; the three P-channel transistors stay AO3401A in SOT-23, as box 4's (no small through-hole one passes the 1 to 2 A of
+  a chain with only 5 V on its gate). The
+  module's 3.3 V feeds the board; the supply is read on GPIO 29 through the module's own divider. The cables' pins:
+  1 5 V, 2 GND, 3 D−, 4 D+, 5 CC1, 6 CC2, by the wires' usual colors (checked by hand, BOM.md says how to move a
+  contact). The case 95 × 194 × 36 mm: the board 24 mm behind the front wall for a straight plug in the module;
+  three 12.4 mm round holes in the front wall (IN, POWER, OUT from the left, each before its header; IN's label "IN/PC"
+  at the owner's word), the XLRs in the
+  back wall behind J4 and J8. The firmware takes the SDK's board file of the 4 MB RP2040-Plus; a box is put into its
+  boot loader by the module's BOOT button. The router gets 0.01 mm more clearance than the rules (a track passed a
+  pad of the module 0.002 mm too near). Box 1's archived firmware had its paths put right, so it still builds and its
+  line test passes. MANUAL no longer speaks of a dmxbox with MIDI sockets; the simulator and the tool's help say
+  dmxbox 5. Box 5's part names that lay over other parts' outlines (23) are moved beside their parts by the board
+  script; box 0's 10 stay as they are until it is placed again.
+- **The drawings (the owner's report, 2026-12-23: "the schematics are over the bottom right panel and somewhere the
+  text go behind the screen"):** the board drawings of box 5 at 1.2 : 1 (at 1.5 the board covered the title block),
+  with the board's title block filled in; the title sheet's title shortened to fit; the note "Made by ..." in two
+  lines on every sheet; the schematic's own check made stricter (see hardware.md), and box 5's sheets laid out
+  again until it passed: J1 to J3's names beside them, J5 drawn as a 2 x 2 connector with 5 V and GND on one side,
+  longer wires before five boxed labels, the LED, C30, C35, R25, R27 and R29 moved a little. Box 0's schematic had
+  the same LED and C30 flaws and was made again with the same moves; its board drawings were not.
+
 ## Waiting for the owner
 
 Offered or half done, each waiting for their word; ask before building.

@@ -9,7 +9,8 @@
 		(date "2026-11-28")
 		(rev "1")
 		(company "Lunet")
-		(comment 1 "Made by boxes/box0/scripts/make_schematic.py from circuit.py: change those, not this file.")
+		(comment 2 "Made by boxes/box0/scripts/make_schematic.py from circuit.py:")
+		(comment 1 "change those, not this file.")
 	)
 	(lib_symbols
 		(symbol "Connector_Generic:Conn_01x03"
@@ -4848,7 +4849,7 @@
 	)
 	(symbol
 		(lib_id "Device:C_Small")
-		(at 190.5 27.94 0)
+		(at 190.5 29.21 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -4856,7 +4857,7 @@
 		(dnp no)
 		(uuid "f28e556e-7b68-5e05-9aa7-9e75fb3fb37c")
 		(property "Reference" "C30"
-			(at 192.02 26.92 0)
+			(at 192.02 28.19 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -4865,7 +4866,7 @@
 			)
 		)
 		(property "Value" "100n"
-			(at 192.02 29.21 0)
+			(at 192.02 30.48 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -4874,7 +4875,7 @@
 			)
 		)
 		(property "Footprint" "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
-			(at 190.5 27.94 0)
+			(at 190.5 29.21 0)
 			(hide yes)
 			(effects
 				(font
@@ -4883,7 +4884,7 @@
 			)
 		)
 		(property "LCSC" ""
-			(at 190.5 27.94 0)
+			(at 190.5 29.21 0)
 			(hide yes)
 			(effects
 				(font
@@ -4892,7 +4893,7 @@
 			)
 		)
 		(property "Fitted by" "user"
-			(at 190.5 27.94 0)
+			(at 190.5 29.21 0)
 			(hide yes)
 			(effects
 				(font
@@ -4901,7 +4902,7 @@
 			)
 		)
 		(property "Description" "U6"
-			(at 190.5 27.94 0)
+			(at 190.5 29.21 0)
 			(hide yes)
 			(effects
 				(font
@@ -4926,45 +4927,45 @@
 	)
 	(wire
 		(pts
-			(xy 190.5 25.4)
-			(xy 190.5 22.86)
+			(xy 190.5 26.67)
+			(xy 190.5 24.13)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "a5df61bd-35b2-5211-92c3-263826b14baa")
+		(uuid "bb97386c-67ad-5f8a-b909-764bab211c4a")
 	)
 	(label "+5V_ISO"
-		(at 190.5 22.86 90)
+		(at 190.5 24.13 90)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify left bottom)
 		)
-		(uuid "cd56132e-1845-5e90-8e65-dfccc14f5dba")
+		(uuid "9f6d80c7-afca-59bc-b175-554704d0e1ec")
 	)
 	(wire
 		(pts
-			(xy 190.5 30.48)
-			(xy 190.5 33.02)
+			(xy 190.5 31.75)
+			(xy 190.5 34.29)
 		)
 		(stroke
 			(width 0)
 			(type default)
 		)
-		(uuid "72f86633-d6e0-5a47-9c5d-ea4897ad9cee")
+		(uuid "75360df0-c45f-5be2-9985-cdc4711dd229")
 	)
 	(label "GND_ISO"
-		(at 190.5 33.02 270)
+		(at 190.5 34.29 270)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 			(justify right bottom)
 		)
-		(uuid "099c2176-2d1e-5de9-a65f-3defd6bab6bc")
+		(uuid "707dea39-9152-58be-8b69-79c13c0e439a")
 	)
 	(symbol
 		(lib_id "Device:C_Small")
@@ -6774,7 +6775,7 @@
 		(uuid "1c445ebf-7fe1-56d3-87bf-948bc9265501")
 	)
 	(rectangle
-		(start 132.08 17.78)
+		(start 132.08 12.7)
 		(end 228.6 165.1)
 		(stroke
 			(width 0)
@@ -6783,11 +6784,11 @@
 		(fill
 			(type none)
 		)
-		(uuid "8de9fa88-5c0c-5b67-9a27-2e4d6e94f5d6")
+		(uuid "72aec191-0afb-5fd2-a131-07a8512c1a27")
 	)
 	(text "Optocouplers: send, direction, receive"
 		(exclude_from_sim no)
-		(at 133.35 21.59 0)
+		(at 133.35 16.51 0)
 		(effects
 			(font
 				(size 1.524 1.524)

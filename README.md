@@ -123,9 +123,9 @@ lighting software such as QLC+ can use it.
 * **Safety:** the DMX output is electrically isolated from the computer
 * **RDM:** sets up the lights from the desk
 * **Connections:** USB-C (box 0: micro-USB), DMX on 3-pin XLR, power over USB
-* **Box 4 also has:** DMX IN, MIDI IN and OUT, USB OUT to the next box
+* **Box 5 also has:** DMX IN, USB OUT to the next box, a POWER socket for a charger
 * **Status:** built so far is one hand-made box, a Pico on a perfboard, which only sends DMX; RDM, the number switch
-  and boxes 1 to 4 are designs, tried on simulators
+  and box 5 are designs, tried on simulators
 
 **System requirements**
 
@@ -151,9 +151,9 @@ Every release on the [Releases](../../releases) page has the files; take those o
 
 * **The sources:** this repository, to run the desk from its code and change it (see
   [From the sources](#from-the-sources)).
-* **A box:** what to order and what to buy and fit yourself is in each box's BOM.md, for example
-  [box 4's](boxes/box4/BOM.md); the schematics, the boards and the firmware are in [DEV.md](DEV.md#1-hardware), and
-  all five boxes in [boxes/](boxes/README.md).
+* **A box:** what to order, buy and solder is in each box's BOM.md, for example [box 5's](boxes/box5/BOM.md); the
+  schematics, the boards and the firmware are in [DEV.md](DEV.md#1-hardware), and both boxes in
+  [boxes/](boxes/README.md).
 
 ## Installation
 
@@ -335,29 +335,28 @@ screen, and get in with a password.
 
 <img src="docs/screenshots/main-phone.png" alt="The Main view of Lunet on a phone, used through LAN" width="260">
 
-**The boxes:** five dmxboxes bring the desk to DMX. Each is a USB network adapter for the computer, which
+**The boxes:** two dmxboxes bring the desk to DMX. Each is a USB network adapter for the computer, which
 Windows, macOS and Linux take without a driver, and the desk finds it by itself. One USB cable powers it and
 carries the data.
 
-| | <a href="boxes/box0/README.md"><img src="boxes/box0/3d/dmxbox0_print_front.png" alt="Box 0 in its printed case" width="120"></a><br>[**Box 0**](boxes/box0/README.md)<br>Pico, dev and demo | <a href="boxes/box1/README.md"><img src="boxes/box1/3d/dmxbox1_print_front.png" alt="Box 1 in its printed case" width="120"></a><br>[**Box 1**](boxes/box1/README.md)<br>PIC32 | <a href="boxes/box2/README.md"><img src="boxes/box2/3d/dmxbox2_print_front.png" alt="Box 2 in its printed case" width="120"></a><br>[**Box 2**](boxes/box2/README.md)<br>RP2040 | <a href="boxes/box3/README.md"><img src="boxes/box3/3d/dmxbox3_print_front.png" alt="Box 3 in its printed case" width="120"></a><br>[**Box 3**](boxes/box3/README.md)<br>RP2040 | <a href="boxes/box4/README.md"><img src="boxes/box4/3d/dmxbox4_print_front.png" alt="Box 4 in its printed case" width="120"></a><br>[**Box 4**](boxes/box4/README.md)<br>RP2040 |
-|---|:---:|:---:|:---:|:---:|:---:|
-| Isolated DMX output | ✅ | ✅ | ✅ | ✅ | ✅ |
-| RDM: sets up the lights | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Number switch, for several boxes | ✅ | ✅ | ✅ | ✅ | ✅ |
-| USB-C | ❌ | ✅ | ✅ | ✅ | ✅ |
-| DMX IN: a console plays the desk | ❌ | ❌ | ❌ | ❌ | ✅ |
-| MIDI IN and OUT | ❌ | ❌ | ❌ | ❌ | ✅ |
-| USB OUT to the next box | ❌ | ❌ | ❌ | ✅ | ✅ |
-| POWER socket for a charger | ❌ | ❌ | ❌ | ✅ | ✅ |
-| Update firmware over USB | ✅ | ❌ | ✅ | ✅ | ✅ |
-| Assembly | THT | THT | SMD | SMD | SMD |
-| Soldered by external company | ❌ | ❌ | ✅ | ✅ | ✅ |
-| Case (black) | 3D printed | 3D printed | 3D printed | 3D printed | Aluminium or 3D printed |
+| | <a href="boxes/box0/README.md"><img src="boxes/box0/3d/dmxbox0_print_front.png" alt="Box 0 in its printed case" width="120"></a><br>[**Box 0**](boxes/box0/README.md)<br>Pico, dev and demo | <a href="boxes/box5/README.md"><img src="boxes/box5/3d/dmxbox5_print_front.png" alt="Box 5 in its printed case" width="120"></a><br>[**Box 5**](boxes/box5/README.md)<br>RP2040-Plus, the stage |
+|---|:---:|:---:|
+| Isolated DMX output | ✅ | ✅ |
+| RDM: sets up the lights | ✅ | ✅ |
+| Number switch, for several boxes | ✅ | ✅ |
+| USB-C | ❌ | ✅ |
+| DMX IN: a console plays the desk | ❌ | ✅ |
+| USB OUT to the next box | ❌ | ✅ |
+| POWER socket for a charger | ❌ | ✅ |
+| Update firmware over USB | ✅ | ✅ |
+| Soldered by hand | ✅ | ✅ |
+| Case (black) | 3D printed | 3D printed |
 
-Box 0 is for development and for presenting the desk; boxes 1 to 4 are for the stage. The table and the pictures are
-of the designs, renders: built so far is one hand-made box, a Raspberry Pi Pico on a perfboard, which only sends DMX
-(no number switch, no RDM) and works with the desk and a real light. RDM, the number switch and boxes 1 to 4 have been
-tried on simulators only.
+Box 0 is for development and for presenting the desk; box 5 is for the stage. Boxes 1 to 4, drawn before box 5
+(a PIC32 box, and RP2040 boxes that JLCPCB would solder, one with MIDI), are in [boxes/archive](boxes/archive/README.md).
+The table and the pictures are of the designs, renders: built so far is one hand-made box, a Raspberry Pi Pico on
+a perfboard, which only sends DMX (no number switch, no RDM) and works with the desk and a real light. RDM, the
+number switch and box 5 have been tried on simulators only.
 
 ## More
 

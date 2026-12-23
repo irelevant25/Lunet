@@ -1,4 +1,4 @@
-// DMX IN: what a console sends to the box's input (dmxbox 4), kept as frames of
+// DMX IN: what a console sends to the box's input (dmxbox 5, and the archived 4), kept as frames of
 // up to 512 levels for the desk.
 //
 // The receiver (the RP2040's PIO, rp2040/src/dmx_in_rx.c) hands over every

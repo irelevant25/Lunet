@@ -264,7 +264,7 @@ internal sealed record PcNetwork(IPAddress Address, int Prefix, string Adapter, 
 
 /// <summary>A network adapter of this PC, as <see cref="ThisPc.Cards"/> reads it.</summary>
 /// <param name="Name">Its name in the system: "Ethernet 3".</param>
-/// <param name="Description">What its driver calls it: "dmxbox 4 network adapter".</param>
+/// <param name="Description">What its driver calls it: "dmxbox 5 network adapter".</param>
 /// <param name="Up">True while it is up.</param>
 /// <param name="Addresses">Its IPv4 addresses, without the link-local ones.</param>
 internal sealed record PcCard(string Name, string Description, bool Up, IPAddress[] Addresses);

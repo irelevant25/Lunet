@@ -19,7 +19,6 @@ Lunet is and how to get it; the [manual](MANUAL.md) describes the desk.
   - [Configure](#configure)
   - [Check that it works](#check-that-it-works)
   - [How it works](#how-it-works)
-  - [dmxbox 1: the PIC32 firmware](#dmxbox-1-the-pic32-firmware)
   - [Tests on a PC](#tests-on-a-pc)
 - [3. PC side (.NET)](#3-pc-side-net)
   - [Connection](#connection)
@@ -64,16 +63,16 @@ Lunet is and how to get it; the [manual](MANUAL.md) describes the desk.
 
 ## The dmxbox in short
 
-There are five boxes ([boxes/](boxes/README.md)); this file describes the full one, **dmxbox 4** (box 4,
-called dmxbox 3 until 2026-11-28). It is a small box with three **USB-C sockets** on one side (IN to the
-computer, OUT to the next box, POWER for a charger when the computer's port gives too little) and, in its wall,
-a **3-pin XLR DMX output**, a **DMX input** and **MIDI IN and OUT**. One USB cable powers it and carries the data; boxes hang one
-behind the other, so several need only one USB port of the computer. Box 3 is box 4 without DMX IN and MIDI.
-Boxes 0 to 2 are simpler: one USB socket, DMX with RDM and the box-number switch, no MIDI, no DMX IN and no chain.
+There are two boxes ([boxes/](boxes/README.md)); this file describes the one for the stage, **dmxbox 5** (box 5,
+drawn 2026-12-23; boxes 1 to 4 before it are archived). It is a box with three **USB-C sockets** in its front wall
+(IN to the computer, OUT to the next box, POWER for a charger when the computer's port gives too little) and, in its
+back wall, a **3-pin XLR DMX output** and a **DMX input**. One USB cable powers it and carries the data; boxes hang
+one behind the other, so several need only one USB port of the computer. Box 0 is simpler: the Pico's micro-USB,
+DMX with RDM and the box-number switch, no DMX IN and no chain.
 
 When you plug it in, the computer sees a new network adapter with exactly one device behind it: the box, at
-**10.1.n.1**, where n is the number set on its switch (0 to 255). It sees a MIDI interface "dmxbox 4" too. So the
-box is controlled over UDP like a network device, but there is no network to set up:
+**10.1.n.1**, where n is the number set on its switch (0 to 255). So the box is controlled over UDP like a network
+device, but there is no network to set up:
 
 * **Art-Net** (UDP 6454) is supported, RDM included, so QLC+ and other lighting software work with it.
 * The **DX protocol** (UDP 7000) is a custom, reliable command protocol. It uses sequence numbers, ACKs,
@@ -84,26 +83,28 @@ box is controlled over UDP like a network device, but there is no network to set
   box what came in and maps its channels to keys and faders (see [MIDI controllers](#midi-controllers)).
 
 ```
- PC ──USB──► hub ──► RP2040 core 0: USB network adapter and MIDI, protocols, RDM, flash
+ PC ──USB──► hub ──► RP2040 core 0: USB network adapter, protocols, RDM, flash
               │      RP2040 core 1: fade engine ──► PIO + DMA ──► 6N137 ──► THVD2410 ──► XLR-3
               └──► OUT: the next box                  RDM answers ◄── 6N137 ◄──┘
  a console ──► XLR-3 DMX IN ──► THVD2410 ──► 6N137 ──► PIO 1 ──► core 0 ──► the desk asks (GET_INPUT)
 ```
 
-Boxes 0 and 1 are made for soldering by hand: box 0 is a Raspberry Pi Pico, for development and for presenting
-the desk, box 1 a PIC32 with its own firmware (`firmware/pic32`). The first box 0, on a perfboard, is still played
-by the desk at 192.168.7.1; see [boxes/](boxes/README.md). Until 2026-11-29 boxes 0 to 2 were called boxes 1 to 3.
+Both boxes are made for soldering by hand: box 0 is a Raspberry Pi Pico, for development and for presenting the
+desk, box 5 a Waveshare RP2040-Plus with the hub, for the stage. Boxes 1 to 4 (a PIC32 box with its own firmware,
+and three RP2040 boxes that JLCPCB would solder, box 4 with MIDI) were drawn before it, none was built, and since
+2026-12-23 they are in `boxes/archive/`, box 1's firmware in `firmware/archive/`. The first box 0, on a perfboard,
+is still played by the desk at 192.168.7.1; see [boxes/](boxes/README.md). Until 2026-11-29 boxes 0 to 2 were called
+boxes 1 to 3.
 
 ## What is where
 
 | Folder / file | Contents |
 |---|---|
-| `firmware/rp2040/` | The firmware of the RP2040 boxes (0, 2, 3 and 4), one Pico SDK project (C): `build.cmd N` builds it for box N with the settings in `boxes/boxN/firmware`, `flash.cmd` puts it onto a box. `src/` is the RP2040's own code (main program, DMX and RDM line, board, MIDI, flash). |
-| `firmware/pic32/` | The firmware of dmxbox 1 (C, MPLAB XC32): `build.cmd` builds it with the settings in `boxes/box1/firmware`, `flash.cmd` writes it into the PIC with a programmer. `src/` is the PIC32's own code (main program, DMX and RDM line, board, flash). |
+| `firmware/rp2040/` | The firmware of the boxes (0 and 5), one Pico SDK project (C): `build.cmd N` builds it for box N with the settings in `boxes/boxN/firmware`, `flash.cmd` puts it onto a box. `src/` is the RP2040's own code (main program, DMX and RDM line, board, MIDI, flash). |
 | `firmware/common/` | The C code without SDK calls, which both firmwares, the simulator and the tests run: the network stack, the address server, Art-Net, the DX protocol, RDM, the MIDI bytes, the fade engine, the presets, the USB tables and the frames of DMX IN; and `config.h`, the settings all boxes share. |
-| `firmware/sim/` | The **same** C code as the firmware, running on a PC over normal sockets, with lights that answer RDM in its memory: dmxbox 4, and a box with two outputs for the tests. Use it to develop software before the hardware exists. |
-| `firmware/test/` | The firmware's tests on a PC: the network code and the whole main program on pretend hardware, RDM and MIDI, and box 1's DMX line. |
-| `firmware/archive/` | The first firmware of the box with the Pico (`pico/`, box 0 on its perfboard) and of the PIC32 box, box 1 (`pic32/`, its perfboard design, then called dmxbox 2). The Pico's is 192.168.7.1, or with pins GP4 to GP11 wired to ground (a number, as SW1 gives it on the later boxes) 10.1.n.1, so that a second Pico on a breadboard works beside the first (2026-12-15; the pins and their addresses: [its README](firmware/archive/pico/README.md)). Its `build/` folder may hold a CMake cache from before the move into `archive/`: build in a fresh folder, or delete it. |
+| `firmware/sim/` | The **same** C code as the firmware, running on a PC over normal sockets, with lights that answer RDM in its memory: dmxbox 5, and a box with two outputs for the tests. Use it to develop software before the hardware exists. |
+| `firmware/test/` | The firmware's tests on a PC: the network code and the whole main program on pretend hardware, RDM and MIDI. |
+| `firmware/archive/` | The first firmware of the box with the Pico (`pico/`, box 0 on its perfboard) and of the PIC32 box, box 1 (`pic32/`, its perfboard design, then called dmxbox 2), and box 1's own firmware with its test (`pic32-box1/`, archived with box 1 on 2026-12-23, [its README](firmware/archive/pic32-box1/README.md)). The Pico's is 192.168.7.1, or with pins GP4 to GP11 wired to ground (a number, as SW1 gives it on the later boxes) 10.1.n.1, so that a second Pico on a breadboard works beside the first (2026-12-15; the pins and their addresses: [its README](firmware/archive/pico/README.md)). Its `build/` folder may hold a CMake cache from before the move into `archive/`: build in a fresh folder, or delete it. |
 | `backend/` | .NET: the `DmxBox` library, the `dmxbox` command-line tool, the server of the Lunet desk, `Lunet.exe` (`backend/Lunet`), the simulated devices of `sim.cmd` (`backend/DmxBox.Sim`), and the tests. |
 | `backend/DmxBox.Server/` | The desk program, a folder for each part, each folder a namespace of its own: `Core/` (the desk itself: `Desk.cs` and its parts `Desk.Stack.cs`, `Desk.Sounds.cs` ..., its clock and its undo), `Api/` (the hub the page talks to, and its answers), `Stack/`, `Sequences/`, `Effects/`, `Stage/` (the stage plan and the fixtures on it), `VirtualConsole/` (the console of the Console view: its pages and controls), `Sounds/` (the PC's player and Sound to light), `Midi/`, `Boxes/` (the dmxboxes), `Rdm/` (the lights with RDM through the boxes), `Outputs/` (Art-Net, sACN and the DMX USB interfaces), `Lan/` (who may use the desk), `Projects/` (the project files and the autosave), `Logging/` (the log in files, the faults told to the pages, the report) and `Import/` (show files of theatre consoles and workspaces of QLC+). `Program.cs` starts it, and `GlobalUsings.cs` makes the namespace of every folder known in every file. |
 | `backend/DmxBox.Tests/` | The tests, in the folders of what they test; `Support/` holds what many tests share (the test server, the client of the hub, a clock set by hand), and `Client/` the tests of the `DmxBox` library against the simulated box. |
@@ -115,11 +116,8 @@ by the desk at 192.168.7.1; see [boxes/](boxes/README.md). Until 2026-11-29 boxe
 | `examples/` | The example projects of the desk, which its Load window lists, and an example show file of a theatre console, to import; in `shortcuts/` shortcuts for the console of an example, a file of Export with the Keyboard part only (made from the example, so its keys name buttons of the example's console). |
 | `docs/` | The screenshots of the README and the manual, and `knowledge-base/`: what to know before changing Lunet that the code does not say (how the parts fit, the owner's decisions by date, testing safely, releases, the examples, the boxes), [its index](docs/knowledge-base/README.md). |
 | `CLAUDE.md`, `.claude/` | For Claude Code: the hard rules and where to read first; the project's skills (`skills/`: the test desk, the checks before a commit, releases, the guides' pictures, keeping the knowledge base current), agents (`agents/`: privacy, review, checks in a browser) and the scripts they use (`scripts/`: the test desk, a headless browser, the privacy scan). Files named `*.local.*` there stay on the PC (`.gitignore`). |
-| `boxes/` | The five boxes, a folder each ([its README](boxes/README.md)), with `datasheets/` of their parts, `scripts/` (the code the boxes' scripts share: schematic, board, routing, checks, JLCPCB files, drawings, cases, pictures) and `archive/` (the designs with an Ethernet port). |
-| `boxes/box4/` | dmxbox 4: the KiCad project (`dmxbox4.*`, its own footprints in `dmxbox4.pretty`), its drawings as PDF, `jlcpcb/` (what JLCPCB needs to make and fit the board), `case_print/` (the case printed in PETG: STL for the printer), `case/` (the aluminium case with its holes, for JLCMC, instead), `3d/` (Blender model and pictures), [BOM.md](boxes/box4/BOM.md) (ordering and putting it together), `firmware/` (its `box.h`, the SDK's board file, `build.cmd` and `flash.cmd`), and `scripts/`, which make the board, the drawings, the pictures and the cases from `circuit.py`. |
-| `boxes/box3/` | dmxbox 3, box 4 without DMX IN and MIDI: the same kinds of files as box 4 (no aluminium case). |
-| `boxes/box2/` | dmxbox 2, the small box: the same kinds of files as box 4 (no aluminium case). |
-| `boxes/box1/` | dmxbox 1, the PIC32 on a through-hole board you solder: the same kinds of files as box 0, and in `perfboard/` its first design. |
+| `boxes/` | The two boxes, a folder each ([its README](boxes/README.md)), with `datasheets/` of their parts, `scripts/` (the code the boxes' scripts share: schematic, board, routing, checks, JLCPCB files, drawings, cases, pictures) and `archive/` (boxes 1 to 4, and the designs with an Ethernet port). |
+| `boxes/box5/` | dmxbox 5: the KiCad project (`dmxbox5.*`, its own footprint in `dmxbox5.pretty`), its drawings as PDF, `jlcpcb/` (the Gerbers: the board comes bare), `case_print/` (the case printed in PETG: STL for the printer, and STEP), `3d/` (Blender model and pictures), [BOM.md](boxes/box5/BOM.md) (ordering, soldering, the cables and putting it together), `firmware/` (its `box.h`, the SDK's board file, `build.cmd` and `flash.cmd`), and `scripts/`, which make the board, the drawings, the pictures and the case from `circuit.py`. |
 | `boxes/box0/` | dmxbox 0, the Pico on a through-hole board you solder, for development and for presenting the desk: the same kinds of files (the Gerbers only for JLCPCB), and in `perfboard/` the first box 0. |
 
 Where things stand: [Verification status](#verification-status), at the end.
@@ -128,82 +126,89 @@ Where things stand: [Verification status](#verification-status), at the end.
 
 ## 1. Hardware
 
-dmxbox 4 is a board of 86 × 82 mm with two layers, made and fitted by JLCPCB. What to order and buy, and how to
-put it together: [boxes/box4/BOM.md](boxes/box4/BOM.md). Drawings: [schematic](boxes/box4/dmxbox4_schematic.pdf),
-[assembly](boxes/box4/dmxbox4_assembly.pdf) (where every part goes), [copper](boxes/box4/dmxbox4_copper.pdf).
-Pictures: [from above](boxes/box4/3d/dmxbox4_top.png), [at an angle](boxes/box4/3d/dmxbox4_angle.png),
-[USB side](boxes/box4/3d/dmxbox4_usb_side.png), [DMX side](boxes/box4/3d/dmxbox4_dmx_side.png).
+dmxbox 5 is a board of 130 × 90 mm with two layers, made bare by JLCPCB, and you solder every part. What to order
+and buy, and how to put it together: [boxes/box5/BOM.md](boxes/box5/BOM.md). Drawings:
+[schematic](boxes/box5/dmxbox5_schematic.pdf), [assembly](boxes/box5/dmxbox5_assembly.pdf) (where every part goes),
+[copper](boxes/box5/dmxbox5_copper.pdf). Pictures: [from above](boxes/box5/3d/dmxbox5_top.png),
+[at an angle](boxes/box5/3d/dmxbox5_angle.png), [USB side](boxes/box5/3d/dmxbox5_usb_side.png),
+[DMX side](boxes/box5/3d/dmxbox5_dmx_side.png).
 
-Every part is on the top side, and JLCPCB solders all of them. The DMX and MIDI sockets sit in the wall of the box,
-on cables to the pin headers J4, J8, J5 and J6 (pin n is pin n of the socket).
+The parts are through-hole where there is such a part. Five kinds have none and are surface-mount, all on the top
+side: the hub chip (SSOP-28, pins 0.635 mm apart), the two transceivers (SOIC-8), the line protections and three
+transistors (SOT-23). A Waveshare RP2040-Plus (the Pico's size and pins, a USB-C socket, 4 or 16 MB of flash) sits
+in two socket strips; its own USB-C takes a short cable with a USB-C plug from the board's J5. The three USB-C
+sockets are panel sockets on cables with 6-pin JST PH plugs, to J1 (IN), J2 (OUT) and J3 (POWER); the DMX sockets
+sit in the back wall, on cables to the pin headers J4 and J8 (pin n is pin n of the socket).
 
-The box is printed in black PETG with white labels: a base and a lid, 123 × 127 × 36 mm (wider than the board, for four sockets in a row) ([case_print/](boxes/box4/case_print), how to print
-it in BOM.md). The board stands on four posts of the base with M3 heat-set inserts, held by 25 mm standoffs through
-its holes, on which the lid is screwed. The USB-C sockets are at the front wall, SW1's keys behind a slot in the
-side, DMX and MIDI in the back wall behind the board, and three light pipes bring the LEDs to the lid. Pictures:
-[front](boxes/box4/3d/dmxbox4_print_front.png), [back](boxes/box4/3d/dmxbox4_print_back.png),
-[opened](boxes/box4/3d/dmxbox4_print_open.png). Instead, JLCMC's aluminium case K119-12063-H7-L130 (120 × 63 ×
-130 mm, split into a top and a bottom half), black anodized, takes the same board, with holes JLCMC machines from
-[case/dmxbox4_case.step](boxes/box4/case/dmxbox4_case.step) and its [drawing](boxes/box4/case/dmxbox4_case.pdf):
-there the board stands in the bottom half on 15 mm nylon spacers, two of them where JLCMC mills away the floor's
-ribs, and the four sockets sit in one row behind the board, the XLRs upright. The 4.5 mm the board has above SW1
-keep its spacers clear of the screw channels in the case's corners.
+The box is printed in black PETG with white labels: a base and a lid, 95 × 194 × 36 mm
+([case_print/](boxes/box5/case_print), how to print it in BOM.md). The board stands on four posts of the base with
+M3 heat-set inserts, held by 25 mm standoffs through its holes, on which the lid is screwed, 24 mm behind the front
+wall: there the plug of the module's cable and the backs of the panel sockets have room. The panel sockets sit in
+round holes of the front wall, SW1's keys behind a slot in the side, DMX OUT and DMX IN in the back wall behind the
+board, and three light pipes bring the LEDs to the lid. Pictures: [front](boxes/box5/3d/dmxbox5_print_front.png),
+[back](boxes/box5/3d/dmxbox5_print_back.png), [opened](boxes/box5/3d/dmxbox5_print_open.png).
 
 ### The parts of the circuit
 
-* **Power:** IN (J1) takes 5 V from the computer or the box before; POWER (J3, through the Schottky diode D1) takes
-  it from a charger, and while it does, Q1 cuts IN's 5 V off, so the computer gives nothing. The XC6206 makes 3.3 V.
-  OUT (J2) gets 5 V through Q2 and Q3 (two P-channel MOSFETs back to back, so nothing flows back) only when the
-  RP2040 sees a device there: its 33 kΩ pull-ups on OUT's CC pins against the next box's 5.1 kΩ give about 0.44 V,
+* **Power:** IN (J1) takes 5 V from the computer or the box before, through Q1; POWER (J3, through the Schottky
+  diode D1) takes it from a charger, and while it does, Q1 cuts IN's 5 V off, so the computer gives nothing. IN's
+  and POWER's panel sockets have 5.1 kΩ on their CC wires inside, which asks the computer or the charger for 5 V.
+  The 5 V reach the module through its own USB-C, and its regulator makes the 3.3 V of the board. OUT (J2) gets 5 V
+  through Q2 and Q3 (two P-channel MOSFETs back to back, so nothing flows back), switched by Q4, only when the
+  RP2040 sees a device there: 33 kΩ pull-ups on OUT's CC wires against the next box's 5.1 kΩ give about 0.44 V,
   which the RP2040 measures (GPIO 26, 27). A computer or a charger plugged into OUT by mistake pulls nothing down
-  and gets no 5 V. Half the supply voltage goes to GPIO 28, so the desk sees it (PING).
-* **USB:** a WCH CH334F hub. Its upstream port goes to IN, port 1 to OUT (the next box), port 4 to the RP2040.
-  So each box is one hub deep: USB allows five hubs in a row behind a computer's port, which makes about five
-  boxes on one port (fewer when the computer's own port is behind a hub already).
-* **RP2040** with a W25Q128JV flash (16 MB) and a 12 MHz ABM8 crystal, as in Raspberry Pi's "minimal design".
-* **DMX, isolated:** the DC-DC module (a B0505XT-1WR3, 1 W, 1.5 kV, in Mornsun's SMD package) gives the
-  DMX side its own 5 V and ground. Three 6N137 carry the data across the gap: TX (GPIO 14), DE (GPIO 15: low =
-  listen, high = send) and RX (GPIO 13). A THVD2410DR drives the line; 470 Ω up on Data+, 470 Ω down on Data− and
-  120 Ω between them keep the line at "mark" while nobody drives it, as RDM wants of a controller, and end it at
-  the box. A PSM712 guards the line. No track, via or copper crosses the 2.5 mm gap between the two sides.
-* **48 V on the DMX socket** (phantom power, when the box is patched into a mixer's microphone input; since
-  2026-11-30): the THVD2410DR (TI, the same pins as the ST485BDR before it) takes ±70 V on the line for good,
-  ±12 kV of static by IEC 61000-4-2 and runs at up to 500 kbps. The bias and end resistors alone already hold
-  phantom power (48 V through 6.81 kΩ on each wire) near 5.7 V on Data+ and 5.2 V on Data−, worked out from the
-  circuit and not measured, so the PSM712 does not conduct and the 470 Ω carry about 57 mW of their 100 mW.
-  The PSM712 stays for static and surges, where it is rated higher (±15 kV in the air, 24 A by IEC 61000-4-5).
-  What still breaks the box is a stiff supply on the line, such as the 24 to 30 V of an intercom on a 3-pin
-  XLR: it burns the small resistors whatever transceiver is fitted. Boxes 0 and 1 keep their MAX485 or
-  SN75176 with P6KE6.8CA diodes, which hold phantom power near 7 V. Still to do on a built box: 48 V through
-  6.8 kΩ on pins 2 and 3 for a few minutes, then DMX and RDM as before.
+  and gets no 5 V; that is why OUT's panel socket must have plain CC wires. R42 and C37 make OUT's 5 V rise over
+  about 3 ms (since 2026-12-23): the next box's capacitors no longer pull this box's 5 V down for a moment. The
+  module measures its own VSYS (a third of it on GPIO 29), so the desk sees the supply (PING).
+* **USB:** a Terminus FE1.1s hub (its 12 MHz crystal Y2 outside, the crystal's capacitors, its regulators and its
+  reset inside). Its upstream port goes to IN, port 1 to OUT (the next box), port 2 to the module; ports 3 and 4
+  stay free. It watches IN's 5 V (VBUSM), and says it is powered by itself while a charger is on POWER (BUSJ). So
+  each box is one hub deep: USB allows five hubs in a row behind a computer's port, which makes about five boxes on
+  one port (fewer when the computer's own port is behind a hub already). The USB wires go over the panel cables'
+  loose wires, which a built box has to show it takes at USB 2.0's high speed.
+* **The module:** the RP2040 with its flash, its 3.3 V regulator, its BOOT and RESET buttons (and a battery
+  connector the box leaves free), on the Pico's pins.
+* **DMX, isolated:** the DC-DC module (Recom RKK-0505S/H, 1 W, 4 kV, as on box 0) gives the DMX side its own 5 V
+  and ground. Three 6N137 carry the data across the gap: TX (GPIO 14), DE (GPIO 15: low = listen, high = send)
+  and RX (GPIO 13). A THVD2410DR drives the line; 470 Ω up on Data+, 470 Ω down on Data− and 120 Ω between them
+  keep the line at "mark" while nobody drives it, as RDM wants of a controller, and end it at the box. A PSM712
+  guards the line. No track, via or copper crosses the 2.5 mm gap between the two sides; a 1 MΩ high-voltage
+  resistor (R50, since 2026-12-23) joins the two grounds across it, so static on the DMX side drains away instead
+  of jumping the gap.
+* **48 V on the DMX socket** (phantom power, when the box is patched into a mixer's microphone input): the
+  THVD2410DR (TI, MAX485's pins) takes ±70 V on the line for good, ±12 kV of static by IEC 61000-4-2 and runs at up
+  to 500 kbps. The bias and end resistors alone already hold phantom power (48 V through 6.81 kΩ on each wire)
+  near 5.7 V on Data+ and 5.2 V on Data−, worked out from the circuit and not measured, so the PSM712 does not
+  conduct and the 470 Ω carry about 57 mW of their 250 mW. The PSM712 stays for static and surges, where it is
+  rated higher (±15 kV in the air, 24 A by IEC 61000-4-5). What still breaks the box is a stiff supply on the line,
+  such as the 24 to 30 V of an intercom on a 3-pin XLR: it burns the small resistors whatever transceiver is
+  fitted. Box 0 keeps its MAX485 or SN75176 with P6KE6.8CA diodes, which hold phantom power near 7 V. Still to do
+  on a built box: 48 V through 6.8 kΩ on pins 2 and 3 for a few minutes, then DMX and RDM as before.
 * **DMX IN:** a second THVD2410DR (U11) that only listens (its DE and /RE are low), its own line bias and end
   (R39 to R41, so an open socket reads as a resting line) and a PSM712 (D7), on the same isolated side; a
   fourth 6N137 (U12) carries what it hears to GPIO 16, where a state machine of PIO 1 reads it. Its socket is a
   3-pin male XLR beside DMX OUT, on a cable to J8.
-* **MIDI:** IN through an H11L1 (MIDI senders at 3.3 V give too little current for a 6N137) to UART1 RX (GPIO 5);
-  OUT from UART1 TX (GPIO 4) with 33 Ω and 10 Ω, as the 3.3 V MIDI rules (CA-033) want.
-* **SW1:** an SMD piano DIP switch (kangshen DSPV08LSGET) with 8 keys at the top edge of the board: the box
-  number 0 to 255 (GPIO 18 to 25). Key k from the left adds 2^(k−1), the number printed next to it on the board
-  (the switch's own print may count from the other end: kangshen's and JLCPCB's drawings disagree).
-* **LEDs:** green USB (GPIO 1), yellow DMX (GPIO 2), red MIDI and RDM (GPIO 3).
-* **J7, the service pins:** GND, BOOT (to GND while plugging in: the USB boot loader), RUN (to GND: a restart),
-  SWCLK and SWDIO (a debug probe), LOG (the firmware's log, 250000 baud). See BOM.md.
+* **SW1:** a through-hole piano DIP switch with 8 keys at the top edge of the board (box 0's): the box number 0 to
+  255 (GPIO 4 to 11). Key k from the left adds 2^(k−1), the number printed next to it on the board.
+* **LEDs:** green USB (GPIO 1), yellow DMX (GPIO 2), red RDM (GPIO 3).
+* **J7, the service pins:** GND, RUN (to GND: a restart), LOG (the firmware's log, 250000 baud). The USB boot
+  loader is the module's BOOT button. See BOM.md.
 
 ### Pin map
 
 | GPIO | Name | What |
 |---|---|---|
 | 0 | OUT_EN | high = 5 V on OUT |
-| 1, 2, 3 | LED_USB, LED_DMX, LED_MIDI | the three LEDs |
-| 4, 5 | MIDI_TX, MIDI_RX | UART1, 31250 baud |
+| 1, 2, 3 | LED_USB, LED_DMX, LED_MIDI | the three LEDs (the red one shows RDM) |
+| 4 to 11 | N1 to N128 | SW1, ON = low |
 | 12 | LOG_TX | UART0 TX: the log, on J7 |
 | 13 | DMX_RX | UART0 RX: the answers of RDM |
 | 14 | DMX_TX | PIO: DMX and RDM out |
 | 15 | DMX_DE | low = listen (RDM), high = send; the line sends while the RP2040 is off |
 | 16 | DMX_IN | PIO: DMX IN, from U12 |
-| 18 to 25 | N1 to N128 | SW1, ON = low |
+| 23, 24, 25 | | the module's own: its regulator's mode, its USB's 5 V, its LED |
 | 26, 27 | CC1_SENSE, CC2_SENSE | ADC: a device on OUT |
-| 28 | VSENSE | ADC: half the supply voltage |
+| 29 | VSENSE | ADC: a third of the module's VSYS |
 
 ### How the files are made
 
@@ -216,17 +221,15 @@ every box uses (`schematic.py`, `board.py`, `routing.py`, `checks.py`, `footprin
 
 | Script | Makes |
 |---|---|
-| `make_schematic.py` | the schematic, a title sheet and three A3 sheets (power, RP2040, DMX and, on box 4, MIDI); it refuses to write when two nets would touch or texts overlap |
+| `make_schematic.py` | the schematic, a title sheet and its A3 sheets (box 5: USB and power, the module, DMX OUT, DMX IN); it refuses to write when two nets would touch, when texts overlap each other, a part or its pins and their numbers, when something crosses the border of a block, leaves the frame or lies over the title block, or when a title is too long for the title block |
 | `check.py` | compares KiCad's net list with `circuit.py`, and reads the reports of ERC and DRC (`kicad-cli sch erc`, `kicad-cli pcb drc --schematic-parity`) |
-| `footprints.py` | the footprints KiCad does not have, in the box's own library (`dmxbox4.pretty`): the DC-DC module (from Mornsun's drawing), the box-number switch (from kangshen's), and the SMD pin header and socket strip with a pad on both sides of every pin, so either kind of staggered legs fits; `make_board.py` runs it |
-| `make_board.py` | the board: every part at its place, the outline, the isolation gap, the silkscreen texts, the design rules of JLCPCB |
-| `route.py` | the tracks, with FreeRouting, then the ground pours (GND left of the gap, GND_ISO right) and the vias that join each net's pours on the two layers, kept off the printed texts |
-| `make_jlcpcb.py` | `jlcpcb/`: the Gerber ZIP, the BOM and the placement file, with the rotations JLCPCB's library wants |
-| `make_drawings.py` | the three PDFs |
-| `make_3d.py` | the pictures, in Blender from the board exported as GLB, and the board in its cases |
-| `make_print_case.py` | `case_print/`: the printed case, base and lid as STL turned as they print (labels also as bodies of their own, for a second color), and as STEP; from where `make_board.py` puts the parts and `case_layout.Printed`. Runs with CadQuery like `make_case.py` |
-| `make_case.py` | box 4 only, `case/`: JLCMC's case with every hole, as STEP with its PDF drawing (`case_drawing.py`), from where `make_board.py` puts the parts; `case_layout.py` holds where the board sits in the case. Runs with CadQuery: `uv run --no-project --python 3.13 --with cadquery --with matplotlib python make_case.py` |
-| `check_parts.py` | asks JLCPCB's library whether every part is still there and in stock, and what an order of 5 costs |
+| `footprints.py` | the footprints KiCad does not have, in the box's own library (`dmxbox5.pretty`): the Recom DC-DC module's SIP7 with 4 pins, from Recom's datasheet; `make_board.py` runs it |
+| `make_board.py` | the board: every part at its place, the outline, the isolation gap, the silkscreen texts, the design rules of JLCPCB; on box 5 (`TIDY_REFS`) each part name that touches other silkscreen, a pad or a part moves beside its part, as KiCad's own check of overlapping silkscreen is off in the rules |
+| `route.py` | the tracks, with FreeRouting (which gets 0.01 mm more clearance than the rules: it sees a round pad as a polygon a hair inside it), then the ground pours (GND left of the gap, GND_ISO right) and the vias that join each net's pours on the two layers, kept off the printed texts |
+| `make_jlcpcb.py` | `jlcpcb/`: the Gerber ZIP (boxes 0 and 5 come bare; for a board JLCPCB fits, also the BOM and the placement file, with the rotations JLCPCB's library wants) |
+| `make_drawings.py` | the three PDFs; the board at 1.5 : 1 on A4, box 5's at 1.2 : 1 so that it stays clear of the title block |
+| `make_3d.py` | the pictures, in Blender from the board exported as GLB, and the board in its case |
+| `make_print_case.py` | `case_print/`: the printed case, base and lid as STL turned as they print (labels also as bodies of their own, for a second color), and as STEP; from where `make_board.py` puts the parts and `case_layout.Printed`. Runs with CadQuery: `uv run --no-project --python 3.13 --with cadquery python make_print_case.py` |
 
 KiCad 10 is installed for the user (no administrator needed); the scripts that need `pcbnew` run with KiCad's own
 Python. As it stands: DRC has nothing to report, and the board's nets are those of the schematic. ERC reports one
@@ -234,32 +237,22 @@ warning per MAX485E since KiCad 10.0.8: its library made the symbol a derived on
 longer matches it. The schematic, its nets and the board did not change.
 
 **dmxbox 0** ([boxes/box0](boxes/box0/BOM.md)), for development and for presenting the desk, is a Raspberry Pi Pico in two socket strips on a board of
-through-hole parts that you solder, 100 × 62 mm: box 4's DMX side with RDM (6N137 and MAX485 in DIP sockets, a
+through-hole parts that you solder, 100 × 62 mm: the DMX side with RDM (6N137 and MAX485 in DIP sockets, a
 Recom RKK-0505S/H as the isolated supply, two P6KE6.8CA for protection), the box-number switch (a through-hole piano
 switch), three 3 mm LEDs and the service pins GND, RUN and LOG. The Pico's micro-USB is the box's USB socket and its
 regulator makes the 3.3 V; it measures VSYS itself (GPIO 29). Its printed case is 70 × 141 × 36 mm.
 
-**dmxbox 1** ([boxes/box1](boxes/box1/BOM.md)) is box 0's board with a PIC32MX270F256B in a DIP-28 socket
-instead of the Pico: the same DMX side with RDM, part for part, the box-number switch and the three LEDs, and its
-own USB-C socket (GCT USB4085, through-hole), an MCP1700 for the 3.3 V and an 8 MHz crystal. The PIC takes its
-firmware from a programmer on J2 (MCLR, VDD, GND, PGD, PGC); all 15 of its port pins are in use, so PGD carries
-the log as well and PGC the red LED. It does not measure its supply. Its printed case is box 0's with an opening
-for the USB-C socket.
-
-**dmxbox 2** ([boxes/box2](boxes/box2/BOM.md)) is box 3 without the hub and the OUT and POWER sockets:
-one USB-C socket, DMX with RDM, the box-number switch, the LEDs and the service pins. Its board is 86 × 66 mm, its
-parts keep box 4's names and places, and its printed case is box 4's, narrower (74 × 127 × 36 mm), with the XLR in
-the middle of the back wall.
-
-**dmxbox 3** ([boxes/box3](boxes/box3/BOM.md)) is box 4 without DMX IN and MIDI: the hub with IN, OUT and POWER,
-DMX with RDM, the box-number switch, the LEDs and the service pins. Its board is 86 × 74.5 mm, box 4's as it was
-before DMX IN came, its parts keep box 4's names and places, and its printed case is box 2's, as wide as this board
-(83 × 127 × 36 mm), with the three USB-C openings and the XLR in the middle of the back wall.
+**Boxes 1 to 4**, drawn from 2026-11-12 to 2026-12-22 and none of them built, are in
+[boxes/archive/](boxes/archive/README.md) since 2026-12-23, when box 5 took their place: box 1 the PIC32MX270 on
+box 0's board, with its own firmware (now `firmware/archive/pic32-box1`); box 2 a small RP2040 box with one USB-C;
+box 3 the RP2040 with the hub (IN, OUT, POWER); box 4 box 3 with DMX IN and MIDI IN and OUT, in a printed case or an
+aluminium one of JLCMC. JLCPCB was to solder boxes 2 to 4. Their scripts still run from the archive (their
+`box.py` finds `boxes/scripts` there).
 
 The first designs of boxes 0 and 1 are in their `perfboard/` folders: the box with the Pico, built on a
 perfboard ([boxes/box0/perfboard](boxes/box0/perfboard/README.md)), and the PIC32 box (then called dmxbox 2), drawn
-for one ([boxes/box1/perfboard](boxes/box1/perfboard/README.md)); each README there is this file's text about it as it
-stood on 2026-11-26, and their firmware is in `firmware/archive/`.
+for one ([boxes/archive/box1/perfboard](boxes/archive/box1/perfboard/README.md)); each README there is this file's
+text about it as it stood on 2026-11-26, and their firmware is in `firmware/archive/`.
 
 ---
 
@@ -270,9 +263,8 @@ stood on 2026-11-26, and their firmware is in `firmware/archive/`.
 You need the Pico SDK (2.1.0 or newer, with its TinyUSB submodule), an ARM toolchain (`gcc-arm-none-eabi`),
 CMake, and Ninja or Make. It is built with Pico SDK 2.3.1 and Arm GNU Toolchain 14.2.Rel1.
 
-**Windows:** `boxes\box4\firmware\build.cmd` does it in one step (it runs `firmware\rp2040\build.cmd 4`, which
-builds the firmware with box 4's settings); `build.cmd` in `boxes\box3\firmware`, `boxes\box2\firmware` and
-`boxes\box0\firmware` the same for boxes 3, 2 and 0. It expects the tools in the folder `.pico-sdk` in your
+**Windows:** `boxes\box5\firmware\build.cmd` does it in one step (it runs `firmware\rp2040\build.cmd 5`, which
+builds the firmware with box 5's settings); `boxes\box0\firmware\build.cmd` the same for box 0. It expects the tools in the folder `.pico-sdk` in your
 user folder, laid out the way the VS Code "Raspberry Pi Pico" extension lays them out:
 
 | Folder in `.pico-sdk` | What it holds |
@@ -288,31 +280,33 @@ CMake and Ninja are taken from the PATH, or from Visual Studio if it is installe
 
 ```bash
 cd firmware/rp2040
-mkdir -p build/box4 && cd build/box4
-PICO_SDK_PATH=/path/to/pico-sdk cmake -DBOX=4 ../..
+mkdir -p build/box5 && cd build/box5
+PICO_SDK_PATH=/path/to/pico-sdk cmake -DBOX=5 ../..
 make -j
 ```
 
-Both produce `firmware/rp2040/build/box4/dmxbox.uf2` (about 56 KB of code); `build.cmd` also puts a copy into
-`boxes/box4/firmware/` as `dmxbox4.uf2`, next to `flash.cmd`. What makes it box 4's firmware is in that folder:
-`box.h` (its model number, its name, MIDI and the chain, its pins) and `dmxbox4.h`, the board file for the SDK
-(the 16 MB flash, and the crystal given more time to start, as Raspberry Pi advises for the ABM8).
+Both produce `firmware/rp2040/build/box5/dmxbox.uf2` (about 54 KB of code); `build.cmd` also puts a copy into
+`boxes/box5/firmware/` as `dmxbox5.uf2`, next to `flash.cmd`. What makes it box 5's firmware is in that folder:
+`box.h` (its model number, its name, MIDI, the chain and DMX IN, its pins) and `dmxbox5.h`, the board file for the
+SDK (the RP2040-Plus as the SDK's `waveshare_rp2040_plus_4mb.h` has it: a 4 MB flash, which the 16 MB module runs
+as well; the log on GPIO 12).
 
 ### Flash
 
-**Windows:** `boxes\box4\firmware\flash.cmd` does it with `firmware\rp2040\flash.cmd`, which every RP2040 box
-uses. That one takes the `.uf2` file named after it, or else the one in its own folder, so it and `dmxbox4.uf2`
-can also be copied together to another computer.
+**Windows:** `boxes\box5\firmware\flash.cmd` does it with `firmware\rp2040\flash.cmd`, which both boxes use.
+That one takes the `.uf2` file named after it, or else the one in its own folder, so it and `dmxbox5.uf2` can also
+be copied together to another computer.
 
 1. A new box has an empty flash, so the RP2040 starts its USB boot loader by itself: a drive named RPI-RP2.
 2. A box that runs the firmware is asked to restart into it (DX message `BOOTLOADER`): the script finds the boxes
    by their network adapters (10.1.n.2 is the computer's end of box n) and asks which one if there are several.
    First it asks the box which box it is (PING): another box's firmware goes on only if you say so.
-3. If neither works: unplug the box, join BOOT and GND of J7 (a male-male jumper wire), plug it in again.
+3. If neither works: unplug the box, hold the BOOT button of its module down (box 5, the lid off; on box 0 the
+   Pico's BOOTSEL), plug it in again and let go of the button.
 
 It writes the file, waits until the box has restarted and then until it answers, showing each step as it goes.
 
-**By hand:** copy `dmxbox4.uf2` onto the RPI-RP2 drive. The RP2040 restarts by itself and the drive disappears.
+**By hand:** copy `dmxbox5.uf2` onto the RPI-RP2 drive. The RP2040 restarts by itself and the drive disappears.
 
 ### Configure
 
@@ -325,7 +319,7 @@ MIDI port, with `BOX_CHAIN 0` it leaves OUT's switch alone, with `BOX_DMX_IN 0` 
 ### Check that it works
 
 * **Plug it in.** A new network adapter appears on the computer and gets 10.1.n.2 from the box within a few
-  seconds; a MIDI interface "dmxbox 4" appears too.
+  seconds.
 * **Ping:** `ping 10.1.n.1` is answered by the box.
 * **Control:** `dmxbox -H 10.1.n.1 ping` shows the firmware version, the state, which box it is, its number, the
   supply voltage and what the box can do.
@@ -341,11 +335,12 @@ MIDI port, with `BOX_CHAIN 0` it leaves OUT's switch alone, with `BOX_DMX_IN 0` 
 | green, on | A computer uses it |
 | yellow, on | DMX goes out (always, with or without a computer) |
 | yellow, flicker | Lighting data arriving |
-| red, flicker | MIDI or RDM going on |
+| red, flicker | RDM going on |
 
 ### How it works
 
-* **Two cores.** Core 0 runs USB, the network, the protocols, RDM, MIDI, the LEDs, the 5 V of OUT and the flash.
+* **Two cores.** Core 0 runs USB, the network, the protocols, RDM, MIDI (on a box with it), the LEDs, the 5 V of OUT
+  and the flash.
   Core 1 works out each DMX frame from the engine and sends it, then carries out the RDM transactions core 0
   handed over, then the next frame. They share the engine under a critical section, and RDM through a mailbox.
 * **`dmx_tx.pio`:** break 193 µs, mark after break 17 µs (RDM wants 176 to 352 and 12 to 88 µs of a
@@ -372,13 +367,14 @@ MIDI port, with `BOX_CHAIN 0` it leaves OUT's switch alone, with `BOX_DMX_IN 0` 
 * **`artnet.c`:** ArtDmx for its universe; ArtPollReply says it does RDM; ArtTodRequest gets the list,
   ArtTodControl (flush) searches again, ArtRdm goes out on the line as it came and its answer comes back as
   ArtRdm.
-* **`midi.c` and `midi_parse.c`:** MIDI IN (UART1, 31250 baud, read by an interrupt) becomes USB-MIDI packets
+* **`midi.c` and `midi_parse.c`:** for a box with MIDI sockets (`BOX_MIDI 1`; none of boxes 0 and 5, the code
+  stays for one that will have them): MIDI IN (UART1, 31250 baud, read by an interrupt) becomes USB-MIDI packets
   for the computer; running status, real-time bytes in the middle of a message and SysEx of any length are
   taken care of. What the computer sends goes out of MIDI OUT.
 * **`board.c`:** SW1, the LEDs, the supply voltage, and the 5 V of OUT: switched on once a device has pulled a
   CC pin to 0.2 to 1.6 V for 150 ms, off 20 ms after it is gone.
-* **`usb_descriptors.c` and `usb_net.c`:** the box is two USB functions: a CDC-NCM network adapter and a MIDI
-  interface. Windows 11, macOS and Linux bring drivers for both. One question of the computer the box answers
+* **`usb_descriptors.c` and `usb_net.c`:** the box is a CDC-NCM network adapter, and on a box with MIDI a MIDI
+  interface too. Windows 11, macOS and Linux bring the drivers. One question of the computer the box answers
   itself instead of TinyUSB: how the blocks of network frames are laid out. TinyUSB up to 0.18 (the version in
   Pico SDK 2.3.1) gives numbers there that Windows has refused since an update of September 2026. The box asks
   for 100 mA: it sits behind its own hub, whose ports may give that much without the computer refusing.
@@ -404,51 +400,25 @@ MIDI port, with `BOX_CHAIN 0` it leaves OUT's switch alone, with `BOX_DMX_IN 0` 
 > blackout in the levels it sends, on the light only (see the Fixtures view), and keeps the box's own
 > master at full.
 
-### dmxbox 1: the PIC32 firmware
-
-Box 1 has its own firmware, `firmware/pic32`, on the same shared code (`firmware/common`) and settings
-(`common/config.h`): the same network adapter, Art-Net, DX protocol, RDM, presets and LEDs; PING says model 1.
-One core does everything. The main loop serves USB and the network, works out the next frame while the last one
-goes out, and starts each packet on the line; UART1's interrupt feeds the bytes and collects the RDM answers
-(`src/dmx_line.c`, its registers in `src/uart1.h`). The break is a 0 sent at 50 000 baud: 180 µs low, then 40 µs
-of mark. As on the RP2040, a frame is followed by up to 20 ms of RDM, with E1.20's waits. The PIC has no serial
-number, so its RDM ID is 7FF0:0001 (its model) and then the box number in two bytes; and it has no USB boot loader, so new
-firmware comes through J2 (the DX message `BOOTLOADER` does nothing there).
-
-**Build:** `boxes\box1\firmware\build.cmd` runs `firmware\pic32\build.cmd`. It needs MPLAB XC32 (free; built with
-v6.00) in `C:\Program Files\Microchip\xc32`, the PIC32MX device pack (PIC32MX_DFP, built with 1.7.380) in
-`%USERPROFILE%\.mchp_packs\Microchip`, where MPLAB puts it, and TinyUSB, the copy in the Pico SDK
-(`.pico-sdk\sdk\2.3.1\lib\tinyusb`); `XC32`, `DFP` and `TINYUSB` can name other folders. It makes
-`firmware\pic32\build\dmxbox1.hex` (67 KB of the 256 KB of flash, 38 KB of the 64 KB of RAM) and a copy in
-`boxes\box1\firmware`.
-
-**Flash:** a programmer on J2 (an MPLAB Snap, or a PICkit 4 or 5) and the box on USB, which powers the PIC:
-`boxes\box1\firmware\flash.cmd` runs `ipecmd`, the command-line tool of MPLAB IPE (installed with MPLAB X IDE),
-for a Snap; `flash.cmd PK4` or `flash.cmd PK5` for a PICkit. It has not been run yet: should `ipecmd` want other
-options, `ipecmd -?` lists them, and MPLAB IPE's window does the same job. The log comes out of J2's pin 4 (PGD)
-at 250000 baud while no programmer is on it.
-
 ### Tests on a PC
 
 `firmware\test\build.cmd` (Visual Studio C compiler) builds and runs the test programs; the release workflow runs
 them too.
 
-* `test_net` runs the real network stack, the address server, the USB glue, the USB tables (network adapter and
-  MIDI, compared with what TinyUSB's own macros make) and the firmware's main program on pretend hardware, with
+* `test_net` runs the real network stack, the address server, the USB glue, the USB tables (the network adapter,
+  compared with what TinyUSB's own macros make) and the firmware's main program on pretend hardware, with
   lights that answer RDM on the pretend line: ARP, ping, UDP, DHCP, Art-Net, the DX protocol, damaged packets,
-  the LEDs, the box number, RDM and DMX IN through the main program, the boot loader (230 checks). It is built
-  with box 4's `box.h`, and again with box 3's as `test_net3` (the chain, no MIDI, no DMX IN), box 2's as
-  `test_net2` and box 0's as `test_net0` (no chain either): 226 checks each.
+  the LEDs, the box number, RDM and DMX IN through the main program, the boot loader (232 checks). It is built
+  with box 5's `box.h` (the chain, DMX IN, no MIDI), and again with box 0's as `test_net0` (no chain, no DMX IN:
+  228 checks). Neither box has MIDI now, so the MIDI interface's USB tables are no longer tested (they were with box
+  4's `box.h`); the MIDI bytes still are, by `test_rdm`.
 * `test_rdm` checks RDM and MIDI without hardware: packets and the coded answers of the search; searches with 0
   to 64 lights, also with IDs from all over the 48 bits; requests, refusals, lights that do not answer, a line
   that never reports back; RDM over the DX protocol (answers that come later, repeats, busy) and over Art-Net; the
-  MIDI bytes both ways; DMX IN: frames from the receiver's bytes, and `GET_INPUT` (235 checks).
-* `test_line` runs box 1's DMX line (`firmware/pic32/src/dmx_line.c`) on a pretend UART with the simulator's
-  lights on the line, time going by in microseconds: frames with their break and mark, the search with 0 to 30
-  lights while the frames go on, requests (an answer, a refusal, a light that is not there, a broadcast, a slow
-  light, a pulled cable) and an answer too long for the buffer while the PIC stands still (56 checks).
+  MIDI bytes both ways; DMX IN: frames from the receiver's bytes, and `GET_INPUT` (261 checks).
 
-On Linux or macOS use the `cc` lines at the top of `test_net.c`, `test_rdm.c` and `test_line.c`.
+On Linux or macOS use the `cc` lines at the top of `test_net.c` and `test_rdm.c`. The test of box 1's DMX line
+(`test_line`) is archived with its firmware: [firmware/archive/pic32-box1](firmware/archive/pic32-box1/README.md).
 
 ---
 
@@ -483,7 +453,7 @@ dmxbox preset go 0 -t 2
 dmxbox master 128
 dmxbox blackout on
 dmxbox get 1 12                  # what is on the DMX line right now
-dmxbox input 1 12                # what a console sends to DMX IN (dmxbox 4)
+dmxbox input 1 12                # what a console sends to DMX IN (dmxbox 5)
 dmxbox merge override            # or: htp
 dmxbox artnet 1 255 255          # one raw Art-Net frame
 dmxbox release-artnet
@@ -526,7 +496,7 @@ and the packets that end a universe) and `EnttecPro` (the messages of the Enttec
 ### QLC+ (or any Art-Net software)
 
 Add an Art-Net output on the network adapter with the address 10.1.n.2 (that is the box's USB link), for
-universe n and IP 10.1.n.1. `discover` (or QLC+'s own scan) should find a node called `dmxbox 4`. QLC+ also
+universe n and IP 10.1.n.1. `discover` (or QLC+'s own scan) should find a node called `dmxbox 5`. QLC+ also
 finds the lights with RDM on the box's line through Art-Net (its RDM manager).
 
 To control the lights from a tablet or phone over Wi-Fi, run the lighting program on the computer the box is
@@ -550,7 +520,7 @@ the addresses one after the other):
 
 | Program | Box | sim.cmd |
 |---|---|---|
-| `dmxbox_sim.exe` | dmxbox 4: one output, channels 1 to 512 | `dmxbox` |
+| `dmxbox_sim.exe` | dmxbox 5: one output, channels 1 to 512, and DMX IN | `dmxbox` |
 | `dmxbox_sim2.exe` | the same with two outputs: channels 1 to 1024, 513 on is output 2 (no such box: for the tests) | `dmxbox-2-universes` |
 
 `--rdm-lights 5` puts 5 lights with RDM on the line (3 if not given, 0 to 64), `--box 3` gives it the number 3
@@ -568,7 +538,7 @@ built the first time (and again when the firmware changed), with Visual Studio's
 
 ```powershell
 sim.cmd                        # the devices and the options
-sim.cmd dmxbox --lights 5      # dmxbox 4 with 5 lights with RDM on its line (--box 3: its number); also dmxbox-2-universes
+sim.cmd dmxbox --lights 5      # dmxbox 5 with 5 lights with RDM on its line (--box 3: its number); also dmxbox-2-universes
 sim.cmd dmxbox --console       # with a console on its DMX IN: 24 faders and 8 buttons on a page of their own
 sim.cmd artnet --ports 2       # an Art-Net node with two ports (--at 0:0:0, --name "Sim node")
 sim.cmd sacn --universes 1-4   # an sACN receiver (--multicast takes the desk's multicast too)
@@ -2468,7 +2438,7 @@ it, its clocks with the clock set by hand, a project file of version 12 with lig
 the hub and undo, the consoles of the examples; its faders
 for MIDI, the desk's own or moved by the page that presses the keys, with their motors); the client, also against the simulator with two outputs, RDM
 through the client (the lights the simulator finds, GET and SET, refusals, a light that is not there, answers
-that come later over a line that loses packets) and through the hub with a simulated dmxbox 4, the
+that come later over a line that loses packets) and through the hub with a simulated dmxbox 5, the
 desk, solo, sequences and the stack with a clock the tests set by hand, the rate and its tempo, undo and the autosave, the
 stage plan and its picture, fixtures, their attributes (a position and a color from two memories together), their steps and their notes, the notes, the
 universes, project files with Export and Import, the examples, the import of show files and of workspaces of QLC+
@@ -2646,9 +2616,9 @@ stage stays lit while Lunet restarts), fades to dark in 3 s and lets go of Art-N
 (`ctrl_quiet_poll`), once; the next word ends it. Without a desk at power-up this plays the preset by itself. The
 settings live in each of the two copies of the presets (`preset_copy_t`), with a CRC of their own; a copy of before
 3.3 has none, and the box takes the usual ones. **The watchdog** (3.3) restarts a box whose processor hangs: 4 s on the
-RP2040, fed by core 0 only while core 1 still works out frames; 4.1 s on the PIC32, fed by its main loop. A box with firmware
+RP2040, fed by core 0 only while core 1 still works out frames (4.1 s on the archived box 1's PIC32). A box with firmware
 before 3.0 answers 13 bytes without the last four, and UNKNOWN_TYPE to the RDM messages; firmware 3.0 answers 17,
-without the model. The desk names a box by its model ("dmxbox 4"), and one that does not say by its firmware and
+without the model. The desk names a box by its model ("dmxbox 5"), and one that does not say by its firmware and
 its address.
 
 Status codes: 0 OK, 1 BAD_LENGTH, 2 BAD_ARG, 3 UNKNOWN_TYPE, 4 STORAGE_ERROR, 5 EMPTY_SLOT, 6 RDM_TIMEOUT (the
@@ -2856,6 +2826,20 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **dmxbox 5, boxes 1 to 4 archived (2026-12-23, the owner's word):** boxes 1 to 4 went to `boxes/archive/` (their
+  scripts find `boxes/scripts` from there), box 1's firmware to `firmware/archive/pic32-box1`, where its line test
+  passes (56 checks). Box 5 is made with the shared scripts: `circuit.py` (87 parts, 64 nets) gives a schematic
+  whose net list matches it and whose ERC has only the known MAX485E warnings; FreeRouting routed the board at the
+  first attempt once it got 0.01 mm more clearance than the rules (without, one track passed a ground pad of the
+  module 0.002 mm too near, at every attempt), and DRC, with the nets of the schematic, has nothing to report. The
+  firmware builds for box 5; `test_net` passes with box 5's settings (232 checks), `test_net0` (228) and `test_rdm`
+  (261) too; the simulator is dmxbox 5 now, and the backend's 1440 tests pass with it. The printed case and the
+  pictures were made and looked at. After the owner found overlapping texts in the PDFs, the schematic's own check
+  learned pins, block borders, the frame and the title block; box 5's sheets (and box 0's, which had two of the same
+  flaws) were laid out again until it passed, KiCad's net list and ERC still agree, and every sheet was looked at;
+  the board drawings went to 1.2 : 1, clear of the title block. KiCad's DRC, with its overlapping-silkscreen check
+  on, finds no part name over another part. Nothing of box 5 is built: the FE1.1s hub, its crystal and USB 2.0's
+  high speed over the panel cables' loose wires are untried, as are the panel cables' order of wires.
 * **Angular 22.3 (2026-12-23, the owner's word):** `ng update @angular/core angular-eslint`, then `@angular/build`
   22.3.2 and typescript-eslint 8.77.0: `npm audit` finds nothing, `npm ci` installs from the lock, the page's 560
   tests and lint pass, the build has no warning, and axe finds nothing on every view at 1366 and on a phone of a test

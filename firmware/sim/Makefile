@@ -1,8 +1,8 @@
-# dmxbox_sim: dmxbox 4 (one output, lights with RDM on its line); dmxbox_sim2: the same with two outputs
+# dmxbox_sim: dmxbox 5 (one output, lights with RDM on its line, a DMX IN); dmxbox_sim2: the same with two outputs
 # (no such box: for the tests).
 COMMON = ../common
 CFLAGS ?= -O2 -g
-BOX = ../../boxes/box4/firmware
+BOX = ../../boxes/box5/firmware
 CFLAGS += -std=c11 -Wall -Wextra -Wno-unused-parameter -I$(BOX) -I$(COMMON)
 CORE = sim.c rdm_lights.c $(COMMON)/engine.c $(COMMON)/artnet.c $(COMMON)/ctrl.c $(COMMON)/presets.c $(COMMON)/rdm.c $(COMMON)/dmx_in.c
 HEADERS = $(wildcard $(COMMON)/*.h) rdm_lights.h $(BOX)/box.h

@@ -18,8 +18,8 @@ internal static class Program
           sim.cmd <device> [options]
 
         Devices:
-          dmxbox              dmxbox 4, one output, lights with RDM on its line
-          dmxbox-2-universes  dmxbox 4 with two outputs (no such box: for tests)
+          dmxbox              dmxbox 5, one output, lights with RDM on its line
+          dmxbox-2-universes  dmxbox 5 with two outputs (no such box: for tests)
           artnet              an Art-Net node
           sacn                an sACN receiver
           enttec              an Enttec DMX USB Pro

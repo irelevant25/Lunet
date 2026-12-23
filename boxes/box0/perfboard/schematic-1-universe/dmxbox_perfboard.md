@@ -1,6 +1,6 @@
 # dmxbox on a perfboard: the lists
 
-Written by `boxes/box1/perfboard/schematic-1-universe/perfboard.py`. Do not change it by hand: change the plan in the script and run it again.
+Written by `boxes/box0/perfboard/schematic-1-universe/perfboard.py`. Do not change it by hand: change the plan in the script and run it again.
 
 A hole is written with a dash: `N-3` is column N, row 3. (Without the dash, names like C1, R3 or U4
 would be both a hole and a part.)

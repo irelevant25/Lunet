@@ -3,7 +3,9 @@ box's make_board.py, which says where every part goes and calls main(). Needs Ki
 
 What the box's make_board.py gives (D below): W, H (the board, mm), GAP_X1, GAP_X2 (the isolation gap: logic left,
 isolated right), PLACE {ref: (x, y, rotation)}, EP_VIAS [(x, y)] (ground vias in exposed pads), SILK [(text, x, y,
-size[, angle])], REF_AT {ref: (x, y)}, named(ref) (whether its name is printed), set_models(fp, ref),
+size[, angle])], REF_AT {ref: (x, y)}, named(ref) (whether its name is printed), set_models(fp, ref), DATE (optional:
+the date in the drawings' title block), TIDY_REFS (True:
+part names that touch other silkscreen, a pad or a part are moved beside their part, see tidy_refs),
 POWER_NETS and SUPPLY_NETS (net name patterns of the wider tracks) and FOOTPRINTS (the box's own footprints).
 """
 import json
@@ -190,6 +192,11 @@ def build(netlist):
     x1, x2 = D.GAP_X1, D.GAP_X2
     rule_area(board, "isolation gap", [(x1, -1), (x2, -1), (x2, D.H + 1), (x1, D.H + 1)])
     apply_silk(board)
+    title_block(board)
+    if getattr(D, "TIDY_REFS", False):
+        moved, stuck = tidy_refs(board)
+        print(f"part names moved off other silkscreen: {', '.join(moved) or 'none'}"
+              + (f"; no free place for {', '.join(stuck)}" if stuck else ""))
     return board, problems
 
 
@@ -209,6 +216,107 @@ def apply_silk(board):
     for fp in board.GetFootprints():
         if fp.GetReference() in D.REF_AT:
             fp.Reference().SetPosition(pt(*D.REF_AT[fp.GetReference()]))
+
+
+def title_block(board):
+    """The title block of the board's drawings (the assembly and copper PDFs): the box's name, the note that the board
+    is made by a script (KiCad draws comment 2 above comment 1), and the date if the box gives one."""
+    tb = board.GetTitleBlock()
+    tb.SetTitle(box.TITLE)
+    tb.SetCompany("Lunet")
+    tb.SetRevision("1")
+    if getattr(D, "DATE", None):
+        tb.SetDate(D.DATE)
+    tb.SetComment(1, f"Made by boxes/{box.FOLDER}/scripts/make_board.py from circuit.py:")
+    tb.SetComment(0, "change those, not this file.")
+
+
+def _box(b, grow=0.0):
+    """A BOX2I as (x0, y0, x1, y1) in mm, grown by GROW on every side."""
+    return (pcbnew.ToMM(b.GetLeft()) - grow, pcbnew.ToMM(b.GetTop()) - grow,
+            pcbnew.ToMM(b.GetRight()) + grow, pcbnew.ToMM(b.GetBottom()) + grow)
+
+
+def _overlap(a, b):
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def tidy_refs(board, gap=0.15):
+    """Moves each printed part name that touches another part's silkscreen, a free text, a pad or another name to the
+    first free place beside its part, GAP mm from everything: above, below, left, right (also turned upright), then the
+    corners; a place over another part (its courtyard) only when nothing else is free. A name that touches nothing (its
+    box against theirs, no gap: KiCad puts a name 0.1 mm above its part's outline) stays where KiCad put it.
+    KiCad's own check of overlapping silkscreen is off in the rules (thin lines of footprints touch on purpose), so this
+    keeps the names readable on a board soldered by hand. Returns (the names moved, the names left with no free place)."""
+    fps = list(board.GetFootprints())
+    edge = (0.4, 0.4, D.W - 0.4, D.H - 0.4)
+
+    def silk_of(fp):
+        return [_box(g.GetBoundingBox()) for g in fp.GraphicalItems() if g.GetLayer() == pcbnew.F_SilkS]
+
+    def court_of(fp):
+        boxes = [_box(g.GetBoundingBox()) for g in fp.GraphicalItems() if g.GetLayer() == pcbnew.F_CrtYd]
+        if not boxes:
+            return None
+        return (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+
+    pads = {fp.GetReference(): [_box(p.GetBoundingBox(), 0.1) for p in fp.Pads()] for fp in fps}
+    silk = {fp.GetReference(): silk_of(fp) for fp in fps}
+    courts = {fp.GetReference(): court_of(fp) for fp in fps}
+    texts = [_box(d.GetBoundingBox()) for d in board.GetDrawings()
+             if isinstance(d, pcbnew.PCB_TEXT) and d.GetLayer() == pcbnew.F_SilkS]
+    names = {fp.GetReference(): fp.Reference() for fp in fps if fp.Reference().IsVisible()}
+
+    def blocked(ref, b, courtyards, gap=gap):
+        if not (edge[0] <= b[0] and b[2] <= edge[2] and edge[1] <= b[1] and b[3] <= edge[3]):
+            return True
+        g = (b[0] - gap, b[1] - gap, b[2] + gap, b[3] + gap)
+        for other in fps:
+            o = other.GetReference()
+            if any(_overlap(g, s) for s in silk[o]) or any(_overlap(g, p) for p in pads[o]):
+                return True
+            if o != ref and o in names and _overlap(g, _box(names[o].GetBoundingBox())):
+                return True
+            if courtyards and o != ref and courts[o] and _overlap(b, courts[o]):
+                return True
+        return any(_overlap(g, t) for t in texts)
+
+    moved, stuck = [], []
+    for fp in fps:
+        ref = fp.GetReference()
+        if ref not in names:
+            continue
+        name = names[ref]
+        if not blocked(ref, _box(name.GetBoundingBox()), courtyards=False, gap=0.0):
+            continue
+        start, angle = name.GetPosition(), name.GetTextAngleDegrees()
+        c = courts[ref] or _box(fp.GetBoundingBox(False, False))
+        cx, cy = (c[0] + c[2]) / 2, (c[1] + c[3]) / 2
+        name.SetTextAngleDegrees(0)
+        w, h = (lambda b: (b[2] - b[0], b[3] - b[1]))(_box(name.GetBoundingBox()))
+        d = 0.35
+        places = [(cx, c[1] - h / 2 - d, 0), (cx, c[3] + h / 2 + d, 0),
+                  (c[0] - w / 2 - d, cy, 0), (c[2] + w / 2 + d, cy, 0),
+                  (c[0] - h / 2 - d, cy, 90), (c[2] + h / 2 + d, cy, 90),
+                  (c[0] + w / 2, c[1] - h / 2 - d, 0), (c[2] - w / 2, c[1] - h / 2 - d, 0),
+                  (c[0] + w / 2, c[3] + h / 2 + d, 0), (c[2] - w / 2, c[3] + h / 2 + d, 0)]
+        found = None
+        for courtyards in (True, False):
+            for x, y, a in places:
+                name.SetTextAngleDegrees(a)
+                name.SetPosition(pt(x, y))
+                if not blocked(ref, _box(name.GetBoundingBox()), courtyards):
+                    found = (x, y, a)
+                    break
+            if found:
+                break
+        if found:
+            moved.append(ref)
+        else:
+            name.SetPosition(start)
+            name.SetTextAngleDegrees(angle)
+            stuck.append(ref)
+    return moved, stuck
 
 
 def project_file():

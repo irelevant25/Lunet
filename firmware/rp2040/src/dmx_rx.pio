@@ -1,4 +1,4 @@
-; DMX IN receiver (dmxbox 4): 250 kbaud, 8 data bits, 2 stop bits, 8 PIO cycles a bit (the PIO
+; DMX IN receiver (dmxbox 5): 250 kbaud, 8 data bits, 2 stop bits, 8 PIO cycles a bit (the PIO
 ; clock 2 MHz), as the uart_rx example of the Pico SDK.
 ;
 ; Every byte goes into the RX FIFO as one word: its 8 bits, LSB first, at bits 23 to 30, and bit 31

@@ -112,7 +112,7 @@ A safe order:
      reach U5. First press the Pico firmly into the board: one pin without contact is enough.
 5. If the firmware is not on the Pico yet, [flash](#flash) it. Then go on with [Check that it works](#check-that-it-works).
 
-The plan is checked by the script that draws it (`boxes/box1/perfboard/schematic-1-universe/draw.py`): every leg and wire end has a hole of
+The plan is checked by the script that draws it (`boxes/box0/perfboard/schematic-1-universe/draw.py`): every leg and wire end has a hole of
 its own, and the holes joined by the board and the wires give exactly the connections of the schematic.
 
 ### Building it on a perfboard
@@ -160,7 +160,7 @@ A safe order:
 5. Unplug, put in U3 and U5 (pin 1 at the notch), wire J1 to the XLR jack, and go on with step 4 of the
    breadboard list above: the measurement between XLR pin 3 and pin 2.
 
-How the plan is made: the places of the parts are chosen by hand, and `boxes/box1/perfboard/schematic-1-universe/perfboard.py` finds the
+How the plan is made: the places of the parts are chosen by hand, and `boxes/box0/perfboard/schematic-1-universe/perfboard.py` finds the
 tracks. A separate check in the same script then confirms that the joined pads give exactly the connections
 of the schematic (whichever way the buttons are joined inside), that every leg has a hole of its own, that
 nothing reaches across the gap, and that no two parts stand in each other's way. Run with `--selftest`, the

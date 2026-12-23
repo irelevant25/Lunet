@@ -267,7 +267,7 @@ function freeUniverses(
 }
 
 /**
- * What the table of outputs calls a dmxbox: "dmxbox 0" to "dmxbox 4", as the box says (firmware
+ * What the table of outputs calls a dmxbox: "dmxbox 0" to "dmxbox 5", as the box says (firmware
  * 3.1 and later). Before that, firmware 3.0 was box 4's, 192.168.7.1 is the Pico box with its
  * first firmware, and an older firmware at the address of a switch (10.1.n.1) the PIC32 box's. A
  * box that never said is "dmxbox".

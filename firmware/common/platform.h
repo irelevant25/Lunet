@@ -1,5 +1,5 @@
 // Hooks the portable core (engine/artnet/ctrl) needs from the platform.
-// Implemented by the main.c of each box (firmware/pico, firmware/pic32) and by
+// Implemented by the main.c of the box (firmware/rp2040; the archived firmware/archive/pico and pic32-box1 did too) and by
 // firmware/sim/sim.c on a PC.
 #pragma once
 #include <stdbool.h>

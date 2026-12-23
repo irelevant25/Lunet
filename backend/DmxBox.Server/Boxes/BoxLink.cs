@@ -25,7 +25,7 @@ namespace DmxBox.Server.Boxes;
 /// output with it, the link takes the box's own blackout off again.
 /// </remarks>
 /// <remarks>
-/// A box with a DMX input (dmxbox 4) is also asked what came in there, in every round, while
+/// A box with a DMX input (dmxbox 5, and the archived 4) is also asked what came in there, in every round, while
 /// someone listens (<see cref="ListenToInput"/>): the MIDI of the desk, for which its DMX IN is a
 /// device among the controllers.
 /// </remarks>
@@ -114,7 +114,7 @@ internal sealed class BoxLink : IDisposable
 
     /// <summary>
     /// The name of the box's DMX IN among the MIDI devices, "DMX IN (switch 3)" for the number set on its
-    /// switch, while the box answers and has one (dmxbox 4); null otherwise.
+    /// switch, while the box answers and has one (dmxbox 5, and the archived 4); null otherwise.
     /// </summary>
     public string? InputName => _inputName;
 

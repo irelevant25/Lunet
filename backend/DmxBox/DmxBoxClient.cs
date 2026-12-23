@@ -363,7 +363,7 @@ public sealed class DmxBoxClient : IDisposable
     }
 
     /// <summary>
-    /// What a console sends to the box's DMX input (dmxbox 4, firmware 3.2 and later): the last
+    /// What a console sends to the box's DMX input (dmxbox 5, firmware 3.2 and later): the last
     /// complete frame, unless the caller has it already.
     /// </summary>
     /// <param name="since">The number of the frame the caller has (<see cref="DmxInput.Frame"/>); 0 for none.</param>

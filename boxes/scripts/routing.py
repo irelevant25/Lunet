@@ -8,6 +8,7 @@ the isolation gap, GND_ISO on both layers right of it, so every part has a groun
 each net's two pours (stitching vias).
 """
 import os
+import re
 import subprocess
 
 import pcbnew
@@ -176,6 +177,20 @@ def vias_to_the_rules(board):
             t.SetDrill(pcbnew.FromMM(drill))
 
 
+# The router keeps this much (in µm) more from other nets than the rules ask: it sees a round or custom pad as a
+# polygon a hair inside the real shape (the RP2040-Plus's ground pads), and its track then passes 0.002 mm too near
+ROUTER_MARGIN = 10
+
+
+def with_margin(dsn):
+    """Adds ROUTER_MARGIN to every clearance of the DSN file (not to the SMD-to-SMD one, which KiCad sets apart)."""
+    with open(dsn, encoding="utf-8") as f:
+        text = f.read()
+    text = re.sub(r"\(clearance ([\d.]+)\)", lambda m: f"(clearance {float(m.group(1)) + ROUTER_MARGIN:g})", text)
+    with open(dsn, "w", encoding="utf-8") as f:
+        f.write(text)
+
+
 # What unrouted() takes off a board: kept here, because Python would free them while the board still knows them
 _removed = []
 
@@ -201,8 +216,10 @@ def main(cli, passes="60"):
     if not pcbnew.ExportSpecctraDSN(unrouted(pcbnew.LoadBoard(BOARD)), dsn):
         print("DSN export failed")
         return 1
-    # FreeRouting does not finish the same way every time: try again when a connection is left open, or a
-    # track came out narrower than the rules allow and cannot be widened
+    with_margin(dsn)
+    # FreeRouting does not finish the same way every time: try again when a connection is left open, a track
+    # came out narrower than the rules allow and cannot be widened, or a track passes another net a hair too near
+    # (FreeRouting rounds its clearances a little differently from KiCad's rules)
     for attempt in range(1, 9):
         if os.path.exists(ses):
             os.remove(ses)
@@ -218,9 +235,13 @@ def main(cli, passes="60"):
         widened, narrow = widen_narrow_tracks(board)
         if widened:
             print(f"   {widened} track(s) under 0.15 mm widened to 0.15 mm")
-        if narrow == 0:
+        if narrow:
+            print(f"   {narrow} track(s) under 0.15 mm, too close to others to be widened: once more")
+            continue
+        near = sum(1 for t in board.GetTracks() if t.GetClass() == "PCB_TRACK" and too_close(board, t))
+        if near == 0:
             break
-        print(f"   {narrow} track(s) under 0.15 mm, too close to others to be widened: once more")
+        print(f"   {near} track(s) nearer to another net than the rules allow: once more")
     else:
         print("no routing within the rules in eight attempts: nothing saved")
         return 1

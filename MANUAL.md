@@ -1173,9 +1173,8 @@ of the unknown device, pick from the list, Network adapters, Microsoft, **UsbNcm
 the Pico's pins GP4 to GP11 wired to ground (GP4 counts 1, GP5 2 ... GP11 128), which makes it 10.1.n.1, so two
 such Picos work side by side (the pins and the addresses they give: [firmware/archive/pico](firmware/archive/pico/README.md)). A box with a number switch answers at
 10.1.n.1 for the number n on its switch, and the desk finds it by itself on the PC's network adapters. dmxbox 0
-to 4 are such boxes, with one output each: the switch gives 0 to 255, and every box on one PC needs its own
-number. Their lights with RDM are in the RDM tab of Settings (see [RDM](#rdm)), and the MIDI sockets of a
-dmxbox 4 are a MIDI device of the PC.
+and 5 are such boxes, with one output each: the switch gives 0 to 255, and every box on one PC needs its own
+number. Their lights with RDM are in the RDM tab of Settings (see [RDM](#rdm)).
 
 * **Automatic:** while the project lists no boxes, every box that answers plays by itself: the box with the
   Pico first, then the others in the order of the numbers on their switches, each output the next universe
@@ -2653,9 +2652,7 @@ turns amber), and a second one within four seconds does it.
 A MIDI controller plugged into the PC (an Akai APC mini, a Korg nanoKONTROL2, a Behringer X-Touch and many
 others) plays the desk: its keys press the desk's keys, its faders and knobs move its faders, and the desk
 lights its keys and moves its motorized faders back. The desk program takes the controller, not the page, so it
-works whichever pages are open, on Windows, macOS and Linux (there, the MIDI devices of ALSA). A controller with a
-DIN cable goes into MIDI IN of a dmxbox 4: the box is a MIDI device of the PC ("dmxbox 4"), and what comes
-in there reaches the desk as from any other device; what the desk sends to it goes out of the box's MIDI OUT.
+works whichever pages are open, on Windows, macOS and Linux (there, the MIDI devices of ALSA).
 
 ![The MIDI tab of Settings: two simulated controllers in use and the messages that came in at the left, the faders of the pages shown with their controls at the right](docs/screenshots/midi.png)
 
@@ -2754,7 +2751,7 @@ their manuals do not say. They were tried with the simulators below, not yet wit
 
 ### A console on DMX IN
 
-A lighting console's DMX output goes into DMX IN of a dmxbox 4, the male XLR beside DMX OUT: the console then
+A lighting console's DMX output goes into DMX IN of a dmxbox 5, the male XLR beside DMX OUT: the console then
 plays the desk as a controller does. While the box is plugged in, Settings, MIDI lists its DMX IN as a device,
 "DMX IN (switch 3)" for a box set to 3 on its switch: tick it, and Learn takes the console's channel you move.
 A channel moves a fader with its level (0 to 255; **Takes over at the desk's value** as for any fader), and

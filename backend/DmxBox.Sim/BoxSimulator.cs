@@ -6,7 +6,7 @@ using System.Net.Sockets;
 namespace DmxBox.Sim;
 
 /// <summary>
-/// A simulated dmxbox 4: the box simulator of firmware/sim, which runs the firmware's own engine,
+/// A simulated dmxbox 5: the box simulator of firmware/sim, which runs the firmware's own engine,
 /// protocol and RDM code, at 127.0.0.1 on ports of its own, with lights on its DMX line that exist
 /// only in its memory and answer RDM, and a port for its DMX IN (<see cref="ConsolePort"/>). The desk finds it as it finds a box on a USB cable; pulled
 /// out, the process ends (and loses what it was sent, as a box does), plugged in, it starts again
@@ -62,8 +62,8 @@ internal sealed class BoxSimulator : ISimulator
     /// <summary>The boxes there are.</summary>
     public static IReadOnlyList<BoxModel> Models { get; } =
     [
-        new("dmxbox", "dmxbox_sim", "dmxbox 4, one output, lights with RDM on its line"),
-        new("dmxbox-2-universes", "dmxbox_sim2", "dmxbox 4 with two outputs (no such box: for tests)"),
+        new("dmxbox", "dmxbox_sim", "dmxbox 5, one output, lights with RDM on its line"),
+        new("dmxbox-2-universes", "dmxbox_sim2", "dmxbox 5 with two outputs (no such box: for tests)"),
     ];
 
     /// <summary>The UDP port of the box's DMX IN at 127.0.0.1: a datagram of 1 to 512 levels there is a frame from a console.</summary>

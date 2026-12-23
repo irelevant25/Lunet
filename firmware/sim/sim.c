@@ -2,7 +2,7 @@
 // code as the box, but on your PC over normal UDP sockets, with lights on its
 // DMX line that exist only in memory and answer RDM. Develop your PC software
 // against this before the hardware exists. There are two builds:
-//   dmxbox_sim   dmxbox 4 (one output, 512 channels: the box of box.h)
+//   dmxbox_sim   dmxbox 5 (one output, 512 channels: the box of box.h)
 //   dmxbox_sim2  the same with two outputs, which does not exist as hardware (for tests)
 // sim.cmd at the root of the repository starts one as if the box were plugged in.
 //

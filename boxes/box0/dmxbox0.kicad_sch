@@ -9,7 +9,8 @@
 		(date "2026-11-28")
 		(rev "1")
 		(company "Lunet")
-		(comment 1 "Made by boxes/box0/scripts/make_schematic.py from circuit.py: change those, not this file.")
+		(comment 2 "Made by boxes/box0/scripts/make_schematic.py from circuit.py:")
+		(comment 1 "change those, not this file.")
 	)
 	(lib_symbols)
 	(sheet

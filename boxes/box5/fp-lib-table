@@ -1,0 +1,4 @@
+(fp_lib_table
+	(version 7)
+	(lib (name "dmxbox5")(type "KiCad")(uri "${KIPRJMOD}/dmxbox5.pretty")(options "")(descr "dmxbox 5 footprints that KiCad does not have"))
+)

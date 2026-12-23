@@ -31,7 +31,7 @@ public sealed class RealBoxTests
         link.Step(TimeSpan.Zero);
 
         Assert.Equal(
-            new BoxStatus(Connected: true, Loopback, Firmware: "3.3") { Model = 4, Settings = new BoxSettingsView("hold", 10, 1, true) },
+            new BoxStatus(Connected: true, Loopback, Firmware: "3.3") { Model = 5, Settings = new BoxSettingsView("hold", 10, 1, true) },
             link.Status);
         Assert.Equal(255, observer.Ping().Master);
         Assert.Equal([100], observer.GetOutput(1, 1));     // 200 x 128 / 255 = 100.4
