@@ -72,6 +72,15 @@ public sealed record EffectLightsPreview(int Frames, int[] Channels, int[][] Val
 {
     /// <summary>How many cycles of the effect the round takes: as many as its slowest layer takes to come round.</summary>
     public int Cycles { get; init; } = 1;
+
+    /// <summary>The heads the effect works on, by their numbers in the patch: those <see cref="Aims"/> tells of.</summary>
+    public int[] Heads { get; init; } = [];
+
+    /// <summary>
+    /// At each moment, where each of <see cref="Heads"/> points: its pan and its tilt in turn, to 16 bits (0 to 65535),
+    /// whatever its channels take, so that the map draws the shape smooth (the owner's choice, 2026-12-23).
+    /// </summary>
+    public int[][] Aims { get; init; } = [];
 }
 
 /// <summary>A light or a pixel of an effect's preview.</summary>

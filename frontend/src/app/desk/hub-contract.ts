@@ -63,7 +63,7 @@ export interface DeskHubMethods {
   GetStage(): StagePlan;
   GetStagePicture(): string | null;
   GetStartOptions(): StartOptions;
-  GiveLights(lights: readonly number[], part: string, channels: readonly number[], levels: readonly number[], seconds: number): void;
+  GiveLights(lights: readonly number[], part: string, channels: readonly number[], levels: readonly number[], seconds: number, preset: number): void;
   GiveLiveEffect(effect: number, lights: readonly number[]): void;
   Hello(): HelloAnswer;
   HoldSolo(up: boolean, target: string, number: number, held: boolean): void;
@@ -213,6 +213,7 @@ export interface DeskClientEvents {
   EffectPlaybackChanged(playback: EffectPlayback): void;
   EffectsChanged(effects: Effect[]): void;
   Fault(text: string): void;
+  GivenPresetsChanged(presets: GivenPresetView[]): void;
   HistoryChanged(history: HistoryState): void;
   IndependentChanged(index: number, channel: number): void;
   LanAccessChanged(lan: LanState): void;
@@ -487,6 +488,7 @@ export interface DeskState {
   readonly pulseLevel: number;
   readonly pulseInput: string;
   readonly liveEffects: LiveEffectView[];
+  readonly givenPresets: GivenPresetView[];
 }
 
 export interface Effect {
@@ -548,6 +550,8 @@ export interface EffectLightsPreview {
   readonly channels: number[];
   readonly values: number[][];
   readonly cycles: number;
+  readonly heads: number[];
+  readonly aims: number[][];
 }
 
 export interface EffectPlayback {
@@ -671,6 +675,11 @@ export interface FoundNode {
   readonly firmware: string;
   readonly ports: number[];
   readonly dmxbox: boolean;
+}
+
+export interface GivenPresetView {
+  readonly preset: number;
+  readonly lights: number[];
 }
 
 export interface HeldAttributes {

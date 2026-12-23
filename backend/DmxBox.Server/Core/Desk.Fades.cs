@@ -27,7 +27,11 @@ internal sealed partial class Desk
     {
         RequireFade(channels, levels, seconds);
         lock (_lock)
+        {
+            for (int at = 0; at < channels.Length; at++)
+                LetGoOfPresets(channels[at] - 1, levels[at]);
             Fade(channels, levels, seconds);
+        }
     }
 
     // A fade with a level for each channel, all in range, in a time it may take.

@@ -165,6 +165,15 @@ describe('the desk page: the Stage view', () => {
       '−',
       'Beams',
     ]);
+    // Ambient at the top right: a soft light over the room, off at first, kept for this device
+    const ambient = page.querySelector<HTMLButtonElement>('lm-stage-3d .room button')!;
+    expect(ambient.textContent?.trim()).toBe('Ambient');
+    expect(ambient.getAttribute('aria-pressed')).toBe('false');
+    await press(ambient);
+    expect(ambient.getAttribute('aria-pressed')).toBe('true');
+    expect(JSON.parse(localStorage.getItem('lumenet-settings') ?? '{}').stageAmbient).toBe(true);
+    await press(ambient);
+    expect(TestBed.inject(DeskSettings).stageAmbient()).toBe(false);
     // the slider Handles only in Edit: how big the handles are, half again as big as at first, kept for this device
     expect(page.querySelector('lm-stage-3d .handles')).toBeNull();
     await press(button('Edit the plan'));

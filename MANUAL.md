@@ -690,7 +690,9 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     takes it out, Shift and a drag draws a frame, a double click puts its faders to full and back. The lights chosen
     have an amber outline and their names. **Beams** shows or hides the beams in the air: they show a little, as in
     every room, and more as a hazer of the rig makes haze (a device whose name, model or a channel says haze, fog or
-    smoke); the light on the floor and the wall stays either way, and no light changes with the haze. A moving
+    smoke); the light on the floor and the wall stays either way, and no light changes with the haze. **Ambient**
+    at the top right puts a soft light over the stage and the room, to see the rig in the dark; the lights' own light
+    stays, and the device keeps it on until it is pressed again. A moving
     head points where its pan and tilt send it. A light in an effect that flashes shows it at most 3 times a
     second, as on the plan.
   * **Edit in 3D:** drag a light of the patch from the panel into the view, onto the floor or onto a truss (where
@@ -929,12 +931,16 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     channel step for the hazer. Its stage plan lies over a drawing of the stage: a wooden floor, the back
     curtain, masking at the sides, a riser, the fire pot between its two red lights and tape marks.
   * **9 A concert:** a band night played live from the Console view, without a stack: four moving heads (their
-    tilt held between 8 and 95 %, so that nothing points them into the audience), front and back pars, two LED
-    bars of eight cells, blinders, a strobe, a hazer and the house light. Its eight pages: Busk (colors and
+    tilt held between 8 and 95 %; at rest they face the stage at the singer's height), front and back pars, two LED
+    bars of eight cells, blinders, a strobe, a hazer and the house light, on the rig of a club stage a metre high
+    that the Stage view shows in 3D: the back pars and the strobe on a truss on towers, the front pars on a truss
+    over the hall, the heads on the stage floor, the blinders on towers beside it; its positions point the heads at
+    the singer, the drums, the floor or over the audience. Its eight pages: Busk (colors and
     faders for the groups, eight looks of which one is on at a time, effects, flashes, a solo on the singer,
     the tempo and clocks), Presets (a Stage to choose lights on, and keys that give only the chosen ones a
-    color, a position or an effect: ten colors, three color effects, seven positions, six movements and Stop;
-    Rate, Tap, Pulse, Clear and the music), Moods (a whole scene for the mood and speed of a song: warm, cool,
+    color, a position or an effect: ten colors, three color effects, Beat flash (the chosen lights flash on
+    every beat in their colors), seven positions, Release, six movements and Stop; Rate, Tap, Pulse, Clear and
+    the music), Moods (a whole scene for the mood and speed of a song: warm, cool,
     hot or party, each slow, medium or fast, with the heads moving and the backs and bars moving with them;
     each is a sequence, and with Rate lit they follow the tapped tempo), Heads (a pad, positions, colors of
     the wheel and two movements), Motions (eight movements of the heads around a center of their own, and
@@ -1729,7 +1735,9 @@ plan; a pixel effect works on every cell of its lights, by where the cell is on 
   run its times it stands at the end of its last cycle, as the lights do. A head starts from where it points
   now.
   * **The map** beside the plan, while heads of the effect move or the layer chosen is a movement: where each
-    head points, pan across and tilt down, with its path over the round and a dot where it is now. The pointer
+    head points, pan across and tilt down, with its path over the round and a dot where it is now. It draws the
+    shape as the effect makes it, smooth, also for a head that takes its pan and tilt in whole steps (8 bits, no
+    fine channels): what the light gets stays as it was. The pointer
     over it says the pan and tilt there ("Pan 50 %, Tilt 25 %"). For a movement chosen that goes around a
     center of its own, a cross shows the center, and a press or a drag on the map puts it there (not while the
     stack is live).
@@ -1792,7 +1800,8 @@ plan; a pixel effect works on every cell of its lights, by where the cell is on 
 * **Speed** in BPM, cycles a minute: 0.5 to 600 (60 is one cycle a second). Or **On the beat**: a cycle
   every ¼, ½, 1, 2, 3, 4, 6, 8, 12, 16 or 32 beats of the tempo of Rate (lit or not). It runs in step with the
   beat: it joins in step when it starts, every tap of **Tempo** puts it on the beat (the first tap after a
-  pause where its cycles begin: tap from the first beat of a bar), and the rate fader or the taps change its
+  pause where its cycles begin: tap from the first beat of a bar), and so does every beat of the music while it
+  sets the rate (see [Sound to light](#sound-to-light)), and the rate fader or the taps change its
   speed at once, the step kept. Two effects on the beat stay in step with each other. A layer twice as fast
   makes two cycles in those beats. The speed of its own stays kept, for when it goes back to BPM. A project
   with an effect on the beat is saved as file version 18, which an older Lunet does not read.
@@ -2149,8 +2158,9 @@ every channel, memory and effect fader to zero), **Groups**, **Presets** and **E
   a frame drawn from beside the lights adds those whose middle is in it; a click beside them chooses none. So
   several are chosen the same way on a PC, a phone and a tablet. A light at several places of the plan is one
   light. Under the plan, **All** chooses every light, and a key for every group of the patch adds its lights (or
-  takes them out when all of them are chosen); Enter or Space on a light adds it or takes it out. The line over the plan says how many are chosen, and the lights show the color they give,
-  anew twice a second; a moving head shows where it points as on the Stage view, a line from it that turns as
+  takes them out when all of them are chosen); Enter or Space on a light adds it or takes it out. The line over the plan says how many are chosen, and the lights show the color they give
+  as it changes, as on the Stage view: a flash on every beat shows, and a light never flashes more than 3 times a
+  second there; a moving head shows where it points as on the Stage view, a line from it that turns as
   it moves (dashed while it gives no light). What is chosen belongs to the device: another phone chooses its own.
 
 A project with a Sound to light, a button of the beat, or a clock without its click or its hold says version
@@ -2186,6 +2196,10 @@ the pars amber, each chosen and given in two presses.
     key and its fader stay as they are. A light runs one effect of each kind given to it, the latest: a
     movement given to two heads takes them from the movement they had, and their color effect goes on. The
     button of an effect is lit while the effect runs on a light chosen now, half lit while it runs on others.
+  * The button of a color or a position is lit the same way: while a light chosen now has it, half lit while only
+    others do. A light has it until Release, Clear, another color (or position) given to it, or a hand that changes
+    what it gave (a fader, a key of a matrix, a pad); its dimmer and its shutter are not its color, so a light dimmed
+    by hand keeps its color's button lit. Stop and Release are never lit.
   * **Stop:** the effects given to the chosen lights end, in their fade-out times.
   * **Release:** the chosen lights go back to the effects that ran on them: what color and position presets gave
     them is taken away (their faders back where they stood before, unless moved by hand since; a memory that
@@ -2224,7 +2238,9 @@ or several. An output gives only what the PC plays: music from elsewhere (the pl
 band) takes an input.
 
 * **Tempo:** while RATE is lit, the tempo of the music sets the rate, as TEMPO does, so the sequences and
-  effects run with the music. TEMPO still taps it by hand; the music takes it back on its next 4th beat.
+  effects run with the music, and its beats put the effects on the beat as the taps of TEMPO do: an effect on the
+  beat flashes on the drums, not between them. TEMPO still taps it by hand; the music takes it back on its next
+  4th beat.
   The tempo comes about 5 seconds after the music starts, from the last 8 seconds of it. Fast music counts
   at half its tempo (87 for 174), slow music at twice (120 for 60); music right at 80 or 160 as its beat
   comes out best, and music near 160 stays on the side it started on. The tempo changes when the music

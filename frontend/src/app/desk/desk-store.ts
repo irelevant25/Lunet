@@ -87,6 +87,7 @@ export class DeskStore extends DeskStoreConsole {
     connection.on('ConsoleClocksChanged', (clocks) => this.takeConsoleClocks(clocks ?? []));
     connection.on('ConsoleBeatsChanged', (lit) => this.takeConsoleBeats(lit ?? []));
     connection.on('LiveEffectsChanged', (effects) => this.liveEffects.set(effects ?? []));
+    connection.on('GivenPresetsChanged', (presets) => this.givenPresets.set(presets ?? []));
     // Only the page that presses the keys gets these: a lit button of the beat flashes on a beat.
     connection.on('ConsoleBeat', (control, down) => this.beatConsole(control, down));
     connection.on('SoloChanged', (solo) => this.solo.set(solo));
@@ -185,6 +186,9 @@ export class DeskStore extends DeskStoreConsole {
     this.pulseOn.set(desk.pulseOn ?? false);
     this.liveEffects.set(
       (desk.liveEffects ?? []).map((live) => ({ effect: live.effect, lights: [...live.lights] })),
+    );
+    this.givenPresets.set(
+      (desk.givenPresets ?? []).map((held) => ({ preset: held.preset, lights: [...held.lights] })),
     );
     this.pulseLevel.set(desk.pulseLevel ?? DEFAULT_PULSE_LEVEL);
     this.pulseInput.set(desk.pulseInput ?? '');

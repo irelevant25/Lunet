@@ -270,8 +270,25 @@ public sealed class ExampleProjectTests : IDisposable
         Assert.Equal(presets.Select(preset => preset.Number), given.Select(target => target.Number).Distinct().Order());
         Assert.Contains(busk.Controls, control => control.Targets.Any(target => target.Key == "master.pulse"));
 
-        // The heads never tilt into the eyes of the audience, whatever moves them.
+        // The heads never tilt past 95 % nor below 8 %, whatever moves them. At rest they face the stage at the singer's
+        // height, so that a movement without a center of its own (Circle, Fan, Eights) goes round there, not round the
+        // corner of their range (the owner found Circle cut there, 2026-12-23).
         Assert.All(_desk.GetProject().Content.Stage!.Lights.Take(4), head => Assert.Equal((8, 95), (head.TiltLow, head.TiltHigh)));
+        Assert.All(_desk.GetProject().Content.Stage!.Lights.Take(4), head => Assert.Equal((50, 78), (head.HomePan, head.HomeTilt)));
+
+        // Beat flash: an effect that lets the light of the chosen lights through for a quarter of every beat, given as
+        // a preset (the owner's choice, 2026-12-23).
+        ConsolePreset flash = Assert.Single(presets, preset => preset.Name == "Beat flash");
+        Assert.True(effects.Single(effect => effect.Number == flash.Effect) is { Kind: Effect.IntensityKind, Shape: "pulse", Beats: 1.0, Duty: 25, Blend: Effect.MaskBlend });
+
+        // The stage in 3D (the owner's word, 2026-12-23): its trusses, every light placed in 3D, and the positions with a
+        // place of each head, aimed at the spots of the rig their names say.
+        StagePlan plan = _desk.Stage;
+        Assert.Equal(["Back truss", "Front truss", "Left tower", "Right tower"], plan.Trusses.Select(truss => truss.Name));
+        Assert.All(plan.Lights, light => Assert.All(light.Places, place => Assert.True(place.HasThreeD, light.Name)));
+        Assert.All(
+            presets.Where(preset => preset.Kind == ConsolePreset.PositionKind && preset.Name != "Center"),
+            preset => Assert.Equal([1, 2, 3, 4], preset.Heads.Select(head => head.Light)));
 
         // Music: Sound to light of the PC's default input, on any PC, and buttons that flash on every beat, every 2nd
         // and every 4th, the white ones one at a time.

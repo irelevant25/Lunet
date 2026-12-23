@@ -45,6 +45,19 @@ describe('the drawing of the preview on the plan', () => {
     expect(between.beam).not.toBeNull();
   });
 
+  it('a head goes where the desk program says it points to 16 bits, not by the steps of its 8-bit levels', () => {
+    const head = light(1, 1, 'PTD', 8, 4);
+    const round = roundOf(
+      { frames: 2, channels: [1, 2, 3], values: [[128, 64, 255], [129, 64, 255]], cycles: 1, heads: [1], aims: [[32896, 16448], [33024, 16480]] },
+      plan(head),
+    );
+    const [moving] = round.lights as PreviewLight[];
+    expect(moving.moments[0].aim?.x).toBeCloseTo(32896 / 65535, 6);
+    expect(moving.moments[1].aim?.y).toBeCloseTo(16480 / 65535, 6);
+    // the levels still give its beam and its look, as the light gets them
+    expect(moving.moments[0].beam).not.toBeNull();
+  });
+
   it('shows the part of the plan where the lights are, with room for their beams, never less than 8 by 5 squares', () => {
     const empty: PreviewRound = { frames: 1, cycles: 1, lights: [] };
     // no light on the plan: the whole stage and the room around it

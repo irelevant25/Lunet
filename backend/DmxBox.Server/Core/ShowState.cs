@@ -119,9 +119,10 @@ internal sealed record LiveRunState(int Effect, string Kind, int[] Lights, bool 
 /// <summary>
 /// What a preset gave a part ("color", "position") of a light: its channels, each with what stood under it, the stamp of
 /// the fader that held it then and what the preset gave it; and the copies of effects the light left for it, by their
-/// places in <see cref="ShowState.LiveRuns"/> (-1 for one that had ended).
+/// places in <see cref="ShowState.LiveRuns"/> (-1 for one that had ended); and the preset whose button it lights (0 for
+/// none, as in a file from before 2026-12-23).
 /// </summary>
-internal sealed record GiftState(int Light, string Part, List<GiftChannelState> Channels, int[] Left);
+internal sealed record GiftState(int Light, string Part, List<GiftChannelState> Channels, int[] Left, int Preset = 0);
 
 /// <summary>A channel (from 1) under a preset's gift: the level under it, the stamp of the fader that held it, what the preset gave.</summary>
 internal sealed record GiftChannelState(int Channel, int Under, long Claim, int? Given);

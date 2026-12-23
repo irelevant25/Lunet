@@ -211,6 +211,13 @@ export interface EffectLightsPreview {
   values: number[][];
   /** How many cycles of the effect the round takes (a layer at half its speed takes two). */
   cycles: number;
+  /** The heads the effect works on, by their numbers in the patch (missing from an older desk program: none). */
+  heads?: number[];
+  /**
+   * At each moment, where each of those heads points, its pan and tilt in turn to 16 bits (0 to 65535), whatever its
+   * channels take: the map draws the shape smooth, also for a head of 8 bits (the owner's choice, 2026-12-23).
+   */
+  aims?: number[][];
 }
 
 /** A control of a playback, as SetEffectControl takes it: the keys, the fader, the live values. */

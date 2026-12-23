@@ -73,6 +73,9 @@ public sealed record DeskState(
 
     /// <summary>The effects given live to lights chosen on the console, see <see cref="Desk.LiveEffects"/>.</summary>
     public LiveEffectView[] LiveEffects { get; init; } = [];
+
+    /// <summary>The presets of colors and positions that hold lights, see <see cref="Desk.GivenPresets"/>.</summary>
+    public GivenPresetView[] GivenPresets { get; init; } = [];
 }
 
 /// <summary>

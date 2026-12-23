@@ -2,7 +2,7 @@
   "format": "lumenet-project",
   "version": 26,
   "universes": 1,
-  "notes": "<div><font size=\"5\"><b>A concert</b></font></div><div>A concert played live from the <b>Console</b> view, without a stack: presets for the lights chosen on its Stage, moods, songs and sound to light. Every light is at your fingers while the band plays: four moving heads, front and back PARs, two LED bars, blinders, a strobe, a hazer and the house light, in six groups.</div><div><b><font color=\"#ffb020\">What is in it</font></b></div><ul><li><b>Busk</b> (playing along to songs you do not know by heart): colors for the front, the back and the bars, a fader for each group and the master, eight looks of which one is on at a time, effects, flashes, a solo on the singer, the tempo, and clocks of the time, of the look and of the set.</li><li><b>Presets</b> (choose lights, then give them something): the <b>Stage</b> at the left chooses lights by a click, by Ctrl and a click, by a frame drawn round them, or by the key of a group under the plan. The keys at the right give only the chosen lights a color, a position, or an effect that runs on them (a rainbow, a movement); <b>Stop</b> ends their effects. A light keeps what it was given while you choose others. Presets play live, as faders do: <b>Clear</b> takes them away and the project stays as it is. The key <b>Presets</b> at the top lists them; <b>Pulse</b> flashes on the hits of the music.</li><li><b>Moods</b>: whole scenes for songs you do not know, a row for each mood (warm, cool, hot, party) and a key for each speed (slow, medium, fast). A key brings the colors of its mood, the heads where that speed points them and moving, and the backs and bars moving with them.</li><li><b>Heads</b>: a pad that points the four heads, six positions, six colors of their wheel, and a circle and a fan with knobs for their speed, size and spread.</li><li><b>Motions</b>: eight movements of the heads around the front of the stage, one at a time, and apart from them their color: the eight colors of the wheel and two color effects. Any movement goes with any color.</li><li><b>Music</b> (sound to light): what the desk hears on the PC's default recording device, its tempo, and buttons that flash looks and groups on every beat, every 2nd or every 4th. Light <b>Rate</b>, and the effects take the tempo of the music.</li><li><b>Songs</b>: a set of three songs, a row for each and a key for each part, with what the song needs at the end of its row; between the songs a look for talking and one for the bows.</li><li><b>House</b>: before and after the show. Doors open starts a countdown of 20 minutes to the show.</li><li>The heads never tilt past 95 % of their tilt, nor below 8 % (<b>Patch</b>, their Tilt): no position or movement points them into the eyes of the audience.</li><li>Every look, position and color is a memory, every scene of Moods a sequence and every movement an effect, so Main and the Sequences and Effects views play them as well.</li></ul><div><b><font color=\"#ffb020\">Try it</font></b></div><ol><li>Open <b>Console</b> and its page <b>House</b>, and press <b>Doors open</b>: the house light and a blue stage come on, and the countdown runs. When the band comes, press it again: the house goes dark.</li><li>On <b>Songs</b>, play the Opener: Intro, Verse, Chorus, End. A part switches the one before it off, and the clock counts how long it has been on. Hold <b>Hits</b> for the blinders.</li><li>On <b>Busk</b>, play a song of your own: a color for each row of the matrix, the faders for more or less, an effect. The colors and faders play the lights themselves, as the channel faders of Main do, and a look adds to them. <b>Clear</b> starts over.</li><li>Start the <b>Chase</b>, light <b>Rate</b> and press <b>Tap</b> in time with the music: the chase follows the beat.</li><li>On <b>Moods</b>, press the key of the song's mood and speed: Hot and Fast for a rock song. With <b>Rate</b> lit and the tempo tapped, the heads and the bars move with the song.</li><li>On <b>Presets</b>, draw a frame round the two heads at the left and press <b>Red</b>, then <b>Circle</b>; choose the two at the right by their name with Ctrl and a click, and press <b>Blue</b> and <b>Sweep</b>: each pair keeps its own. <b>Stop</b> ends the movement of the chosen ones, <b>Clear</b> all of it. The key <b>Heads</b> under the plan chooses all four.</li><li>Press <b>Pulse</b> and play music near the PC: it flashes on the kicks. Its level is the fader of PULSE on Main, beside General.</li><li>On <b>Heads</b>, push the dimmer up, choose a position and a color, then drag on the pad or start the circle.</li><li>On <b>Motions</b>, push the dimmer up and press a movement, then a color: either changes without the other. Pressed again, a movement stops.</li><li>Shortcuts for the console are in the file <b>examples/shortcuts/9 A concert.json</b> of Lunet: <b>Import</b> it with only <b>Keyboard</b> ticked. Then 1 to 8 play the looks of Busk; Z, X, C and V held flash the blinders, the strobe and the fog and solo the singer; Shift with the top row of letters (Q to Y) points the heads, Shift with the middle row (A to H) colors them. The usual shortcuts stay.</li><li><b>Edit</b> shows how the pages are laid out; change them as you like.</li></ol>",
+  "notes": "<div><font size=\"5\"><b>A concert</b></font></div><div>A concert played live from the <b>Console</b> view, without a stack: presets for the lights chosen on its Stage, moods, songs and sound to light. Every light is at your fingers while the band plays: four moving heads, front and back PARs, two LED bars, blinders, a strobe, a hazer and the house light, in six groups.</div><div><b><font color=\"#ffb020\">What is in it</font></b></div><ul><li><b>Busk</b> (playing along to songs you do not know by heart): colors for the front, the back and the bars, a fader for each group and the master, eight looks of which one is on at a time, effects, flashes, a solo on the singer, the tempo, and clocks of the time, of the look and of the set.</li><li><b>Presets</b> (choose lights, then give them something): the <b>Stage</b> at the left chooses lights by a click, by Ctrl and a click, by a frame drawn round them, or by the key of a group under the plan. The keys at the right give only the chosen lights a color, a position, or an effect that runs on them (a rainbow, a movement); <b>Stop</b> ends their effects, and <b>Beat flash</b> makes them flash on every beat in the colors they have (with <b>Rate</b> lit, the music at the bottom gives the beat). The key of a color, a position or an effect is lit while a chosen light has it, half lit while only others do. A light keeps what it was given while you choose others. Presets play live, as faders do: <b>Clear</b> takes them away and the project stays as it is. The key <b>Presets</b> at the top lists them; <b>Pulse</b> flashes on the hits of the music.</li><li><b>Moods</b>: whole scenes for songs you do not know, a row for each mood (warm, cool, hot, party) and a key for each speed (slow, medium, fast). A key brings the colors of its mood, the heads where that speed points them and moving, and the backs and bars moving with them.</li><li><b>Heads</b>: a pad that points the four heads, six positions, six colors of their wheel, and a circle and a fan with knobs for their speed, size and spread.</li><li><b>Motions</b>: eight movements of the heads around the front of the stage, one at a time, and apart from them their color: the eight colors of the wheel and two color effects. Any movement goes with any color.</li><li><b>Music</b> (sound to light): what the desk hears on the PC's default recording device, its tempo, and buttons that flash looks and groups on every beat, every 2nd or every 4th. Light <b>Rate</b>, and the effects take the tempo of the music.</li><li><b>Songs</b>: a set of three songs, a row for each and a key for each part, with what the song needs at the end of its row; between the songs a look for talking and one for the bows.</li><li><b>House</b>: before and after the show. Doors open starts a countdown of 20 minutes to the show.</li><li><b>Stage</b> in <b>3D</b>: the rig of a club stage a metre high. The PARs at the back and the strobe hang on a truss on towers, those in front on a truss over the hall; the heads stand at the back of the stage, the bars on its floor, the blinders on towers beside it. The positions point the heads where their names say: at the singer, the drums, the floor, over the audience.</li><li>The heads never tilt past 95 % of their tilt, nor below 8 % (<b>Patch</b>, their Tilt): a position, a movement or the pad that asks for more stops there.</li><li>Every look, position and color is a memory, every scene of Moods a sequence and every movement an effect, so Main and the Sequences and Effects views play them as well.</li></ul><div><b><font color=\"#ffb020\">Try it</font></b></div><ol><li>Open <b>Console</b> and its page <b>House</b>, and press <b>Doors open</b>: the house light and a blue stage come on, and the countdown runs. When the band comes, press it again: the house goes dark.</li><li>On <b>Songs</b>, play the Opener: Intro, Verse, Chorus, End. A part switches the one before it off, and the clock counts how long it has been on. Hold <b>Hits</b> for the blinders.</li><li>On <b>Busk</b>, play a song of your own: a color for each row of the matrix, the faders for more or less, an effect. The colors and faders play the lights themselves, as the channel faders of Main do, and a look adds to them. <b>Clear</b> starts over.</li><li>Start the <b>Chase</b>, light <b>Rate</b> and press <b>Tap</b> in time with the music: the chase follows the beat.</li><li>On <b>Moods</b>, press the key of the song's mood and speed: Hot and Fast for a rock song. With <b>Rate</b> lit and the tempo tapped, the heads and the bars move with the song.</li><li>On <b>Presets</b>, draw a frame round the two heads at the left and press <b>Red</b>, then <b>Circle</b>; choose the two at the right by their name with Ctrl and a click, and press <b>Blue</b> and <b>Sweep</b>: each pair keeps its own. <b>Stop</b> ends the movement of the chosen ones, <b>Clear</b> all of it. The key <b>Heads</b> under the plan chooses all four. With <b>Rate</b> lit and music near the PC, press <b>Beat flash</b>: the chosen lights flash on the beat in their colors.</li><li>Press <b>Pulse</b> and play music near the PC: it flashes on the kicks. Its level is the fader of PULSE on Main, beside General.</li><li>On <b>Heads</b>, push the dimmer up, choose a position and a color, then drag on the pad or start the circle.</li><li>On <b>Motions</b>, push the dimmer up and press a movement, then a color: either changes without the other. Pressed again, a movement stops.</li><li>Shortcuts for the console are in the file <b>examples/shortcuts/9 A concert.json</b> of Lunet: <b>Import</b> it with only <b>Keyboard</b> ticked. Then 1 to 8 play the looks of Busk; Z, X, C and V held flash the blinders, the strobe and the fog and solo the singer; Shift with the top row of letters (Q to Y) points the heads, Shift with the middle row (A to H) colors them. The usual shortcuts stay.</li><li><b>Edit</b> shows how the pages are laid out; change them as you like.</li></ol>",
   "memories": [
     {
       "number": 1,
@@ -487,23 +487,23 @@
     {
       "number": 9,
       "levels": {
-        "1": 128,
-        "2": 235,
+        "1": 124,
+        "2": 189,
         "3": 39,
         "5": 10,
         "6": 180,
-        "10": 128,
-        "11": 235,
+        "10": 126,
+        "11": 189,
         "12": 39,
         "14": 10,
         "15": 180,
-        "19": 128,
-        "20": 235,
+        "19": 129,
+        "20": 189,
         "21": 39,
         "23": 10,
         "24": 180,
-        "28": 128,
-        "29": 235,
+        "28": 131,
+        "29": 189,
         "30": 39,
         "32": 10,
         "33": 180,
@@ -577,23 +577,23 @@
     {
       "number": 11,
       "levels": {
-        "1": 104,
-        "2": 215,
+        "1": 152,
+        "2": 194,
         "3": 11,
         "5": 10,
         "6": 255,
-        "10": 110,
-        "11": 215,
+        "10": 138,
+        "11": 186,
         "12": 11,
         "14": 10,
         "15": 255,
-        "19": 145,
-        "20": 215,
+        "19": 117,
+        "20": 186,
         "21": 11,
         "23": 10,
         "24": 255,
-        "28": 151,
-        "29": 215,
+        "28": 103,
+        "29": 194,
         "30": 11,
         "32": 10,
         "33": 255,
@@ -662,23 +662,23 @@
     {
       "number": 12,
       "levels": {
-        "1": 128,
-        "2": 235,
+        "1": 124,
+        "2": 189,
         "3": 3,
         "5": 10,
         "6": 255,
-        "10": 128,
-        "11": 235,
+        "10": 126,
+        "11": 189,
         "12": 3,
         "14": 10,
         "15": 255,
-        "19": 128,
-        "20": 235,
+        "19": 129,
+        "20": 189,
         "21": 3,
         "23": 10,
         "24": 255,
-        "28": 128,
-        "29": 235,
+        "28": 131,
+        "29": 189,
         "30": 3,
         "32": 10,
         "33": 255,
@@ -837,23 +837,23 @@
     {
       "number": 15,
       "levels": {
-        "1": 113,
-        "2": 200,
+        "1": 144,
+        "2": 199,
         "3": 46,
         "5": 10,
         "6": 200,
-        "10": 122,
-        "11": 200,
+        "10": 133,
+        "11": 197,
         "12": 46,
         "14": 10,
         "15": 200,
-        "19": 133,
-        "20": 200,
+        "19": 122,
+        "20": 197,
         "21": 46,
         "23": 10,
         "24": 200,
-        "28": 142,
-        "29": 200,
+        "28": 111,
+        "29": 199,
         "30": 46,
         "32": 10,
         "33": 200,
@@ -941,23 +941,23 @@
     {
       "number": 17,
       "levels": {
-        "1": 143,
-        "2": 225,
+        "1": 103,
+        "2": 189,
         "3": 53,
         "5": 10,
         "6": 255,
-        "10": 135,
-        "11": 225,
+        "10": 117,
+        "11": 180,
         "12": 53,
         "14": 10,
         "15": 255,
-        "19": 120,
-        "20": 225,
+        "19": 138,
+        "20": 180,
         "21": 53,
         "23": 10,
         "24": 255,
-        "28": 112,
-        "29": 225,
+        "28": 152,
+        "29": 189,
         "30": 53,
         "32": 10,
         "33": 255,
@@ -1006,23 +1006,23 @@
     {
       "number": 18,
       "levels": {
-        "1": 128,
-        "2": 235,
+        "1": 124,
+        "2": 189,
         "3": 3,
         "5": 10,
         "6": 255,
-        "10": 128,
-        "11": 235,
+        "10": 126,
+        "11": 189,
         "12": 3,
         "14": 10,
         "15": 255,
-        "19": 128,
-        "20": 235,
+        "19": 129,
+        "20": 189,
         "21": 3,
         "23": 10,
         "24": 255,
-        "28": 128,
-        "29": 235,
+        "28": 131,
+        "29": 189,
         "30": 3,
         "32": 10,
         "33": 255,
@@ -1111,23 +1111,23 @@
     {
       "number": 19,
       "levels": {
-        "1": 104,
-        "2": 215,
+        "1": 152,
+        "2": 194,
         "3": 46,
         "5": 10,
         "6": 255,
-        "10": 110,
-        "11": 215,
+        "10": 138,
+        "11": 186,
         "12": 46,
         "14": 10,
         "15": 255,
-        "19": 145,
-        "20": 215,
+        "19": 117,
+        "20": 186,
         "21": 46,
         "23": 10,
         "24": 255,
-        "28": 151,
-        "29": 215,
+        "28": 103,
+        "29": 194,
         "30": 46,
         "32": 10,
         "33": 255,
@@ -1192,23 +1192,23 @@
     {
       "number": 20,
       "levels": {
-        "1": 128,
-        "2": 235,
+        "1": 124,
+        "2": 189,
         "3": 25,
         "5": 10,
         "6": 255,
-        "10": 128,
-        "11": 235,
+        "10": 126,
+        "11": 189,
         "12": 25,
         "14": 10,
         "15": 255,
-        "19": 128,
-        "20": 235,
+        "19": 129,
+        "20": 189,
         "21": 25,
         "23": 10,
         "24": 255,
-        "28": 128,
-        "29": 235,
+        "28": 131,
+        "29": 189,
         "30": 25,
         "32": 10,
         "33": 255,
@@ -1279,79 +1279,79 @@
     {
       "number": 21,
       "levels": {
-        "1": 113,
-        "2": 200,
-        "10": 122,
-        "11": 200,
-        "19": 133,
-        "20": 200,
-        "28": 142,
-        "29": 200
+        "1": 144,
+        "2": 199,
+        "10": 133,
+        "11": 197,
+        "19": 122,
+        "20": 197,
+        "28": 111,
+        "29": 199
       }
     },
     {
       "number": 22,
       "levels": {
-        "1": 100,
-        "2": 110,
-        "10": 114,
-        "11": 110,
-        "19": 141,
-        "20": 110,
-        "28": 155,
-        "29": 110
+        "1": 158,
+        "2": 199,
+        "10": 144,
+        "11": 188,
+        "19": 111,
+        "20": 188,
+        "28": 97,
+        "29": 199
       }
     },
     {
       "number": 23,
       "levels": {
-        "1": 128,
-        "2": 235,
-        "10": 128,
-        "11": 235,
-        "19": 128,
-        "20": 235,
-        "28": 128,
-        "29": 235
+        "1": 124,
+        "2": 189,
+        "10": 126,
+        "11": 189,
+        "19": 129,
+        "20": 189,
+        "28": 131,
+        "29": 189
       }
     },
     {
       "number": 24,
       "levels": {
-        "1": 104,
-        "2": 215,
-        "10": 110,
-        "11": 215,
-        "19": 145,
-        "20": 215,
-        "28": 151,
-        "29": 215
+        "1": 152,
+        "2": 194,
+        "10": 138,
+        "11": 186,
+        "19": 117,
+        "20": 186,
+        "28": 103,
+        "29": 194
       }
     },
     {
       "number": 25,
       "levels": {
-        "1": 143,
-        "2": 225,
-        "10": 135,
-        "11": 225,
-        "19": 120,
-        "20": 225,
-        "28": 112,
-        "29": 225
+        "1": 103,
+        "2": 189,
+        "10": 117,
+        "11": 180,
+        "19": 138,
+        "20": 180,
+        "28": 152,
+        "29": 189
       }
     },
     {
       "number": 26,
       "levels": {
         "1": 128,
-        "2": 30,
+        "2": 241,
         "10": 128,
-        "11": 30,
+        "11": 241,
         "19": 128,
-        "20": 30,
+        "20": 241,
         "28": 128,
-        "29": 30
+        "29": 241
       }
     },
     {
@@ -2993,6 +2993,19 @@
         "#ff0000",
         "#0000ff"
       ]
+    },
+    {
+      "number": 26,
+      "name": "Beat flash",
+      "kind": "intensity",
+      "shape": "pulse",
+      "group": 6,
+      "speed": 120,
+      "beats": 1,
+      "size": 100,
+      "spread": 0,
+      "duty": 25,
+      "blend": "mask"
     }
   ],
   "effectIndependents": [
@@ -3037,230 +3050,307 @@
         "name": "Head 1",
         "address": 1,
         "channels": "PTXXSDXXX",
-        "x": 3.5,
-        "y": 1.8,
-        "angle": 0,
-        "shape": "round",
-        "width": 1,
-        "depth": 1,
+        "places": [
+          {
+            "x": 3.5,
+            "y": 1.8,
+            "height": 0
+          }
+        ],
         "type": 1,
         "panLow": 0,
         "panHigh": 100,
         "tiltLow": 8,
-        "tiltHigh": 95
+        "tiltHigh": 95,
+        "homePan": 50,
+        "homeTilt": 78
       },
       {
         "name": "Head 2",
         "address": 10,
         "channels": "PTXXSDXXX",
-        "x": 6.5,
-        "y": 1.8,
-        "angle": 0,
-        "shape": "round",
-        "width": 1,
-        "depth": 1,
+        "places": [
+          {
+            "x": 6.5,
+            "y": 1.8,
+            "height": 0
+          }
+        ],
         "type": 1,
         "panLow": 0,
         "panHigh": 100,
         "tiltLow": 8,
-        "tiltHigh": 95
+        "tiltHigh": 95,
+        "homePan": 50,
+        "homeTilt": 78
       },
       {
         "name": "Head 3",
         "address": 19,
         "channels": "PTXXSDXXX",
-        "x": 9.5,
-        "y": 1.8,
-        "angle": 0,
-        "shape": "round",
-        "width": 1,
-        "depth": 1,
+        "places": [
+          {
+            "x": 9.5,
+            "y": 1.8,
+            "height": 0
+          }
+        ],
         "type": 1,
         "panLow": 0,
         "panHigh": 100,
         "tiltLow": 8,
-        "tiltHigh": 95
+        "tiltHigh": 95,
+        "homePan": 50,
+        "homeTilt": 78
       },
       {
         "name": "Head 4",
         "address": 28,
         "channels": "PTXXSDXXX",
-        "x": 12.5,
-        "y": 1.8,
-        "angle": 0,
-        "shape": "round",
-        "width": 1,
-        "depth": 1,
+        "places": [
+          {
+            "x": 12.5,
+            "y": 1.8,
+            "height": 0
+          }
+        ],
         "type": 1,
         "panLow": 0,
         "panHigh": 100,
         "tiltLow": 8,
-        "tiltHigh": 95
+        "tiltHigh": 95,
+        "homePan": 50,
+        "homeTilt": 78
       },
       {
         "name": "Front 1",
         "address": 37,
         "channels": "DRGBW",
-        "x": 2.5,
-        "y": 12,
-        "angle": 0,
-        "shape": "round",
-        "width": 1,
-        "depth": 1
+        "places": [
+          {
+            "x": 2.5,
+            "y": 12,
+            "angle": 180,
+            "height": 4.5,
+            "hang": "hanging",
+            "tilt": -55,
+            "truss": 2
+          }
+        ]
       },
       {
         "name": "Front 2",
         "address": 42,
         "channels": "DRGBW",
-        "x": 6.2,
-        "y": 12,
-        "angle": 0,
-        "shape": "round",
-        "width": 1,
-        "depth": 1
+        "places": [
+          {
+            "x": 6.2,
+            "y": 12,
+            "angle": 180,
+            "height": 4.5,
+            "hang": "hanging",
+            "tilt": -55,
+            "truss": 2
+          }
+        ]
       },
       {
         "name": "Front 3",
         "address": 47,
         "channels": "DRGBW",
-        "x": 9.9,
-        "y": 12,
-        "angle": 0,
-        "shape": "round",
-        "width": 1,
-        "depth": 1
+        "places": [
+          {
+            "x": 9.9,
+            "y": 12,
+            "angle": 180,
+            "height": 4.5,
+            "hang": "hanging",
+            "tilt": -55,
+            "truss": 2
+          }
+        ]
       },
       {
         "name": "Front 4",
         "address": 52,
         "channels": "DRGBW",
-        "x": 13.6,
-        "y": 12,
-        "angle": 0,
-        "shape": "round",
-        "width": 1,
-        "depth": 1
+        "places": [
+          {
+            "x": 13.6,
+            "y": 12,
+            "angle": 180,
+            "height": 4.5,
+            "hang": "hanging",
+            "tilt": -55,
+            "truss": 2
+          }
+        ]
       },
       {
         "name": "Back 1",
         "address": 57,
         "channels": "RGB",
-        "x": 2,
-        "y": 0.5,
-        "angle": 0,
-        "shape": "round",
-        "width": 1,
-        "depth": 1
+        "places": [
+          {
+            "x": 2,
+            "y": 0.5,
+            "height": 4.5,
+            "hang": "hanging",
+            "tilt": -55,
+            "truss": 1
+          }
+        ]
       },
       {
         "name": "Back 2",
         "address": 60,
         "channels": "RGB",
-        "x": 6,
-        "y": 0.5,
-        "angle": 0,
-        "shape": "round",
-        "width": 1,
-        "depth": 1
+        "places": [
+          {
+            "x": 6,
+            "y": 0.5,
+            "height": 4.5,
+            "hang": "hanging",
+            "tilt": -55,
+            "truss": 1
+          }
+        ]
       },
       {
         "name": "Back 3",
         "address": 63,
         "channels": "RGB",
-        "x": 10,
-        "y": 0.5,
-        "angle": 0,
-        "shape": "round",
-        "width": 1,
-        "depth": 1
+        "places": [
+          {
+            "x": 10,
+            "y": 0.5,
+            "height": 4.5,
+            "hang": "hanging",
+            "tilt": -55,
+            "truss": 1
+          }
+        ]
       },
       {
         "name": "Back 4",
         "address": 66,
         "channels": "RGB",
-        "x": 14,
-        "y": 0.5,
-        "angle": 0,
-        "shape": "round",
-        "width": 1,
-        "depth": 1
+        "places": [
+          {
+            "x": 14,
+            "y": 0.5,
+            "height": 4.5,
+            "hang": "hanging",
+            "tilt": -55,
+            "truss": 1
+          }
+        ]
       },
       {
         "name": "Bar left",
         "address": 69,
         "channels": "RGBRGBRGBRGBRGBRGBRGBRGB",
-        "x": 4,
-        "y": 5,
-        "angle": 0,
-        "shape": "square",
-        "width": 6,
-        "depth": 1
+        "places": [
+          {
+            "x": 4,
+            "y": 5,
+            "shape": "square",
+            "width": 6,
+            "height": 0,
+            "tilt": 25
+          }
+        ]
       },
       {
         "name": "Bar right",
         "address": 93,
         "channels": "RGBRGBRGBRGBRGBRGBRGBRGB",
-        "x": 12,
-        "y": 5,
-        "angle": 0,
-        "shape": "square",
-        "width": 6,
-        "depth": 1
+        "places": [
+          {
+            "x": 12,
+            "y": 5,
+            "shape": "square",
+            "width": 6,
+            "height": 0,
+            "tilt": 25
+          }
+        ]
       },
       {
         "name": "Blinder left",
         "address": 117,
         "channels": "D",
-        "x": -1,
-        "y": 10,
-        "angle": 0,
-        "shape": "square",
-        "width": 1,
-        "depth": 1
+        "places": [
+          {
+            "x": -1,
+            "y": 10,
+            "shape": "square",
+            "height": 1.6,
+            "hang": "sideways",
+            "tilt": -5,
+            "truss": 3
+          }
+        ]
       },
       {
         "name": "Blinder right",
         "address": 118,
         "channels": "D",
-        "x": 17,
-        "y": 10,
-        "angle": 0,
-        "shape": "square",
-        "width": 1,
-        "depth": 1
+        "places": [
+          {
+            "x": 17,
+            "y": 10,
+            "shape": "square",
+            "height": 1.6,
+            "hang": "sideways",
+            "tilt": -5,
+            "truss": 4
+          }
+        ]
       },
       {
         "name": "Strobe",
         "address": 119,
         "channels": "DS",
-        "x": 8,
-        "y": 0.5,
-        "angle": 0,
-        "shape": "square",
-        "width": 1,
-        "depth": 1
+        "places": [
+          {
+            "x": 8,
+            "y": 0.5,
+            "shape": "square",
+            "height": 4.5,
+            "hang": "hanging",
+            "tilt": -25,
+            "truss": 1
+          }
+        ]
       },
       {
         "name": "Hazer",
         "address": 121,
         "channels": "X",
-        "x": 15.5,
-        "y": 7,
-        "angle": 0,
-        "shape": "square",
-        "width": 1,
-        "depth": 1
+        "places": [
+          {
+            "x": 15.5,
+            "y": 7,
+            "angle": 90,
+            "shape": "square",
+            "height": 0
+          }
+        ]
       },
       {
         "name": "House light",
         "address": 122,
         "channels": "D",
-        "x": -1,
-        "y": 13.5,
-        "angle": 0,
-        "shape": "round",
-        "width": 1,
-        "depth": 1
+        "places": [
+          {
+            "x": -1,
+            "y": 13.5,
+            "height": 5,
+            "hang": "hanging",
+            "tilt": -90
+          }
+        ]
       }
     ],
     "types": [
@@ -3700,6 +3790,40 @@
           11,
           12
         ]
+      }
+    ],
+    "stageHeight": 1,
+    "trusses": [
+      {
+        "name": "Back truss",
+        "x": 8,
+        "y": 0.5,
+        "length": 7.5,
+        "height": 4.5,
+        "support": "towers"
+      },
+      {
+        "name": "Front truss",
+        "x": 8,
+        "y": 12,
+        "length": 8,
+        "height": 4.5
+      },
+      {
+        "name": "Left tower",
+        "x": -1,
+        "y": 10,
+        "length": 2.5,
+        "height": -1,
+        "support": "upright"
+      },
+      {
+        "name": "Right tower",
+        "x": 17,
+        "y": 10,
+        "length": 2.5,
+        "height": -1,
+        "support": "upright"
       }
     ]
   },
@@ -4312,7 +4436,7 @@
             "kind": "label",
             "x": 10,
             "y": 1,
-            "width": 7,
+            "width": 6,
             "height": 1,
             "label": "Colors",
             "size": "small"
@@ -4823,6 +4947,20 @@
             "height": 2,
             "label": "Music",
             "bars": 16
+          },
+          {
+            "id": 247,
+            "kind": "button",
+            "x": 16,
+            "y": 1,
+            "width": 1,
+            "height": 1,
+            "targets": [
+              {
+                "kind": "preset",
+                "number": 29
+              }
+            ]
           }
         ]
       },
@@ -7487,33 +7625,121 @@
         "number": 15,
         "name": "Singer",
         "kind": "position",
-        "pan": 50,
+        "pan": 56,
         "tilt": 78,
-        "time": 1
+        "time": 1,
+        "heads": [
+          {
+            "light": 1,
+            "pan": 36880,
+            "tilt": 51105
+          },
+          {
+            "light": 2,
+            "pan": 34299,
+            "tilt": 50522
+          },
+          {
+            "light": 3,
+            "pan": 31236,
+            "tilt": 50522
+          },
+          {
+            "light": 4,
+            "pan": 28655,
+            "tilt": 51105
+          }
+        ]
       },
       {
         "number": 16,
         "name": "Drums",
         "kind": "position",
-        "pan": 50,
-        "tilt": 43,
-        "time": 1
+        "pan": 62,
+        "tilt": 78,
+        "time": 1,
+        "heads": [
+          {
+            "light": 1,
+            "pan": 40528,
+            "tilt": 51133
+          },
+          {
+            "light": 2,
+            "pan": 36929,
+            "tilt": 48381
+          },
+          {
+            "light": 3,
+            "pan": 28606,
+            "tilt": 48381
+          },
+          {
+            "light": 4,
+            "pan": 25007,
+            "tilt": 51133
+          }
+        ]
       },
       {
         "number": 17,
         "name": "Audience",
         "kind": "position",
-        "pan": 50,
-        "tilt": 92,
-        "time": 1
+        "pan": 49,
+        "tilt": 74,
+        "time": 1,
+        "heads": [
+          {
+            "light": 1,
+            "pan": 31995,
+            "tilt": 48580
+          },
+          {
+            "light": 2,
+            "pan": 32509,
+            "tilt": 48550
+          },
+          {
+            "light": 3,
+            "pan": 33026,
+            "tilt": 48550
+          },
+          {
+            "light": 4,
+            "pan": 33540,
+            "tilt": 48580
+          }
+        ]
       },
       {
         "number": 18,
         "name": "Floor",
         "kind": "position",
         "pan": 50,
-        "tilt": 12,
-        "time": 1
+        "tilt": 94,
+        "time": 1,
+        "heads": [
+          {
+            "light": 1,
+            "pan": 32768,
+            "tilt": 61880
+          },
+          {
+            "light": 2,
+            "pan": 32768,
+            "tilt": 61880
+          },
+          {
+            "light": 3,
+            "pan": 32768,
+            "tilt": 61880
+          },
+          {
+            "light": 4,
+            "pan": 32768,
+            "tilt": 61880
+          }
+        ]
       },
       {
         "number": 19,
@@ -7527,17 +7753,61 @@
         "number": 20,
         "name": "Stage left",
         "kind": "position",
-        "pan": 30,
-        "tilt": 80,
-        "time": 1
+        "pan": 49,
+        "tilt": 76,
+        "time": 1,
+        "heads": [
+          {
+            "light": 1,
+            "pan": 32208,
+            "tilt": 50125
+          },
+          {
+            "light": 2,
+            "pan": 29194,
+            "tilt": 50660
+          },
+          {
+            "light": 3,
+            "pan": 27142,
+            "tilt": 51448
+          },
+          {
+            "light": 4,
+            "pan": 25866,
+            "tilt": 52091
+          }
+        ]
       },
       {
         "number": 21,
         "name": "Stage right",
         "kind": "position",
-        "pan": 70,
-        "tilt": 80,
-        "time": 1
+        "pan": 61,
+        "tilt": 79,
+        "time": 1,
+        "heads": [
+          {
+            "light": 1,
+            "pan": 39669,
+            "tilt": 52091
+          },
+          {
+            "light": 2,
+            "pan": 38393,
+            "tilt": 51448
+          },
+          {
+            "light": 3,
+            "pan": 36341,
+            "tilt": 50660
+          },
+          {
+            "light": 4,
+            "pan": 33327,
+            "tilt": 50125
+          }
+        ]
       },
       {
         "number": 22,
@@ -7580,6 +7850,12 @@
         "name": "Release",
         "kind": "release",
         "time": 1
+      },
+      {
+        "number": 29,
+        "name": "Beat flash",
+        "kind": "effect",
+        "effect": 26
       }
     ]
   }

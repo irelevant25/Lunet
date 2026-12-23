@@ -122,6 +122,8 @@ export interface DeskSettingsData {
   readonly stageThreeD: boolean;
   /** How big the handles of a light or a truss chosen in the 3D view's Edit are: 1.5 at first (half again as big as they were made). */
   readonly stageHandles: number;
+  /** A soft light over the whole room of the 3D view, to see the rig in the dark (off at first). */
+  readonly stageAmbient: boolean;
   /** The ? key of the guides in the bottom right corner: shown (at first), or hidden; its shortcut opens the guides either way. */
   readonly guideKey: boolean;
   /**
@@ -169,6 +171,7 @@ export const DEFAULT_SETTINGS: DeskSettingsData = {
   stageStack: true,
   stageThreeD: false,
   stageHandles: 1.5,
+  stageAmbient: false,
   guideKey: true,
   panTiltFromMiddle: false,
   patchChosenOnly: false,
@@ -203,6 +206,7 @@ export function settingsPart(settings: DeskSettingsData): SettingsPart {
     stageStack: settings.stageStack,
     stageThreeD: settings.stageThreeD,
     stageHandles: settings.stageHandles,
+    stageAmbient: settings.stageAmbient,
     guideKey: settings.guideKey,
     panTiltFromMiddle: settings.panTiltFromMiddle,
     patchChosenOnly: settings.patchChosenOnly,
@@ -300,6 +304,8 @@ export function settingsOf(raw: unknown): DeskSettingsData {
     stageThreeD:
       typeof kept['stageThreeD'] === 'boolean' ? kept['stageThreeD'] : DEFAULT_SETTINGS.stageThreeD,
     stageHandles: handleSizeOf(kept['stageHandles']),
+    stageAmbient:
+      typeof kept['stageAmbient'] === 'boolean' ? kept['stageAmbient'] : DEFAULT_SETTINGS.stageAmbient,
     guideKey: typeof kept['guideKey'] === 'boolean' ? kept['guideKey'] : DEFAULT_SETTINGS.guideKey,
     panTiltFromMiddle:
       typeof kept['panTiltFromMiddle'] === 'boolean'
@@ -404,6 +410,7 @@ export class DeskSettings {
   readonly stageStack = computed(() => this.data().stageStack);
   readonly stageThreeD = computed(() => this.data().stageThreeD);
   readonly stageHandles = computed(() => this.data().stageHandles);
+  readonly stageAmbient = computed(() => this.data().stageAmbient);
   readonly guideKey = computed(() => this.data().guideKey);
   readonly panTiltFromMiddle = computed(() => this.data().panTiltFromMiddle);
   readonly patchChosenOnly = computed(() => this.data().patchChosenOnly);
@@ -589,6 +596,11 @@ export class DeskSettings {
   /** How big the handles of the 3D view's Edit are, kept within the range. */
   setStageHandles(size: number): void {
     this.change({ stageHandles: handleSizeOf(size) });
+  }
+
+  /** A soft light over the whole room of the 3D view, or only the rig's own light. */
+  setStageAmbient(on: boolean): void {
+    this.change({ stageAmbient: on });
   }
 
   /** The ? key of the guides in the bottom right corner: shown, or hidden (its shortcut still opens them). */

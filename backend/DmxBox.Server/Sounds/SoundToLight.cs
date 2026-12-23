@@ -384,6 +384,7 @@ internal sealed class SoundToLight : BackgroundService
         var beats = new List<long>(1);
         var pulses = new List<long>(1);
         int? tempo = null;
+        double? beatAgo = null;
         var ended = new List<Flash>();
         bool on;
         bool tell;
@@ -408,6 +409,10 @@ internal sealed class SoundToLight : BackgroundService
             tracker.TempoChanged = changed => tempo = changed;
             tracker.Feed(samples);
             bands = (tracker.Level, tracker.Bass, tracker.Mid, tracker.Treble);
+
+            // a beat on the tempo (not a lone kick) puts the effects on the beat: how long ago it fell in what was heard
+            if (beats.Count > 0 && tracker.OnTheTempo)
+                beatAgo = Math.Max(0, tracker.Seconds - tracker.LastBeat);
 
             on = !_off.Contains(input.Key);
             for (int index = input.Held.Count - 1; index >= 0; index--)
@@ -439,6 +444,11 @@ internal sealed class SoundToLight : BackgroundService
             FlashFor(input, generation, beats, until);
         if (on && tempo is { } heard && Leads(input) && _desk.SetRateTempo(heard) is { } set)
             _out.RateChanged(set);
+
+        // the music sets where the beat falls too, as the taps of TEMPO do, while RATE is lit (the owner's choice,
+        // 2026-12-23): the effects on the beat flash on the drums
+        if (on && beatAgo is { } ago && Leads(input))
+            _desk.MusicBeat(ago);
         if (tell)
             _out.Changed(View);
     }

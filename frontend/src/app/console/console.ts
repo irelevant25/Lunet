@@ -27,6 +27,7 @@ export type {
   ConsolePreset,
   ConsoleSwatch,
   ConsoleTarget,
+  GivenPresetView,
   LiveEffectView,
 } from '../desk/hub-contract';
 

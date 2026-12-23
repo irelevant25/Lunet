@@ -56,8 +56,8 @@ public sealed class ShowStateTests
         // a copy of the swing on head 3; the PAR given red; head 6 given a place in 2 s; memory 5's sequence paused,
         // memory 6's learned
         _desk.GiveLiveEffect(1, [3]);
-        _desk.GiveLights([1], ConsolePreset.ColorKind, [1, 2, 3, 4], [255, 255, 0, 0], 0);
-        _desk.GiveLights([6], ConsolePreset.PositionKind, [41, 42], [200, 60], 2);
+        _desk.GiveLights([1], ConsolePreset.ColorKind, [1, 2, 3, 4], [255, 255, 0, 0], 0, preset: 4);
+        _desk.GiveLights([6], ConsolePreset.PositionKind, [41, 42], [200, 60], 2, preset: 9);
         _desk.SetMemoryLevel(5, 255);
         _time.Pass(0.5);
         _desk.SequencePause(5);
@@ -73,6 +73,7 @@ public sealed class ShowStateTests
 
         Assert.Equal(output, desk.GetOutput());   // the copy where its swing stood, the red, the head on its way, the sequences
         Assert.Equal([(1, [3])], desk.LiveEffects.Select(given => (given.Effect, given.Lights)));
+        Assert.Equal([(4, [1]), (9, [6])], desk.GivenPresets.Select(held => (held.Preset, held.Lights)));   // their buttons still lit
         Assert.Equal([5], desk.GetPlayback().SequencesPaused ?? []);
         Assert.Equal(6, desk.SequenceLearning?.Memory);
 

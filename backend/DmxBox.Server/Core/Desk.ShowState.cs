@@ -252,7 +252,8 @@ internal partial class Desk
                     gift.Key.Part,
                     [.. gift.Value.Under.Select(under => new GiftChannelState(
                         under.Key + 1, under.Value.Under, under.Value.Claim, gift.Value.Given.TryGetValue(under.Key, out byte given) ? given : null))],
-                    [.. gift.Value.Left.Select(left => _liveRuns.IndexOf(left))])),
+                    [.. gift.Value.Left.Select(left => _liveRuns.IndexOf(left))],
+                    gift.Value.Preset)),
             ];
             state.Fades = [.. _fades.Select(fade => new ChannelFadeState(fade.Key + 1, fade.Value.Start, fade.Value.Seconds, fade.Value.From, fade.Value.To, fade.Value.Fine))];
 
@@ -421,10 +422,11 @@ internal partial class Desk
         }
 
         _gifts.Clear();
+        Interlocked.Increment(ref _presetHolds);
         int channels = Channels;
         foreach (GiftState kept in state.Gifts.Where(kept => kept.Part is ConsolePreset.ColorKind or ConsolePreset.PositionKind))
         {
-            var gift = new Gift();
+            var gift = new Gift { Preset = Math.Max(0, kept.Preset) };
             foreach (GiftChannelState channel in kept.Channels.Where(channel => channel.Channel >= 1 && channel.Channel <= channels))
             {
                 gift.Under[channel.Channel - 1] = ((byte)Math.Clamp(channel.Under, 0, MaxLevel), channel.Claim);

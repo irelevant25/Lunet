@@ -359,11 +359,21 @@ describe('the desk page: the Console view', () => {
     // program takes them out of the effects that colored them
     await press(key(2));
     expect(store.channels().slice(6, 9)).toEqual([0, 0, 255]);
-    expect(connection.last('GiveLights')).toEqual([[1, 3], 'color', [3, 7, 8, 9], [255, 0, 0, 255], 0]);
+    expect(connection.last('GiveLights')).toEqual([[1, 3], 'color', [3, 7, 8, 9], [255, 0, 0, 255], 0, 1]);
 
-    // Release gives the chosen lights back to their effects, in its time of 2 seconds
+    // its button lights while it holds a light chosen now, as the desk program says which it holds
+    expect(key(2).className).toContain('level-1');
+    connection.emit('GivenPresetsChanged', [{ preset: 1, lights: [1, 3] }]);
+    await fixture.whenStable();
+    expect(key(2).className).toContain('level-3');
+
+    // Release gives the chosen lights back to their effects, in its time of 2 seconds; the color holds them no longer
     await press(key(6));
     expect(connection.last('ReleaseLights')).toEqual([[1, 3], 2]);
+    connection.emit('GivenPresetsChanged', [{ preset: 1, lights: [3] }]);
+    await fixture.whenStable();
+    expect(key(2).className).toContain('level-3');
+    expect(key(6).className).toContain('level-1');   // Release itself is never lit
 
     // a click beside the lights chooses none, and a group's key adds its lights; the position points them in its time
     // of 1.5 seconds: the desk program moves their pan and tilt there
@@ -375,7 +385,14 @@ describe('the desk page: the Console view', () => {
     await press(buttonIn('lm-console-stage', 'Heads'));
     expect(chosen()).toEqual([1, 2]);
     await press(key(3));
-    expect(connection.last('GiveLights')).toEqual([[1, 2], 'position', [1, 2, 4, 5], [128, 255, 128, 255], 1.5]);
+    expect(connection.last('GiveLights')).toEqual([[1, 2], 'position', [1, 2, 4, 5], [128, 255, 128, 255], 1.5, 2]);
+    connection.emit('GivenPresetsChanged', [
+      { preset: 1, lights: [3] },
+      { preset: 2, lights: [1, 2] },
+    ]);
+    await fixture.whenStable();
+    expect(key(3).className).toContain('level-3');
+    expect(key(2).className).toContain('level-2');   // the blue holds a light that is not chosen now
 
     // an effect runs a copy on them, live; its button lights while it runs on a chosen light
     await press(key(4));
@@ -407,7 +424,7 @@ describe('the desk page: the Console view', () => {
     } satisfies StagePlan);
     // a chase of colors given to both, which brought them up from dark, and a pulse of brightness on the PAR by its key
     const effect = (number: number, kind: string, lights: number[]) =>
-      ({ number, name: `Effect ${number}`, kind, shape: 'chase', group: null, lights, layers: [], disabled: false, attribute: '' }) as unknown as Effect;
+      ({ number, name: `Effect ${number}`, kind, shape: 'chase', group: null, lights, colors: [], layers: [], disabled: false, attribute: '' }) as unknown as Effect;
     connection.emit('EffectsChanged', [effect(1, 'color', []), effect(2, 'intensity', [2])]);
     connection.emit('EffectPlaybackChanged', {
       number: 2, running: true, level: 255, speed: 60, beats: null, size: 100, spread: 100, fading: false, phase: 0, bpm: 60, changed: false, played: 0,
@@ -427,7 +444,7 @@ describe('the desk page: the Console view', () => {
     await press(page.querySelector<HTMLElement>('lm-console-button button')!);
 
     // the head's dimmer comes up, so that it stays lit without the chase; the PAR's is the pulse's: only its colors go
-    expect(connection.last('GiveLights')).toEqual([[1, 2], 'color', [3, 5, 6, 7], [255, 0, 0, 255], 0]);
+    expect(connection.last('GiveLights')).toEqual([[1, 2], 'color', [3, 5, 6, 7], [255, 0, 0, 255], 0, 1]);
   });
 
   it('the Presets window makes presets, sets what each gives, takes one from the chosen light and takes them away', async () => {

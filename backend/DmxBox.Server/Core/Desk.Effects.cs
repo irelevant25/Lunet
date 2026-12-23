@@ -327,8 +327,11 @@ internal sealed partial class Desk
         int frames = round * Math.Min(48, Math.Max(12, 192 / round));
 
         EffectRig[] rigs;
+        EffectRig[] fineRigs;
+        EffectTarget[] heads;
         int[] channels;
         byte[] start;
+        int room;
         AxisLimit[] limits;
         lock (_lock)
         {
@@ -354,9 +357,31 @@ internal sealed partial class Desk
             }
 
             limits = _roles.AxisLimits;
+
+            // For the map: each head's pan and tilt to 16 bits. One without fine channels gets scratch ones past the real
+            // channels, the same in every layer, so that the frames work out where it points between its whole steps.
+            room = count;
+            var scratch = new Dictionary<int, (int Pan, int Tilt)>();
+            (int Pan, int Tilt) FineOf(EffectTarget target)
+            {
+                if (!scratch.TryGetValue(target.Light.Id, out (int Pan, int Tilt) fine))
+                {
+                    fine = (target.PanFine >= 0 ? target.PanFine : target.Pan >= 0 ? room++ : -1,
+                            target.TiltFine >= 0 ? target.TiltFine : target.Tilt >= 0 ? room++ : -1);
+                    scratch[target.Light.Id] = fine;
+                }
+
+                return fine;
+            }
+
+            fineRigs = [.. rigs.Select(rig => rig.WithFineAxes(FineOf))];
+            heads = [.. fineRigs.SelectMany(rig => rig.Targets)
+                .Where(target => target.Pan >= 0 && target.Tilt >= 0 && target.Pan < count && target.Tilt < count)
+                .DistinctBy(target => target.Light.Id)];
         }
 
         int[][] values = new int[frames][];
+        int[][] aims = new int[frames][];
         for (int frame = 0; frame < frames; frame++)
         {
             double cycles = (double)frame / frames * round;
@@ -380,9 +405,27 @@ internal sealed partial class Desk
                 limit.Apply(output);
 
             values[frame] = [.. channels.Select(channel => (int)output[channel])];
+
+            // the same moment with every head in 16 bits: where it points, for the map
+            if (heads.Length > 0)
+            {
+                byte[] fine = new byte[room];
+                Array.Copy(start, fine, start.Length);
+                var aimed = new EffectFrame([.. layers.Select(layer => layer with { Rig = fineRigs[layer.Layer] })]);
+                aimed.PutLight(fine, touched: null);
+                aimed.PutAttributes(fine, touched: null);
+                foreach (AxisLimit limit in limits)
+                    limit.Apply(fine);
+                aims[frame] = [.. heads.SelectMany(head => new[] { (fine[head.Pan] << 8) | fine[head.PanFine], (fine[head.Tilt] << 8) | fine[head.TiltFine] })];
+            }
         }
 
-        return new EffectLightsPreview(frames, [.. channels.Select(channel => channel + 1)], values) { Cycles = round };
+        return new EffectLightsPreview(frames, [.. channels.Select(channel => channel + 1)], values)
+        {
+            Cycles = round,
+            Heads = [.. heads.Select(head => head.Light.Id)],
+            Aims = heads.Length > 0 ? aims : [],
+        };
     }
 
     /// <summary>The longest round the preview on the plan shows, in cycles of the effect.</summary>

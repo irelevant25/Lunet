@@ -66,6 +66,18 @@
       </label>
     }
   </div>
+
+  <!-- at the top right: a soft light over the whole room, to see the rig in the dark -->
+  <div class="room" role="group" aria-label="The light of the room">
+    <button
+      type="button"
+      [attr.aria-pressed]="ambient()"
+      title="A soft light over the stage and the room, to see the rig in the dark; the lights' own light stays"
+      (click)="switchAmbient()"
+    >
+      Ambient
+    </button>
+  </div>
 </div>
 <!-- under the view, as under the plan -->
 <p class="audience" aria-hidden="true">The audience is in front (the Front view looks from there).</p>

@@ -7,6 +7,16 @@ namespace DmxBox.Server.Core;
 public sealed record LiveEffectView(int Effect, int[] Lights);
 
 /// <summary>
+/// A preset of a color or a position of the console and the lights it holds now: those it gave their color (or where
+/// they point) last, which no hand has changed since, until Release, Clear or a project loaded. Its button is lit for
+/// them, as the button of an effect is for the lights its copy runs on.
+/// </summary>
+/// <param name="Preset">The preset, by its number.</param>
+/// <param name="Lights">The lights it holds, by their numbers in the patch, from the lowest.</param>
+/// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
+public sealed record GivenPresetView(int Preset, int[] Lights);
+
+/// <summary>
 /// Effects given live to lights chosen on the console's Stage (a preset of an effect, see
 /// <see cref="ConsolePreset"/>): a copy of the effect runs on those lights, from the moment it was given, coming in
 /// and going out in the effect's own fade times, at the effect's speed or on the beat, as if its key had started it;
@@ -123,11 +133,13 @@ internal sealed partial class Desk
     /// <param name="channels">The channels of those lights that give it, from 1.</param>
     /// <param name="levels">The level of each, 0 to 255.</param>
     /// <param name="seconds">How long the way takes, 0 to <see cref="MaxFadeSeconds"/>.</param>
+    /// <param name="preset">The preset that gives it, by its number, whose button is lit for these lights from now on
+    /// (see <see cref="GivenPresets"/>); 0 for none.</param>
     /// <returns>True when the lights left a copy of an effect given to them.</returns>
     /// <exception cref="DeskException">
     /// No light is given; the part is neither; a channel, a level or the time is out of range.
     /// </exception>
-    public bool GiveLights(int[] lights, string part, int[] channels, int[] levels, double seconds)
+    public bool GiveLights(int[] lights, string part, int[] channels, int[] levels, double seconds, int preset = 0)
     {
         int[] chosen = [.. (lights ?? []).Distinct()];
         if (chosen.Length == 0)
@@ -149,7 +161,7 @@ internal sealed partial class Desk
             string[] parts = position ? [Effect.MovementKind] : [Effect.ColorKind, Effect.PixelKind];
             var left = new List<(LiveRun Copy, int Light)>();
             bool changed = TakeOut(chosen, parts, whole: true, left);
-            KeepGifts(chosen, part, channels, levels, left);
+            KeepGifts(chosen, part, channels, levels, left, Math.Max(0, preset));
             foreach (EffectRun run in _runs.Where(run => run.Plays).Concat(_liveRuns.Select(live => live.Run)))
             {
                 // the layers of another kind of the effects that keep them leave them too

@@ -19,6 +19,26 @@ internal sealed class EffectRig
     /// <summary>The lights, in the effect's order, each with its place in the run.</summary>
     public EffectTarget[] Targets { get; }
 
+    /// <summary>
+    /// This rig with the fine channels <paramref name="fineOf"/> gives each light for its pan and tilt: for the map of
+    /// the preview, which draws where heads point to 16 bits whatever their channels take, a head without fine channels
+    /// given scratch ones past the real channels (the owner's choice, 2026-12-23: an 8-bit head drew every shape with a
+    /// ripple of its whole steps). The targets are copies; this rig stays as it is.
+    /// </summary>
+    /// <param name="fineOf">The fine channels of a light's pan and tilt (from 0; -1 for none).</param>
+    internal EffectRig WithFineAxes(Func<EffectTarget, (int Pan, int Tilt)> fineOf)
+    {
+        var targets = new EffectTarget[Targets.Length];
+        for (int at = 0; at < Targets.Length; at++)
+        {
+            EffectTarget target = Targets[at] with { };
+            (target.PanFine, target.TiltFine) = fineOf(target);
+            targets[at] = target;
+        }
+
+        return new EffectRig(targets, Pixels, CenterX, CenterY, Span);
+    }
+
     /// <summary>For a pixel effect: every cell of its lights (a light without cells is one), with its place on the plan.</summary>
     public EffectPixel[] Pixels { get; }
 

@@ -23,6 +23,7 @@ import {
   ConsolePlan,
   ConsoleTarget,
   EMPTY_CONSOLE,
+  GivenPresetView,
   KEY_TARGETS,
   LiveEffectView,
   presetName,
@@ -84,6 +85,11 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
   readonly consoleChosen = signal<readonly number[]>([]);
   /** The effects given live to lights chosen on the console, as the desk program says (see givePreset). */
   readonly liveEffects = signal<readonly LiveEffectView[]>([]);
+  /**
+   * The presets of colors and positions that hold lights, each with its lights, as the desk program says: those it gave
+   * their color (or where they point) last, until Release, Clear or a hand that changed it.
+   */
+  readonly givenPresets = signal<readonly GivenPresetView[]>([]);
   /** The page shown, within the pages there are. */
   readonly shownConsolePage = computed(() =>
     Math.max(0, Math.min(this.consolePage(), this.consolePlan().pages.length - 1)),
@@ -187,7 +193,7 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
         const time = preset.time ?? 0;
         if (time <= 0) this.showGiven(changes);
         this.connection
-          .invoke('GiveLights', chosen, preset.kind, [...changes.keys()], [...changes.values()], time)
+          .invoke('GiveLights', chosen, preset.kind, [...changes.keys()], [...changes.values()], time, number)
           .catch((error: Error) => this.say(error.message));
         return;
       }
@@ -243,11 +249,19 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
    */
   private presetLamp(number: number): LampLevel {
     const preset = this.consolePlan().presets.find((each) => each.number === number);
-    if (preset?.kind !== 'effect') return 1;
-    const runs = this.liveEffects().filter((live) => live.effect === preset.effect);
-    if (runs.length === 0) return 1;
+    // an effect: lit while its copy runs on a light chosen now, half lit while it runs on others; a color and a
+    // position the same for the lights they hold (the owner's word, 2026-12-23); Stop and Release are never lit
+    const lights =
+      preset?.kind === 'effect'
+        ? this.liveEffects()
+            .filter((live) => live.effect === preset.effect)
+            .flatMap((live) => live.lights)
+        : preset?.kind === 'color' || preset?.kind === 'position'
+          ? (this.givenPresets().find((held) => held.preset === number)?.lights ?? [])
+          : [];
+    if (lights.length === 0) return 1;
     const chosen = new Set(this.consoleChosen());
-    return runs.some((live) => live.lights.some((light) => chosen.has(light))) ? 3 : 2;
+    return lights.some((light) => chosen.has(light)) ? 3 : 2;
   }
 
   /**

@@ -55,6 +55,9 @@ const VIEWS: readonly { readonly name: View3d; readonly label: string; readonly 
 /** How far a pointer goes before a press turns the view (or draws a frame) instead of choosing, in pixels. */
 const DRAG_PIXELS = 4;
 
+/** How much light the room has with Ambient on: enough to see the rig, the deck and the walls, while the beams still show. */
+const AMBIENT_ON = 0.3;
+
 /** How near a handle the pointer must be to take it, in pixels. */
 const HANDLE_PIXELS = 7;
 
@@ -165,6 +168,8 @@ export class Stage3d {
   protected readonly view = signal<View3d | null>('three-quarter');
   /** True to draw the beams in the haze. */
   protected readonly beams = signal(true);
+  /** A soft light over the whole room, to see the rig in the dark: this device keeps it (the owner's wish, 2026-12-23). */
+  protected readonly ambient = this.settings.stageAmbient;
   /** True when this browser cannot draw 3D (no WebGL); `lost` when the drawing stopped (the graphics card was reset). */
   protected readonly failed = signal(false);
   protected readonly lost = signal(false);
@@ -231,6 +236,7 @@ export class Stage3d {
       this.editing();
       this.truss();
       this.beams();
+      this.ambient();
       this.hover();
       this.hoverHandle();
       this.handleSize();
@@ -324,7 +330,7 @@ export class Stage3d {
       chosen: this.chosenKeys(),
       hover: this.hover(),
       truss: this.editing() ? this.truss() : null,
-      ambient: this.editing() ? 0.11 : 0.04,
+      ambient: this.ambient() ? AMBIENT_ON : this.editing() ? 0.11 : 0.04,
       grid: this.editing() || this.view() === 'top' ? 1 : 0.45,
       beams: this.beams(),
       time: moving ? (now - this.started) / 1000 : 0,
@@ -635,6 +641,11 @@ export class Stage3d {
   }
 
   /** A double click on Handles: their usual size. */
+  /** Ambient on or off: a soft light over the whole room, kept for this device. */
+  protected switchAmbient(): void {
+    this.settings.setStageAmbient(!this.ambient());
+  }
+
   protected resetHandleSize(): void {
     this.settings.setStageHandles(DEFAULT_SETTINGS.stageHandles);
   }

@@ -24,7 +24,7 @@ public sealed class HubTests
     [
         "channels", "memoryLevels", "memoryStored", "master", "blackout", "channelNotes", "memoryNotes", "independents",
         "memorySequence", "memoryIndependents", "bpm", "rateOn", "solo", "channelClaims", "memoryClaims", "universes",
-        "effectIndependents", "soundIndependents", "effects", "sounds", "soundDecibels", "soundMute", "pulseOn", "pulseLevel", "pulseInput", "liveEffects",
+        "effectIndependents", "soundIndependents", "effects", "sounds", "soundDecibels", "soundMute", "pulseOn", "pulseLevel", "pulseInput", "liveEffects", "givenPresets",
     ];
 
     [Fact]

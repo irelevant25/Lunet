@@ -155,6 +155,10 @@ public interface IDeskClient
     /// <param name="effects">The effects given live now, each with the lights its copy runs on.</param>
     Task LiveEffectsChanged(LiveEffectView[] effects);
 
+    /// <summary>The lights that presets of colors and positions hold changed (see <see cref="Desk.GivenPresets"/>).</summary>
+    /// <param name="presets">The presets that hold lights now, each with its lights.</param>
+    Task GivenPresetsChanged(GivenPresetView[] presets);
+
     /// <summary>PULSE was switched, its fader moved or what it hears chosen (see <see cref="Desk.Pulse"/>).</summary>
     /// <param name="on">True while it is on.</param>
     /// <param name="level">Its level, 0 to 100 per cent.</param>

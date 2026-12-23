@@ -59,9 +59,20 @@ canvas {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
+  /* they wrap before they reach Ambient at the right */
+  max-width: calc(100% - 104px);
 }
 
-.tools button {
+/* Ambient, at the top right */
+.room {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+}
+
+.tools button,
+.room button {
   min-width: 34px;
   height: 28px;
   padding: 0 8px;
@@ -76,11 +87,13 @@ canvas {
   cursor: pointer;
 }
 
-.tools button:hover {
+.tools button:hover,
+.room button:hover {
   border-color: #6b7482;
 }
 
-.tools button[aria-pressed='true'] {
+.tools button[aria-pressed='true'],
+.room button[aria-pressed='true'] {
   border-color: #ffb020;
   color: #ffb020;
 }

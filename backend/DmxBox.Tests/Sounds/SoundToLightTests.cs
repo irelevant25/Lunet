@@ -198,6 +198,24 @@ public sealed class SoundToLightTests : IDisposable
     }
 
     [Fact]
+    public void TheBeatsOfTheMusicPutTheEffectsOnTheBeatWhileRateIsLit()
+    {
+        // A PAR that a pulse on the beat lights for the first fifth of each beat, half a beat off the kicks: the
+        // music puts it on them (the owner's choice, 2026-12-23).
+        _desk.SetStage(new StagePlan(16, 10, [new StageLight(1, "PAR", 1, "DRGB", null, 2, 2, 0)]));
+        _desk.SetEffect(new Effect(1, "Flash", Effect.IntensityKind, "pulse") { Lights = [1], Beats = 1, Spread = 0, Duty = 20 });
+        Console(Music(1, 1, ""));
+        _desk.SetRate(true, 120);
+        _desk.SetEffectControl(1, "go", 1);
+        _time.Pass(0.25);                                  // half a beat on: the pulse is over
+        Assert.Equal(0, _desk.GetOutput()[0]);
+
+        _capture.Play(Microphone, BeatTrackerTests.Music(120, seconds: 10, kick: 0.5));
+        Assert.Equal(255, _desk.GetOutput()[0]);           // on the kick that was heard last: lit
+        Assert.Equal((true, 120.0), _desk.Rate);
+    }
+
+    [Fact]
     public void TheFirstSoundToLightWhoseTempoCountsSetsTheRate()
     {
         Console(Music(1, 1, "", tempo: false), Music(2, 4, LineIn));

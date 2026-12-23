@@ -143,6 +143,31 @@ public sealed class EffectBeatTests
     }
 
     [Fact]
+    public void ABeatOfTheMusicPutsTheEffectsOnTheBeatWhileRateIsLit()
+    {
+        // The owner's choice, 2026-12-23: the music sets where the beat falls too, as a tap of TEMPO does.
+        _desk.SetRate(true, 120);
+        _desk.SetEffect(Pulse() with { Beats = 4 });
+        _desk.SetEffect(Pulse(2) with { Beats = 1 });
+        _desk.SetEffectControl(1, "go", 1);
+        _desk.SetEffectControl(2, "go", 1);
+        _time.Pass(2.7);                                   // beat 5.4 of the count
+        Assert.Equal(0.35, InCycle(1), 3);
+        Assert.Equal(0.4, InCycle(2), 3);
+
+        // a beat of the music heard 0.05 s after it fell: the count goes to beat 5 there, by the least way round
+        Assert.True(_desk.MusicBeat(0.05));
+        Assert.Equal(0.275, InCycle(1), 3);                // beat 5.1 now: in the second beat of the bar still
+        Assert.Equal(0.1, InCycle(2), 3);
+
+        // with RATE dark the rate keeps its own beat
+        _desk.SetRate(false, 120);
+        _time.Pass(0.2);
+        Assert.False(_desk.MusicBeat(0));
+        Assert.Equal(0.5, InCycle(2), 3);
+    }
+
+    [Fact]
     public void TheLiveBeatsChangeTheRunUntilResetOrKeep()
     {
         _desk.SetEffect(Pulse() with { Beats = 2 });

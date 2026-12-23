@@ -30,6 +30,8 @@ public sealed class LiveEffectTests
 
     private (int Effect, int[] Lights)[] Given() => [.. _desk.LiveEffects.Select(given => (given.Effect, given.Lights))];
 
+    private (int Preset, int[] Lights)[] Held() => [.. _desk.GivenPresets.Select(held => (held.Preset, held.Lights))];
+
     private void Pass(double seconds)
     {
         _time.Pass(seconds);
@@ -275,6 +277,58 @@ public sealed class LiveEffectTests
         Assert.Equal(128, Output(31, 1)[0]);
         Assert.Equal(30, Output(41, 1)[0]);
         Assert.False(_desk.Animating);
+    }
+
+    [Fact]
+    public void APresetOfAColorOrAPositionHoldsItsLightsUntilAnotherReleaseOrClear()
+    {
+        // The buttons of colors and positions light for the lights they hold (the owner's word, 2026-12-23).
+        long before = _desk.GivenPresetsVersion;
+        _desk.GiveLights([3], ConsolePreset.PositionKind, [31, 32], [200, 90], 0, preset: 5);
+        _desk.GiveLights([1], ConsolePreset.ColorKind, [1, 2, 3, 4], [255, 255, 0, 0], 0, preset: 2);
+        Assert.Equal([(2, [1]), (5, [3])], Held());
+        Assert.Equal(Held(), _desk.GetState().GivenPresets.Select(held => (held.Preset, held.Lights)));
+        Assert.NotEqual(before, _desk.GivenPresetsVersion);
+
+        // another position for both heads: the latest holds them; a color does not touch where they point
+        _desk.GiveLights([6, 3], ConsolePreset.PositionKind, [31, 32, 41, 42], [60, 60, 60, 60], 0, preset: 7);
+        Assert.Equal([(2, [1]), (7, [3, 6])], Held());
+
+        // Release hands a light back, Clear all of them; a preset given without a number lights nothing
+        _desk.ReleaseLights([6], 0);
+        Assert.Equal([(2, [1]), (7, [3])], Held());
+        _desk.GiveLights([6], ConsolePreset.PositionKind, [41, 42], [90, 90], 0);
+        Assert.Equal([(2, [1]), (7, [3])], Held());
+        long beforeClear = _desk.GivenPresetsVersion;
+        _desk.Clear();
+        Assert.Empty(Held());
+        Assert.NotEqual(beforeClear, _desk.GivenPresetsVersion);
+    }
+
+    [Fact]
+    public void AHandThatChangesWhatAPresetGaveLetsGoOfItAndDimmingDoesNot()
+    {
+        _desk.GiveLights([1], ConsolePreset.ColorKind, [1, 2, 3, 4], [255, 255, 0, 0], 0, preset: 2);
+        _desk.GiveLights([3, 6], ConsolePreset.PositionKind, [31, 32, 41, 42], [200, 90, 200, 90], 0, preset: 5);
+
+        // the PAR dimmed by hand keeps its red; the same level again changes nothing
+        long before = _desk.GivenPresetsVersion;
+        _desk.SetChannel(1, 100);
+        _desk.SetChannel(2, 255);
+        Assert.Equal([(2, [1]), (5, [3, 6])], Held());
+        Assert.Equal(before, _desk.GivenPresetsVersion);
+
+        // its green raised by hand: it is red no longer
+        _desk.SetChannel(3, 80);
+        Assert.Equal([(5, [3, 6])], Held());
+        Assert.NotEqual(before, _desk.GivenPresetsVersion);
+
+        // a pad moves head 6 (a fade of its faders): it leaves the position; Release still knows the light, and the
+        // hand's move stays, as always
+        _desk.FadeChannels([41, 42], [10, 10], 0);
+        Assert.Equal([(5, [3])], Held());
+        Assert.True(_desk.ReleaseLights([6], 0));
+        Assert.Equal([10, 10], Output(41, 2));
     }
 
     [Fact]

@@ -115,9 +115,11 @@ internal partial class DeskHub
     /// <param name="channels">The channels of those lights that give it, from 1.</param>
     /// <param name="levels">The level of each, 0 to 255.</param>
     /// <param name="seconds">How long the way takes, 0 to 60.</param>
-    public async Task GiveLights(int[] lights, string part, int[] channels, int[] levels, double seconds)
+    /// <param name="preset">The preset that gives it, by its number: its button is lit for these lights (the clock tells
+    /// every page); 0 for none.</param>
+    public async Task GiveLights(int[] lights, string part, int[] channels, int[] levels, double seconds, int preset)
     {
-        if (_desk.GiveLights(lights, part, channels, levels, seconds))
+        if (_desk.GiveLights(lights, part, channels, levels, seconds, preset))
             await Clients.All.LiveEffectsChanged(_desk.LiveEffects);
     }
 

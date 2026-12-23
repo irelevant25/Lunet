@@ -706,6 +706,29 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   resistor between the two grounds are not drawn into boxes 0 to 4; they belong to the next design of a box. The
   clock (T5): a 1 ms timer of Windows while something moves, still 30 ticks a second.
 
+- **Example 9, the presets and the beat (the owner's words, 2026-12-23):** presets stay ("okay then, keep presets and
+  add light up the buttons", after asking whether effects alone would do; a box "on the chosen lights" for the
+  buttons of effects was offered and not taken), and the buttons of colors and positions light as those of effects.
+  "Music sets the beat too": while RATE is lit, the beats of the music put the effects on the beat as the taps of
+  TEMPO do. Example 9 got Beat flash (a masking pulse on the beat, given as a preset), its rig in 3D ("create a 3D
+  scene for that example as well"), and the 3D view an Ambient key ("ambient light on top right as an option").
+  Their reports fixed: Circle drawn in the corner of the map (the heads' Home was 0 and 0, from before homes: they
+  rest at pan 50 and tilt 78 now); beats skipped on the plan at 158 BPM (a held look ends on time now, not at the
+  next message); the console's Stage flashing only by chance (it showed colors twice a second; now as the plan does).
+  "Draw the shape smooth": the map of the Effects view draws a head's path as the effect makes it, to 16 bits, also
+  for 8-bit heads, whose whole steps rippled every shape; what the lights get stays as it was.
+- **Decided here for that (2026-12-23):** a hand that changes what a color or a position gave a light lets go of
+  that preset's lamp, but its dimmer and shutter (D, S) do not count, so dimming keeps it; Stop and Release never
+  light. Ambient raises the room's light to 0.3 and each device keeps it. Example 9's rig: a stage 1 m high, the back
+  truss on towers and the front truss on chains over the hall, both at 4.5 m; the heads standing on the deck, the
+  bars on it tilted 25° up, the blinders on upright trusses beside the stage, the house light at 5 m over the hall.
+  Its positions aimed at spots of that rig, a place for each head (Singer, Drums, Audience high over the hall,
+  Stage left and right; the memories Crossed and Wide; Floor 60 cm in front of each head, as steep as the 95 % limit
+  lets it, since a beam that grazes the deck lit the hall beyond it); Center stays straight up; the parts of songs
+  that point as a position does aimed with it. Its notes no longer say the tilt limits keep beams out of the eyes,
+  which in 3D they do not. Beat flash is a quarter of the beat. The console's Stage holds every light's color, not
+  only those in effects, so a fast sequence flashes no more than 3 times a second there either.
+
 ## Waiting for the owner
 
 Offered or half done, each waiting for their word; ask before building.

@@ -1,4 +1,4 @@
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DeskSettings } from '../../desk/desk-settings';
 import { DeskStore } from '../../desk/desk-store';
@@ -36,7 +36,7 @@ import {
   typeOf,
   wheelColorOf,
 } from '../../fixtures/fixtures';
-import { effectLights, flashesPerSecond } from '../../effects/effect-shapes';
+import { EFFECT_LOOK_MS, HeldLooks, SLOW_LOOK_MS, flashingLights } from '../flash-hold';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { MeasuredWidth } from '../../shared/measured-width';
 import { StagePanel } from '../stage-panel/stage-panel';
@@ -55,12 +55,6 @@ const EDGE_PIXELS = 9;
 
 /** How far a pointer goes before a press beside the lights draws a frame, or a press on one of several chosen moves them, in pixels. */
 const DRAG_PIXELS = 4;
-
-/**
- * A light in a running effect changes its look on the screen at most this often (6 times a second),
- * so that it never flashes more than 3 times a second there, whatever the effect does.
- */
-const EFFECT_LOOK_MS = 167;
 
 /** A place of a light as the plan draws it. */
 interface ShownLight {
@@ -160,6 +154,16 @@ export class StageView {
     if (light) this.chosen.set({ id, index: light.places.length > 0 ? 0 : null });
     if (asked.has('edit') && this.canEdit()) this.editMode.set(true);
     if (asked.has('light') || asked.has('edit')) void inject(Router).navigate([], { queryParams: {}, replaceUrl: true });
+
+    // A look held on the screen changes when its time is up, not at the next message of the desk: the next one may
+    // come too late for a short flash, and a beat was skipped (the owner saw it at 158 BPM, 2026-12-23).
+    effect(() => {
+      this.shown();
+      const next = this.heldLooks.nextChange(performance.now());
+      clearTimeout(this.recheckTimer);
+      if (next !== null) this.recheckTimer = setTimeout(() => this.recheck.update((count) => count + 1), next - performance.now() + 2);
+    });
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.recheckTimer));
   }
 
   /** True while the plan is edited: never while the stack is live. */
@@ -269,32 +273,14 @@ export class StageView {
    * The lights in a running effect that can flash them, with how many times a second it can: the
    * screen must not show more than 3 flashes a second (WCAG 2.3.1), see `shown`.
    */
-  private readonly effectFlashes = computed(() => {
-    const flashing = new Map<number, number>();
-    const plan = this.store.stage();
-    const playbacks = this.store.effectPlaybacks();
-    for (const effect of this.store.effects()) {
-      const playback = playbacks.get(effect.number);
-      if (!playback?.running) continue;
-      const hertz = flashesPerSecond(effect, playback.bpm);
-      if (hertz <= 0) continue;
-      for (const light of effectLights(effect, plan)) flashing.set(light.id, Math.max(hertz, flashing.get(light.id) ?? 0));
-    }
-
-    // the copies the console's presets started run on lights of their own, as fast as their effect: they flashed on the
-    // plan and in 3D at their real rate
-    for (const live of this.store.liveEffects()) {
-      const effect = this.store.effects().find((each) => each.number === live.effect);
-      const hertz = effect ? flashesPerSecond(effect, this.store.bpm()) : 0;
-      if (hertz <= 0) continue;
-      for (const id of live.lights) flashing.set(id, Math.max(hertz, flashing.get(id) ?? 0));
-    }
-    return flashing;
-  });
+  private readonly effectFlashes = computed(() => flashingLights(this.store));
 
   // The look each light in a flashing effect shows, and since when: it changes at most every
   // EFFECT_LOOK_MS, or every second while its effect flashes faster than the screen may.
-  private readonly heldLooks = new Map<number, { look: ReturnType<typeof lookOf>; at: number }>();
+  private readonly heldLooks = new HeldLooks<ReturnType<typeof lookOf>>(sameLook);
+  // a look again when the first held look may change (see the constructor)
+  private readonly recheck = signal(0);
+  private recheckTimer: ReturnType<typeof setTimeout> | undefined;
 
   /** The places of the lights as the plan draws them: every place of every light, in the order of the lights. */
   protected readonly shown = computed<readonly ShownLight[]>(() => {
@@ -304,14 +290,14 @@ export class StageView {
     const flashing = this.effectFlashes();
     this.followWhileFlashing(flashing);
     const now = performance.now();
-    for (const id of this.heldLooks.keys()) if (!flashing.has(id)) this.heldLooks.delete(id);
+    this.heldLooks.keepOnly(flashing);
     return plan.lights.flatMap((light) => {
       if (light.places.length === 0) return [];
       const type = typeOf(plan, light);
       const lookNow = () => lookOf(light, output, type ? { color: wheelColorOf(light, type, output), dark: shutterClosed(light, type, output) } : {});
       const effectHertz = flashing.get(light.id);
       const fast = effectHertz !== undefined && effectHertz > MAX_SHOWN_FLASHES;
-      const look = effectHertz === undefined ? lookNow() : this.heldLook(light.id, now, fast ? 1000 : EFFECT_LOOK_MS, lookNow);
+      const look = effectHertz === undefined ? lookNow() : this.heldLooks.look(light.id, now, fast ? SLOW_LOOK_MS : EFFECT_LOOK_MS, lookNow);
       // A strobe shows while the light gives light: at most three flashes a second on the screen.
       const lit = look.cells.some((cell) => cell.brightness > 0);
       const channelStrobe = lit ? strobeOf(light, type, output) : null;
@@ -384,7 +370,7 @@ export class StageView {
       const lookNow = () => lookOf(light, output, type ? { color: wheelColorOf(light, type, output), dark: shutterClosed(light, type, output) } : {});
       const effectHertz = flashing.get(light.id);
       const fast = effectHertz !== undefined && effectHertz > MAX_SHOWN_FLASHES;
-      const look = effectHertz === undefined ? lookNow() : this.heldLook(light.id, now, fast ? 1000 : EFFECT_LOOK_MS, lookNow);
+      const look = effectHertz === undefined ? lookNow() : this.heldLooks.look(light.id, now, fast ? SLOW_LOOK_MS : EFFECT_LOOK_MS, lookNow);
       const axes = panTiltOf(light, type);
       const position = axes ? positionOf(axes, output) : null;
       live.set(light.id, {
@@ -441,21 +427,12 @@ export class StageView {
     this.select([...keep, ...framed.places.filter((place) => !hasPlace(keep, place))]);
   }
 
-  // The look a light shows: a new one at once, and then for `hold` milliseconds whatever comes in
-  // between. The time starts when the look changes, not every `hold` milliseconds: a short flash
-  // of an effect then always shows, as long as it comes `hold` after the one before.
   // While a light flashes in an effect, the plan is worked out again at every playback message, also one that changes
   // nothing of what goes out (the page keeps such a list as it was): its held look must end on time.
   private followWhileFlashing(flashing: ReadonlyMap<number, number>): void {
-    if (flashing.size > 0) this.store.playback();
-  }
-
-  private heldLook(id: number, now: number, hold: number, lookNow: () => ReturnType<typeof lookOf>): ReturnType<typeof lookOf> {
-    const held = this.heldLooks.get(id);
-    if (held && now - held.at < hold) return held.look;
-    const look = lookNow();
-    if (!held || !sameLook(held.look, look)) this.heldLooks.set(id, { look, at: now });
-    return look;
+    if (flashing.size === 0) return;
+    this.store.playback();
+    this.recheck();
   }
 
   /** What the plan says about itself, for screen readers. */

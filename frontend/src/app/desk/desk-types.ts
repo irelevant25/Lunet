@@ -117,6 +117,8 @@ export interface DeskState {
   pulseInput?: string;
   /** The effects given live to lights chosen on the console (missing from an older desk program: none). */
   liveEffects?: readonly { readonly effect: number; readonly lights: readonly number[] }[];
+  /** The presets of colors and positions that hold lights (missing from an older desk program: none). */
+  givenPresets?: readonly { readonly preset: number; readonly lights: readonly number[] }[];
 }
 
 /** A key of a channel or a memory held for a solo. */

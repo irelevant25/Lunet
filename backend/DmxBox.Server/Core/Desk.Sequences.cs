@@ -298,6 +298,35 @@ internal sealed partial class Desk
         }
     }
 
+    /// <summary>
+    /// A beat of the music whose tempo sets the rate (the Sound to light that leads, while its beats come on its tempo):
+    /// while RATE is lit, every effect on the beat comes into step with it, as with a tap of TEMPO, by the least way
+    /// round, the count of the bar kept. The owner's choice, 2026-12-23 ("Music sets the beat too"): what flashes on the
+    /// beat flashes on the drums without a tap. While RATE is dark the rate keeps its own tempo, and nothing changes.
+    /// </summary>
+    /// <param name="ago">How long ago the beat fell, in seconds (the sound is heard a little after it), 0 to 0.5.</param>
+    /// <returns>True when RATE is lit and the effects were put on the beat.</returns>
+    public bool MusicBeat(double ago)
+    {
+        lock (_lock)
+        {
+            if (!_rateOn)
+                return false;
+
+            double now = Now;
+            double at = now - Math.Clamp(double.IsFinite(ago) ? ago : 0, 0, 0.5);
+            _beatBase = Math.Round(BeatsAt(at));
+            _beatAt = at;
+            foreach (EffectRun run in _runs)
+                ToTheBeat(run, now);
+            foreach (LiveRun live in _liveRuns)
+                ToTheBeat(live.Run, now);
+
+            _outputChanges++;
+            return true;
+        }
+    }
+
     // Call with the lock held. The beats of the tempo counted at "now".
     private double BeatsAt(double now)
     {

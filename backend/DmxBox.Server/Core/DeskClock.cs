@@ -25,6 +25,9 @@ internal sealed class DeskClock : BackgroundService
     private Playback? _sent;
     private long _sentCount;
 
+    // What the presets held when the pages last heard of it (Desk.GivenPresetsVersion).
+    private long _presetsSent;
+
     // When the last round was gone through, on Environment.TickCount64: /api/alive asks whether time passes.
     private long _lastRound = Environment.TickCount64;
 
@@ -77,6 +80,14 @@ internal sealed class DeskClock : BackgroundService
         bool moving = _desk.Animating;
         if (moving || _wasMoving)
             await _everyUi.PlaybackChanged(Lighter(_desk.GetPlayback()));
+
+        // the lights each preset of a color or a position holds, when that changed: a press, a hand, Release, Clear
+        long holds = _desk.GivenPresetsVersion;
+        if (holds != _presetsSent)
+        {
+            _presetsSent = holds;
+            await _everyUi.GivenPresetsChanged(_desk.GivenPresets);
+        }
 
         // while something moves, the rounds come on time (Windows' 1 ms timer); when all stands still, the usual one
         _fine.Set(moving);

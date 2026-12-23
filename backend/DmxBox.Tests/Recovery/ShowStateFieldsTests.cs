@@ -42,7 +42,7 @@ public sealed class ShowStateFieldsTests
         ["_parked"] = "a start option of the PC, put in at the start",
         ["_roles"] = Worked, ["_rigs"] = Worked, ["_lightLooks"] = Worked, ["_partsHeld"] = Worked, ["_partsHeldOf"] = Worked,
         ["_lookCopies"] = Worked, ["_moments"] = Worked,
-        ["_projectChanges"] = ForPages, ["_outputChanges"] = ForPages, ["_outputMoving"] = ForPages, ["_stackChanges"] = ForPages,
+        ["_projectChanges"] = ForPages, ["_presetHolds"] = ForPages, ["_outputChanges"] = ForPages, ["_outputMoving"] = ForPages, ["_stackChanges"] = ForPages,
         ["_moved"] = ForPages, ["_movedAt"] = ForPages, ["_frame"] = ForPages, ["_frameAt"] = ForPages, ["_frameChanges"] = ForPages,
         ["_consoleEdits"] = ForPages, ["_consoleRevision"] = ForPages, ["_stageEdits"] = ForPages, ["_stageRevision"] = ForPages,
         ["_lock"] = Program, ["_hearing"] = Program, ["_time"] = Program, ["_born"] = Program, ["_player"] = Program,

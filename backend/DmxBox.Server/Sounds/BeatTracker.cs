@@ -250,6 +250,9 @@ internal sealed class BeatTracker
     /// <summary>The beats so far.</summary>
     public long Beats { get; private set; }
 
+    /// <summary>When the last beat fell, in seconds of the sound heard (as <see cref="Seconds"/> counts them).</summary>
+    public double LastBeat => _lastBeat;
+
     /// <summary>
     /// The tempo in beats per minute, <see cref="SlowestBpm"/> to <see cref="FastestBpm"/> (6 % beyond while it
     /// stays with the one it had); null until the hits line up on one.

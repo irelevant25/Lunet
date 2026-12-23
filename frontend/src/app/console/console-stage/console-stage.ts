@@ -3,6 +3,7 @@ import {
   DestroyRef,
   ElementRef,
   computed,
+  effect,
   inject,
   input,
   signal,
@@ -15,14 +16,13 @@ import {
   STAGE_FRONT_ROOM,
   STAGE_SIDE_ROOM,
   StageLight,
+  StagePlan,
 } from '../../desk/desk-types';
-import { shutterClosed, typeOf, wheelColorOf } from '../../fixtures/fixtures';
+import { MAX_SHOWN_FLASHES, shutterClosed, typeOf, wheelColorOf } from '../../fixtures/fixtures';
+import { EFFECT_LOOK_MS, HeldLooks, SLOW_LOOK_MS, flashingLights } from '../../stage/flash-hold';
 import { lookOf } from '../../stage/stage-lights';
 import { BeamWay, beamWayOf } from '../../stage/stage-beam';
 import type { ConsoleControl } from '../console';
-
-/** How often the lights show their colors anew, in milliseconds: twice a second, so that nothing flashes faster. */
-const LOOK_EVERY_MS = 500;
 
 /** How far a press beside the lights must move before it draws a frame, in pixels. */
 const DRAG_PIXELS = 4;
@@ -121,8 +121,27 @@ export class ConsoleStage {
     return count === 0 ? 'None chosen' : count === 1 ? '1 light chosen' : `${count} lights chosen`;
   });
 
-  /** The color each light shows, as "r g b", by its number; empty for one that is dark. Anew twice a second. */
-  protected readonly colors = signal<ReadonlyMap<number, string>>(new Map());
+  /**
+   * The color each light shows, as "r g b", by its number; empty for one that is dark. A new color shows at once and
+   * stays at least EFFECT_LOOK_MS, a second in an effect that flashes faster than the screen may: never more than 3
+   * flashes a second, and every flash of a beat at the usual tempos shows (the owner found most of them missing while
+   * the colors came twice a second, 2026-12-23).
+   */
+  protected readonly colors = computed<ReadonlyMap<number, string>>(() => {
+    this.recheck();
+    this.store.playback();   // every message while something moves: a held color ends on time
+    const plan = this.store.stage();
+    const output = this.store.output();
+    const flashing = this.flashing();
+    const now = performance.now();
+    const colors = new Map<number, string>();
+    for (const light of plan.lights) {
+      const hertz = flashing.get(light.id) ?? 0;
+      const hold = hertz > MAX_SHOWN_FLASHES ? SLOW_LOOK_MS : EFFECT_LOOK_MS;
+      colors.set(light.id, this.held.look(light.id, now, hold, () => colorOf(plan, light, output)));
+    }
+    return colors;
+  });
   /**
    * Where each moving head points, as the Stage view draws it, by its number: anew with every change of what goes
    * out, so that a movement shows as it runs. Its color is that of the light, anew twice a second.
@@ -149,11 +168,21 @@ export class ConsoleStage {
     light: number | null;
   } | null = null;
 
+  // The colors held on the screen, and a look again when the first of them may change: the desk sends nothing more
+  // once all stands still.
+  private readonly flashing = computed(() => flashingLights(this.store));
+  private readonly held = new HeldLooks<string>((a, b) => a === b);
+  private readonly recheck = signal(0);
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
   constructor() {
-    const look = () => this.colors.set(this.colorsNow());
-    look();
-    const timer = setInterval(look, LOOK_EVERY_MS);
-    inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    effect(() => {
+      this.colors();
+      const next = this.held.nextChange(performance.now());
+      clearTimeout(this.timer);
+      if (next !== null) this.timer = setTimeout(() => this.recheck.update((count) => count + 1), next - performance.now() + 5);
+    });
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }
 
   /** True when every light of the group is chosen. */
@@ -254,24 +283,19 @@ export class ConsoleStage {
     else this.store.chooseConsoleLights([...chosen, light]);
   }
 
-  // The color of each light from what goes out now: its brightest cell; empty for a dark one or a device.
-  private colorsNow(): Map<number, string> {
-    const plan = this.store.stage();
-    const output = this.store.output();
-    const colors = new Map<number, string>();
-    for (const light of plan.lights) {
-      const type = typeOf(plan, light);
-      const look = lookOf(
-        light,
-        output,
-        type ? { color: wheelColorOf(light, type, output), dark: shutterClosed(light, type, output) } : {},
-      );
-      const brightest = look.cells.reduce<(typeof look.cells)[number] | null>(
-        (best, cell) => (best === null || cell.brightness > best.brightness ? cell : best),
-        null,
-      );
-      colors.set(light.id, brightest && brightest.brightness > 0.02 ? brightest.lens : '');
-    }
-    return colors;
-  }
+}
+
+// The color of a light from what goes out now: its brightest cell; empty for a dark one or a device.
+function colorOf(plan: StagePlan, light: StageLight, output: readonly number[]): string {
+  const type = typeOf(plan, light);
+  const look = lookOf(
+    light,
+    output,
+    type ? { color: wheelColorOf(light, type, output), dark: shutterClosed(light, type, output) } : {},
+  );
+  const brightest = look.cells.reduce<(typeof look.cells)[number] | null>(
+    (best, cell) => (best === null || cell.brightness > best.brightness ? cell : best),
+    null,
+  );
+  return brightest && brightest.brightness > 0.02 ? brightest.lens : '';
 }

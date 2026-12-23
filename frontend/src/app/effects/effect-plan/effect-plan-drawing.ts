@@ -116,10 +116,19 @@ export function roundOf(preview: EffectLightsPreview, plan: StagePlan): PreviewR
     return output;
   });
   const dark = new Array<number>(last).fill(0);
+  const heads = preview.heads ?? [];
   const lights = plan.lights.map((light): PreviewLight => {
     const type = typeOf(plan, light);
     const inEffect = used.has(light.address);
-    const moments = inEffect ? outputs.map((output) => momentOf(light, type, output)) : [momentOf(light, type, dark)];
+    const head = heads.indexOf(light.id);
+    const moments = inEffect
+      ? outputs.map((output, frame) => {
+          const moment = momentOf(light, type, output);
+          // where it points to 16 bits, as the desk program works it out: the map draws the shape, not 8-bit steps
+          const aim = head >= 0 ? preview.aims?.[frame] : undefined;
+          return aim && moment.aim ? { ...moment, aim: { x: (aim[2 * head] ?? 0) / 65535, y: (aim[2 * head + 1] ?? 0) / 65535 } } : moment;
+        })
+      : [momentOf(light, type, dark)];
     return { light, inEffect, moments };
   });
   return { frames, cycles: Math.max(1, preview.cycles || 1), lights };

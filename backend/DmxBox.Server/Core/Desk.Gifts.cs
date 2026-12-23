@@ -15,6 +15,27 @@ internal sealed partial class Desk
     // keeps what stood under the first.
     private readonly Dictionary<(int Light, string Part), Gift> _gifts = [];
 
+    // How often what the presets hold changed (see GivenPresets): the clock tells the pages when it moves on.
+    private long _presetHolds;
+
+    /// <summary>
+    /// The presets of colors and positions that hold lights now, each with those lights: the preset that gave a light
+    /// its color (or where it points) last, until Release, Clear, a project loaded, or a hand that changed what it gave
+    /// (a fader, a key of a matrix, a pad; a light's dimmer and shutter are not its color, so dimming it keeps it). The
+    /// owner's word, 2026-12-23: the buttons of colors and positions light up, as those of effects do.
+    /// </summary>
+    public GivenPresetView[] GivenPresets
+    {
+        get
+        {
+            lock (_lock)
+                return GivenPresetsNow();
+        }
+    }
+
+    /// <summary>A number that changes whenever <see cref="GivenPresets"/> does: the clock compares it.</summary>
+    public long GivenPresetsVersion => Interlocked.Read(ref _presetHolds);
+
     // Lights handed back in a time, gliding from where they were to where the rest has them now; and heads that a cue of
     // the stack points in a time (Step.Move), gliding the same way where the faders and the memories point them.
     private readonly List<Glide> _glides = [];
@@ -48,6 +69,8 @@ internal sealed partial class Desk
                         continue;
 
                     changed = true;
+                    if (gift.Preset != 0)
+                        Interlocked.Increment(ref _presetHolds);
                     foreach ((int index, (byte under, long claim)) in gift.Under)
                     {
                         // a fader moved by hand since is the hand's; one the preset's fade still moves is the preset's
@@ -101,8 +124,9 @@ internal sealed partial class Desk
         }
     }
 
-    // Call with the lock held, before a color or position preset moves the faders: what stands under it, light by light.
-    private void KeepGifts(int[] lights, string part, int[] channels, int[] levels, List<(LiveRun Copy, int Light)> left)
+    // Call with the lock held, before a color or position preset moves the faders: what stands under it, light by light,
+    // and the preset that gives it (0 for none).
+    private void KeepGifts(int[] lights, string part, int[] channels, int[] levels, List<(LiveRun Copy, int Light)> left, int preset)
     {
         var given = new Dictionary<int, byte>();
         for (int at = 0; at < channels.Length; at++)
@@ -127,12 +151,56 @@ internal sealed partial class Desk
             }
 
             gift.Left.AddRange(left.Where(each => each.Light == id).Select(each => each.Copy));
+            if (gift.Preset != preset)
+            {
+                gift.Preset = preset;
+                Interlocked.Increment(ref _presetHolds);
+            }
         }
+    }
+
+    // Call with the lock held. The presets that hold lights, each with its lights, by the preset's number.
+    private GivenPresetView[] GivenPresetsNow()
+    {
+        return
+        [
+            .. _gifts.Where(gift => gift.Value.Preset != 0)
+                .GroupBy(gift => gift.Value.Preset)
+                .OrderBy(group => group.Key)
+                .Select(group => new GivenPresetView(group.Key, [.. group.Select(gift => gift.Key.Light).Distinct().Order()])),
+        ];
+    }
+
+    // Call with the lock held: a hand (a fader, a key of a matrix, a pad) moves a channel fader to this level. A light that
+    // a preset gave another level there has that preset no longer, and its button goes dark for it; Release still hands
+    // the light back. A light's dimmer and its shutter are not its color: dimming a light keeps its color preset.
+    private void LetGoOfPresets(int index, int level)
+    {
+        foreach (((int light, _), Gift gift) in _gifts)
+        {
+            if (gift.Preset == 0 || !gift.Given.TryGetValue(index, out byte given) || given == level || Brightens(light, index))
+                continue;
+
+            gift.Preset = 0;
+            Interlocked.Increment(ref _presetHolds);
+        }
+    }
+
+    // Call with the lock held. True for a channel (from 0) that is the dimmer (D) or the shutter (S) of this light.
+    private bool Brightens(int id, int index)
+    {
+        if (_stage.Lights.FirstOrDefault(light => light.Id == id) is not { } light)
+            return false;
+
+        int at = index - (light.Address - 1);
+        return at >= 0 && at < light.Channels.Length && light.Channels[at] is 'D' or 'S';
     }
 
     // Call with the lock held: Clear, a project loaded. What the presets gave is the faders' now.
     private void ForgetGifts()
     {
+        if (_gifts.Values.Any(gift => gift.Preset != 0))
+            Interlocked.Increment(ref _presetHolds);
         _gifts.Clear();
         _glides.Clear();
     }
@@ -270,9 +338,12 @@ internal sealed partial class Desk
     }
 
     // A preset's gift to one light and part: the channel faders under it, as they stood before it with the stamp of the
-    // fader that held each attribute then; what it gave each; and the copies of effects the light left for it.
+    // fader that held each attribute then; what it gave each; the copies of effects the light left for it; and the preset
+    // that gave it last (0 once a hand changed what it gave, or for none).
     private sealed class Gift
     {
+        public int Preset { get; set; }
+
         public Dictionary<int, (byte Under, long Claim)> Under { get; } = [];
 
         public Dictionary<int, byte> Given { get; } = [];

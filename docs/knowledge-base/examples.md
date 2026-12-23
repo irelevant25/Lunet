@@ -14,7 +14,7 @@ from the simplest to a whole concert:
 | 6 Sounds and cues | 9 | Sounds, and a stack that plays them with the lights, cue by cue. |
 | 7 Cues on the music | 10 | Cues that come by themselves at moments of the music. |
 | 8 A theatre show | 5 | A whole theatre show on the stack, from the house lights to the bows. |
-| 9 A concert | 21 | A concert played live from the Console view, without a stack: presets for the lights chosen on its Stage, moods, songs and sound to light. |
+| 9 A concert | 26 | A concert played live from the Console view, without a stack: presets for the lights chosen on its Stage, moods, songs and sound to light; its rig in 3D, its positions aimed at it. |
 
 Also there: `Example theatre show.asc`, a show file of a theatre console to import, and
 `shortcuts/9 A concert.json`, keyboard shortcuts for example 9's console (an Export file with the Keyboard part

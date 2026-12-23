@@ -294,6 +294,7 @@ internal sealed partial class Desk
                 PulseLevel = _pulseLevel,
                 PulseInput = _pulseInput,
                 LiveEffects = LiveEffectsNow(),
+                GivenPresets = GivenPresetsNow(),
             };
         }
     }

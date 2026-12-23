@@ -109,8 +109,8 @@ lighting software such as QLC+ can use it.
 * **After a crash:** starts again by itself, and the show continues where it stood; a log of the last week
   and a report to send
 * **Stage:** a plan from above and a 3D view with trusses, the lights at their heights and their beams, live
-* **Busking:** presets of colors, positions and effects for the lights chosen on the console; PULSE flashes on
-  the hits of the music; pan and tilt held between limits of each head, which rests at a home of its own
+* **Busking:** presets of colors, positions and effects for the lights chosen on the console, their keys lit for
+  the lights that have them; PULSE flashes on the hits of the music, and its beats keep the effects on the beat; pan and tilt held between limits of each head, which rests at a home of its own
 * **Opens shows from:** ETC, Strand and AVAB consoles (USITT ASCII), QLC+
 * **Lights to choose from:** 653 in the Open Fixture Library, 1,782 in the QLC+ library, and Lunet's own list,
   built in
@@ -294,8 +294,8 @@ color together, and in Edit one shape, size and turn, a copy each, or a move.
 ![The Stage view in 3D: example 3 with its trusses, the heads and pars on the back truss and the LED bars on a truss on the floor](docs/screenshots/stage-3d.png)
 
 The key 3D shows the same stage in 3D: the trusses (on chains, on towers, on the floor or upright on the stage), every
-light at its height in its live color, its beam in the air as haze shows it, its light on the floor. A drag turns the
-view; in Edit a chosen light or truss has handles, as in a 3D program: rings to turn it and point it up or down, and
+light at its height in its live color, its beam in the air as haze shows it, its light on the floor; Ambient puts a soft
+light over the room, to see the rig in the dark. A drag turns the view; in Edit a chosen light or truss has handles, as in a 3D program: rings to turn it and point it up or down, and
 red, green and blue arrows to move it one way only (a light off its truss's line too, held there by a pipe), with a
 slider to make them bigger.
 

@@ -1496,6 +1496,13 @@ export const GUIDES: readonly Guide[] = [
         text: 'The beams in the air, as haze shows them; the light on the floor and the wall stays.',
       },
       {
+        target: 'lm-stage-view lm-stage-3d .room button',
+        side: 'below',
+        distance: 28,
+        title: 'Ambient',
+        text: 'A soft light over the stage and the room, to see the rig in the dark; this device keeps it.',
+      },
+      {
         target: 'lm-stage-view .dimensions',
         frame: true,
         title: '2D, 3D',

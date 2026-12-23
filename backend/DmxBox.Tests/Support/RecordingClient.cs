@@ -158,6 +158,8 @@ internal sealed class RecordingClient : IDeskClient
     /// <inheritdoc />
     public Task LiveEffectsChanged(LiveEffectView[] effects) => throw new NotSupportedException();
 
+    public Task GivenPresetsChanged(GivenPresetView[] presets) => Task.CompletedTask;
+
     /// <inheritdoc />
     public Task AutosaveChanged(AutosaveOptions options) => throw new NotSupportedException();
 

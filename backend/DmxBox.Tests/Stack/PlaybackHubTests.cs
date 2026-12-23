@@ -289,6 +289,27 @@ public sealed class PlaybackHubTests
         Assert.Equal([true, false], fine.Asked);     // all stands still: let go
     }
 
+    [Fact]
+    public async Task DeskClockTellsThePagesWhichLightsThePresetsHoldWhenThatChanges()
+    {
+        var desk = new Desk(new ManualTime());
+        desk.SetStage(Effects.EffectRuleTests.Plan(Effects.EffectRuleTests.Par()));
+        var pages = new Listener();
+        using var clock = new DeskClock(desk, pages, Microsoft.Extensions.Logging.Abstractions.NullLogger<DeskClock>.Instance, new RecordingFineTimer());
+
+        await clock.StepAsync();
+        Assert.Empty(pages.Messages);                        // nothing held, nothing said
+
+        desk.GiveLights([1], ConsolePreset.ColorKind, [1, 2, 3, 4], [255, 255, 0, 0], 0, preset: 3);
+        await clock.StepAsync();
+        await clock.StepAsync();
+        Assert.Equal(["GivenPresetsChanged 3:1"], pages.Messages.Where(message => message.StartsWith("GivenPresets", StringComparison.Ordinal)));
+
+        desk.SetChannel(3, 200);                             // a hand gives it green: red holds it no longer
+        await clock.StepAsync();
+        Assert.Equal("GivenPresetsChanged ", pages.Messages[^1]);
+    }
+
     // Windows' timer as a test sees it: what the clock asked, in order.
     private sealed class RecordingFineTimer : FineTimer
     {
@@ -574,6 +595,9 @@ public sealed class PlaybackHubTests
         public Task PulseChanged(bool on, int level, string input) => throw new NotSupportedException();
 
         public Task LiveEffectsChanged(LiveEffectView[] effects) => throw new NotSupportedException();
+
+        public Task GivenPresetsChanged(GivenPresetView[] presets) =>
+            Note($"GivenPresetsChanged {string.Join(' ', presets.Select(given => $"{given.Preset}:{string.Join(',', given.Lights)}"))}");
 
         public Task AutosaveChanged(AutosaveOptions options) => throw new NotSupportedException();
 

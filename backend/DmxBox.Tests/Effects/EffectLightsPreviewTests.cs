@@ -104,4 +104,30 @@ public sealed class EffectLightsPreviewTests
         Assert.True(pan.Max() > 128 && pan.Min() < 128, "it swings around where the pan points");
         Assert.True(Levels(preview, 63).Distinct().Count() > 1, "the tilt goes round too");
     }
+
+    [Fact]
+    public void TheMapGetsWhereHeadsPointTo16BitsAlsoForAHeadOf8Bits()
+    {
+        // A head of 8 bits (pan 31, tilt 32) draws a circle on the map, not the steps of its levels (the owner's
+        // choice, 2026-12-23: "Draw the shape smooth"); a head with fine channels is read as it is.
+        _desk.SetStage(EffectRuleTests.Plan(EffectRuleTests.Head(3, 31), EffectRuleTests.Spot()));
+        foreach (int channel in new[] { 31, 32, 61, 63 })
+            _desk.SetChannel(channel, 128);
+        var circle = new Effect(1, "Circle", Effect.MovementKind, "circle") { Lights = [3, 5], Size = 25, Spread = 0 };
+
+        EffectLightsPreview preview = _desk.PreviewEffectLights(circle);
+
+        Assert.Equal([3, 5], preview.Heads.Order());
+        Assert.Equal(preview.Frames, preview.Aims.Length);
+        int head = Array.IndexOf(preview.Heads, 3);
+        (double Pan, double Tilt)[] aims = [.. preview.Aims.Select(frame => (frame[2 * head] / 65535.0, frame[(2 * head) + 1] / 65535.0))];
+        double middlePan = aims.Average(aim => aim.Pan), middleTilt = aims.Average(aim => aim.Tilt);
+        double[] radii = [.. aims.Select(aim => Math.Sqrt(Math.Pow(aim.Pan - middlePan, 2) + Math.Pow(aim.Tilt - middleTilt, 2)))];
+        Assert.True(radii.Max() - radii.Min() < 0.002, $"a round circle: its radius from {radii.Min():F4} to {radii.Max():F4}");
+        Assert.Contains(preview.Aims, frame => (frame[2 * head] & 0xFF) != 0);   // between the whole steps of 8 bits
+
+        // its 8-bit levels stay as the light gets them: the coarse part of the aim
+        int[] pan = Levels(preview, 31);
+        Assert.All(Enumerable.Range(0, preview.Frames), frame => Assert.InRange(preview.Aims[frame][2 * head] / 256.0 - pan[frame], -1, 1));
+    }
 }
