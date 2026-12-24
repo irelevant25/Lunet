@@ -111,7 +111,7 @@ button:hover:not(:disabled) {
 }
 
 .hint {
-  max-width: 70ch;
+  /* max-width: 70ch; */
   margin: 2px 0 10px;
   color: var(--legend-dim);
   font-size: 13px;

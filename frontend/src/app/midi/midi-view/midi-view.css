@@ -82,7 +82,7 @@ lm-midi-targets {
 .hint,
 .error,
 .learning {
-  max-width: 80ch;
+  /* max-width: 80ch; */
   margin: 2px 0 10px;
   font-size: 13px;
   line-height: 1.35;

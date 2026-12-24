@@ -16,7 +16,7 @@ h4 {
 }
 
 .hint {
-  max-width: 80ch;
+  /* max-width: 80ch; */
   margin: 2px 0 10px;
   color: var(--legend-dim);
   font-size: 13px;

@@ -21,7 +21,7 @@ h4 {
 .hint,
 .remark,
 .error {
-  max-width: 90ch;
+  /* max-width: 90ch; */
   margin: 2px 0 10px;
   font-size: 13px;
   line-height: 1.35;

@@ -158,7 +158,7 @@ a.report:hover {
 .hint,
 .problem,
 .done {
-  max-width: 70ch;
+  /* max-width: 70ch; */
   margin: 2px 0 10px;
   font-size: 13px;
   line-height: 1.35;

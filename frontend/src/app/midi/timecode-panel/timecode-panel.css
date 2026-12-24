@@ -46,7 +46,7 @@ select {
 }
 
 .hint {
-  max-width: 80ch;
+  /* max-width: 80ch; */
   margin: 8px 0 12px;
   color: var(--legend-dim);
   font-size: 13px;
