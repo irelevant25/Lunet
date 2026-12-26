@@ -21,8 +21,8 @@ PANEL_D = 12.4                     # the panel sockets' holes: 11 to 13.5 mm (pr
 PANEL_Y = 16.0                     # their middles above the floor: the nuts (about 14 mm) inside stay off the floor
 PANEL_XS = {"IN/PC": 33.0, "POWER": 14.0, "OUT": -5.0}   # the label over each socket, and where it is across the
                                                           # front wall (+x the SW1 side), each before its header:
-                                                          # J1 at x 39, J3 at 22, J2 at 5. IN/PC: the computer goes
-                                                          # there (the owner's word, 2026-12-23)
+                                                          # the middle of J1 at x 34, J3's at 17, J2's at 0. IN/PC:
+                                                          # the computer goes there (the owner's word, 2026-12-23)
 
 
 class Printed:

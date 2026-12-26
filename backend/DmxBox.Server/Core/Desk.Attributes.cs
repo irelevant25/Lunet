@@ -39,6 +39,10 @@ internal sealed partial class Desk
     // Call with the lock held. The plan of the project changes, and with it the roles of the channels.
     private void PutStage(StagePlan plan, string by = "")
     {
+        // what Clear took names the lights by their places in the patch: with other lights in it, it is no way back
+        if (_beforeClear is not null && !plan.Lights.Select(light => light.Id).SequenceEqual(_stage.Lights.Select(light => light.Id)))
+            _beforeClear = null;
+
         _stage = plan with { Revision = 0 };   // the count is kept beside it, see StageForPages
         Edited(_stageEdits, ++_stageRevision, by);
         _roles = new PlanRoles(plan);
@@ -57,16 +61,33 @@ internal sealed partial class Desk
         return parts;
     }
 
-    // Call with the lock held. A channel fader was moved: from now on it gives its channel, if that is an attribute.
+    // Call with the lock held. A channel fader was moved: from now on it gives its channel, if that is an attribute, and
+    // the channel is out of a release's way back.
     private void ClaimChannel(int channel)
     {
         _channelClaims[channel - 1] = ++_claims;
+        if (_glides.Count > 0)
+            LeaveReleaseGlides([channel - 1]);
     }
 
     // Call with the lock held. A memory fader left zero: it takes the parts of the lights its memory holds.
     private void ClaimMemory(int memory)
     {
         _memoryClaims[memory - 1] = ++_claims;
+        _pointingLetGo.Remove(memory - 1);
+    }
+
+    // The memories (from 0) that a release with a time for pan and tilt takes down, and the pans and tilts (channel 1 at
+    // 0) they no longer give meanwhile: the heads glide to what is under them while the light fades. Until the memory's
+    // fader is at zero, or takes its lights again.
+    private readonly Dictionary<int, HashSet<int>> _pointingLetGo = [];
+
+    // Call with the lock held.
+    private void LetGoOfPointing(int memory, HashSet<int> channels)
+    {
+        if (!_pointingLetGo.TryGetValue(memory - 1, out HashSet<int>? gone))
+            _pointingLetGo[memory - 1] = gone = [];
+        gone.UnionWith(channels);
     }
 
     // Call with the lock held. What goes out of the channels that give light, as the faders gave
@@ -94,8 +115,8 @@ internal sealed partial class Desk
 
     // Call with the lock held. Puts the attributes of the lights into "output": what the fader
     // that took each part last gives it. The memories in "leftOut" (held with SOLO DOWN) take nothing.
-    // A pan or a tilt with a home of its light that gets 0 (coarse and fine) rests at its home.
-    private void PutAttributes(byte[] output, double now, HashSet<Fader>? leftOut)
+    // A pan or a tilt with a home of its light that gets 0 (coarse and fine) rests at its home; "resting" gets those.
+    private void PutAttributes(byte[] output, double now, HashSet<Fader>? leftOut, HashSet<AxisHome>? resting = null)
     {
         int[][] parts = _roles.AttributeParts;
         for (int at = 0; at < parts.Length; at++)
@@ -112,7 +133,10 @@ internal sealed partial class Desk
         }
 
         foreach (AxisHome home in _roles.AxisHomes)
-            home.Apply(output);
+        {
+            if (home.Apply(output))
+                resting?.Add(home);
+        }
     }
 
     // Call with the lock held. For the UIs: what the running sequences give the attributes, the
@@ -202,7 +226,7 @@ internal sealed partial class Desk
                 continue;
 
             bool[] held = _partsHeld[index] ??= PartsHeldBy(index);
-            if (held[part])
+            if (held[part] && !(_pointingLetGo.TryGetValue(index, out HashSet<int>? gone) && _roles.AttributeParts[part].Any(gone.Contains)))
                 latest = index;
         }
 

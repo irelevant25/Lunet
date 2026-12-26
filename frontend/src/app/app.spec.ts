@@ -6,7 +6,7 @@ import { DeskStore } from './desk/desk-store';
 import { IDLE } from './desk/function-mode';
 import { NOTE_LINE_SEPARATOR } from './desk/notes';
 import { newEffect } from './effects/effect-shapes';
-import { deskPageHelpers, FakeConnection, startDeskPage, step } from './testing/desk-page.testing';
+import { deskPageHelpers, FakeConnection, LIVE, startDeskPage, step } from './testing/desk-page.testing';
 
 describe('the desk page', () => {
   let connection: FakeConnection;
@@ -88,6 +88,30 @@ describe('the desk page', () => {
     const universes = [...page.querySelectorAll('button[aria-label^="Universe "]')];
     expect(universes.map((key) => key.textContent?.trim())).toEqual(['U1', 'U2']);
     expect(universes.filter((key) => !left(key))).toEqual([]);
+  });
+
+  it('after Clear or Go to cue the page asks for nothing again, after a stored memory for its look and the sequences', async () => {
+    const asked = async (changed: unknown): Promise<unknown[]> => {
+      const before = connection.calls.length;
+      connection.emit('DeskChanged', { ...connection.welcome.desk, master: 77 }, changed);
+      await fixture.whenStable();
+      return connection.calls.slice(before).map((call) => [call.method, ...call.args]);
+    };
+    expect(await asked({ memories: [], sequences: false })).toEqual([]);
+    expect(store.master()).toBe(77); // the faders came with it
+
+    connection.looks[3] = Array<number>(512).fill(9);
+    expect(await asked({ memories: [3, 90], sequences: true })).toEqual([
+      ['GetMemoriesOf', [3, 90]],
+      ['GetSequences'],
+      ['GetStack'],
+      ['GetPlayback'],
+    ]);
+    expect(store.memoryLooks()[3]?.[0]).toBe(9);
+    expect(store.memoryLooks()[90]).toBeUndefined(); // emptied
+
+    // a project opened, undo: anything may be another one
+    expect((await asked(null)).length).toBeGreaterThan(8);
   });
 
   it('a key pressed while a cue fades its fader: news of the fade on its way does not set it back, the desk answer counts', async () => {
@@ -686,7 +710,8 @@ describe('the desk page', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyJ', key: 'j', bubbles: true, cancelable: true }));
     expect(store.output()[6]).toBe(0);
     document.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyJ', key: 'j', bubbles: true }));
-    connection.online.set(true);
+    connection.welcome.desk.channels[4] = 40; // the desk holds what the fader set
+    connection.start(); // back, and it asks the desk anew
     await fixture.whenStable();
 
     // A key held while SOLO UP goes dark comes back down; then the keys switch on and off again.
@@ -696,6 +721,69 @@ describe('the desk page', () => {
     expect(button('Solo up').className).toContain('level-1');
     await press(channelKey(5));
     expect(store.channels()[4]).toBe(255);
+  });
+
+  it('while a solo is lit the space bar is GO and no more: it holds no key clicked last, and ends no hold of a finger or of Enter', async () => {
+    const type = (kind: 'keydown' | 'keyup', on: Element, code: string, key: string) =>
+      on.dispatchEvent(new KeyboardEvent(kind, { code, key, bubbles: true, cancelable: true }));
+    const holds = () => connection.calls.filter((call) => call.method === 'HoldSolo').map((call) => call.args);
+    const plays = () => connection.calls.filter((call) => call.method === 'StackPlay').length;
+    connection.emit('PlaybackChanged', { ...connection.playback, stack: { ...LIVE } });
+    await press(button('Solo up'));
+
+    // the key of a channel, of a memory and of the independents, each clicked last
+    const independent = (kind: string) => page.querySelector(`[data-action="ind.${kind}.3"]`)!;
+    const keys = [channelKey(3)!, memoryKey(2), independent('channel'), independent('memory')];
+    for (const key of keys) {
+      type('keydown', key, 'Space', ' ');
+      type('keyup', key, 'Space', ' ');
+    }
+    expect(plays()).toBe(4);
+    expect(holds()).toEqual([]);
+    expect(store.memoryLevels()[1]).toBe(0);
+
+    // Enter is no shortcut: it holds the key, and the space bar plays on beside it
+    for (const [key, kind] of [[keys[0], 'channel'], [keys[2], 'channel'], [keys[3], 'memory']] as const) {
+      const before = holds().length;
+      type('keydown', key, 'Enter', 'Enter');
+      expect(holds().slice(before)).toEqual([[true, kind, 3, true]]);
+      type('keydown', key, 'Space', ' ');
+      type('keyup', key, 'Space', ' ');
+      expect(holds().length).toBe(before + 1);
+      type('keyup', key, 'Enter', 'Enter');
+      expect(holds().slice(before + 1)).toEqual([[true, kind, 3, false]]);
+    }
+    // and so with a finger on it
+    const before = holds().length;
+    keys[0].dispatchEvent(new MouseEvent('pointerdown', { bubbles: true, button: 0 }));
+    type('keydown', keys[0], 'Space', ' ');
+    type('keyup', keys[0], 'Space', ' ');
+    expect(holds().length).toBe(before + 1);
+    keys[0].dispatchEvent(new MouseEvent('pointerup', { bubbles: true, button: 0 }));
+    expect(holds().at(-1)).toEqual([true, 'channel', 3, false]);
+
+    // without its shortcut the space bar holds the key that has the focus, as Enter does
+    TestBed.inject(DeskSettings).setShortcuts({ 'stack.play': '' });
+    type('keydown', keys[0], 'Space', ' ');
+    expect(holds().at(-1)).toEqual([true, 'channel', 3, true]);
+    type('keyup', keys[0], 'Space', ' ');
+    expect(holds().at(-1)).toEqual([true, 'channel', 3, false]);
+  });
+
+  it('a shortcut on a key that moves faders too (Page Down of a presenter as GO) leaves the fader moved last where it is', async () => {
+    connection.emit('PlaybackChanged', { ...connection.playback, stack: { ...LIVE } });
+    TestBed.inject(DeskSettings).setShortcuts({ 'stack.play': 'PageDown' });
+    store.setChannel(5, 100);
+    await fixture.whenStable();
+    const type = (key: string) =>
+      page
+        .querySelector('lm-fader[aria-label="Channel 5 (U1)"]')!
+        .dispatchEvent(new KeyboardEvent('keydown', { code: key, key, bubbles: true, cancelable: true }));
+    type('PageDown');
+    expect(connection.methods()).toContain('StackPlay');
+    expect(store.channels()[4]).toBe(100);
+    type('PageUp'); // no shortcut: it moves the fader, as ever
+    expect(store.channels()[4]).toBe(116);
   });
 
   it('SOLO DOWN: a key held takes only its own fader down; let go, it is back; the two solos exclude each other', async () => {

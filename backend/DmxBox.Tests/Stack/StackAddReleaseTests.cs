@@ -52,10 +52,12 @@ public sealed class StackAddReleaseTests
         int last = Add(Channel(23, 200, down: 0));
         Live();
         _desk.StackPlay();
+        Pass(Desk.DoublePress);
         _desk.StackPlay();
         Pass(0.1);
         AssertLevels(20, 255, 21, 255, 22, 255, 23, 0);
 
+        Pass(Desk.DoublePress);
         _desk.StackPlay();
         Pass(0.6);
         AssertLevels(20, 102, 21, 204, 22, 0, 23, 200);      // 0.6 of 1 s, 0.6 of 3 s, at once
@@ -76,6 +78,7 @@ public sealed class StackAddReleaseTests
         Pass(0.1);
         AssertLevels(45, 255, 46, 255);
 
+        Pass(Desk.DoublePress);
         _desk.StackPlay();
         Pass(1);
         AssertLevels(10, 200, 11, 150, 45, 127, 46, 127);    // one of the release's two seconds, not of the light's nine
@@ -100,6 +103,7 @@ public sealed class StackAddReleaseTests
         int second = Add(Channel(61, 255, down: 1) with { Add = true });
         Live();
         _desk.StackPlay();
+        Pass(Desk.DoublePress);
         _desk.StackPlay();
         Pass(0.1);
         Assert.Equal([scene, first, second], _desk.GetPlayback().Stack.On);
@@ -149,6 +153,7 @@ public sealed class StackAddReleaseTests
         Pass(0.1);
         AssertLevels(70, 255, 71, 255);
 
+        Pass(Desk.DoublePress);
         _desk.StackPlay();                                    // after the last step: the first, alone
         Pass(1);
         AssertLevels(70, 255, 71, 0);
@@ -282,7 +287,7 @@ public sealed class StackAddReleaseTests
     private void Live()
     {
         _desk.SetStackLive(true);
-        Pass(0.1);
+        Pass(Desk.DoublePress);                      // the first GO is no double press
     }
 
     private void Pass(double seconds)

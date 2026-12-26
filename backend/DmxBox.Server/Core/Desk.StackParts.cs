@@ -21,52 +21,35 @@ internal partial class Desk
 
     // A crossfade of the stack, see _crossfade: the faders that take part, each with the level it
     // starts from and the level it goes to, the light they give at the start and at the end, how
-    // long a channel takes on its way up and on its way down, and how long the fade has run at
-    // the last move of the faders.
-    private sealed class Crossfade
+    // long each channel takes on its way, and how long the fade has run at the last move of the faders.
+    private sealed class Crossfade(double start, int channels)
     {
-        public Crossfade(double start, double up, double down, int channels)
-        {
-            Start = start;
-            Up = up;
-            From = new byte[channels];
-            To = new byte[channels];
-            DownOf = new double[channels];
-            Array.Fill(DownOf, down);
-        }
-
         public Dictionary<Fader, (byte From, byte To)> Faders { get; } = [];
 
-        public byte[] From { get; }
+        // Those of them that come up sooner than a channel they light gets where it goes (a cue on top of a longer
+        // fade): they count on their own too, highest wins.
+        public HashSet<Fader> OnTheirOwn { get; } = [];
 
-        public byte[] To { get; }
+        public byte[] From { get; } = new byte[channels];
 
-        // Seconds a channel that falls takes; that of the fader that held it up highest.
-        public double[] DownOf { get; }
+        public byte[] To { get; } = new byte[channels];
 
-        public double Start { get; set; }
+        // Seconds each channel takes: one that rises that of the fader that brings it highest, one that falls that of
+        // the fader that held it up highest (TimeCrossfade).
+        public double[] Seconds { get; } = new double[channels];
 
-        // Seconds a channel that rises takes: the up time of the step that comes.
-        public double Up { get; }
+        public double Start { get; set; } = start;
 
         public double Elapsed { get; set; }
 
         // True once every channel has arrived.
-        public bool Over => Elapsed >= Up && DownOf.All(down => Elapsed >= down);
+        public bool Over => Seconds.All(seconds => Elapsed >= seconds);
 
-        // A channel that rises goes up with the faders that come, one that falls down with those that go.
+        // A channel goes from its level at the start to the one at the end at one pace, in its own time.
         public byte ValueAt(int channel)
         {
-            double from = From[channel], to = To[channel];
-            if (to >= from)
-            {
-                double up = Up <= 0 ? 1 : Math.Clamp(Elapsed / Up, 0, 1);
-                return (byte)Math.Round(from + (to - from) * up);
-            }
-
-            double down = DownOf[channel];
-            double left = down <= 0 ? 0 : 1 - Math.Clamp(Elapsed / down, 0, 1);
-            return (byte)Math.Round(to + (from - to) * left);
+            double done = Seconds[channel] <= 0 ? 1 : Math.Clamp(Elapsed / Seconds[channel], 0, 1);
+            return (byte)Math.Round(From[channel] + ((To[channel] - From[channel]) * done));
         }
     }
 

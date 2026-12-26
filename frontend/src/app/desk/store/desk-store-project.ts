@@ -1,3 +1,4 @@
+import { computed } from '@angular/core';
 import {
   BoxPlan,
   BoxSettingsView,
@@ -192,7 +193,7 @@ export abstract class DeskStoreProject extends DeskStoreStack {
   /**
    * Undo: what the project holds goes back to how it was before its last change. Memories,
    * sequences, the stack, notes and the independent keys count; the faders and Clear do not.
-   * Locked while the stack is live, as every change of what is stored is.
+   * While the stack is live it works for what was changed while it is (Update, the text of a cue, a cue skipped).
    */
   undo(): void {
     this.moveInHistory('Undo', 'Undone');
@@ -203,8 +204,13 @@ export abstract class DeskStoreProject extends DeskStoreStack {
     this.moveInHistory('Redo', 'Redone');
   }
 
+  /** True while the next step of undo waits for the stack to be switched off: it was made before it went live. */
+  readonly undoWaits = computed(() => this.live() && this.history().undoLive !== true);
+  /** The same for redo. */
+  readonly redoWaits = computed(() => this.live() && this.history().redoLive !== true);
+
   protected moveInHistory(method: 'Undo' | 'Redo', done: string): void {
-    if (this.live()) return;
+    if (method === 'Undo' ? this.undoWaits() : this.redoWaits()) return;
     // Fader moves of just before reach the desk first: a memory may be stored again by redo.
     this.flushOutbox();
     this.connection
@@ -399,13 +405,14 @@ export abstract class DeskStoreProject extends DeskStoreStack {
 
   /**
    * The notes as the Notes view wrote them: shown here at once, and kept by the desk program,
-   * which tells the other pages. Rejects with the desk program's message when it refuses them
-   * (while the stack is live, or when they are too long).
+   * which tells the other pages. `projectNumber` is the project they were written for. Rejects with the desk
+   * program's message when it refuses them (while the stack is live, when they are too long, or when another
+   * project was opened meanwhile).
    */
-  async setNotes(notes: string): Promise<void> {
+  async setNotes(notes: string, projectNumber: number): Promise<void> {
     this.notes.set(notes);
     try {
-      await this.connection.invoke('SetNotes', notes);
+      await this.connection.invoke('SetNotes', notes, projectNumber);
     } catch (error) {
       void this.fetchNotes(); // the notes the desk program keeps, in place of those it refused
       throw error;
@@ -438,8 +445,10 @@ export abstract class DeskStoreProject extends DeskStoreStack {
     try {
       this.lan.set((await this.connection.invoke('GetLanAccess')) ?? null);
     } catch {
-      // A desk program from before LAN does not know the question. Then the page has no LAN key.
-      this.lan.set(null);
+      // A desk program from before LAN does not know the question. Then the page has no LAN key. A connection that went
+      // meanwhile says nothing of it: the page still knows whether it is on the PC, and what it says of the lost desk
+      // goes by that.
+      if (this.connection.online()) this.lan.set(null);
     }
   }
 
@@ -526,7 +535,9 @@ export abstract class DeskStoreProject extends DeskStoreStack {
       this.notes.set((await this.connection.invoke('GetNotes')) ?? '');
       this.notesKnown.set(true);
     } catch {
-      // A desk program from before notes. The Notes view says so.
+      // A desk program from before notes. The Notes view says so. A connection that went meanwhile says nothing of the
+      // notes: they stay as they are, also under the hands of someone who writes them, until the whole desk comes again.
+      if (!this.connection.online()) return;
       this.notes.set('');
       this.notesKnown.set(false);
     }

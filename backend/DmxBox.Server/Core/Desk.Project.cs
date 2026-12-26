@@ -3,6 +3,10 @@ namespace DmxBox.Server.Core;
 // The project on the desk: a new one, one loaded, one brought back by undo, and its universes.
 internal partial class Desk
 {
+    // Which project is open, as a number: one more with every project that is opened (New, Load, an import that opens
+    // one, the autosave as Lunet starts). Undo, and an import into the open project, leave it as it is.
+    private int _projectNumber;
+
     /// <summary>
     /// Makes the desk clean for a new project: every channel fader and memory fader down to 0,
     /// every memory empty, an empty stack, no notes under the faders and none of the project, the
@@ -18,6 +22,8 @@ internal partial class Desk
         {
             RequireUnlocked();
             ZeroFaders();
+            _projectNumber++;
+            _beforeClear = null;   // what Clear took from the show before has no place in this one
             Array.Clear(_memories);
             Array.Clear(_sequences);
             _stack.Clear();
@@ -56,6 +62,8 @@ internal partial class Desk
         lock (_lock)
         {
             RequireUnlocked();
+            _projectNumber++;
+            _beforeClear = null;   // what Clear took from the show before has no place in this one
             ClearConsoleRun();
             PutProject(project);
             Array.Clear(_memoryLevels);
@@ -73,22 +81,83 @@ internal partial class Desk
     /// <summary>
     /// Puts back what the project held at an earlier moment, for undo and redo: the looks and
     /// sequences, the stack, the notes, the bindings of the independent keys and the stage plan.
-    /// Unlike loading, the faders stay where they are.
+    /// Unlike loading, the faders stay where they are, but for those Update took ("faders").
     /// </summary>
     /// <param name="project">The project as <see cref="GetProject"/> gave it then.</param>
+    /// <param name="madeLive">True for a change that was made while the stack was live: it can be taken back while it is
+    /// live too, as it changed only what may change then (<see cref="PutBackLive"/>).</param>
+    /// <param name="faders">The channel faders that the change took to zero (Update), by their channel from 1; null for none.</param>
+    /// <param name="fadersUp">True: they go back up, where no hand moved them since; false: down again (redo).</param>
     /// <returns><see cref="ProjectChanges"/> right after the change.</returns>
-    /// <exception cref="DeskException">The stack is live.</exception>
-    public long RestoreProject(ProjectContent project)
+    /// <exception cref="DeskException">The stack is live, and the change was not made while it was.</exception>
+    public long RestoreProject(ProjectContent project, bool madeLive = false, IReadOnlyDictionary<int, byte>? faders = null, bool fadersUp = true)
     {
         RequireWhole(project);
 
         lock (_lock)
         {
-            RequireUnlocked();
-            PutProject(project);
+            if (_live && madeLive)
+            {
+                PutBackLive(project);
+            }
+            else
+            {
+                RequireUnlocked();
+                PutProject(project);
+            }
+
+            foreach ((int channel, byte level) in faders ?? new Dictionary<int, byte>())
+            {
+                (byte from, byte to) = fadersUp ? ((byte)0, level) : (level, (byte)0);
+                if (_channels[channel - 1] != from)
+                    continue;
+
+                _channels[channel - 1] = to;
+                _movedByShow[channel - 1] = false;
+                ClaimChannel(channel);
+            }
+
             CountLookChange();
+            _outputChanges++;
             return _projectChanges;
         }
+    }
+
+    // Call with the lock held, while the stack is live: the project as it was before a change that was made while it was
+    // live. Such a change touches only what may change then: the look Update stores into, a cue's marks (Disabled, Muted,
+    // its moment, its text), how a sound sounds, and the wiring (the boxes, the outputs, the inputs). The rest is as it
+    // is, and the stack goes on: putting the whole project in place, as Undo does otherwise, would take its cues away.
+    private void PutBackLive(ProjectContent project)
+    {
+        PutWiring(project);
+        for (int index = 0; index < MemoryCount; index++)
+        {
+            if (project.Looks[index] is { } look && _memories[index] is { } now && !now.AsSpan(0, Math.Min(look.Length, Channels)).SequenceEqual(look.AsSpan(0, Math.Min(look.Length, Channels))))
+                _memories[index] = Widened(look);
+        }
+
+        for (int index = 0; index < _stack.Count && index < project.Stack.Length; index++)
+        {
+            Step was = project.Stack[index].Step;
+            _stack[index].Step = _stack[index].Step with { Disabled = was.Disabled, Muted = was.Muted, At = was.At, Text = was.Text };
+        }
+
+        MarkUnheardSounds();
+        foreach (Sound sound in project.Sounds.OfType<Sound>())
+        {
+            if (_sounds[sound.Number - 1] is { } now && now != sound && OnlySoundOfItChanges(now, sound))
+                SetSound(sound);
+        }
+    }
+
+    // Call with the lock held. The boxes, the outputs and the inputs of a project take the place of the desk's.
+    private void PutWiring(ProjectContent project)
+    {
+        _boxes = project.Boxes;
+        _outputs = project.Outputs;
+        _inputs = project.Inputs;
+        foreach (int universe in _inputLevels.Keys.Where(universe => !_inputs.Any(input => input.Universe == universe)).ToList())
+            _inputLevels.Remove(universe);   // what an input that is gone gave
     }
 
     /// <summary>
@@ -155,11 +224,7 @@ internal partial class Desk
     {
         _partsHeldOf = null;   // other looks and sequences: the parts of the lights they hold are worked out anew
         _universes = project.Universes;
-        _boxes = project.Boxes;
-        _outputs = project.Outputs;
-        _inputs = project.Inputs;
-        foreach (int universe in _inputLevels.Keys.Where(universe => !_inputs.Any(input => input.Universe == universe)).ToList())
-            _inputLevels.Remove(universe);   // what an input of the project before gave
+        PutWiring(project);
         PutStage(project.Stage ?? StagePlan.Empty);
         _stagePicture = project.Stage is null ? null : project.StagePicture;
         PutConsole(project.Console ?? ConsolePlan.Empty);

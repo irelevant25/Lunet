@@ -62,6 +62,8 @@ internal static class ProjectZip
                 stream.Flush(flushToDisk: true);   // on the disk for sure, before the old file goes
             }
 
+            DiskRoom.RequireLeft(Path.GetDirectoryName(path) ?? ".", "the project");
+
             MoveInPlace(temporary, path, keepOldAs);
         }
         catch
@@ -202,6 +204,13 @@ internal static class ProjectZip
             }
         }
 
-        return old?.GetEntry($"{SoundPack.SoundsFolder}/{file}")?.Open();
+        try
+        {
+            return old?.GetEntry($"{SoundPack.SoundsFolder}/{file}")?.Open();
+        }
+        catch (InvalidDataException)
+        {
+            return null;   // damaged in the old file: missing, as one there is none of; every Save failed on it before
+        }
     }
 }

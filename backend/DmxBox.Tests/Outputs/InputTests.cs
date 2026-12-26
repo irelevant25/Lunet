@@ -59,6 +59,30 @@ public sealed class InputTests
         Assert.Equal([77, 88, 0, 99], Out(4));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AHeadThatOnlyRestsAtItsHomeGoesWhereTheOtherConsolePointsIt(bool swapped)
+    {
+        // a home is where a head stands while nothing points it, and no value of the desk's that could win: another
+        // console could not point such a head below it
+        _desk.SetStage(new StagePlan(16, 10, [new StageLight(1, "Head", 1, "PTD", null, 4, 4, 0) { HomePan = 50, HomeTilt = 25, SwapPanTilt = swapped }]));
+        _desk.SetInputs([new InputPlan(InputPlan.Sacn, 1, 1)]);
+        Assert.Equal(swapped ? [64, 128, 0] : [128, 64, 0], Out(3));   // nobody points it: at home
+
+        _desk.SetInputLevels(1, Levels(10, 20, 200));
+        Assert.Equal([10, 20, 200], Out(3));                           // below its home
+
+        _desk.SetInputLevels(1, Levels(10, 0, 200));
+        Assert.Equal([10, swapped ? 128 : 64, 200], Out(3));           // an axis it sends nothing for stays at home
+
+        _desk.SetChannel(1, 90);                                       // the desk's own hand points the pan: highest wins there
+        _desk.SetInputLevels(1, Levels(10, 20, 200));
+        Assert.Equal(swapped ? [10, 90, 200] : [90, 20, 200], Out(3));
+        _desk.SetInputLevels(1, null);
+        Assert.Equal(swapped ? [64, 90, 0] : [90, 64, 0], Out(3));
+    }
+
     [Fact]
     public void LoadingAProjectLetsGoOfWhatAnInputOfTheProjectBeforeGave()
     {
@@ -271,8 +295,13 @@ public sealed class InputTests
         await Wait.UntilAsync(() => _desk.GetOutput()[5] == 0, "The sender that stopped was not let go.");
         Assert.Equal([200, 50, 0, 91], Out(4));
 
+        // an Art-Net console may repeat a look that stands still every 4 s only, more or less: it is not let go between two
+        now += TimeSpan.FromSeconds(4.5);
+        inputs.Round();
+        Assert.Equal([200, 10, 0, 0], Out(4));
+
         // the senders that went quiet too long are let go: the desk's own light alone; who sent last stays shown
-        now += InputNetwork.ArtNetLoss + TimeSpan.FromSeconds(1);
+        now += InputNetwork.ArtNetLoss;
         inputs.Round();
         Assert.Equal([100, 0, 0, 0], Out(4));
         Assert.Equal(new InputView(new InputPlan(InputPlan.Sacn, 7, 1), false, "House (127.0.0.1)", null), inputs.Inputs[1]);

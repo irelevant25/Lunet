@@ -14,8 +14,9 @@ namespace DmxBox.Server.Core;
 /// </para>
 /// <para>
 /// One history for the whole desk, whichever UI made a change. Loading a project, a new one and
-/// an import start an empty history. While the stack is live, nothing that is stored can change,
-/// so undo and redo are refused then, as the desk refuses the changes themselves.
+/// an import start an empty history. While the stack is live, only a few things that are stored can change
+/// (Update, a cue's marks and text, how a sound sounds, the outputs, the boxes and the inputs), and only a step that
+/// was made while it was live can be taken back or made again then; the others are refused, as the changes are.
 /// </para>
 /// <para>Thread-safe: the changes, undo and redo take turns.</para>
 /// </remarks>
@@ -78,7 +79,7 @@ internal sealed class UndoHistory
         try
         {
             (ProjectContent before, long changes) = _desk.GetProject();
-            return new Scope(this, new Entry(before, what, kind, _time.GetTimestamp()), changes);
+            return new Scope(this, new Entry(before, what, kind, _time.GetTimestamp()) { MadeLive = _desk.StackIsLive }, changes);
         }
         catch
         {
@@ -89,14 +90,14 @@ internal sealed class UndoHistory
 
     /// <summary>Goes back one step: the project is as it was before the last change.</summary>
     /// <returns>What was undone, like "storing memory 5".</returns>
-    /// <exception cref="DeskException">There is nothing to undo, or the stack is live.</exception>
+    /// <exception cref="DeskException">There is nothing to undo, or the stack is live and the change was made before that.</exception>
     public string Undo()
     {
         lock (_lock)
         {
             Entry back = _undo.Last?.Value ?? throw new DeskException("There is nothing to undo.");
             (ProjectContent now, _) = _desk.GetProject();
-            _desk.RestoreProject(back.Content);   // refused while the stack is live, before anything changed
+            _desk.RestoreProject(back.Content, back.MadeLive, back.Faders, fadersUp: true);   // refused before anything changed
             _undo.RemoveLast();
             _redo.Push(back with { Content = now });
             return back.What;
@@ -105,7 +106,7 @@ internal sealed class UndoHistory
 
     /// <summary>Goes forward one step again, after undo: the change is made again.</summary>
     /// <returns>What was redone, like "storing memory 5".</returns>
-    /// <exception cref="DeskException">There is nothing to redo, or the stack is live.</exception>
+    /// <exception cref="DeskException">There is nothing to redo, or the stack is live and the change was made before that.</exception>
     public string Redo()
     {
         lock (_lock)
@@ -114,7 +115,7 @@ internal sealed class UndoHistory
                 throw new DeskException("There is nothing to redo.");
 
             (ProjectContent now, _) = _desk.GetProject();
-            _desk.RestoreProject(forward.Content);
+            _desk.RestoreProject(forward.Content, forward.MadeLive, forward.Faders, fadersUp: false);
             _redo.Pop();
             _undo.AddLast(forward with { Content = now, Kind = null, At = 0 });
             return forward.What;
@@ -166,7 +167,9 @@ internal sealed class UndoHistory
     // Call with the lock held.
     private HistoryState CurrentState()
     {
-        return new HistoryState(_undo.Last?.Value.What, _redo.TryPeek(out Entry? next) ? next.What : null);
+        Entry? back = _undo.Last?.Value;
+        _redo.TryPeek(out Entry? forward);
+        return new HistoryState(back?.What, forward?.What) { UndoLive = back?.MadeLive == true, RedoLive = forward?.MadeLive == true };
     }
 
     // Call with the lock held, at the end of a change. A change that changed nothing leaves no step.
@@ -193,14 +196,21 @@ internal sealed class UndoHistory
     }
 
     /// <summary>A step of the history: the project as it was before a change, and what the change did.</summary>
-    internal sealed record Entry(ProjectContent Content, string What, string? Kind, long At);
+    internal sealed record Entry(ProjectContent Content, string What, string? Kind, long At)
+    {
+        /// <summary>The stack was live as the change was made: it can be taken back while it is live too.</summary>
+        public bool MadeLive { get; init; }
+
+        /// <summary>The channel faders the change took to zero (Update), by their channel; null for none.</summary>
+        public IReadOnlyDictionary<int, byte>? Faders { get; init; }
+    }
 
     /// <summary>The time of a change of the project; see <see cref="Change"/>.</summary>
     public sealed class Scope : IDisposable
     {
         private readonly UndoHistory _history;
-        private readonly Entry _entry;
         private readonly long _changesBefore;
+        private Entry _entry;
         private bool _done;
 
         internal Scope(UndoHistory history, Entry entry, long changesBefore)
@@ -208,6 +218,13 @@ internal sealed class UndoHistory
             _history = history;
             _entry = entry;
             _changesBefore = changesBefore;
+        }
+
+        /// <summary>The channel faders the change took to zero, which undo puts back (Update).</summary>
+        /// <param name="faders">Each channel, from 1, with the level its fader had.</param>
+        public void Took(IReadOnlyDictionary<int, byte> faders)
+        {
+            _entry = _entry with { Faders = faders };
         }
 
         /// <summary>Ends the change: a step of the history if the project changed.</summary>
@@ -233,4 +250,13 @@ internal sealed class UndoHistory
 /// <param name="Undo">What undo takes back, like "storing memory 5"; null when there is nothing to undo.</param>
 /// <param name="Redo">What redo makes again; null when there is nothing to redo.</param>
 /// <remarks>Public only because <see cref="IDeskClient"/> has to be.</remarks>
-public sealed record HistoryState(string? Undo, string? Redo);
+public sealed record HistoryState(string? Undo, string? Redo)
+{
+    /// <summary>True when undo works while the stack is live too: the change was made while it was. Sent only when true.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool UndoLive { get; init; }
+
+    /// <summary>True when redo works while the stack is live too. Sent only when true.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RedoLive { get; init; }
+}

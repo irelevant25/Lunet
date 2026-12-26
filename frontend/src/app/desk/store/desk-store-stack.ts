@@ -347,7 +347,8 @@ export abstract class DeskStoreStack extends DeskStoreSolo {
   /**
    * Changes a step of the stack. A step without `add` adds no more, one without `continue` plays on
    * no more, one without `muted` is heard again, one without `move` lets its heads jump again: the desk
-   * sends them only when they are set.
+   * sends them only when they are set. A step the desk refuses (With on a cue with a moment of a sound) goes back to
+   * what the desk has, its boxes too.
    */
   updateStackStep(id: number, step: TimedStep): void {
     this.stack.update((stack) => ({
@@ -357,7 +358,10 @@ export abstract class DeskStoreStack extends DeskStoreSolo {
           : old,
       ),
     }));
-    this.run('UpdateStackStep', id, step);
+    this.connection.invoke('UpdateStackStep', id, step).catch((error: Error) => {
+      this.say(error.message);
+      void this.fetchSequencesAndStack();
+    });
   }
 
   /**

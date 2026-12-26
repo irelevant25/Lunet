@@ -166,15 +166,18 @@ export class SoundEditor {
   }
 
   /**
-   * Another file in place of the sound's: it goes to the desk program, and the sound takes it and its
-   * name, as a new sound does, with what else it has. Where it starts and ends stays as far as the new
-   * file is long enough.
+   * Another file in place of the sound's: it goes to the desk program, and the sound it was sent for
+   * takes it and its name, as a new sound does, with what else it has, whichever sound is chosen by
+   * then. Where it starts and ends stays as far as the new file is long enough. When that sound is gone
+   * meanwhile, or another one has its number (another project was loaded), or the stack went live, the
+   * file is left out, and the page says so.
    */
   protected async onFile(event: Event): Promise<void> {
     const field = event.target as HTMLInputElement;
     const file = field.files?.[0];
     field.value = '';
     if (!file || this.locked()) return;
+    const { number, hash } = this.sound();
     this.sending.set(true);
     try {
       const info = await uploadSoundFile(file);
@@ -182,10 +185,18 @@ export class SoundEditor {
         this.store.tell(info);
         return;
       }
-      const sound = this.sound();
+      const sound = this.store.soundsByNumber().get(number);
+      if (this.locked() || !sound || sound.hash !== hash) {
+        const why = this.locked()
+          ? 'The stack is live'
+          : `Sound ${number} ${sound ? 'has another file now' : 'is gone'}`;
+        this.store.tell(`${why}: ${file.name} was left out.`);
+        return;
+      }
       const fits =
         info.seconds <= 0 || ((sound.end ?? 0) <= info.seconds && sound.start < info.seconds);
-      this.update({
+      this.store.setSound({
+        ...sound,
         name: soundNameOf(info.name),
         file: info.name,
         hash: info.hash,

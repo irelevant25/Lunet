@@ -309,8 +309,7 @@ internal sealed class BoxNetwork : BackgroundService
 
     /// <summary>
     /// True for an address on the USB cable of a box: 192.168.7.x, the network of the box with the
-    /// Pico, or 10.1.n.x, the network of the box with the number n on its switch. A broadcast or a
-    /// multicast of the outputs never goes out there.
+    /// Pico, or 10.1.n.x, the network of the box with the number n on its switch.
     /// </summary>
     /// <param name="address">An IPv4 address, of this PC or of another device.</param>
     internal static bool IsBoxCable(IPAddress address)
@@ -318,6 +317,18 @@ internal sealed class BoxNetwork : BackgroundService
         byte[] bytes = ThisPc.Plain(address).GetAddressBytes();
         return bytes.Length == 4
             && ((bytes[0] == NetworkA && bytes[1] == NetworkB) || (bytes[0] == 192 && bytes[1] == 168 && bytes[2] == 7));
+    }
+
+    /// <summary>
+    /// True for the network of a box's USB cable, where no broadcast and no multicast of the outputs ever goes out: an
+    /// address of the boxes' ranges, the second one of its network, as every box gives its computer, and no router, which
+    /// a box never names. A venue's own network may lie in the same range (10.1.10.0/24 is a usual one): it was passed
+    /// over, and an Art-Net broadcast had no network to go out on.
+    /// </summary>
+    /// <param name="network">A network of this PC.</param>
+    internal static bool IsBoxCable(PcNetwork network)
+    {
+        return IsBoxCable(network.Address) && !network.Router && ThisPc.Plain(network.Address).GetAddressBytes()[3] == 2;
     }
 
     /// <summary>

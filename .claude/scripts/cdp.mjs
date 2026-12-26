@@ -42,15 +42,32 @@ function browserPath() {
 /**
  * A headless browser with a page of the given size. `profile` names its user folder in the scratch folder, so
  * that its settings (localStorage) are its own. Returns send, run, shot, middle, click, drag and close.
+ *
+ * It starts without extensions: programs on a PC install theirs for every profile, a new one too, and their pages
+ * and changes would get in front of the page under test, or into a picture of it.
  */
 export async function openBrowser(profile, width = 1600, height = 900, port = 9431) {
   mkdirSync(join(scratch, 'shots'), { recursive: true });
-  const browser = spawn(browserPath(), ['--headless=new', '--disable-gpu', `--remote-debugging-port=${port}`, `--user-data-dir=${join(scratch, 'profiles', profile)}`, `--window-size=${width},${height}`, 'about:blank'], { stdio: 'ignore' });
+  const browser = spawn(
+    browserPath(),
+    [
+      '--headless=new',
+      '--disable-gpu',
+      '--disable-extensions',
+      '--no-first-run',
+      '--no-default-browser-check',
+      `--remote-debugging-port=${port}`,
+      `--user-data-dir=${join(scratch, 'profiles', profile)}`,
+      `--window-size=${width},${height}`,
+      'about:blank',
+    ],
+    { stdio: 'ignore' },
+  );
   let target;
   for (let round = 0; round < 60 && !target; round++) {
     await sleep(200);
     try {
-      target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((item) => item.type === 'page');
+      target = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((item) => item.type === 'page' && item.url === 'about:blank');
     } catch {
       /* not up yet */
     }

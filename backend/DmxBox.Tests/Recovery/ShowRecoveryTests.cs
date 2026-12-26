@@ -54,6 +54,7 @@ public sealed class ShowRecoveryTests : IDisposable
         run.Desk.AddStackStep(ChannelStep(2));
         run.Projects.Save("Show");
         run.Desk.SetStackLive(true);
+        run.Time.Pass(Desk.DoublePress);
         run.Desk.StackPlay();
         run.Desk.Tick();
         run.Desk.SetChannel(7, 99);

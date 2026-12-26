@@ -190,6 +190,8 @@ internal partial class Desk
             {
                 if (_channelClaims[index] > 0)
                     state.ChannelClaims[index + 1] = _channelClaims[index];
+                if (_movedByShow[index])
+                    state.MovedByShow.Add(index + 1);
             }
 
             for (int index = 0; index < MemoryCount; index++)
@@ -231,12 +233,11 @@ internal partial class Desk
                 Crossfade = _crossfade is { } cross
                     ? new CrossfadeState(
                         cross.Start,
-                        cross.Up,
                         cross.Elapsed,
-                        [.. cross.Faders.Select(entry => new CrossfadeFaderState(StateOf(entry.Key), entry.Value.From, entry.Value.To))],
+                        [.. cross.Faders.Select(entry => new CrossfadeFaderState(StateOf(entry.Key), entry.Value.From, entry.Value.To, cross.OnTheirOwn.Contains(entry.Key)))],
                         Convert.ToBase64String(cross.From),
                         Convert.ToBase64String(cross.To),
-                        [.. cross.DownOf])
+                        [.. cross.Seconds])
                     : null,
             };
 
@@ -244,14 +245,14 @@ internal partial class Desk
 
             // what the console's presets gave live: the copies of effects they started, the colors and positions with
             // what stood under them, the fades of faders on their way (the review's F4: Continue lost all of it)
-            state.LiveRuns = [.. _liveRuns.Select(live => new LiveRunState(live.Effect, live.Kind, [.. live.Lights], live.Ending, StateOf(live.Effect, live.Run)))];
+            state.LiveRuns = [.. _liveRuns.Select(live => new LiveRunState(live.Effect, live.Kind, PlacesOf(live.Lights), live.Ending, StateOf(live.Effect, live.Run)))];
             state.Gifts =
             [
                 .. _gifts.Select(gift => new GiftState(
-                    gift.Key.Light,
+                    PlaceOf(gift.Key.Light),
                     gift.Key.Part,
                     [.. gift.Value.Under.Select(under => new GiftChannelState(
-                        under.Key + 1, under.Value.Under, under.Value.Claim, gift.Value.Given.TryGetValue(under.Key, out byte given) ? given : null))],
+                        under.Key + 1, under.Value.Under, under.Value.Claim, gift.Value.Given.TryGetValue(under.Key, out byte given) ? given : null, under.Value.ByShow))],
                     [.. gift.Value.Left.Select(left => _liveRuns.IndexOf(left))],
                     gift.Value.Preset)),
             ];
@@ -273,21 +274,37 @@ internal partial class Desk
         }
     }
 
-    // How an effect, or a copy of one, plays: for the kept state.
-    private static EffectRunState StateOf(int number, EffectRun run)
+    // Call with the lock held. A light in the kept state: its place in the patch, counted from 1, as the project file names
+    // it; 0 for one that is gone. The numbers lights have while the program runs are given anew when a project is opened:
+    // by them, Continue gave a preset's effect to the light after the one meant once a light had been taken out.
+    private int PlaceOf(int light)
+    {
+        return Array.FindIndex(_stage.Lights, each => each.Id == light) + 1;
+    }
+
+    private int[] PlacesOf(IEnumerable<int> lights) => [.. lights.Select(PlaceOf).Where(place => place > 0)];
+
+    // Call with the lock held. The lights at these places of the patch that is open now, by their numbers.
+    private int[] LightsAt(IEnumerable<int> places)
+    {
+        return [.. places.Where(place => place >= 1 && place <= _stage.Lights.Length).Select(place => _stage.Lights[place - 1].Id).Distinct()];
+    }
+
+    // Call with the lock held. How an effect, or a copy of one, plays: for the kept state.
+    private EffectRunState StateOf(int number, EffectRun run)
     {
         return new EffectRunState(
             number, run.Running, run.Level, run.Moving, run.MoveFrom, run.MoveTo, run.MoveStart, run.MoveTime,
             run.Speed, run.Size, run.Spread, run.PhaseBase, run.PhaseAt, run.Claim, run.Beats)
         {
             StartPhase = run.StartPhase,
-            PositionGiven = run.PositionGiven is { Count: > 0 } moved ? [.. moved.Order()] : null,
-            ColorGiven = run.ColorGiven is { Count: > 0 } colored ? [.. colored.Order()] : null,
+            PositionGiven = run.PositionGiven is { Count: > 0 } moved ? [.. PlacesOf(moved).Order()] : null,
+            ColorGiven = run.ColorGiven is { Count: > 0 } colored ? [.. PlacesOf(colored).Order()] : null,
         };
     }
 
     // How an effect, or a copy of one, played: back on its run, its times moved on by the gap.
-    private static void PutRun(EffectRun run, EffectRunState kept, double gap)
+    private void PutRun(EffectRun run, EffectRunState kept, double gap)
     {
         run.Running = kept.Running;
         run.Level = kept.Level;
@@ -304,8 +321,8 @@ internal partial class Desk
         run.PhaseAt = kept.PhaseAt + gap;
         run.Claim = kept.Claim;
         run.StartPhase = kept.StartPhase;
-        run.PositionGiven = kept.PositionGiven is { Length: > 0 } moved ? [.. moved] : null;
-        run.ColorGiven = kept.ColorGiven is { Length: > 0 } colored ? [.. colored] : null;
+        run.PositionGiven = kept.PositionGiven is { Length: > 0 } moved ? [.. LightsAt(moved)] : null;
+        run.ColorGiven = kept.ColorGiven is { Length: > 0 } colored ? [.. LightsAt(colored)] : null;
     }
 
     /// <summary>
@@ -318,33 +335,32 @@ internal partial class Desk
     /// </summary>
     /// <param name="state">The state the desk program kept.</param>
     /// <param name="soundFade">Seconds the sounds take to come in, 0 for at once, or <see cref="StartOptions.SoundsOff"/>.</param>
-    public void RestoreShowState(ShowState state, double soundFade)
+    /// <param name="onlyCleared">True for <see cref="PutBackCleared"/>: only what <see cref="Clear"/> takes away comes back;
+    /// what it leaves alone (the master, Black out, the volume, the rate, PULSE, the clocks) stays as it is now.</param>
+    public void RestoreShowState(ShowState state, double soundFade, bool onlyCleared = false)
     {
         lock (_lock)
         {
             double now = Now;
             double gap = now - state.Now;
+            bool live = _live;
             ZeroFaders();
             StopStack();
             _heard.Clear();
-            _learning = false;
+            if (!onlyCleared)
+            {
+                _learning = false;
+                RestoreSettings(state);
+            }
 
-            // the faders, the master, blackout and the rate
+            // the faders
             int channels = Channels;
             byte[] levels = FromBase64(state.Channels);
             levels.AsSpan(0, Math.Min(levels.Length, channels)).CopyTo(_channels);
             byte[] memoryLevels = FromBase64(state.MemoryLevels);
             memoryLevels.AsSpan(0, Math.Min(memoryLevels.Length, MemoryCount)).CopyTo(_memoryLevels);
-            _master = (byte)Math.Clamp(state.Master, 0, MaxLevel);
-            _blackout = state.Blackout;
-            _blackoutAt = double.NegativeInfinity;   // as it was, not on its way
-            _bpm = Math.Clamp(state.Bpm, MinBpm, MaxBpm);
-            _rateOn = state.RateOn;
-            _soundDecibels = Math.Clamp(state.SoundDecibels, Sound.MinDecibels, Sound.MaxDecibels);
-            _soundMute = state.SoundMute;
-            _player.SetMaster(Sound.GainOf(_soundDecibels), _soundMute);
-            _pulseOn = state.PulseOn;
-            _pulseLevel = Math.Clamp(state.PulseLevel, 0, MaxPulseLevel);
+            foreach (int channel in state.MovedByShow.Where(channel => channel >= 1 && channel <= channels))
+                _movedByShow[channel - 1] = true;
 
             // which fader took the attributes of the lights last
             Array.Clear(_channelClaims);
@@ -384,18 +400,42 @@ internal partial class Desk
                     : null;
 
             RestoreSounds(state, gap, soundFade, now);
-            RestoreStack(state.Stack, gap);
+            if (!onlyCleared || live)
+                RestoreStack(state.Stack, gap);
+            _live = onlyCleared ? live : _live;
 
             // the console: its clocks run on from where they stood, its beat buttons stay lit
-            foreach (ClockState clock in state.Clocks.Where(clock => CountingClock(clock.Id) is not null))
-                _clocks[clock.Id] = new ClockRun(clock.Start + gap, clock.Paused);
-            foreach (int beat in state.BeatsLit.Where(beat => _console.Find(beat) is ({ Kind: ConsoleControl.ButtonKind, Mode: ConsoleControl.Beat }, _)))
-                _beatsLit.Add(beat);
+            if (!onlyCleared)
+                RestoreConsole(state, gap);
 
             ForgetMoved();
             _outputChanges++;
             _stackChanges++;
         }
+    }
+
+    // Call with the lock held. The master, Black out, the rate, the volume and PULSE as they were.
+    private void RestoreSettings(ShowState state)
+    {
+        _master = (byte)Math.Clamp(state.Master, 0, MaxLevel);
+        _blackout = state.Blackout;
+        _blackoutAt = double.NegativeInfinity;   // as it was, not on its way
+        _bpm = Math.Clamp(state.Bpm, MinBpm, MaxBpm);
+        _rateOn = state.RateOn;
+        _soundDecibels = Math.Clamp(state.SoundDecibels, Sound.MinDecibels, Sound.MaxDecibels);
+        _soundMute = state.SoundMute;
+        _player.SetMaster(Sound.GainOf(_soundDecibels), _soundMute);
+        _pulseOn = state.PulseOn;
+        _pulseLevel = Math.Clamp(state.PulseLevel, 0, MaxPulseLevel);
+    }
+
+    // Call with the lock held.
+    private void RestoreConsole(ShowState state, double gap)
+    {
+        foreach (ClockState clock in state.Clocks.Where(clock => CountingClock(clock.Id) is not null))
+            _clocks[clock.Id] = new ClockRun(clock.Start + gap, clock.Paused);
+        foreach (int beat in state.BeatsLit.Where(beat => _console.Find(beat) is ({ Kind: ConsoleControl.ButtonKind, Mode: ConsoleControl.Beat }, _)))
+            _beatsLit.Add(beat);
     }
 
     // Call with the lock held. What the console's presets gave live: the copies of effects they started (of effects the
@@ -407,7 +447,7 @@ internal partial class Desk
         var copies = new List<LiveRun?>();
         foreach (LiveRunState kept in state.LiveRuns)
         {
-            int[] lights = [.. kept.Lights.Where(id => _stage.Lights.Any(light => light.Id == id)).Distinct()];
+            int[] lights = LightsAt(kept.Lights);
             bool known = kept.Effect >= 1 && kept.Effect <= Effect.MaxEffects && _effects[kept.Effect - 1] is { } effect && effect.Kind == kept.Kind;
             if (!known || lights.Length == 0)
             {
@@ -429,13 +469,14 @@ internal partial class Desk
             var gift = new Gift { Preset = Math.Max(0, kept.Preset) };
             foreach (GiftChannelState channel in kept.Channels.Where(channel => channel.Channel >= 1 && channel.Channel <= channels))
             {
-                gift.Under[channel.Channel - 1] = ((byte)Math.Clamp(channel.Under, 0, MaxLevel), channel.Claim);
+                gift.Under[channel.Channel - 1] = ((byte)Math.Clamp(channel.Under, 0, MaxLevel), channel.Claim, channel.ByShow);
                 if (channel.Given is int given)
                     gift.Given[channel.Channel - 1] = (byte)Math.Clamp(given, 0, MaxLevel);
             }
 
             gift.Left.AddRange(kept.Left.Where(at => at >= 0 && at < copies.Count).Select(at => copies[at]).OfType<LiveRun>());
-            _gifts[(kept.Light, kept.Part)] = gift;
+            if (LightsAt([kept.Light]) is [int light])
+                _gifts[(light, kept.Part)] = gift;
         }
 
         _fades.Clear();
@@ -516,16 +557,20 @@ internal partial class Desk
                 _moves[fader] = new FaderMove(move.Start + gap, move.Seconds, Math.Clamp(move.From, 0, MaxLevel), Math.Clamp(move.To, 0, MaxLevel));
         }
 
-        if (kept.Crossfade is { } cross)
+        if (kept.Crossfade is { Seconds: { } seconds } cross)
         {
-            var crossfade = new Crossfade(cross.Start + gap, cross.Up, 0, Channels) { Elapsed = cross.Elapsed };
+            var crossfade = new Crossfade(cross.Start + gap, Channels) { Elapsed = cross.Elapsed };
             FromBase64(cross.From).AsSpan(0, Math.Min(Channels, FromBase64(cross.From).Length)).CopyTo(crossfade.From);
             FromBase64(cross.To).AsSpan(0, Math.Min(Channels, FromBase64(cross.To).Length)).CopyTo(crossfade.To);
-            cross.DownOf.AsSpan(0, Math.Min(Channels, cross.DownOf.Length)).CopyTo(crossfade.DownOf);
+            seconds.AsSpan(0, Math.Min(Channels, seconds.Length)).CopyTo(crossfade.Seconds);
             foreach (CrossfadeFaderState part in cross.Faders)
             {
-                if (FaderOf(part.Fader) is { } fader)
-                    crossfade.Faders[fader] = (part.From, part.To);
+                if (FaderOf(part.Fader) is not { } fader)
+                    continue;
+
+                crossfade.Faders[fader] = (part.From, part.To);
+                if (part.OnItsOwn)
+                    crossfade.OnTheirOwn.Add(fader);
             }
 
             _crossfade = crossfade.Faders.Count > 0 ? crossfade : null;

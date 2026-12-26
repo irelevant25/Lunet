@@ -18,6 +18,9 @@ internal sealed class LogFile : ILoggerProvider
     /// <summary>How many days of log files are kept; older ones are deleted.</summary>
     public const int DaysKept = 7;
 
+    /// <summary>The most a day's file holds: 50 MB. Then it says so, and nothing more of that day is written.</summary>
+    public const long MostBytes = 50L << 20;
+
     /// <summary>The name of the folder of the log files, beside the autosave file.</summary>
     public const string FolderName = "logs";
 
@@ -35,13 +38,17 @@ internal sealed class LogFile : ILoggerProvider
     private StreamWriter? _writer;
     private DateOnly _day;
     private DateOnly? _failedOn;   // the day the folder could not be written: tried again the next day
+    private DateOnly? _fullOn;     // the day whose file is full
+    private readonly long _most;
     private bool _watching;
 
     /// <summary>Prepares the log; its first line opens the file of the day.</summary>
     /// <param name="folder">The folder of the files, made when the first line comes.</param>
     /// <param name="now">The time of this PC; the tests pass their own.</param>
-    public LogFile(string folder, Func<DateTime>? now = null)
+    /// <param name="most">The most a day's file holds; <see cref="MostBytes"/> unless a test gives another.</param>
+    public LogFile(string folder, Func<DateTime>? now = null, long most = MostBytes)
     {
+        _most = most;
         _folder = folder;
         _now = now ?? (() => DateTime.Now);
     }
@@ -110,6 +117,14 @@ internal sealed class LogFile : ILoggerProvider
 
             try
             {
+                if (writer.BaseStream.Length > _most)
+                {
+                    writer.WriteLine($"The log of this day is full ({_most >> 20} MB): nothing more of it is written.");
+                    _fullOn = _day;
+                    Close();
+                    return;
+                }
+
                 writer.Write(line.ToString());
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException or ObjectDisposedException)
@@ -137,7 +152,7 @@ internal sealed class LogFile : ILoggerProvider
     {
         if (_writer is not null && day == _day)
             return _writer;
-        if (_failedOn == day)
+        if (_failedOn == day || _fullOn == day)
             return null;
 
         Close();

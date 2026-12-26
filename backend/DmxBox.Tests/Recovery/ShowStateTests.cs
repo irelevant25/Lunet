@@ -86,6 +86,39 @@ public sealed class ShowStateTests
     }
 
     [Fact]
+    public void WhatPresetsGaveComesBackToTheSameLightsWhateverNumbersTheProjectGivesThemAnew()
+    {
+        // three heads at 31, 41 and 51; the one that was number 2 was taken out of the patch, so they are 1, 3 and 4 here, and
+        // 1, 2 and 3 once the project is read again: Continue ran the swing on the head after the one meant
+        _desk.SetStage(EffectRuleTests.Plan(EffectRuleTests.Head(1, 31), EffectRuleTests.Head(3, 41), EffectRuleTests.Head(4, 51)));
+        foreach (int channel in new[] { 31, 32, 41, 42, 51, 52 })
+            _desk.SetChannel(channel, 128);
+        _desk.SetEffect(new Effect(1, "Pan swing", Effect.MovementKind, "pan") { Size = 40, Speed = 60, Spread = 0 });
+        _desk.SetEffect(new Effect(2, "Tilt swing", Effect.MovementKind, "tilt") { Lights = [1, 3, 4], Size = 40, Speed = 60, Spread = 0 });
+        _desk.SetEffectControl(2, "go", 1);
+        _desk.GiveLiveEffect(1, [3]);
+        _desk.GiveLights([4], ConsolePreset.PositionKind, [51, 52], [200, 90], 0, preset: 7);
+        _time.Pass(0.25);
+        _desk.Tick();
+        byte[] output = _desk.GetOutput();
+        Assert.Equal([128, 179, 200], [output[30], output[40], output[50]]);   // the ground: the head at 41 swings, the one at 51 has its place
+
+        ShowState state = ThroughJson(_desk.TakeShowState());
+        using var file = new MemoryStream();
+        ProjectFormat.Write(file, _desk.GetProject().Content);
+        var desk = new Desk(new ManualTime());
+        desk.ReplaceProject(ProjectFormat.Read(new MemoryStream(file.ToArray())));
+        Assert.Equal([1, 2, 3], desk.Stage.Lights.Select(light => light.Id));
+        desk.RestoreShowState(state, soundFade: 0);
+
+        Assert.Equal(output, desk.GetOutput());
+        Assert.Equal([(1, [2])], desk.LiveEffects.Select(given => (given.Effect, given.Lights)));
+        Assert.Equal([(7, [3])], desk.GivenPresets.Select(held => (held.Preset, held.Lights)));
+        Assert.True(desk.ReleaseLights([3], 0));                                // and Release finds what stood under it
+        Assert.Equal(128, desk.GetState().Channels[50]);
+    }
+
+    [Fact]
     public void ASequenceWhoseLearnWaitsForItsFirstGoIsKeptAndComesBackWaiting()
     {
         // held nowhere yet: a number without end, which JSON has no place for, stopped the whole state from being kept
@@ -118,8 +151,10 @@ public sealed class ShowStateTests
         _desk.AddStackStep(ChannelStep(2, add: true));
         _desk.AddStackStep(ChannelStep(600, add: true));
         _desk.SetStackLive(true);
+        _time.Pass(Desk.DoublePress);
         _desk.StackPlay();
         _desk.Tick();
+        _time.Pass(Desk.DoublePress);
         _desk.StackPlay();
         _desk.Tick();
         _desk.SetChannel(9, 77);   // a hand on a fader too
@@ -138,6 +173,7 @@ public sealed class ShowStateTests
         Assert.Equal((200, 128.0), (desk.GetState().Master, desk.GetState().Bpm));
         Assert.Throws<DeskException>(() => desk.SetChannelNote(1, "x"));   // live: locked again
 
+        _time.Pass(Desk.DoublePress);
         desk.StackPlay();          // GO goes on from there: round to cue 1, which takes the rest down
         desk.Tick();
         Assert.Equal([200, 0], desk.GetOutput()[..2]);   // under the master at 200
@@ -150,6 +186,7 @@ public sealed class ShowStateTests
         _desk.AddStackStep(ChannelStep(2, up: 4));
         _desk.SetStackLive(true);
         _desk.Tick();
+        _time.Pass(Desk.DoublePress);
         _desk.StackPlay();
         _time.Pass(1);
         _desk.Tick();

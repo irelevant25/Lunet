@@ -122,6 +122,7 @@ public sealed class DeskStackTests
         Pass(0.1);
         Assert.Equal(200, _desk.GetState().Channels[0]);   // an up time of 0: there at once
 
+        Pass(Desk.DoublePress);
         _desk.StackPlay();                           // the first step is up and waits for Play
         Pass(1);
         Assert.Equal(150, _desk.GetState().Channels[0]);   // a quarter of its four seconds down
@@ -289,6 +290,23 @@ public sealed class DeskStackTests
     }
 
     [Fact]
+    public void ADoublePressOfGoOnACueWithoutTimesPlaysOneCue()
+    {
+        _desk.AddStackStep(new Step("channel", 1, 255, Up: 0, Wait: 0, Down: 0));
+        int second = _desk.AddStackStep(new Step("channel", 2, 255, Up: 0, Wait: 0, Down: 0));
+        int third = _desk.AddStackStep(new Step("channel", 3, 255, Up: 0, Wait: 0, Down: 0));
+        _desk.SetStackLive(true);
+        Pass(1);
+        _desk.StackPlay();
+        Pass(0.05);                                  // a bounce of the pad: the cue is up already
+        _desk.StackPlay();
+        Assert.Equal(second, _desk.GetPlayback().Stack.CurrentId);
+        Pass(Desk.DoublePress);
+        _desk.StackPlay();
+        Assert.Equal(third, _desk.GetPlayback().Stack.CurrentId);
+    }
+
+    [Fact]
     public void NextAndPreviousGoThereAtOnceWhateverTheStackIsDoing()
     {
         int first = _desk.AddStackStep(new Step("channel", 1, 255, Up: 4, Wait: 9, Down: 0));
@@ -331,6 +349,7 @@ public sealed class DeskStackTests
         _desk.SetStackLive(true);
         Pass(0.1);
 
+        Pass(Desk.DoublePress);
         _desk.StackPlay();
         Pass(1);
         Assert.Equal(150, _desk.GetState().Channels[0]);   // on its way from 200 to 100, not down to 0
@@ -401,6 +420,7 @@ public sealed class DeskStackTests
         _desk.AddStackStep(new Step("channel", 1, 255, Up: 0, Wait: 0, Down: 0));
         int second = _desk.AddStackStep(new Step("channel", 2, 200, Up: 4, Wait: 0, Down: 0));
         _desk.SetStackLive(true);
+        Pass(Desk.DoublePress);
         _desk.StackPlay();                           // the second fades in, four seconds
         Pass(1);
         _desk.SetChannel(9, 120);
@@ -417,6 +437,63 @@ public sealed class DeskStackTests
         _desk.Clear();
         Pass(Desk.PutBackSeconds + 0.1);
         Assert.False(_desk.PutBackCleared());        // too late
+        Assert.Equal(0, _desk.GetState().Channels[8]);
+    }
+
+    [Fact]
+    public void ASecondClearKeepsWhatTheFirstOneCleared()
+    {
+        _desk.AddStackStep(new Step("channel", 1, 200, Up: 0, Wait: 0, Down: 0));
+        _desk.SetStackLive(true);
+        _desk.SetChannel(9, 120);
+        Pass(1);
+        _desk.Clear();
+        Pass(0.3);
+        _desk.Clear();                               // a double press: there was nothing to clear any more
+        Pass(1);
+        Assert.True(_desk.PutBackCleared());
+        Assert.Equal([200, 120], [_desk.GetState().Channels[0], _desk.GetState().Channels[8]]);
+
+        _desk.Clear();
+        _desk.SetChannel(9, 50);
+        _desk.Clear();                               // something was up again: that is what comes back
+        Assert.True(_desk.PutBackCleared());
+        Assert.Equal([0, 50], [_desk.GetState().Channels[0], _desk.GetState().Channels[8]]);
+    }
+
+    [Fact]
+    public void PutItBackLeavesAloneWhatClearLeavesAlone()
+    {
+        _desk.AddStackStep(new Step("channel", 1, 200, Up: 0, Wait: 0, Down: 0));
+        _desk.SetStackLive(true);
+        _desk.SetChannel(9, 120);
+        Pass(1);
+        _desk.Clear();
+        _desk.SetBlackout(true);                     // all pressed after the wrong Clear
+        _desk.SetMaster(100);
+        _desk.SetRate(on: true, bpm: 90);
+        _desk.SetSoundMute(true);
+        _desk.SetStackLive(false);
+        Pass(1);
+        Assert.True(_desk.PutBackCleared());
+
+        DeskState now = _desk.GetState();
+        Assert.Equal([200, 120], [now.Channels[0], now.Channels[8]]);
+        Assert.Equal((true, 100, true, 90.0, true), (now.Blackout, now.Master, now.RateOn, now.Bpm, now.SoundMute));
+        Assert.False(_desk.GetPlayback().Stack.Live);
+    }
+
+    [Fact]
+    public void PutItBackHasNothingForAnotherProject()
+    {
+        _desk.SetChannel(9, 120);
+        _desk.Clear();
+        _desk.ReplaceProject(new Desk().GetProject().Content);
+        Assert.False(_desk.PutBackCleared());
+        _desk.SetChannel(9, 120);
+        _desk.Clear();
+        _desk.StartNewProject();
+        Assert.False(_desk.PutBackCleared());
         Assert.Equal(0, _desk.GetState().Channels[8]);
     }
 

@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "dmxbox 5: RP2040-Plus, LEDs, box number")
-		(date "2026-12-23")
+		(date "2026-12-24")
 		(rev "1")
 		(company "Lunet")
 		(comment 2 "Made by boxes/box5/scripts/make_schematic.py from circuit.py:")
@@ -3837,7 +3837,7 @@
 		)
 		(uuid "3cb05907-9be5-55e1-b478-6965869cd321")
 	)
-	(global_label "MOD_USB_DP"
+	(global_label "MOD_USB_D+"
 		(shape passive)
 		(at 96.52 175.26 0)
 		(fields_autoplaced yes)
@@ -3847,7 +3847,7 @@
 			)
 			(justify left)
 		)
-		(uuid "8154696f-7113-5121-903a-1ee32fbb8516")
+		(uuid "4b323cdb-6b97-5b72-b8df-60900db69891")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 96.52 175.26 0)
 			(effects
@@ -3870,7 +3870,7 @@
 		)
 		(uuid "df1abc03-d4f0-517c-bd54-d34498a47a6e")
 	)
-	(global_label "MOD_USB_DM"
+	(global_label "MOD_USB_D-"
 		(shape passive)
 		(at 96.52 177.8 0)
 		(fields_autoplaced yes)
@@ -3880,7 +3880,7 @@
 			)
 			(justify left)
 		)
-		(uuid "bc78e97d-2451-57d7-8c1b-4d809c038270")
+		(uuid "9c0dc9bf-8479-5761-9228-a9571030c79b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 96.52 177.8 0)
 			(effects

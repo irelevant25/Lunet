@@ -284,6 +284,7 @@ internal sealed partial class Desk
                 MemoryClaims: Copy(_memoryClaims))
             {
                 Universes = _universes,
+                ProjectNumber = _projectNumber,
                 EffectIndependents = Copy(_effectIndependents),
                 SoundIndependents = Copy(_soundIndependents),
                 Effects = EffectPlaybacksNow(Now),
@@ -303,15 +304,16 @@ internal sealed partial class Desk
     /// Copies the looks of all memories that hold one, for the UI: it shows what a memory
     /// holds, and which channels a memory fader raises.
     /// </summary>
-    /// <returns>For each stored memory, by its number (1-128): a level for every channel, channel 1 at index 0.</returns>
-    public Dictionary<int, int[]> GetMemoryLooks()
+    /// <param name="only">The memories asked for; null for every one.</param>
+    /// <returns>For each stored memory, by its number (1-512): a level for every channel, channel 1 at index 0.</returns>
+    public Dictionary<int, int[]> GetMemoryLooks(IReadOnlyCollection<int>? only = null)
     {
         lock (_lock)
         {
             var looks = new Dictionary<int, int[]>();
             for (int index = 0; index < MemoryCount; index++)
             {
-                if (_memories[index] is { } look)
+                if (_memories[index] is { } look && (only is null || only.Contains(index + 1)))
                     looks[index + 1] = Array.ConvertAll(look[..Channels], level => (int)level);
             }
 
@@ -341,7 +343,8 @@ internal sealed partial class Desk
         lock (_lock)
         {
             double now = Now;
-            byte[] output = OwnOutput(now);
+            HashSet<AxisHome>? resting = _inputLevels.Count > 0 ? [] : null;
+            byte[] output = OwnOutput(now, resting);
 
             // a head's pan and tilt as its own channels take them (turned round, swapped), and the curves of the
             // channels: what the desk gives stays the desk's own until here, so movements start from where heads point
@@ -352,7 +355,7 @@ internal sealed partial class Desk
 
             // what other consoles send by Art-Net or sACN (the project's inputs), highest wins, their light through the
             // master and Black out as the desk's own; and last of all a parked channel, which stays at its level
-            PutInputs(output, now);
+            PutInputs(output, now, resting);
             foreach ((int channel, byte level) in _parked)
             {
                 if (channel < output.Length)
@@ -367,32 +370,23 @@ internal sealed partial class Desk
     // the stack and the sequences with the effects, the master and Black out, the attributes, the glides, and the
     // limits of pan and tilt; before a head's turns, the curves, the inputs and the parked channels. A glide and a
     // timed preset start from here, so that a turned head or another console's light is no start of the desk's own.
-    private byte[] OwnOutput(double now)
+    // "resting", if given, gets the pans and tilts that stand at the home of their light because nothing points them.
+    private byte[] OwnOutput(double now, HashSet<AxisHome>? resting = null)
     {
         (HashSet<Fader> up, HashSet<Fader> down) = SoloFaders();
         EffectFrame? effects = EffectFrameAt(now, down);
-        byte[] output;
-        if (up.Count > 0)
-        {
-            // Only the held keys shine: the effects give no light, but heads still move.
-            output = SoloUpOutput(up, now);
-        }
-        else
-        {
-            output = FadersOutput(now, down);
-            effects?.PutLight(output, touched: null);
 
-            // A channel held with SOLO DOWN is dark, whatever holds it up, an effect too.
-            foreach (Fader fader in down.Where(fader => fader.Channel))
-                output[fader.Number - 1] = 0;
-        }
-
+        // with keys held with SOLO UP only those shine: the effects give no light, but heads still move
+        byte[] output = up.Count > 0 ? SoloUpOutput(up, now) : LightGiven(now, down, effects);
         FinishLight(output, now);
         if (_roles.AttributeParts.Length > 0)
-            PutAttributes(output, now, down);
+            PutAttributes(output, now, down, resting);
         GlideCues(output, now);
 
-        effects?.PutAttributes(output, touched: null);
+        HashSet<int>? moved = resting is null ? null : [];
+        effects?.PutAttributes(output, moved);
+        resting?.RemoveWhere(home => moved!.Contains(home.Coarse) || _glides.Any(glide => glide.Channels.Contains(home.Coarse)));
+        GlideBack(output, now, light: false);
 
         // a light that has only its shutter to go dark by (a scanner, a discharge head): Black out, and the master at
         // zero, close it; where it points and its wheels stay (the owner's word, 2026-12-22)
@@ -406,12 +400,27 @@ internal sealed partial class Desk
         }
 
         ComeBack(output, now);
-        GlideBack(output, now);
         GoOut(output, now);
 
         // a pan or a tilt held between limits of its light stays there, whatever moved it
         foreach (AxisLimit limit in _roles.AxisLimits)
             limit.Apply(output);
+
+        return output;
+    }
+
+    // Call with the lock held. The light the faders and the effects on it give, with the lights that a release hands back
+    // in a time on their way, before the limits of the lights, the master and Black out: those work on all of it.
+    // "touched", if given, gets the channels the effects gave.
+    private byte[] LightGiven(double now, HashSet<Fader> down, EffectFrame? effects, HashSet<int>? touched = null)
+    {
+        byte[] output = FadersOutput(now, down);
+        effects?.PutLight(output, touched);
+        GlideBack(output, now, light: true);
+
+        // a channel held with SOLO DOWN is dark, whatever holds it up, an effect too
+        foreach (Fader fader in down.Where(fader => fader.Channel))
+            output[fader.Number - 1] = 0;
 
         return output;
     }
@@ -426,15 +435,15 @@ internal sealed partial class Desk
         // them stops that: then every fader counts on its own again.
         Crossfade? cross = _crossfade is { } running && !running.Faders.Keys.Any(down.Contains) ? running : null;
         byte[] output = _channels[..Channels];
-        foreach (Fader fader in cross?.Faders.Keys.Where(fader => fader.Channel && fader.Number - 1 < Channels) ?? [])
+        bool InIt(Fader fader) => cross is not null && cross.Faders.ContainsKey(fader) && !cross.OnTheirOwn.Contains(fader);
+        foreach (Fader fader in cross?.Faders.Keys.Where(fader => fader.Channel && fader.Number - 1 < Channels && InIt(fader)) ?? [])
             output[fader.Number - 1] = 0;
 
         for (int index = 0; index < MemoryCount; index++)
         {
             // A memory whose fader is down adds nothing, like an empty one.
             var fader = new Fader(true, index + 1);
-            if (_memories[index] is { } look && _memoryLevels[index] > 0 && !down.Contains(fader)
-                && cross?.Faders.ContainsKey(fader) != true)
+            if (_memories[index] is { } look && _memoryLevels[index] > 0 && !down.Contains(fader) && !InIt(fader))
             {
                 RaiseTo(output, look, _memoryLevels[index]);
             }

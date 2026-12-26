@@ -18,6 +18,15 @@ const HUB_URL = '/hub/desk';
 const RETRY_MS = 1000;
 
 /**
+ * How long the desk program may say nothing before the connection counts as lost: it says something every two seconds.
+ * SignalR's own 30 seconds left a device without Wi-Fi that long under a window about the desk program.
+ */
+const SILENT_MS = 10_000;
+
+/** How long the page says nothing before it tells the desk program that it is still there. */
+const STILL_HERE_MS = 3000;
+
+/**
  * The live connection to the desk program (the .NET backend).
  * It keeps trying for as long as the page is open.
  */
@@ -33,6 +42,8 @@ export class DeskConnection {
   constructor() {
     this.hub = new HubConnectionBuilder()
       .withUrl(HUB_URL)
+      .withServerTimeout(SILENT_MS)
+      .withKeepAliveInterval(STILL_HERE_MS)
       // Never give up: the desk program may be started long after the page. But a desk program that asks for the
       // LAN password (a new one, or this device's has run out) refuses every try: the password page comes instead.
       .withAutomaticReconnect({
@@ -155,6 +166,17 @@ export class DeskConnection {
   }
 }
 
+/** Words of SignalR's sentences for a call that never went out: the connection was away, or its socket was closing. */
+const NOT_CONNECTED = ["'Connected' State", 'connection was stopped', 'not in the OPEN state'];
+
+/** Words of its sentences for a call that was on its way when the connection went: the desk may have done it, or not. */
+const LOST_ON_ITS_WAY = [
+  'underlying connection being closed',
+  'Server timeout elapsed',
+  'WebSocket closed with status code',
+  'Server returned an error on close',
+];
+
 /**
  * SignalR wraps the backend's message in a sentence of its own
  * ("An unexpected error occurred invoking ... HubException: <message>"). Keep only the message.
@@ -169,8 +191,11 @@ function plainMessage(error: unknown): string {
     return 'The desk program is older than this page and cannot do that yet. Start Lunet again.';
   }
   // A call while the connection is away: SignalR's own sentence says it in its words.
-  if (text.includes("'Connected' State") || text.includes('connection was stopped')) {
+  if (NOT_CONNECTED.some((words) => text.includes(words))) {
     return 'The desk program is not connected now: nothing was done.';
+  }
+  if (LOST_ON_ITS_WAY.some((words) => text.includes(words))) {
+    return 'The connection was lost before the desk answered: look whether it was done.';
   }
 
   const marker = 'HubException: ';
@@ -178,9 +203,12 @@ function plainMessage(error: unknown): string {
   return at >= 0 ? text.slice(at + marker.length) : text;
 }
 
-/** True when the desk program refused this device for the LAN password (401): a try again changes nothing. */
+/**
+ * True when the desk program refused this device for the LAN password (401): a try again changes nothing. SignalR gives
+ * the number only at the end of the error's text: the error of its request, which has it as a number, is not handed on.
+ */
 function asksForPassword(error: unknown): boolean {
-  return (error as { statusCode?: number } | null)?.statusCode === 401;
+  return error instanceof Error && error.message.endsWith("Status code '401'");
 }
 
 /**

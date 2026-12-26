@@ -877,7 +877,7 @@ internal sealed class ProjectStore
         {
             return ProjectZip.Write(path, name, content, _soundFiles, earlier);
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException)
         {
             throw new DeskException($"The project could not be saved as {path}. {e.Message}");
         }

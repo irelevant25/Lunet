@@ -190,7 +190,11 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
             {
                 made = new SoundVoice(sound, path, rate);
                 if (from is { } place)
+                {
                     made.Seek(place);
+                    made.LevelTarget = SoundVoice.FromTheMiddle;
+                }
+
                 made.Prime();
             }
             catch (Exception e)
@@ -206,10 +210,17 @@ internal sealed class SoundEngine : ISoundPlayer, IHostedService, IDisposable
             _mixer.Post(() =>
             {
                 // a stop or another start since: this one is too late
-                if (Interlocked.Read(ref _starts[number - 1]) == start && _mixer.WaveFormat.SampleRate == rate)
-                    _mixer.Attach(number, voice);
-                else
+                if (Interlocked.Read(ref _starts[number - 1]) != start)
+                {
                     voice.Dispose();
+                    return;
+                }
+
+                // Another device since, at a rate of its own (a USB card pulled as the cue came): the voice goes on at that
+                // one, as those that play do. Thrown away, it stayed marked as starting: silent, and shown playing for good.
+                if (_mixer.WaveFormat.SampleRate != rate)
+                    voice.Retarget(_mixer.WaveFormat.SampleRate);
+                _mixer.Attach(number, voice);
             });
         });
     }

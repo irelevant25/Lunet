@@ -1,6 +1,3 @@
-using System.Net;
-using System.Net.Sockets;
-using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using DmxBox.Server;
 
@@ -67,7 +64,7 @@ internal static class TrayProgram
 
         // The desk of run.cmd (or another program) may have the port already. Found out before
         // the desk starts: started, it would talk to the box at the same time as the other one.
-        string? taken = TakenAddress(desk.Configuration);
+        string? taken = desk.Services.GetRequiredService<PageEndpoints>().Taken();
         if (taken is not null)
         {
             return Refuse(
@@ -142,45 +139,6 @@ internal static class TrayProgram
 
             await desk.DisposeAsync();
         }).GetAwaiter().GetResult();
-    }
-
-    // The first address of the settings whose port another program has, or null. "http://*:5080"
-    // is no address that Uri reads, so the port is taken from its end.
-    private static string? TakenAddress(IConfiguration settings)
-    {
-        string urls = settings[WebHostDefaults.ServerUrlsKey] ?? "";
-        foreach (string url in urls.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-        {
-            Match port = Regex.Match(url, @":(\d+)/?$");
-            if (port.Success && PortIsTaken(int.Parse(port.Groups[1].ValueSpan)))
-                return url;
-        }
-
-        return null;
-    }
-
-    private static bool PortIsTaken(int port)
-    {
-        var probe = new TcpListener(IPAddress.IPv6Any, port);
-        try
-        {
-            probe.Server.DualMode = true;
-            probe.Start();
-            return false;
-        }
-        catch (SocketException e) when (e.SocketErrorCode is SocketError.AddressAlreadyInUse or SocketError.AccessDenied)
-        {
-            return true;
-        }
-        catch (SocketException)
-        {
-            // No IPv6 here, for example: the desk finds out by itself, and says so.
-            return false;
-        }
-        finally
-        {
-            probe.Stop();
-        }
     }
 
     // The address of the page on this PC: "http://localhost:5080/" for the usual "http://*:5080".

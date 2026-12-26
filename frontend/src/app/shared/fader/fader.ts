@@ -191,6 +191,8 @@ export class Fader {
   }
 
   protected onKeyDown(event: KeyboardEvent): void {
+    // a key that is a shortcut too (Page Down of a presenter as GO) moves nothing: the fader moved last has the focus
+    if (event.defaultPrevented) return;
     const target = this.levelAfterKey(event.key);
     if (target === null) return;
 

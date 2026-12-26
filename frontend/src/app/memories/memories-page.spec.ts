@@ -302,6 +302,51 @@ describe('the desk page: the Memories view', () => {
     expect(fields()).toEqual([]);
   });
 
+  it('Enter and Enter on a range changes nothing: only a level typed, or stepped with the arrows, goes to all of it', async () => {
+    await show('/memories');
+    const cell = (channel: number) =>
+      page.querySelectorAll<HTMLElement>('lm-memories-view table.matrix td')[channel - 1];
+    const field = () => page.querySelector<HTMLInputElement>('lm-cell-editor input')!;
+    const key = async (target: HTMLElement, name: string, options: KeyboardEventInit = {}) => {
+      target.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true, ...options }));
+      await fixture.whenStable();
+    };
+    const sent = () => connection.calls.filter((call) => call.method === 'SetMemoryChannels').map((call) => call.args);
+    // channels 4, 5 and 6 of memory 2 at 0, 200 and 0, chosen from 4 to 6: the keyboard is on channel 6, at 0
+    await press(button('Look at memory 2'));
+    cell(1).focus();
+    for (let step = 0; step < 3; step++) await key(document.activeElement as HTMLElement, 'ArrowRight');
+    for (let step = 0; step < 2; step++) await key(document.activeElement as HTMLElement, 'ArrowRight', { shiftKey: true });
+    const look = [...store.memoryLooks()[2]];
+    expect(look.slice(3, 6)).toEqual([0, 200, 0]);
+
+    // opened with Enter or F2 and left as it is: by Enter, by a press elsewhere
+    await key(cell(6), 'Enter');
+    expect(field().value).toBe('0');
+    await key(field(), 'Enter');
+    await key(cell(6), 'F2');
+    field().dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+    await fixture.whenStable();
+    expect(page.querySelector('lm-cell-editor')).toBeNull();
+    expect(sent()).toEqual([]);
+    expect(store.memoryLooks()[2]).toEqual(look);
+
+    // the same level typed over it goes to all of them
+    await key(cell(6), 'Enter');
+    field().value = '0';
+    field().dispatchEvent(new Event('input', { bubbles: true }));
+    await key(field(), 'Enter');
+    expect(sent()).toEqual([[2, [4, 5, 6], 0]]);
+
+    // so does one stepped up with an arrow, and a digit typed on the cell alone
+    await key(cell(6), 'Enter');
+    await key(field(), 'ArrowUp');
+    await key(field(), 'Enter');
+    await key(cell(6), '9');
+    await key(field(), 'Enter');
+    expect(sent().slice(1)).toEqual([[2, [4, 5, 6], 1], [2, [4, 5, 6], 9]]);
+  });
+
   it('Copy and Del of the Memories view keep to looks, and those of the Sequences view to sequences', async () => {
     const record = (view: string) =>
       [...page.querySelectorAll(`${view} lm-record-section button`)].map((item) =>

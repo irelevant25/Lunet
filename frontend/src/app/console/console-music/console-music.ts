@@ -21,8 +21,8 @@ import type { ConsoleControl } from '../console';
     '[attr.aria-pressed]': 'editing() ? null : on()',
     '[attr.aria-label]': 'editing() ? null : said()',
     '(click)': 'toggle()',
-    '(keydown.enter)': 'toggle()',
-    '(keydown.space)': 'toggle(); $event.preventDefault()',
+    '(keydown.enter)': 'onKey($event)',
+    '(keydown.space)': 'onKey($event)',
   },
   imports: [SoundMeter],
   selector: 'lm-console-music',
@@ -48,6 +48,13 @@ export class ConsoleMusic {
     () =>
       `${this.title()}, ${this.inputText()}, ${this.on() ? 'on' : 'off'}: press to switch it ${this.on() ? 'off' : 'on'}`,
   );
+
+  /** Enter or Space on it, but no press that a shortcut took: GO by the space bar switches no input. */
+  protected onKey(event: Event): void {
+    if (event.defaultPrevented) return;
+    event.preventDefault();
+    this.toggle();
+  }
 
   protected toggle(): void {
     if (!this.editing()) this.store.toggleSoundInput(this.control().input);

@@ -11,7 +11,7 @@ import box  # noqa: F401  (boxes/scripts on the path)
 import schematic
 
 ROOT_UUID = "3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05"
-DATE = "2026-12-23"
+DATE = "2026-12-24"
 ROOT_TITLE = "dmxbox 5: RP2040-Plus, DMX OUT and IN, USB hub"
 ROOT_LINES = [
     "dmxbox 5: a USB network adapter for the Lunet desk (and any Art-Net program) with one DMX output with RDM, one",
@@ -38,6 +38,7 @@ PLACE = {
     "R7": ("power", 139.7, 73.66, 0), "R8": ("power", 149.86, 73.66, 0), "C5": ("power", 165.1, 58.42, 0),
     "J3": ("power", 193.04, 58.42, 270), "C2": ("power", 220.98, 58.42, 0),
     "Q1": ("power", 50.8, 124.46, 90), "R9": ("power", 33.02, 142.24, 90), "R10": ("power", 66.04, 142.24, 0),
+    "R51": ("power", 91.44, 142.24, 0),
     "D1": ("power", 91.44, 121.92, 180), "C3": ("power", 109.22, 129.54, 0), "C4": ("power", 119.38, 129.54, 0),
     "Q2": ("power", 142.24, 124.46, 90), "Q3": ("power", 175.26, 119.38, 270), "R11": ("power", 160.02, 139.7, 0),
     "R42": ("power", 160.02, 162.56, 0), "Q4": ("power", 149.86, 177.8, 0), "R12": ("power", 129.54, 182.88, 0),
@@ -47,7 +48,9 @@ PLACE = {
     "C38": ("power", 388.62, 40.64, 0), "C39": ("power", 398.78, 40.64, 0),
     "R43": ("power", 274.32, 157.48, 0), "R44": ("power", 261.62, 45.72, 0), "R45": ("power", 271.78, 45.72, 0),
     "R46": ("power", 355.6, 147.32, 0), "R47": ("power", 368.3, 162.56, 0),
-    "R48": ("power", 381.0, 147.32, 0), "R49": ("power", 393.7, 162.56, 0),
+    "R48": ("power", 381.0, 147.32, 0),
+    # against static: the sockets' data and 5 V
+    "D8": ("power", 55.88, 246.38, 0), "D9": ("power", 124.46, 246.38, 0), "D10": ("power", 198.12, 246.38, 0),
     # ---- the module, LEDs, box number, service pins (box 0's places)
     "U1": ("module", 190.5, 142.24, 0),
     "J5": ("module", 86.36, 175.26, 0),
@@ -88,7 +91,8 @@ BLOCKS = {
               ("Where the 5 V comes from: POWER before IN; OUT switched on by the RP2040, softly", 15.24, 101.6,
                236.22, 195.58),
               ("USB hub (FE1.1s): port 1 OUT, port 2 the module, ports 3 and 4 free", 241.3, 22.86, 406.4, 182.88),
-              ("Power flags", 241.3, 187.96, 406.4, 215.9)],
+              ("Power flags", 241.3, 187.96, 406.4, 215.9),
+              ("Against static: IN's data and 5 V, OUT's data and 5 V, POWER's 5 V", 15.24, 223.52, 236.22, 269.24)],
     "module": [("Waveshare RP2040-Plus (in two socket strips)", 124.46, 86.36, 271.78, 200.66),
                ("USB to the module: a short cable with a USB-C plug", 50.8, 152.4, 121.92, 198.12),
                ("Service pins", 50.8, 200.66, 121.92, 238.76),
@@ -110,11 +114,12 @@ NOTES = {
     "power": [(17.78, 200.66, "IN's and POWER's panel cables have 5.1k on CC1 and CC2 inside: the box asks for 5 V. "
                               "OUT's cable has plain CC wires: R5 and R6 offer 5 V,"),
               (17.78, 205.74, "and the RP2040 switches OUT on only when it sees a box on CC1 or CC2 (R7, R8). Q1 lets "
-                              "IN's 5 V through unless a charger is on POWER; D1 lets POWER's through."),
+                              "IN's 5 V through unless a charger is on POWER; D1 lets POWER's through; R51 takes what leaks back."),
               (17.78, 210.82, "Q2 and Q3 back to back: no current comes back from OUT. R42 and C37 switch OUT on "
                               "softly: its 5 V rises in about 3 ms."),
               (17.78, 215.9, "The hub has its own 3.3 V and 1.8 V regulators, its crystal's load capacitors and "
-                             "its pull-ups; VBUSM tells it a computer is there, BUSJ a charger.")],
+                             "its pull-ups. VBUSM tells it a computer is there; BUSJ is high: it says it has "
+                             "its own power.")],
     "module": [(17.78, 248.92, "SW1: switch k down adds 2^(k-1) to the box number n. Box n is 10.1.n.1 and Art-Net "
                                "universe n."),
                (17.78, 254.0, "The module's BOOT button while plugging in starts its USB boot loader; J7 RUN to GND "

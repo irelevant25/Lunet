@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "dmxbox 5: USB, power and hub")
-		(date "2026-12-23")
+		(date "2026-12-24")
 		(rev "1")
 		(company "Lunet")
 		(comment 2 "Made by boxes/box5/scripts/make_schematic.py from circuit.py:")
@@ -993,6 +993,178 @@
 			)
 			(embedded_fonts no)
 		)
+		(symbol "Device:D_Zener"
+			(pin_numbers
+				(hide yes)
+			)
+			(pin_names
+				(offset 1.016)
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "D"
+				(at 0 2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Value" "D_Zener"
+				(at 0 -2.54 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Footprint" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Datasheet" ""
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "Description" "Zener diode"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "diode"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "TO-???* *_Diode_* *SingleDiode* D_*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "D_Zener_0_1"
+				(polyline
+					(pts
+						(xy -1.27 -1.27)
+						(xy -1.27 1.27)
+						(xy -0.762 1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 0)
+						(xy -1.27 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.27 -1.27)
+						(xy 1.27 1.27)
+						(xy -1.27 0)
+						(xy 1.27 -1.27)
+					)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "D_Zener_1_1"
+				(pin passive line
+					(at -3.81 0 0)
+					(length 2.54)
+					(name "K"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 3.81 0 180)
+					(length 2.54)
+					(name "A"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
 		(symbol "Device:R_Small"
 			(pin_numbers
 				(hide yes)
@@ -1727,6 +1899,504 @@
 						)
 					)
 					(number "28"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+			)
+			(embedded_fonts no)
+		)
+		(symbol "Power_Protection:USBLC6-2SC6"
+			(pin_names
+				(hide yes)
+			)
+			(exclude_from_sim no)
+			(in_bom yes)
+			(on_board yes)
+			(in_pos_files yes)
+			(duplicate_pin_numbers_are_jumpers no)
+			(property "Reference" "U"
+				(at 0.635 5.715 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Value" "USBLC6-2SC6"
+				(at 0.635 3.81 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
+				(at 1.27 -6.35 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+						(italic yes)
+					)
+					(justify left)
+				)
+			)
+			(property "Datasheet" "https://www.st.com/resource/en/datasheet/usblc6-2.pdf"
+				(at 1.27 -8.255 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+					(justify left)
+				)
+			)
+			(property "Description" "Very low capacitance ESD protection diode, 2 data-line, SOT-23-6"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_keywords" "usb ethernet video"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(property "ki_fp_filters" "SOT?23*"
+				(at 0 0 0)
+				(show_name no)
+				(do_not_autoplace no)
+				(hide yes)
+				(effects
+					(font
+						(size 1.27 1.27)
+					)
+				)
+			)
+			(symbol "USBLC6-2SC6_0_0"
+				(circle
+					(center -1.524 0)
+					(radius 0.0001)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center -0.508 2.032)
+					(radius 0.0001)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center -0.508 -4.572)
+					(radius 0.0001)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 0.508 2.032)
+					(radius 0.0001)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 0.508 -4.572)
+					(radius 0.0001)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(circle
+					(center 1.524 -2.54)
+					(radius 0.0001)
+					(stroke
+						(width 0.508)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "USBLC6-2SC6_0_1"
+				(polyline
+					(pts
+						(xy -2.54 0)
+						(xy 2.54 0)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -2.54 -2.54)
+						(xy 2.54 -2.54)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -2.032 0.508)
+						(xy -1.016 0.508)
+						(xy -1.524 1.524)
+						(xy -2.032 0.508)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -2.032 -3.048)
+						(xy -1.016 -3.048)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.016 1.524)
+						(xy -2.032 1.524)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -1.016 -4.064)
+						(xy -2.032 -4.064)
+						(xy -1.524 -3.048)
+						(xy -1.016 -4.064)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.508 -1.143)
+						(xy -0.508 -0.762)
+						(xy 0.508 -0.762)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0 2.54)
+						(xy -0.508 2.032)
+						(xy 0.508 2.032)
+						(xy 0 1.524)
+						(xy 0 -4.064)
+						(xy -0.508 -4.572)
+						(xy 0.508 -4.572)
+						(xy 0 -5.08)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.508 -1.778)
+						(xy -0.508 -1.778)
+						(xy 0 -0.762)
+						(xy 0.508 -1.778)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.016 1.524)
+						(xy 2.032 1.524)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 1.016 -3.048)
+						(xy 2.032 -3.048)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.032 0.508)
+						(xy 1.016 0.508)
+						(xy 1.524 1.524)
+						(xy 2.032 0.508)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 2.032 -4.064)
+						(xy 1.016 -4.064)
+						(xy 1.524 -3.048)
+						(xy 2.032 -4.064)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+			)
+			(symbol "USBLC6-2SC6_1_1"
+				(rectangle
+					(start -2.54 2.794)
+					(end 2.54 -5.334)
+					(stroke
+						(width 0.254)
+						(type default)
+					)
+					(fill
+						(type background)
+					)
+				)
+				(polyline
+					(pts
+						(xy -0.508 2.032)
+						(xy -1.524 2.032)
+						(xy -1.524 -4.572)
+						(xy -0.508 -4.572)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(polyline
+					(pts
+						(xy 0.508 -4.572)
+						(xy 1.524 -4.572)
+						(xy 1.524 2.032)
+						(xy 0.508 2.032)
+					)
+					(stroke
+						(width 0)
+						(type default)
+					)
+					(fill
+						(type none)
+					)
+				)
+				(pin passive line
+					(at -5.08 0 0)
+					(length 2.54)
+					(name "I/O1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 -7.62 90)
+					(length 2.54)
+					(name "GND"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at -5.08 -2.54 0)
+					(length 2.54)
+					(name "I/O2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "3"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 -2.54 180)
+					(length 2.54)
+					(name "I/O2"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "4"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 0 5.08 270)
+					(length 2.54)
+					(name "VBUS"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "5"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+				)
+				(pin passive line
+					(at 5.08 0 180)
+					(length 2.54)
+					(name "I/O1"
+						(effects
+							(font
+								(size 1.27 1.27)
+							)
+						)
+					)
+					(number "6"
 						(effects
 							(font
 								(size 1.27 1.27)
@@ -3039,7 +3709,7 @@
 		)
 		(uuid "f2ebb94a-1df9-5f44-8b57-7dc61f16c98b")
 	)
-	(label "USB_IN_DM"
+	(label "USB_IN_D-"
 		(at 35.56 50.8 90)
 		(effects
 			(font
@@ -3047,7 +3717,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "bc483331-be2e-52ff-b715-9aebd0e52c95")
+		(uuid "38be64fa-2a70-550c-b603-cc8dbd249bbd")
 	)
 	(wire
 		(pts
@@ -3081,7 +3751,7 @@
 		)
 		(uuid "0a65f4f9-331f-59e2-b86a-e8b393158b3e")
 	)
-	(label "USB_IN_DP"
+	(label "USB_IN_D+"
 		(at 35.56 68.58 270)
 		(effects
 			(font
@@ -3089,7 +3759,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "52707360-5efd-5865-b4cd-8fed70d5d7fd")
+		(uuid "3d6270f4-aad3-5b59-97d7-a6d6b3d943ef")
 	)
 	(wire
 		(pts
@@ -3262,7 +3932,7 @@
 		)
 		(uuid "a79a69c7-4b2f-5354-b8fe-2620a766f72d")
 	)
-	(label "USB_OUT_DM"
+	(label "USB_OUT_D-"
 		(at 109.22 50.8 90)
 		(effects
 			(font
@@ -3270,7 +3940,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "3b6de65f-adfd-5335-85d4-6e1ed0248d71")
+		(uuid "c5c39451-8065-585b-b2c7-01b0f9663f4c")
 	)
 	(wire
 		(pts
@@ -3325,7 +3995,7 @@
 		)
 		(uuid "6956b22c-dfe0-57f7-8d6d-24906c51e0f4")
 	)
-	(label "USB_OUT_DP"
+	(label "USB_OUT_D+"
 		(at 109.22 68.58 270)
 		(effects
 			(font
@@ -3333,7 +4003,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "a4892398-6b8d-5ce3-94f5-cb5a833e6b52")
+		(uuid "7a96aba3-5b68-57a6-9c2b-07b30ae5e547")
 	)
 	(wire
 		(pts
@@ -4121,6 +4791,640 @@
 		)
 	)
 	(symbol
+		(lib_id "Power_Protection:USBLC6-2SC6")
+		(at 55.88 246.38 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "52c74d91-8d7f-5389-991b-ed330bc2635d")
+		(property "Reference" "D8"
+			(at 56.52 240.66 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "USBLC6-2SC6"
+			(at 56.52 242.57 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
+			(at 55.88 246.38 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" ""
+			(at 55.88 246.38 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Fitted by" "user"
+			(at 55.88 246.38 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "protection of IN's data and 5 V against static"
+			(at 55.88 246.38 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "e6482c73-23bb-5d2d-96b2-13fd488c816c")
+		)
+		(pin "2"
+			(uuid "da4fe3f1-3b5c-57cf-8fe9-110fd7b32477")
+		)
+		(pin "3"
+			(uuid "44a863ac-b7bd-57aa-9f9e-b6c4a9f31209")
+		)
+		(pin "4"
+			(uuid "5039b5da-c811-5a6d-a468-156860b2c265")
+		)
+		(pin "5"
+			(uuid "46913097-fc83-5729-b57e-1212965d1a8d")
+		)
+		(pin "6"
+			(uuid "966954d2-1b4f-5cfd-a4ca-eadd991b55bb")
+		)
+		(instances
+			(project "dmxbox5"
+				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
+					(reference "D8")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 60.96 246.38)
+			(xy 63.5 246.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "64281f0b-28ef-59d4-ab20-32b38935b52a")
+	)
+	(label "USB_IN_D+"
+		(at 63.5 246.38 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "5e8b6232-ef3d-55af-a0bd-bc108e454df9")
+	)
+	(wire
+		(pts
+			(xy 60.96 248.92)
+			(xy 63.5 248.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "a9fab9ce-fc33-5eea-b7a0-da167b99934b")
+	)
+	(label "USB_IN_D-"
+		(at 63.5 248.92 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "ca70ec31-b94a-569c-b909-6d3b758eadf1")
+	)
+	(wire
+		(pts
+			(xy 55.88 241.3)
+			(xy 55.88 238.76)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "76bc96e6-fb35-5696-8c22-b6b61fc4d5b7")
+	)
+	(label "VBUS_IN"
+		(at 55.88 238.76 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "6933be63-4b60-5c78-933b-8cb8cf3d8cfa")
+	)
+	(wire
+		(pts
+			(xy 50.8 246.38)
+			(xy 48.26 246.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "19de795c-4943-5ca8-97e5-5dbc2f5881ba")
+	)
+	(label "USB_IN_D+"
+		(at 48.26 246.38 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "c5c7e1b4-85b2-5ca8-8a26-4d9de13e859e")
+	)
+	(wire
+		(pts
+			(xy 50.8 248.92)
+			(xy 48.26 248.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "f89743bf-f843-5b80-a086-8091ef1df36e")
+	)
+	(label "USB_IN_D-"
+		(at 48.26 248.92 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "3ec4e69c-335a-5010-9e22-94c2a893ccd1")
+	)
+	(wire
+		(pts
+			(xy 55.88 254)
+			(xy 55.88 256.54)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "5a3a8957-9d1e-559b-94da-09beb618d265")
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 55.88 256.54 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "05ebeeac-93ca-5f48-9429-5929ef36d2ae")
+		(property "Reference" "#PWRP006"
+			(at 55.88 262.89 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 55.88 260.35 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "993441a6-a3b0-5b8a-9fa8-7e63a66d050b")
+		)
+		(instances
+			(project "dmxbox5"
+				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
+					(reference "#PWRP006")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Power_Protection:USBLC6-2SC6")
+		(at 124.46 246.38 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "09f70b25-14fb-50d2-8eaf-29bd75f54e55")
+		(property "Reference" "D9"
+			(at 125.09 240.66 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "USBLC6-2SC6"
+			(at 125.09 242.57 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Package_TO_SOT_SMD:SOT-23-6"
+			(at 124.46 246.38 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" ""
+			(at 124.46 246.38 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Fitted by" "user"
+			(at 124.46 246.38 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "protection of OUT's data and 5 V against static"
+			(at 124.46 246.38 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "a582bb39-d8cc-5d75-9765-0e41e8240a5f")
+		)
+		(pin "2"
+			(uuid "54d88377-eb2a-5bdd-8eb6-3b40e3b90854")
+		)
+		(pin "3"
+			(uuid "7c16bf7a-150b-56d0-ab6c-8583c63176e6")
+		)
+		(pin "4"
+			(uuid "252d6a3d-2a65-586d-acb5-54d83c27b52d")
+		)
+		(pin "5"
+			(uuid "8bbd2c1e-2d47-5ef5-a9b6-6c701569f90b")
+		)
+		(pin "6"
+			(uuid "75fdce27-8cff-5251-a813-bee22f8bfdb2")
+		)
+		(instances
+			(project "dmxbox5"
+				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
+					(reference "D9")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 129.54 246.38)
+			(xy 132.08 246.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cb49a788-855c-5208-b3ef-01f72cf79efc")
+	)
+	(label "USB_OUT_D+"
+		(at 132.08 246.38 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "d015e0cd-952a-5cd0-91a7-a3cd45feee10")
+	)
+	(wire
+		(pts
+			(xy 129.54 248.92)
+			(xy 132.08 248.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "508ddef6-2d5e-53e8-97bd-a965e6035c7d")
+	)
+	(label "USB_OUT_D-"
+		(at 132.08 248.92 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "0265c270-0192-5676-98fc-9930e13a562b")
+	)
+	(wire
+		(pts
+			(xy 124.46 241.3)
+			(xy 124.46 238.76)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "894a634b-d797-5840-adf1-66142001983d")
+	)
+	(label "VBUS_OUT"
+		(at 124.46 238.76 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "20e75a65-672c-5880-b748-f26c49ff94fe")
+	)
+	(wire
+		(pts
+			(xy 119.38 246.38)
+			(xy 116.84 246.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "4b3ec13a-c916-5fa4-967a-3e4c9c514c08")
+	)
+	(label "USB_OUT_D+"
+		(at 116.84 246.38 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "ed3749ee-faf7-5271-bdb6-ff62573201a7")
+	)
+	(wire
+		(pts
+			(xy 119.38 248.92)
+			(xy 116.84 248.92)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c58bd8ad-f2bc-59c5-8eb2-054c3c01b3a7")
+	)
+	(label "USB_OUT_D-"
+		(at 116.84 248.92 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "7ff2d43a-5b6a-5b0a-a98a-644f1d2a1686")
+	)
+	(wire
+		(pts
+			(xy 124.46 254)
+			(xy 124.46 256.54)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "c4c26f2b-128c-5ee7-a14a-1591b253be45")
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 124.46 256.54 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "0437fff8-0381-511c-878b-abee6e733b1f")
+		(property "Reference" "#PWRP007"
+			(at 124.46 262.89 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 124.46 260.35 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "93443a7a-2547-58c2-aa48-e00ea3a2c8ba")
+		)
+		(instances
+			(project "dmxbox5"
+				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
+					(reference "#PWRP007")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:D_Zener")
+		(at 198.12 246.38 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "be9bf2cb-f1d8-5f33-ad0e-7cdff674d14d")
+		(property "Reference" "D10"
+			(at 198.12 243.84 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "SA5.0A"
+			(at 198.12 248.92 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Footprint" "Diode_THT:D_DO-15_P10.16mm_Horizontal"
+			(at 198.12 246.38 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" ""
+			(at 198.12 246.38 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Fitted by" "user"
+			(at 198.12 246.38 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "protection of POWER's 5 V (a 5 V suppressor diode, one way)"
+			(at 198.12 246.38 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "5f86fbf2-9869-503f-b831-926a1eef074e")
+		)
+		(pin "2"
+			(uuid "5d645c75-a650-5ce3-b8e9-82926a4f023c")
+		)
+		(instances
+			(project "dmxbox5"
+				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
+					(reference "D10")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 201.93 246.38)
+			(xy 204.47 246.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7b164327-5c22-57c3-b82f-30533d55d4a8")
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 204.47 246.38 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "b8f044f5-09c4-50f7-a27c-8a9dabd28a62")
+		(property "Reference" "#PWRP008"
+			(at 204.47 252.73 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 204.47 250.19 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "6708ede5-80aa-5a8f-affc-2e7e1d5a8885")
+		)
+		(instances
+			(project "dmxbox5"
+				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
+					(reference "#PWRP008")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 194.31 246.38)
+			(xy 191.77 246.38)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "36ab29e2-0b11-5119-a68a-10bab99efded")
+	)
+	(label "VBUS_PWR"
+		(at 191.77 246.38 180)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "082ea768-a62d-503a-9ead-b99f02ab3d8a")
+	)
+	(symbol
 		(lib_id "Transistor_FET:AO3401A")
 		(at 50.8 124.46 90)
 		(unit 1)
@@ -4218,8 +5522,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "05ebeeac-93ca-5f48-9429-5929ef36d2ae")
-		(property "Reference" "#PWRP006"
+		(uuid "db9728d3-9614-5c51-a43c-4e6c4e323161")
+		(property "Reference" "#PWRP009"
 			(at 58.42 125.73 0)
 			(hide yes)
 			(effects
@@ -4237,12 +5541,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "993441a6-a3b0-5b8a-9fa8-7e63a66d050b")
+			(uuid "ea818561-b2a3-5303-9728-52157ad6f59e")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP006")
+					(reference "#PWRP009")
 					(unit 1)
 				)
 			)
@@ -4526,8 +5830,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "0437fff8-0381-511c-878b-abee6e733b1f")
-		(property "Reference" "#PWRP007"
+		(uuid "3f8a83bb-da1a-50d4-9f67-2ef8c8a36fd1")
+		(property "Reference" "#PWRP010"
 			(at 66.04 153.67 0)
 			(hide yes)
 			(effects
@@ -4545,12 +5849,160 @@
 			)
 		)
 		(pin "1"
-			(uuid "93443a7a-2547-58c2-aa48-e00ea3a2c8ba")
+			(uuid "907da365-40b6-51d5-b1e7-a6e5c5a82280")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP007")
+					(reference "#PWRP010")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "Device:R_Small")
+		(at 91.44 142.24 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "fa61233d-c0ca-54fc-9a4c-79153629a922")
+		(property "Reference" "R51"
+			(at 92.96 141.22 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "1k"
+			(at 92.96 143.51 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
+			(at 91.44 142.24 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "LCSC" ""
+			(at 91.44 142.24 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Fitted by" "user"
+			(at 91.44 142.24 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" "POWER's 5 V to ground: what leaks back through D1 stays under 2 V, so Q1 stays on without a charger; empties C2 when one is pulled out"
+			(at 91.44 142.24 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "4439e444-69cc-5952-a3f6-13a39026e0b1")
+		)
+		(pin "2"
+			(uuid "332b0326-f8f7-51ee-b990-5fcc6db7f6be")
+		)
+		(instances
+			(project "dmxbox5"
+				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
+					(reference "R51")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 91.44 139.7)
+			(xy 91.44 137.16)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2c086c4f-f150-5ea2-98a8-16fa4d2caf39")
+	)
+	(label "VBUS_PWR"
+		(at 91.44 137.16 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "12b39b03-9abe-5e8a-8d7a-0fcd421fe19b")
+	)
+	(wire
+		(pts
+			(xy 91.44 144.78)
+			(xy 91.44 147.32)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "063e9cd1-2a28-5b16-b21e-99477662a6f7")
+	)
+	(symbol
+		(lib_id "power:GND")
+		(at 91.44 147.32 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "624e665e-b99a-5fff-8aa9-e5c8b3faf362")
+		(property "Reference" "#PWRP011"
+			(at 91.44 153.67 0)
+			(hide yes)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Value" "GND"
+			(at 91.44 151.13 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(pin "1"
+			(uuid "0be5851b-e3a7-511d-a87b-1addd6c94c19")
+		)
+		(instances
+			(project "dmxbox5"
+				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
+					(reference "#PWRP011")
 					(unit 1)
 				)
 			)
@@ -4651,8 +6103,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "b8f044f5-09c4-50f7-a27c-8a9dabd28a62")
-		(property "Reference" "#PWRP008"
+		(uuid "cd4b1c42-f06e-597b-b914-d928128966c2")
+		(property "Reference" "#PWRP012"
 			(at 97.79 125.73 0)
 			(hide yes)
 			(effects
@@ -4670,12 +6122,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "6708ede5-80aa-5a8f-affc-2e7e1d5a8885")
+			(uuid "1f8c3ae8-0d35-5fe9-9a53-22843ccaff5b")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP008")
+					(reference "#PWRP012")
 					(unit 1)
 				)
 			)
@@ -4821,8 +6273,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "db9728d3-9614-5c51-a43c-4e6c4e323161")
-		(property "Reference" "#PWRP009"
+		(uuid "40e5c3fa-a148-583a-b04b-82b268c0c168")
+		(property "Reference" "#PWRP013"
 			(at 134.62 125.73 0)
 			(hide yes)
 			(effects
@@ -4840,12 +6292,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "ea818561-b2a3-5303-9728-52157ad6f59e")
+			(uuid "c422e597-372f-516c-9996-f9cc277ee247")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP009")
+					(reference "#PWRP013")
 					(unit 1)
 				)
 			)
@@ -5288,8 +6740,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "3f8a83bb-da1a-50d4-9f67-2ef8c8a36fd1")
-		(property "Reference" "#PWRP010"
+		(uuid "52ef1cd6-f94d-5c10-8b08-4f50aa7dab8b")
+		(property "Reference" "#PWRP014"
 			(at 152.4 191.77 0)
 			(hide yes)
 			(effects
@@ -5307,12 +6759,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "907da365-40b6-51d5-b1e7-a6e5c5a82280")
+			(uuid "ae4ed5a2-4125-55b5-a68f-13c62af1f1e1")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP010")
+					(reference "#PWRP014")
 					(unit 1)
 				)
 			)
@@ -5448,8 +6900,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "624e665e-b99a-5fff-8aa9-e5c8b3faf362")
-		(property "Reference" "#PWRP011"
+		(uuid "0c8402c3-e03b-5eb5-8613-cfd7409e39ab")
+		(property "Reference" "#PWRP015"
 			(at 129.54 194.31 0)
 			(hide yes)
 			(effects
@@ -5467,12 +6919,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "0be5851b-e3a7-511d-a87b-1addd6c94c19")
+			(uuid "f8800096-c228-586e-81e2-9d0c454d7e10")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP011")
+					(reference "#PWRP015")
 					(unit 1)
 				)
 			)
@@ -5836,8 +7288,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "cd4b1c42-f06e-597b-b914-d928128966c2")
-		(property "Reference" "#PWRP012"
+		(uuid "f50b5391-f2d0-5b6b-a654-eaa34d3bdc66")
+		(property "Reference" "#PWRP016"
 			(at 195.58 151.13 0)
 			(hide yes)
 			(effects
@@ -5855,12 +7307,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "1f8c3ae8-0d35-5fe9-9a53-22843ccaff5b")
+			(uuid "ebac6c6a-0577-510d-8cd5-31c8a6b99ce8")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP012")
+					(reference "#PWRP016")
 					(unit 1)
 				)
 			)
@@ -5984,8 +7436,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "40e5c3fa-a148-583a-b04b-82b268c0c168")
-		(property "Reference" "#PWRP013"
+		(uuid "0620f466-80bd-53e3-9cfe-7a8f9b28a963")
+		(property "Reference" "#PWRP017"
 			(at 63.5 69.85 0)
 			(hide yes)
 			(effects
@@ -6003,12 +7455,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "c422e597-372f-516c-9996-f9cc277ee247")
+			(uuid "b1000557-de34-5dff-9527-6501ec471448")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP013")
+					(reference "#PWRP017")
 					(unit 1)
 				)
 			)
@@ -6132,8 +7584,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "52ef1cd6-f94d-5c10-8b08-4f50aa7dab8b")
-		(property "Reference" "#PWRP014"
+		(uuid "6e698ada-cc76-5d50-86cd-81c783721771")
+		(property "Reference" "#PWRP018"
 			(at 220.98 69.85 0)
 			(hide yes)
 			(effects
@@ -6151,12 +7603,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "ae4ed5a2-4125-55b5-a68f-13c62af1f1e1")
+			(uuid "4f4aa471-b1bb-53b1-8be9-ec53814ef0be")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP014")
+					(reference "#PWRP018")
 					(unit 1)
 				)
 			)
@@ -6259,8 +7711,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "0c8402c3-e03b-5eb5-8613-cfd7409e39ab")
-		(property "Reference" "#PWRP015"
+		(uuid "6521d534-a3f9-5f05-9e6b-00f6704b5826")
+		(property "Reference" "#PWRP019"
 			(at 109.22 128.27 0)
 			(hide yes)
 			(effects
@@ -6278,12 +7730,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "f8800096-c228-586e-81e2-9d0c454d7e10")
+			(uuid "b30ee12a-cc86-51d9-984f-7f22c4c708a4")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP015")
+					(reference "#PWRP019")
 					(unit 1)
 				)
 			)
@@ -6308,8 +7760,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "f50b5391-f2d0-5b6b-a654-eaa34d3bdc66")
-		(property "Reference" "#PWRP016"
+		(uuid "5660e419-d535-56cb-8425-02fc1c24849d")
+		(property "Reference" "#PWRP020"
 			(at 109.22 140.97 0)
 			(hide yes)
 			(effects
@@ -6327,12 +7779,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "ebac6c6a-0577-510d-8cd5-31c8a6b99ce8")
+			(uuid "88d463de-1b95-5aa2-bb20-ca2e94ac0e7d")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP016")
+					(reference "#PWRP020")
 					(unit 1)
 				)
 			)
@@ -6435,8 +7887,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "0620f466-80bd-53e3-9cfe-7a8f9b28a963")
-		(property "Reference" "#PWRP017"
+		(uuid "9f1bd603-a283-571f-8e3d-7d2e45903c70")
+		(property "Reference" "#PWRP021"
 			(at 119.38 128.27 0)
 			(hide yes)
 			(effects
@@ -6454,12 +7906,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "b1000557-de34-5dff-9527-6501ec471448")
+			(uuid "561e4ac8-a348-5f44-a0b8-ab4541184fac")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP017")
+					(reference "#PWRP021")
 					(unit 1)
 				)
 			)
@@ -6484,8 +7936,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "6e698ada-cc76-5d50-86cd-81c783721771")
-		(property "Reference" "#PWRP018"
+		(uuid "f3883106-7e5d-56d2-bb80-369840c2d881")
+		(property "Reference" "#PWRP022"
 			(at 119.38 140.97 0)
 			(hide yes)
 			(effects
@@ -6503,12 +7955,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "4f4aa471-b1bb-53b1-8be9-ec53814ef0be")
+			(uuid "c0d043df-144f-5c49-96e0-bf751ae02a17")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP018")
+					(reference "#PWRP022")
 					(unit 1)
 				)
 			)
@@ -6632,8 +8084,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "6521d534-a3f9-5f05-9e6b-00f6704b5826")
-		(property "Reference" "#PWRP019"
+		(uuid "96fda279-5937-56e1-81da-dab2c5392f0b")
+		(property "Reference" "#PWRP023"
 			(at 165.1 69.85 0)
 			(hide yes)
 			(effects
@@ -6651,12 +8103,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "b30ee12a-cc86-51d9-984f-7f22c4c708a4")
+			(uuid "efb08080-d2d0-53dc-bf5e-6a8435f6df29")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP019")
+					(reference "#PWRP023")
 					(unit 1)
 				)
 			)
@@ -6864,7 +8316,7 @@
 		)
 		(uuid "8ed056da-ae79-585e-8f22-45c57aa125fa")
 	)
-	(label "USB_OUT_DP"
+	(label "USB_OUT_D+"
 		(at 347.98 73.66 0)
 		(effects
 			(font
@@ -6872,7 +8324,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "88421bee-442a-5564-a3b8-19cde8831f68")
+		(uuid "b0ce6dbc-5ccc-53a3-b506-38c0b55b6158")
 	)
 	(wire
 		(pts
@@ -6885,7 +8337,7 @@
 		)
 		(uuid "f7565260-9004-5852-847a-52036a9b90eb")
 	)
-	(label "USB_OUT_DM"
+	(label "USB_OUT_D-"
 		(at 347.98 76.2 0)
 		(effects
 			(font
@@ -6893,7 +8345,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "0b499bac-d154-5d09-88fe-a6f1b4848ec0")
+		(uuid "c05cc9d1-f2f5-5c18-a95b-b8d34ef93736")
 	)
 	(wire
 		(pts
@@ -6906,7 +8358,7 @@
 		)
 		(uuid "7a5ac5c8-dd3f-5bf9-aa58-66155dd48508")
 	)
-	(global_label "MOD_USB_DP"
+	(global_label "MOD_USB_D+"
 		(shape passive)
 		(at 347.98 81.28 0)
 		(fields_autoplaced yes)
@@ -6916,7 +8368,7 @@
 			)
 			(justify left)
 		)
-		(uuid "178e756a-ba92-531a-b8c3-dc5c176ad7cc")
+		(uuid "5f5cbe3d-8647-50f1-9539-e96981a0db28")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 347.98 81.28 0)
 			(effects
@@ -6939,7 +8391,7 @@
 		)
 		(uuid "29085ab2-f367-584d-b0fa-8dae26535a51")
 	)
-	(global_label "MOD_USB_DM"
+	(global_label "MOD_USB_D-"
 		(shape passive)
 		(at 347.98 83.82 0)
 		(fields_autoplaced yes)
@@ -6949,7 +8401,7 @@
 			)
 			(justify left)
 		)
-		(uuid "59ce6b07-b9ba-5278-82eb-e2603b47ba67")
+		(uuid "b6469cba-1f49-58d4-92ce-a6a31f746692")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
 			(at 347.98 83.82 0)
 			(effects
@@ -6980,8 +8432,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "5660e419-d535-56cb-8425-02fc1c24849d")
-		(property "Reference" "#PWRP020"
+		(uuid "f26b9378-3e9d-5024-aefb-8735400662c9")
+		(property "Reference" "#PWRP024"
 			(at 322.58 69.85 0)
 			(hide yes)
 			(effects
@@ -6999,12 +8451,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "88d463de-1b95-5aa2-bb20-ca2e94ac0e7d")
+			(uuid "6894948b-0d4d-57b3-bceb-0e862f1ab525")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP020")
+					(reference "#PWRP024")
 					(unit 1)
 				)
 			)
@@ -7128,7 +8580,7 @@
 		)
 		(uuid "5995baae-ec08-52f2-9baf-6201e945f812")
 	)
-	(label "USB_IN_DP"
+	(label "USB_IN_D+"
 		(at 307.34 78.74 180)
 		(effects
 			(font
@@ -7136,7 +8588,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "af7073c1-a37f-5985-93f4-8569f7249f10")
+		(uuid "bf001612-bbb8-5a4e-a8eb-9a1311691b2b")
 	)
 	(wire
 		(pts
@@ -7149,7 +8601,7 @@
 		)
 		(uuid "ff62b92b-f8ac-557d-9f8a-525f7f169b6f")
 	)
-	(label "USB_IN_DM"
+	(label "USB_IN_D-"
 		(at 307.34 81.28 180)
 		(effects
 			(font
@@ -7157,7 +8609,7 @@
 			)
 			(justify right bottom)
 		)
-		(uuid "42fbeb37-1b80-53d4-b2dc-efa4d916f5d7")
+		(uuid "6d710325-3eed-5518-bb88-27d4319fd8ca")
 	)
 	(wire
 		(pts
@@ -7304,8 +8756,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "9f1bd603-a283-571f-8e3d-7d2e45903c70")
-		(property "Reference" "#PWRP021"
+		(uuid "27661513-d502-5621-be00-7a7d7d3e8233")
+		(property "Reference" "#PWRP025"
 			(at 327.66 133.35 0)
 			(hide yes)
 			(effects
@@ -7323,12 +8775,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "561e4ac8-a348-5f44-a0b8-ab4541184fac")
+			(uuid "dbec91b2-fdf8-5884-ae8f-a4bcac40bf3b")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP021")
+					(reference "#PWRP025")
 					(unit 1)
 				)
 			)
@@ -7570,8 +9022,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "f3883106-7e5d-56d2-bb80-369840c2d881")
-		(property "Reference" "#PWRP022"
+		(uuid "5e0407ef-217e-5025-ae96-83d6ecb6c7fc")
+		(property "Reference" "#PWRP026"
 			(at 274.32 168.91 0)
 			(hide yes)
 			(effects
@@ -7589,12 +9041,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "c0d043df-144f-5c49-96e0-bf751ae02a17")
+			(uuid "8f3f163a-ca13-52b8-9ff7-118cec514ab2")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP022")
+					(reference "#PWRP026")
 					(unit 1)
 				)
 			)
@@ -7697,8 +9149,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "96fda279-5937-56e1-81da-dab2c5392f0b")
-		(property "Reference" "#PWRP023"
+		(uuid "bb045e8a-565f-51e1-b6bc-aca712202dbc")
+		(property "Reference" "#PWRP027"
 			(at 358.14 39.37 0)
 			(hide yes)
 			(effects
@@ -7716,12 +9168,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "efb08080-d2d0-53dc-bf5e-6a8435f6df29")
+			(uuid "f3cb048c-b551-5c2b-bc14-262ee3428864")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP023")
+					(reference "#PWRP027")
 					(unit 1)
 				)
 			)
@@ -7746,8 +9198,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "f26b9378-3e9d-5024-aefb-8735400662c9")
-		(property "Reference" "#PWRP024"
+		(uuid "22b6683a-4043-5cf2-8ec5-7dd690bc9445")
+		(property "Reference" "#PWRP028"
 			(at 358.14 52.07 0)
 			(hide yes)
 			(effects
@@ -7765,12 +9217,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "6894948b-0d4d-57b3-bceb-0e862f1ab525")
+			(uuid "b93e0184-38ce-5b5f-bf2c-b0c3d8527faa")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP024")
+					(reference "#PWRP028")
 					(unit 1)
 				)
 			)
@@ -7894,8 +9346,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "27661513-d502-5621-be00-7a7d7d3e8233")
-		(property "Reference" "#PWRP025"
+		(uuid "71bd8d1b-edee-5f70-b5c1-ae72292efb8f")
+		(property "Reference" "#PWRP029"
 			(at 368.3 52.07 0)
 			(hide yes)
 			(effects
@@ -7913,12 +9365,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "dbec91b2-fdf8-5884-ae8f-a4bcac40bf3b")
+			(uuid "09dc46de-5f18-5350-8a57-40e0ebafaa81")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP025")
+					(reference "#PWRP029")
 					(unit 1)
 				)
 			)
@@ -8042,8 +9494,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "5e0407ef-217e-5025-ae96-83d6ecb6c7fc")
-		(property "Reference" "#PWRP026"
+		(uuid "cf35990a-0699-5ad4-835b-44209ed588cb")
+		(property "Reference" "#PWRP030"
 			(at 378.46 52.07 0)
 			(hide yes)
 			(effects
@@ -8061,12 +9513,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "8f3f163a-ca13-52b8-9ff7-118cec514ab2")
+			(uuid "10ba2b72-ad1e-5137-b010-8642e709514c")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP026")
+					(reference "#PWRP030")
 					(unit 1)
 				)
 			)
@@ -8190,8 +9642,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "bb045e8a-565f-51e1-b6bc-aca712202dbc")
-		(property "Reference" "#PWRP027"
+		(uuid "d2c37d98-1121-5cdd-8e45-82199c00431d")
+		(property "Reference" "#PWRP031"
 			(at 388.62 52.07 0)
 			(hide yes)
 			(effects
@@ -8209,12 +9661,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "f3cb048c-b551-5c2b-bc14-262ee3428864")
+			(uuid "7b6b8907-f526-534e-ba6c-084a6ed00fb3")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP027")
+					(reference "#PWRP031")
 					(unit 1)
 				)
 			)
@@ -8338,8 +9790,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "22b6683a-4043-5cf2-8ec5-7dd690bc9445")
-		(property "Reference" "#PWRP028"
+		(uuid "d93fe6a3-2736-52ba-a2d8-0b3886e33935")
+		(property "Reference" "#PWRP032"
 			(at 398.78 52.07 0)
 			(hide yes)
 			(effects
@@ -8357,12 +9809,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "b93e0184-38ce-5b5f-bf2c-b0c3d8527faa")
+			(uuid "b4e68719-0f4a-5aa8-9537-a64ce4c92a8f")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP028")
+					(reference "#PWRP032")
 					(unit 1)
 				)
 			)
@@ -8846,8 +10298,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "71bd8d1b-edee-5f70-b5c1-ae72292efb8f")
-		(property "Reference" "#PWRP029"
+		(uuid "8215c047-c15b-5915-9ce3-181352f3c798")
+		(property "Reference" "#PWRP033"
 			(at 368.3 173.99 0)
 			(hide yes)
 			(effects
@@ -8865,12 +10317,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "09dc46de-5f18-5350-8a57-40e0ebafaa81")
+			(uuid "f1b373b6-cb3f-5372-bd19-5477ac6a2b4b")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP029")
+					(reference "#PWRP033")
 					(unit 1)
 				)
 			)
@@ -8930,7 +10382,7 @@
 				)
 			)
 		)
-		(property "Description" "hub BUSJ from POWER: self-powered while a charger is there"
+		(property "Description" "hub BUSJ to its own 3.3 V: it says it has its own power, so boxes chain without a charger too"
 			(at 381 147.32 0)
 			(hide yes)
 			(effects
@@ -8965,7 +10417,7 @@
 		)
 		(uuid "88d123c3-3c67-5f69-a8a4-630629ec50f1")
 	)
-	(label "VBUS_PWR"
+	(label "HUB_3V3"
 		(at 381 142.24 90)
 		(effects
 			(font
@@ -8973,7 +10425,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "4ebf1f7f-9380-5be6-90d3-5b5999239b3e")
+		(uuid "58ec5d8a-d075-50ba-851b-5438a04b7430")
 	)
 	(wire
 		(pts
@@ -8997,154 +10449,6 @@
 		(uuid "0564c59f-6789-55ba-b3f0-349696cc4322")
 	)
 	(symbol
-		(lib_id "Device:R_Small")
-		(at 393.7 162.56 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "844360be-26d6-5d9c-9b06-a5a213d29302")
-		(property "Reference" "R49"
-			(at 395.22 161.54 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "100k"
-			(at 395.22 163.83 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P7.62mm_Horizontal"
-			(at 393.7 162.56 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "LCSC" ""
-			(at 393.7 162.56 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Fitted by" "user"
-			(at 393.7 162.56 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Description" "hub BUSJ to ground: bus-powered"
-			(at 393.7 162.56 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "46432a0e-17dd-52f1-99a7-a437dbdde2e3")
-		)
-		(pin "2"
-			(uuid "ebb35c35-f0bb-54f2-9897-d442756ba3b5")
-		)
-		(instances
-			(project "dmxbox5"
-				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "R49")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 393.7 160.02)
-			(xy 393.7 157.48)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "459f6f43-efea-52de-8baa-cb7af5ff8cbb")
-	)
-	(label "HUB_BUSJ"
-		(at 393.7 157.48 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "cd7facb5-4813-5162-bd9a-d52726c6bd06")
-	)
-	(wire
-		(pts
-			(xy 393.7 165.1)
-			(xy 393.7 167.64)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3ce54c34-fee3-50b8-b2b7-c4c727b119bc")
-	)
-	(symbol
-		(lib_id "power:GND")
-		(at 393.7 167.64 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "cf35990a-0699-5ad4-835b-44209ed588cb")
-		(property "Reference" "#PWRP030"
-			(at 393.7 173.99 0)
-			(hide yes)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(property "Value" "GND"
-			(at 393.7 171.45 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-			)
-		)
-		(pin "1"
-			(uuid "10ba2b72-ad1e-5137-b010-8642e709514c")
-		)
-		(instances
-			(project "dmxbox5"
-				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP030")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(symbol
 		(lib_id "power:PWR_FLAG")
 		(at 332.74 203.2 180)
 		(unit 1)
@@ -9153,7 +10457,7 @@
 		(on_board yes)
 		(dnp no)
 		(uuid "93dead19-7262-55c6-9efe-0c10f1fbc4d4")
-		(property "Reference" "#FLGP31"
+		(property "Reference" "#FLGP34"
 			(at 332.74 205.1 0)
 			(hide yes)
 			(effects
@@ -9176,7 +10480,7 @@
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#FLGP31")
+					(reference "#FLGP34")
 					(unit 1)
 				)
 			)
@@ -9190,8 +10494,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "d93fe6a3-2736-52ba-a2d8-0b3886e33935")
-		(property "Reference" "#PWRP032"
+		(uuid "bfc5b043-a827-50d0-a3d6-ca3c780c7f32")
+		(property "Reference" "#PWRP035"
 			(at 332.74 207.01 0)
 			(hide yes)
 			(effects
@@ -9209,12 +10513,12 @@
 			)
 		)
 		(pin "1"
-			(uuid "b4e68719-0f4a-5aa8-9537-a64ce4c92a8f")
+			(uuid "4828c13e-c038-506e-a819-0751fc84b627")
 		)
 		(instances
 			(project "dmxbox5"
 				(path "/3e9b7a52-1c4d-4f0e-8b6a-9d2f5e7c1a05/88116d95-282b-56d3-a8d8-5a5a7a58c10c"
-					(reference "#PWRP032")
+					(reference "#PWRP035")
 					(unit 1)
 				)
 			)
@@ -9316,6 +10620,30 @@
 		)
 		(uuid "4d6629a6-7a60-5ac1-b640-b4aa9fcfcf9e")
 	)
+	(rectangle
+		(start 15.24 223.52)
+		(end 236.22 269.24)
+		(stroke
+			(width 0)
+			(type dash)
+		)
+		(fill
+			(type none)
+		)
+		(uuid "e11a7bee-3384-5d58-b79e-871ea54c57af")
+	)
+	(text "Against static: IN's data and 5 V, OUT's data and 5 V, POWER's 5 V"
+		(exclude_from_sim no)
+		(at 16.51 227.33 0)
+		(effects
+			(font
+				(size 1.524 1.524)
+				(bold yes)
+			)
+			(justify left bottom)
+		)
+		(uuid "dc3cb778-c152-543e-98da-121eeab5bb68")
+	)
 	(text "IN's and POWER's panel cables have 5.1k on CC1 and CC2 inside: the box asks for 5 V. OUT's cable has plain CC wires: R5 and R6 offer 5 V,"
 		(exclude_from_sim no)
 		(at 17.78 200.66 0)
@@ -9327,7 +10655,7 @@
 		)
 		(uuid "e74af6a0-b98f-55ea-a072-07d21e0c6233")
 	)
-	(text "and the RP2040 switches OUT on only when it sees a box on CC1 or CC2 (R7, R8). Q1 lets IN's 5 V through unless a charger is on POWER; D1 lets POWER's through."
+	(text "and the RP2040 switches OUT on only when it sees a box on CC1 or CC2 (R7, R8). Q1 lets IN's 5 V through unless a charger is on POWER; D1 lets POWER's through; R51 takes what leaks back."
 		(exclude_from_sim no)
 		(at 17.78 205.74 0)
 		(effects
@@ -9336,7 +10664,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "23a769ab-d434-5250-a171-7a98ee2e35a8")
+		(uuid "8a7ca91e-ee58-5650-8e4e-7dedbedda95e")
 	)
 	(text "Q2 and Q3 back to back: no current comes back from OUT. R42 and C37 switch OUT on softly: its 5 V rises in about 3 ms."
 		(exclude_from_sim no)
@@ -9349,7 +10677,7 @@
 		)
 		(uuid "71e75022-0ac8-5828-ab6f-bb5a1474a5af")
 	)
-	(text "The hub has its own 3.3 V and 1.8 V regulators, its crystal's load capacitors and its pull-ups; VBUSM tells it a computer is there, BUSJ a charger."
+	(text "The hub has its own 3.3 V and 1.8 V regulators, its crystal's load capacitors and its pull-ups. VBUSM tells it a computer is there; BUSJ is high: it says it has its own power."
 		(exclude_from_sim no)
 		(at 17.78 215.9 0)
 		(effects
@@ -9358,7 +10686,7 @@
 			)
 			(justify left bottom)
 		)
-		(uuid "b742a411-2361-519a-b31b-f793a216101c")
+		(uuid "69fe524a-ed73-5532-a1a0-9c3177395d34")
 	)
 	(embedded_fonts no)
 )

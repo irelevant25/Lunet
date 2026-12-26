@@ -145,6 +145,7 @@ export class ConsoleClock {
   }
 
   protected onKeyDown(event: Event): void {
+    if (event.defaultPrevented) return; // a shortcut took it: GO by the space bar starts no clock
     event.preventDefault();
     if ((event as KeyboardEvent).repeat || this.keyDown || !this.press()) return;
     this.keyDown = true;

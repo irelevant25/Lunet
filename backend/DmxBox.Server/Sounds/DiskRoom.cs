@@ -13,6 +13,26 @@ internal static class DiskRoom
     /// <summary>How much of the disk a file coming in must leave free: 1 GB.</summary>
     public const long KeepFree = 1L << 30;
 
+    /// <summary>
+    /// How much of its disk a file the desk program writes for the user (a project, a backup, an export) must leave free:
+    /// 100 MB, for the autosave and the show it keeps. Less than a file coming in must, as a Save is what the room is for.
+    /// </summary>
+    public const long KeepForWork = 100L << 20;
+
+    /// <summary>Refuses a file that was written, before it takes its place, when it leaves the disk without room to work.</summary>
+    /// <param name="folder">Its folder.</param>
+    /// <param name="what">What it is: "the project", "the backup".</param>
+    /// <param name="room">The room of the disk; the disk's own unless a test gives another.</param>
+    /// <exception cref="DeskException">Less than <see cref="KeepForWork"/> is left.</exception>
+    public static void RequireLeft(string folder, string what, Func<long?>? room = null)
+    {
+        if ((room ?? (() => Of(folder)))() is long left && left < KeepForWork)
+        {
+            throw new DeskException(
+                $"The disk has too little room for {what}: less than {KeepForWork >> 20} MB would be free then, which Lunet needs to keep your unsaved work and the running show. Free some room and try again.");
+        }
+    }
+
     /// <summary>How often the room is read again while a file comes in: a quick question to the system.</summary>
     public const long ReadAgainEvery = 256L << 10;
 

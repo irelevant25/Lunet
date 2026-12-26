@@ -145,8 +145,9 @@ export abstract class DeskStoreFaders extends DeskStoreState {
   }
 
   /**
-   * A number for a new light (or group) that no light (or group) has, and no step of the
-   * sequences or the stack points to: a step of a light that is gone must not come to play a new one.
+   * A number for a new light (or group) that no light (or group) has, and nothing else of the project names: a step of
+   * the sequences or the stack, an effect, a control of the console or a place of a preset that was made for a light
+   * that is gone must not come to play a new one.
    */
   nextLightId(): number {
     return this.nextId('fixture', this.stage().lights);
@@ -157,12 +158,22 @@ export abstract class DeskStoreFaders extends DeskStoreState {
   }
 
   protected nextId(target: 'fixture' | 'group', items: readonly { id: number }[]): number {
+    return Math.max(0, ...items.map((item) => item.id), ...this.numbersNamed(target)) + 1;
+  }
+
+  /** The lights (or groups) that the project names somewhere, those that are gone from the stage too. */
+  protected numbersNamed(target: 'fixture' | 'group'): number[] {
     const steps = [
       ...Object.values(this.sequences()).flatMap((sequence) => sequence.steps),
       ...this.stack().steps,
     ];
-    const used = steps.filter((step) => step.target === target).map((step) => step.number);
-    return Math.max(0, ...items.map((item) => item.id), ...used) + 1;
+    const effects = this.effects().flatMap((effect) => [effect, ...(effect.layers ?? [])]);
+    return [
+      ...steps.filter((step) => step.target === target).map((step) => step.number),
+      ...(target === 'group'
+        ? effects.map((effect) => effect.group ?? 0)
+        : effects.flatMap((effect) => effect.lights)),
+    ];
   }
 
   /**
@@ -444,6 +455,24 @@ export abstract class DeskStoreFaders extends DeskStoreState {
   protected markStored(memory: number, holds: MemoryContent): void {
     this.memoryStored.update((flags) => withItem(flags, memory - 1, holds !== 'nothing'));
     this.memorySequence.update((flags) => withItem(flags, memory - 1, holds === 'sequence'));
+  }
+
+  /** The looks of some memories again, which were stored, copied or emptied; the others stay as the page has them. */
+  protected async fetchLooksOf(memories: readonly number[]): Promise<void> {
+    if (!this.memoryLooksKnown()) return this.fetchMemoryLooks();
+    try {
+      const looks = (await this.connection.invoke('GetMemoriesOf', memories)) ?? {};
+      this.memoryLooks.update((all) => {
+        const next = { ...all };
+        for (const memory of memories) {
+          if (looks[memory]) next[memory] = looks[memory];
+          else delete next[memory];
+        }
+        return next;
+      });
+    } catch {
+      return this.fetchMemoryLooks();
+    }
   }
 
   protected async fetchMemoryLooks(): Promise<void> {

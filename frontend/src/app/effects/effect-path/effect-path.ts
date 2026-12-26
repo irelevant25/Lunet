@@ -101,6 +101,7 @@ export class EffectPath {
     };
     const move = moves[event.key];
     if (move) {
+      if (event.defaultPrevented) return; // a shortcut's press moves no point
       event.preventDefault();
       this.give(
         this.shown().map((point, other) =>

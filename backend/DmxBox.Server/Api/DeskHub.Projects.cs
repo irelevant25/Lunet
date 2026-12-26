@@ -48,11 +48,12 @@ internal partial class DeskHub
     /// succession, as while typing, are one step of the history.
     /// </summary>
     /// <param name="notes">The notes as the UI wrote them; empty for none.</param>
-    public async Task SetNotes(string notes)
+    /// <param name="projectNumber">The project they were written for: another one opened meanwhile does not take them.</param>
+    public async Task SetNotes(string notes, int projectNumber)
     {
         bool changed;
         using (_history.Change("the notes", "notes"))
-            changed = _desk.SetNotes(notes);
+            changed = _desk.SetNotes(notes, projectNumber);
 
         if (changed)
             await Clients.All.NotesChanged(_desk.Notes);
@@ -137,6 +138,12 @@ internal partial class DeskHub
         {
             _log.LogInformation("Refused {Method}: {Reason}", method, e.Message);
             throw new HubException(e.Message);
+        }
+        catch (Exception e) when (e is not OperationCanceledException and not HubException)
+        {
+            // a fault of the program: the page hears only that the call failed, so the log gets all of it
+            _log.LogError(e, "{Method} failed.", method);
+            throw;
         }
     }
 

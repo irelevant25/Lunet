@@ -83,7 +83,11 @@ public interface IDeskClient
 
     /// <summary>Something changed more than one fader, or a memory: here is the whole desk again.</summary>
     /// <param name="desk">The desk after the change.</param>
-    Task DeskChanged(DeskState desk);
+    /// <param name="changed">
+    /// What else of the project changed, so that a page asks only for that; null when all of it may be another one (a
+    /// project opened, undo). Without it every page asked for every look, plan, effect and sound again after each Clear.
+    /// </param>
+    Task DeskChanged(DeskState desk, DeskParts? changed);
 
     /// <summary>
     /// A box was found or lost, or what the boxes play changed: another number of universes, or

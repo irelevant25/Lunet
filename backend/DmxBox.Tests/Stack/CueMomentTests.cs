@@ -73,6 +73,7 @@ public sealed class CueMomentTests
         int[] cues = Show();
         _desk.SetStackLive(true);
         SongAt(2);
+        _time.Pass(Desk.DoublePress);
         _desk.StackPlay();   // before the moment of the second cue
         Assert.Equal(cues[1], Current);
         SongAt(2.5);         // the song plays on, before that moment: the cue stays (the song went nowhere back)

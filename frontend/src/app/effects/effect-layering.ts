@@ -23,6 +23,7 @@ export const EFFECT_FIELDS: ReadonlySet<string> = new Set([
   'fadeOut',
   'run',
   'times',
+  'begin',
   'layers',
 ]);
 
@@ -72,8 +73,8 @@ export function speedFactorOf(effect: Effect, at: number): number {
  * so that a layer moved up and back again is as it was; a speed is written to a tenth of a BPM (a third of
  * 10 BPM is 3.3). A move is not possible when a speed would leave what the desk program takes: the effect 0.5
  * to 600 BPM (¼ to 64 beats a cycle; on the beat its kept speed is only held within them), a layer ¼ to 4 times
- * its effect. The effect keeps its number, name (one after its shape follows the new first layer), fades and
- * runs.
+ * its effect. The effect keeps its number, name (one after its shape follows the new first layer), fades, runs
+ * and when it begins.
  */
 export function withLayerMoved(effect: Effect, from: number, to: number): Effect | null {
   const all = allLayers(effect);
@@ -109,6 +110,7 @@ export function withLayerMoved(effect: Effect, from: number, to: number): Effect
     fadeOut: effect.fadeOut,
     run: effect.run ?? 'loop',
     times: times > 0 ? Math.min(MAX_EFFECT_TIMES, Math.max(1, Math.round(times * top))) : 0,
+    begin: effect.begin ?? 'now',
     speedFactor: 1,
     layers: rest.map((layer) => ({
       ...layer,
@@ -120,6 +122,7 @@ export function withLayerMoved(effect: Effect, from: number, to: number): Effect
       fadeOut: 0,
       run: 'loop',
       times: 0,
+      begin: 'now',
       layers: [],
     })),
   };
@@ -128,8 +131,8 @@ export function withLayerMoved(effect: Effect, from: number, to: number): Effect
 /**
  * The effect with layer `at` taken out, or null when it is the only one: the effect itself goes then, as Del
  * takes it out. Layer 1 out: its next layer takes its place, with everything it has, and the effect keeps its
- * number, name (one after its shape follows the new shape), speed, fades, runs and times; the new layer 1 runs
- * at the effect's speed. An effect left alone is on again.
+ * number, name (one after its shape follows the new shape), speed, fades, runs, times and when it begins; the new
+ * layer 1 runs at the effect's speed. An effect left alone is on again.
  */
 export function withoutLayer(effect: Effect, at: number): Effect | null {
   const layers = effect.layers ?? [];
@@ -150,6 +153,7 @@ export function withoutLayer(effect: Effect, at: number): Effect | null {
     fadeOut: effect.fadeOut,
     run: effect.run,
     times: effect.times,
+    begin: effect.begin,
     speedFactor: 1,
     layers: rest,
     disabled: rest.length > 0 && next.disabled === true,

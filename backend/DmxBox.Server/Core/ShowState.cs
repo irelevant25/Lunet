@@ -42,6 +42,9 @@ internal sealed class ShowState
 
     public Dictionary<int, long> ChannelClaims { get; set; } = [];
 
+    // the channel faders a cue or a preset moved last, not the hand (what Update leaves)
+    public List<int> MovedByShow { get; set; } = [];
+
     public Dictionary<int, long> MemoryClaims { get; set; } = [];
 
     public List<SequenceRunState> Sequences { get; set; } = [];
@@ -125,7 +128,7 @@ internal sealed record LiveRunState(int Effect, string Kind, int[] Lights, bool 
 internal sealed record GiftState(int Light, string Part, List<GiftChannelState> Channels, int[] Left, int Preset = 0);
 
 /// <summary>A channel (from 1) under a preset's gift: the level under it, the stamp of the fader that held it, what the preset gave.</summary>
-internal sealed record GiftChannelState(int Channel, int Under, long Claim, int? Given);
+internal sealed record GiftChannelState(int Channel, int Under, long Claim, int? Given, bool ByShow = false);
 
 /// <summary>A fade of a channel fader on its way: the channel (from 1), from when (desk seconds), how long, from where to where, and its fine channel (from 0, -1 for none).</summary>
 internal sealed record ChannelFadeState(int Channel, double Start, double Seconds, int From, int To, int Fine);
@@ -164,18 +167,20 @@ internal sealed record FaderState(string Kind, int Number);
 /// <summary>A move of a fader by the stack: from when (desk seconds), how long, from where to where.</summary>
 internal sealed record MoveState(FaderState Fader, double Start, double Seconds, int From, int To);
 
-/// <summary>A crossfade of the stack as it runs: its faders, its looks at the start and the end, Base64; its times.</summary>
+/// <summary>
+/// A crossfade of the stack as it runs: its faders, its looks at the start and the end, Base64; the seconds each channel
+/// takes (none in a file of before 2026-12-24: its faders then go on without a crossfade).
+/// </summary>
 internal sealed record CrossfadeState(
     double Start,
-    double Up,
     double Elapsed,
     List<CrossfadeFaderState> Faders,
     string From,
     string To,
-    double[] DownOf);
+    double[]? Seconds);
 
-/// <summary>A fader that takes part in a crossfade, with the levels it goes from and to.</summary>
-internal sealed record CrossfadeFaderState(FaderState Fader, byte From, byte To);
+/// <summary>A fader that takes part in a crossfade, with the levels it goes from and to, and whether it counts on its own too.</summary>
+internal sealed record CrossfadeFaderState(FaderState Fader, byte From, byte To, bool OnItsOwn = false);
 
 /// <summary>
 /// The stack as it plays: live or not, the cue that is on and the cues that are on (by their numbers,

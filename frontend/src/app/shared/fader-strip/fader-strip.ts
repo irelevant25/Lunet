@@ -238,8 +238,19 @@ export class FaderStrip {
     this.markPress.emit(event.currentTarget as HTMLElement);
   }
 
+  /** The key of the keyboard that holds this one, Space or Enter; null while none does. */
+  private heldBy: string | null = null;
+
   protected onKey(event: KeyboardEvent, down: boolean): void {
-    if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) this.keyHold.emit(down);
+    if (down) {
+      // a press that a shortcut took is not this key's: the space bar is GO also while the key clicked last has the focus
+      if ((event.key !== ' ' && event.key !== 'Enter') || event.repeat || event.defaultPrevented) return;
+      this.heldBy = event.key;
+    } else {
+      if (event.key !== this.heldBy) return; // nor is its end
+      this.heldBy = null;
+    }
+    this.keyHold.emit(down);
   }
 
   /** The note's two lines, each in a field of its own. */

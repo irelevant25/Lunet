@@ -200,6 +200,7 @@ export class PatchMap {
 
   /** Enter chooses; the arrow keys move the light by a channel, up and down by a row. */
   protected onKey(event: KeyboardEvent, light: StageLight): void {
+    if (event.defaultPrevented) return; // a shortcut's press moves no light
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       this.choose(light);

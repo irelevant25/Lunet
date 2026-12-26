@@ -46,6 +46,34 @@ public sealed class BlackoutAndParkTests
     }
 
     [Fact]
+    public void EveryTickOfBlackOutsFadeIsAChangeForTheOutputs()
+    {
+        // the outputs read the desk when this count moves, and else once a second: the light went out in steps of a second
+        _desk.BlackoutFade = 2;
+        _desk.SetChannel(1, 200);
+        _desk.Tick();
+        _desk.Tick();
+        foreach (bool dark in new[] { true, false })
+        {
+            _desk.SetBlackout(dark);
+            long last = _desk.OutputChanges;
+            for (int tick = 0; tick < 20; tick++)
+            {
+                _time.Pass(0.1);
+                _desk.Tick();
+                Assert.True(_desk.OutputChanges > last);
+                last = _desk.OutputChanges;
+            }
+
+            _desk.Tick();                                // one more after the last step, then rest
+            last = _desk.OutputChanges;
+            _desk.Tick();
+            Assert.Equal(last, _desk.OutputChanges);
+            Assert.Equal(dark ? 0 : 200, Out(1));
+        }
+    }
+
+    [Fact]
     public void AParkedChannelHoldsItsLevelWhateverTheFadersBlackOutClearAndTheMasterDo()
     {
         _desk.SetParked(new Dictionary<int, byte> { [4] = 150 });   // channel 5, the house lights

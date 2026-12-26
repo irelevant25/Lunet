@@ -485,6 +485,22 @@ public sealed class NetworkOutputsTests : IDisposable
         await AssertAtRestAsync(channel: 1, level: 0);
     }
 
+    [Fact]
+    public async Task WhileBlackOutFadesTheFramesFollowItAndTheFrameAtRestIsDark()
+    {
+        await WarmUpAsync(SacnTo("127.0.0.1", priority: 100, new OutputPort(1, 1)));
+        _desk.SetChannel(1, 200);
+        _desk.BlackoutFade = 0.6;
+        await RunAsync(200);
+        _receiver.Forget();
+        _desk.SetBlackout(true);
+        await RunAsync(900);
+        int[] levels = [.. _receiver.Packets.Where(packet => packet.Universe == 1).Select(packet => (int)packet.Levels[0]).Distinct()];
+        Assert.True(levels.Length >= 8, $"the light went down in {levels.Length} steps: {string.Join(" ", levels)}");
+        Assert.Equal(levels.OrderDescending(), levels);
+        await AssertAtRestAsync(channel: 1, level: 0);
+    }
+
     // The last packet of universe 1, once the outputs had time to send it: the levels the desk holds at rest.
     private async Task AssertAtRestAsync(int channel, int level)
     {
@@ -539,6 +555,14 @@ public sealed class NetworkOutputsTests : IDisposable
         Assert.Null(NetworkOutputs.NetworkFor(automatic, [box, pico]));
         Assert.Equal(stage, NetworkOutputs.NetworkFor(automatic with { Network = "2.0.0.0/8" }, [home, stage]));
         Assert.Null(NetworkOutputs.NetworkFor(automatic with { Network = "10.1.3.0/24" }, [box, home]));
+
+        // a venue's own network in the boxes' range is a network like any other: with a router, or where the PC is not
+        // the one computer a box's cable has (its second address)
+        PcNetwork venue = new(IPAddress.Parse("10.1.10.2"), 24, "Ethernet", Router: true);
+        PcNetwork closed = new(IPAddress.Parse("10.1.10.23"), 24, "Ethernet", Router: false);
+        Assert.Equal(venue, NetworkOutputs.NetworkFor(automatic, [box, venue]));
+        Assert.Equal(closed, NetworkOutputs.NetworkFor(automatic, [box, closed]));
+        Assert.Equal(closed, NetworkOutputs.NetworkFor(automatic with { Network = "10.1.10.0/24" }, [box, closed]));
         Assert.Equal(IPAddress.Parse("2.255.255.255"), stage.Broadcast);
         Assert.Equal(IPAddress.Parse("192.168.1.255"), home.Broadcast);
     }

@@ -117,12 +117,16 @@ internal partial class DeskHub
     /// <returns>The memory, and how many channels it took.</returns>
     public async Task<CueUpdated> UpdateCueMemory()
     {
-        (int memory, int channels) = (0, 0);
-        using (_history.Change("an update of the memory of the cue that is on"))
-            (memory, channels) = _desk.UpdateCueMemory();
+        int memory;
+        IReadOnlyDictionary<int, byte> taken;
+        using (UndoHistory.Scope change = _history.Change("an update of the memory of the cue that is on"))
+        {
+            (memory, taken) = _desk.UpdateCueMemory();
+            change.Took(taken);
+        }
 
-        await TellDeskAsync();
-        return new CueUpdated(memory, channels);
+        await TellDeskAsync(DeskParts.Looks(memory));
+        return new CueUpdated(memory, taken.Count);
     }
 
     /// <summary>
@@ -195,9 +199,8 @@ internal partial class DeskHub
         _desk.SetStackLive(on);
 
         // Live: every fader went to 0. Off: the sequences play at their own speeds again. Either
-        // way the UIs take the whole desk and its sequences again.
-        await Clients.All.DeskChanged(_desk.GetState());
-        await TellPlaybackAsync();
+        // way the UIs take the desk again, and where the sequences stand.
+        await TellFadersAsync();
     }
 
     /// <summary>
@@ -210,8 +213,7 @@ internal partial class DeskHub
     public async Task StackGoTo(int id)
     {
         _desk.StackGoTo(id);
-        await Clients.All.DeskChanged(_desk.GetState());
-        await TellPlaybackAsync();
+        await TellFadersAsync();
     }
 
     /// <summary>

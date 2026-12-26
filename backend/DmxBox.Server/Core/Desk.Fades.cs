@@ -29,7 +29,11 @@ internal sealed partial class Desk
         lock (_lock)
         {
             for (int at = 0; at < channels.Length; at++)
+            {
                 LetGoOfPresets(channels[at] - 1, levels[at]);
+                _movedByShow[channels[at] - 1] = false;
+            }
+
             Fade(channels, levels, seconds);
         }
     }

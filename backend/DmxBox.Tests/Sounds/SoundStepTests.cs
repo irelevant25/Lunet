@@ -68,6 +68,7 @@ public sealed class SoundStepTests
         _desk.AddStackStep(SoundStep(1, up: 3, down: 4));   // music, slow in and out
         _desk.SetStackLive(true);
         _desk.Tick();
+        _time.Pass(Desk.DoublePress);
         _desk.StackPlay();                                   // pressed by mistake: the music comes up
         _time.Pass(1);
         _desk.Tick();
@@ -127,6 +128,7 @@ public sealed class SoundStepTests
         Assert.Equal(255, _desk.GetOutput()[5]);
         Assert.Equal(0, _desk.GetOutput()[4]);
 
+        _time.Pass(Desk.DoublePress);
         _desk.StackPlay();   // the release: down in its two seconds
         _time.Pass(1);
         _desk.Tick();

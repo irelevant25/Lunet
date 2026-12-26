@@ -71,6 +71,16 @@ internal sealed partial class Desk
     private double _pausedAt;
     private bool _outputMoving;       // the last tick counted a change of the output because something moved
 
+    /// <summary>True while the stack is live, and with it the desk locked.</summary>
+    public bool StackIsLive
+    {
+        get
+        {
+            lock (_lock)
+                return _live;
+        }
+    }
+
     /// <summary>
     /// True while something on the desk changes by itself: the stack moves a fader or counts
     /// down a wait, a sequence runs, or an effect.
@@ -105,7 +115,7 @@ internal sealed partial class Desk
             FollowSoundTimes(now);
             LeaveEndedSounds();
             bool moving = _moved.Any(moved => moved is { Sound: false }) || (_crossfade is not null && !_paused) || SequencesMove(now) || effects || fades || ComingBack(now)
-                || GoingOut(now);
+                || GoingOut(now) || BlackoutFading(now);
 
             // One change more on the first tick after the last move, as the clock does for the pages: the last
             // change of a fade or a sequence lands between two ticks, and an output that read the desk just
@@ -195,7 +205,8 @@ internal sealed partial class Desk
         for (int channel = 0; channel < levels.Length; channel++)
             levels[channel] = cross.ValueAt(channel);
 
-        Fader[] faders = [.. cross.Faders.Keys.OrderBy(fader => fader.Number)];
+        // a fader that counts on its own as well is not taken out of the pages' own reckoning
+        Fader[] faders = [.. cross.Faders.Keys.Where(fader => !cross.OnTheirOwn.Contains(fader)).OrderBy(fader => fader.Number)];
         return new StackCrossfade(
             [.. faders.Where(fader => fader.Channel).Select(fader => fader.Number)],
             [.. faders.Where(fader => fader.Memory).Select(fader => fader.Number)],
@@ -314,6 +325,12 @@ internal sealed partial class Desk
             RequireStepFits(checkedStep);
             StackEntry entry = EntryWithId(id);
             RequireReleaseFits(checkedStep, self: id);
+            if (checkedStep.With && !entry.Step.With && entry.Step.At is not null)
+            {
+                throw new DeskException(
+                    $"Cue {entry.Cue} comes at a moment of a sound: a cue that goes with the one before has no moment of its own. Take the moment away first.");
+            }
+
             entry.Step = checkedStep;
             _projectChanges++;
         }

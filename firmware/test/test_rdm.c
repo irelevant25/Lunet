@@ -395,13 +395,15 @@ static void test_ctrl(void) {
     t_bank.data[2][0] = 77;
     presets_seal(&t_bank);
     uint32_t word = t_now;
+    const uint8_t strobe[1] = {200};
+    engine_artnet(&t_engine, word, 1, 1, strobe);                            // channel 2, by an Art-Net program
     ctrl_quiet_poll(&t_ctrl, word + 4999, word);
     CHECK(!t_ctrl.went_quiet);
     ctrl_quiet_poll(&t_ctrl, word + 5000, word);
     CHECK(t_ctrl.went_quiet);
     static uint8_t frame[DMX_CHANNELS];
     engine_render(&t_engine, word + 5000 + QUIET_FADE_MS, frame, false);
-    CHECK(frame[0] == 77);
+    CHECK(frame[0] == 77 && frame[1] == 0);                                  // the preset alone, not that look on top
     n = ctrl_handle(&t_ctrl, req, dx(req, CT_PING, S, 18, NULL, 0), word + 9000, resp, sizeof resp);
     CHECK(n == 12 + 23 && (resp[15] & CTRL_FLAG_WENT_QUIET));                 // the desk is told: it sends again
     ctrl_quiet_poll(&t_ctrl, word + 9001, word + 9000);                      // that PING was a word
@@ -565,7 +567,7 @@ static void test_midi(void) {
 
 // ================================================================ 6. DMX IN
 static void bytes_in(dmx_in_t *in, const uint8_t *bytes, int n, uint32_t now) {
-    for (int i = 0; i < n; i++) dmx_in_byte(in, bytes[i], false, now);
+    for (int i = 0; i < n; i++) dmx_in_byte(in, bytes[i], now);
 }
 
 static void test_dmx_in(void) {
@@ -579,38 +581,38 @@ static void test_dmx_in(void) {
     static const uint8_t noise[] = {0x00, 0x55, 0x10};
     bytes_in(&in, noise, 3, 10);
     CHECK(dmx_in_read(&in, got, &count, &when) == 0 && count == 0 && when == 0);
-    dmx_in_byte(&in, 0, true, 20);                                       // a break
+    dmx_in_break(&in, 20);                                       // a break
     static const uint8_t three[] = {0x00, 10, 20, 30};                   // start code 0, three levels
     bytes_in(&in, three, 4, 21);
     CHECK(dmx_in_read(&in, got, &count, &when) == 0);                    // complete only at the next break
-    dmx_in_byte(&in, 0, true, 45);
+    dmx_in_break(&in, 45);
     CHECK(dmx_in_read(&in, got, &count, &when) == 1 && count == 3 && got[0] == 10 && got[2] == 30 && when == 45);
 
     TEST("DMX IN: another start code (RDM, text) is passed over; a break right after a break is no frame");
     static const uint8_t rdm[] = {0xCC, 0x01, 0x18, 1, 2, 3};
     bytes_in(&in, rdm, 6, 50);
-    dmx_in_byte(&in, 0, true, 60);
-    dmx_in_byte(&in, 0, true, 61);
+    dmx_in_break(&in, 60);
+    dmx_in_break(&in, 61);
     CHECK(in.frames == 1 && in.spoiled == 0);
 
     TEST("DMX IN: 512 levels make a frame at once; what follows waits for the next break");
-    dmx_in_byte(&in, 0x00, false, 70);                                   // start code
-    for (int k = 1; k <= DMX_IN_SLOTS; k++) dmx_in_byte(&in, (uint8_t)k, false, 70);
+    dmx_in_byte(&in, 0x00, 70);                                          // start code
+    for (int k = 1; k <= DMX_IN_SLOTS; k++) dmx_in_byte(&in, (uint8_t)k, 70);
     CHECK(dmx_in_read(&in, got, &count, &when) == 2 && count == 512 && got[0] == 1 && got[510] == 255 && got[511] == 0);
-    dmx_in_byte(&in, 0x77, false, 80);
-    dmx_in_byte(&in, 0, true, 90);
+    dmx_in_byte(&in, 0x77, 80);
+    dmx_in_break(&in, 90);
     CHECK(in.frames == 2);
 
     TEST("DMX IN: a framing error inside a frame, or bytes the receiver lost, spoil it");
     static const uint8_t two[] = {0x00, 5};
     bytes_in(&in, two, 2, 100);
-    dmx_in_byte(&in, 0x40, true, 100);                                   // a broken byte
-    dmx_in_byte(&in, 6, false, 100);
-    dmx_in_byte(&in, 0, true, 110);
+    dmx_in_word(&in, DMX_IN_WORD_BROKEN << 30 | 0x40u << 22, 100);        // a broken byte
+    dmx_in_byte(&in, 6, 100);
+    dmx_in_break(&in, 110);
     CHECK(in.frames == 2 && in.spoiled == 1);
     bytes_in(&in, two, 2, 120);
     dmx_in_lost(&in);
-    dmx_in_byte(&in, 0, true, 130);
+    dmx_in_break(&in, 130);
     CHECK(in.frames == 2 && in.spoiled == 2);
 
     TEST("DMX IN over DX: the last frame once, live while frames come; a box without DMX IN says so");

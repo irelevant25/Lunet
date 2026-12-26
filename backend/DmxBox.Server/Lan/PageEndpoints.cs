@@ -1,4 +1,6 @@
 using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
 
 namespace DmxBox.Server.Lan;
 
@@ -34,6 +36,52 @@ internal sealed class PageEndpoints : ConfigurationProvider, IConfigurationSourc
         {
             lock (_lock)
                 return [.. Data.Where(entry => entry.Key.EndsWith(":Url", StringComparison.Ordinal)).Select(entry => entry.Value ?? "").Order(StringComparer.Ordinal)];
+        }
+    }
+
+    /// <summary>
+    /// The first of the addresses whose port another program has on this PC, or null: Lunet.exe asks before it starts its
+    /// desk, which talks to the boxes before the server binds. It is this PC's own address that counts, where the desk
+    /// always listens: a port held only there is free on "every address" for Windows, and another desk was not seen.
+    /// </summary>
+    public string? Taken()
+    {
+        foreach (Listen url in _urls)
+        {
+            if (url.Port > 0 && IsTaken(url.Port))
+                return url.Kind == Reach.ThisPc ? url.Text : $"{url.Scheme}://localhost:{url.Port}";
+        }
+
+        return null;
+    }
+
+    private static bool IsTaken(int port)
+    {
+        try
+        {
+            // who listens now: at this PC's own address, or on every address, which has it too
+            if (IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Any(listener => listener.Port == port
+                && (IPAddress.IsLoopback(listener.Address) || listener.Address.Equals(IPAddress.Any) || listener.Address.Equals(IPAddress.IPv6Any))))
+            {
+                return true;
+            }
+        }
+        catch (Exception e) when (e is NetworkInformationException or PlatformNotSupportedException)
+        {
+            // the list cannot be read: the bind below says enough
+        }
+
+        // a port Windows keeps for itself has no listener, and cannot be had either
+        using var probe = new Socket(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
+        try
+        {
+            probe.Bind(new IPEndPoint(IPAddress.Loopback, port));
+            return false;
+        }
+        catch (SocketException e)
+        {
+            // another error is no other program: the desk finds out by itself, and says so
+            return e.SocketErrorCode is SocketError.AddressAlreadyInUse or SocketError.AccessDenied;
         }
     }
 

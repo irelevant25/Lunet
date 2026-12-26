@@ -127,7 +127,10 @@ library.
 - **The hub** (`Api/DeskHub*.cs`, the events in `Api/IDeskClient.cs`): the page's copy of every method, event
   and type is `frontend/src/app/desk/hub-contract.ts`, written by a test (see the preflight skill).
   `Api/DeskHubLifetimeManager.cs` sends without waiting and lets a page go that stops reading for 10 seconds, so
-  one slow tablet never holds up the others.
+  one slow tablet never holds up the others. `DeskChanged` says with `DeskParts` what else of the project changed, and a
+  page fetches only that again. A page that said nothing for 15 s is gone for the desk, which then lets go what it held
+  (a solo, a flash: `Core/Desk.Flashes.cs`); a page counts the desk as gone after 10 s of silence.
+  `DeskState.ProjectNumber` is another one with every project opened: what was written for one never goes into the next.
 - **The light lists** of the Patch view are built in (`Library/`: the Open Fixture Library and the lights of
   QLC+, `lights.json.gz`, which a key on Patch brings up to date; and Jahoda, Lunet's own list of lights neither
   has, `jahoda.json`, written by hand from the lights' manuals and never touched by an update).
@@ -160,7 +163,12 @@ library.
 - A memory stores the faders' own levels; a project never stores where faders stand.
 - While the stack is live, everything stored is locked (memories, sequences, notes, independents, cues, New and
   Load); the faders, Clear, Blackout, the master and Save stay free.
-- Undo covers stored changes only: 100 steps, cleared by New, Load and Import.
+- Undo covers stored changes only: 100 steps, cleared by New, Load and Import. While the stack is live it takes back only
+  what was changed while it was live (`HistoryState.UndoLive`, `Desk.PutBackLive`).
+- A press of the keyboard that a shortcut took has `defaultPrevented` when an element with the focus hears it: whatever
+  listens to keys itself looks at it first, or the space bar as GO also presses the key clicked last.
+- A light or a group gets a number that nothing in the project names, not only one the patch does not have
+  (`numbersNamed` in the store): a cue or an effect that still names a light taken out must not come to mean the new one.
 - Sequences are worked out from the clock (`SequenceTimeline.At`): a change of speed rebases them and nothing
   jumps. RATE: one step per beat, 30 to 300 BPM, 120 at first, not saved. Their steps are numbered as the stack's
   cues (`SequenceNumbers`, kept rising); Learn holds the clock at a step until GO, Pause holds it, and Back and Next
@@ -197,7 +205,8 @@ library.
 - The desk's partial files sit in `Core/`: a `Desk/` folder would make a namespace that clashes with the class.
   `GlobalUsings.cs` lists every folder's namespace.
 - `backend/Lunet` compiles the desk program's files in as linked files (a reference to an exe project breaks the
-  single-file publish), and checks its port before `StartAsync`, because hosted services start before Kestrel binds.
+  single-file publish), and checks its port before `StartAsync` (in the system's list of who listens,
+  `PageEndpoints.Taken`), because hosted services start before Kestrel binds.
 - Simulated devices register in a folder (`backend/DmxBox/SimulatorRegistry.cs`) and are found even with
   `Box:Discover=false`; they use loopback addresses and named pipes.
 - The page's window classes (desk, tablet, phone) are set in one place, `desk/desk-types.ts` (1850, 1366,

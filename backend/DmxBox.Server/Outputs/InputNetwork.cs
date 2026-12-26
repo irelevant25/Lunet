@@ -28,8 +28,12 @@ internal sealed class InputNetwork : BackgroundService
     /// <summary>How long an sACN sender may be quiet before it counts as gone (E1.31's network data loss).</summary>
     public static readonly TimeSpan SacnLoss = TimeSpan.FromSeconds(2.5);
 
-    /// <summary>How long an Art-Net sender may be quiet before it counts as gone. A console sends at least every 4 s.</summary>
-    public static readonly TimeSpan ArtNetLoss = TimeSpan.FromSeconds(4);
+    /// <summary>
+    /// How long an Art-Net sender may be quiet before it counts as gone: 10 s, as long as a node keeps one of two senders
+    /// it merges. A console may repeat a look that stands still every 4 s only, "approximately" as Art-Net 4 says: with
+    /// 4 s here its light went out whenever such a frame came a little late.
+    /// </summary>
+    public static readonly TimeSpan ArtNetLoss = TimeSpan.FromSeconds(10);
 
     // How often the list of inputs is read again and quiet senders are let go.
     private static readonly TimeSpan CheckEvery = TimeSpan.FromMilliseconds(250);

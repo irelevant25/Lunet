@@ -4,9 +4,10 @@ dmxbox 5 (box 5) has one DMX output with RDM, one DMX input (a console plays the
 be chained: computer → first box → second box → … over USB-C cables. Each box is its own USB network adapter on
 the computer. A Waveshare RP2040-Plus in socket strips does the work. No MIDI.
 
-Every part is soldered by hand on a bare board from JLCPCB, through-hole where there is such a part. Five kinds
-have none and are surface-mount: the hub chip (SSOP-28), the two DMX transceivers (SOIC-8), the line protections
-and three transistors (SOT-23). The three USB-C sockets are panel sockets on cables, screwed into the front wall.
+Every part is soldered by hand on a bare board from JLCPCB, through-hole where there is such a part. Six kinds
+have none and are surface-mount: the hub chip (SSOP-28), the two DMX transceivers (SOIC-8), the protection of the
+DMX lines and three transistors (SOT-23), and the protection of two USB sockets (SOT-23-6). The three USB-C sockets
+are panel sockets on cables, screwed into the front wall.
 Designators (U1, R24, …) match the [schematic](dmxbox5_schematic.pdf) and the
 [assembly drawing](dmxbox5_assembly.pdf). Parts that do what box 4's did keep box 4's names, so there are gaps.
 
@@ -28,6 +29,8 @@ FR-4, 1.6 mm, any color, HASL lead-free, 5 boards. No assembly: you solder the p
 | 1 | Y2 | crystal 12 MHz, HC-49/S, load capacitance 12 to 20 pF | The hub's clock; the hub has the load capacitors inside. |
 | 2 | U9, U11 | TI THVD2410DR, RS-485, SOIC-8 | DMX OUT, DMX IN. Takes up to 70 V on the DMX lines, so a mixer's 48 V phantom power does no harm. |
 | 2 | D2, D7 | PSM712, SOT-23 | Protection of the DMX lines. |
+| 2 | D8, D9 | USBLC6-2SC6, SOT-23-6 | Protection of IN and OUT against static. |
+| 1 | D10 | SA5.0A, suppressor diode 5 V, one way (not SA5.0CA), DO-15 | Protection of POWER. |
 | 3 | Q1, Q2, Q3 | AO3401A, P-channel MOSFET, SOT-23 | The 5 V from IN, the switch of OUT. |
 | 1 | Q4 | 2N7000, N-channel MOSFET, TO-92 | Turns OUT's switch on. |
 | 1 | D1 | 1N5822, Schottky diode 3 A, DO-201AD | The 5 V from POWER. |
@@ -38,12 +41,12 @@ FR-4, 1.6 mm, any color, HASL lead-free, 5 boards. No assembly: you solder the p
 | 1 each | D4, D5, D6 | LED 3 mm: green, yellow, red | |
 | 1 | R50 | 1 MΩ, high voltage (1.6 kV or more, for example Vishay VR25 or VR37), axial, legs bent to 15.24 mm | Between the box's ground and the DMX side's: static drains away instead of jumping the gap. |
 | 1 | R43 | 2.7 kΩ, 1 % | The hub's reference. Resistors: 0.25 W, axial (0207), legs bent to 7.62 mm. |
-| 5 | R10, R11, R12, R47, R49 | 100 kΩ | |
+| 4 | R10, R11, R12, R47 | 100 kΩ | |
 | 1 | R13 | 47 kΩ | |
 | 2 | R5, R6 | 33 kΩ | |
 | 1 | R42 | 22 kΩ | |
 | 4 | R44, R45, R46, R48 | 10 kΩ | |
-| 7 | R7, R8, R9, R25, R27, R29, R38 | 1 kΩ | |
+| 8 | R7, R8, R9, R25, R27, R29, R38, R51 | 1 kΩ | |
 | 4 | R30, R32, R39, R41 | 470 Ω | |
 | 2 | R28, R37 | 390 Ω | |
 | 2 | R22, R23 | 330 Ω | |
@@ -81,9 +84,9 @@ The surface-mount parts first, while the board is still flat and bare, with flux
 1. U2, the hub (pin 1 at the board's pin-1 mark): flux on the pads, one corner pin soldered, the chip set straight
    on all its pads, the opposite corner soldered, then each row drawn over with a drop of solder on the tip
    (drag soldering). Look at every gap with a magnifier; solder wick takes a bridge away.
-2. U9 and U11 (pin 1 at the mark), then Q1, Q2, Q3, D2 and D7.
+2. U9 and U11, then D8 and D9 (pin 1 of each at the mark), then Q1, Q2, Q3, D2 and D7.
 
-Then the through-hole parts, low ones first: the resistors (R50 is the long one), D1 (its band as on the board),
+Then the through-hole parts, low ones first: the resistors (R50 is the long one), D1 and D10 (their bands as on the board),
 the ceramic capacitors, Y2, the four IC sockets (their notch as on the board), Q4 (its flat side as on the
 board), the JST headers J1, J2, J3 and J5, the pin headers J4, J7 and J8, the two socket strips of the module, the
 LEDs (the flat side of the rim, the cathode, as on the board; their tops about 8 mm above the board, where the
@@ -93,7 +96,8 @@ notch of the socket.
 
 Test before the case: the module in its sockets, its cable in J5 and in the module, IN's cable in J1, IN to a
 computer. The computer finds a USB hub, and on it the module (a new one as the drive RPI-RP2). About 5 V between
-U5's pins 7 and 5 (the isolated side: 4.6 to 5.5 V).
+U5's pins 7 and 5 (the isolated side: 4.6 to 5.5 V). Nothing in POWER: less than 0.3 V between J3's pins 1 and 2, also
+when the board is warm; more than 2 V there would come from a D1 that leaks, or from an R51 without contact.
 
 ## 4. The cables
 
@@ -108,6 +112,7 @@ The board's JST headers take the plugs' wires in this order, printed on the boar
 | 5 | CC1 (green) | |
 | 6 | CC2 (yellow) | |
 
+Pin 1 is at the mark on the board: on J1, J2 and J3 at the end towards the module, on J5 at the end away from it.
 Check each plug against this before it goes in: the cables come with their own order. A contact comes out of its
 housing when its small latch is lifted with a needle, and goes into its right place.
 
@@ -187,10 +192,17 @@ after it, and the box then takes nothing from IN. OUT gets 5 V only while a box 
 rises over a few milliseconds, so the next box does not pull this one's 5 V down for a moment. USB allows five
 hubs in a row: at most five boxes in one chain, fewer if the computer's port already sits behind a hub of its own.
 
+Each box's hub tells the computer that it has a supply of its own, with a charger or without: a hub that says it lives
+off the cable may not hang behind another one, and Windows would refuse the second box. So the computer does not count
+what the boxes take, and it does not warn: a third box without a charger may start and drop out again. Give a chain of
+three or more a charger, on the first box.
+
 ## Not built yet
 
 This is the first revision: nothing of it has been built or measured. The board passes KiCad's electrical and
 design rule checks, and its nets match the schematic. Two things only a built box will tell: USB 2.0 runs at its
 high speed (480 Mbit/s) between the computer and the hubs, here over the panel cables' loose wires, which is
 outside what USB asks of a cable; if a box drops off the computer now and then, shorter cables or the D+ and
-D− wires twisted together help. And the panel cables' plugs: their order of wires is checked by hand (section 4).
+D− wires twisted together help. (On the board itself D+ and D− of IN and of OUT run side by side, about 90 Ω, over
+whole ground.) And the panel cables' plugs: their order of wires is checked by hand (section 4). To try with the first
+boxes too: two and three in a row without a charger, on Windows and on a Raspberry Pi.

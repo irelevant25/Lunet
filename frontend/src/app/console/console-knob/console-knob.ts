@@ -102,7 +102,7 @@ export class ConsoleKnob {
   }
 
   protected onKey(event: KeyboardEvent): void {
-    if (this.editing()) return;
+    if (this.editing() || event.defaultPrevented) return; // a shortcut's press turns nothing
     const step = {
       ArrowUp: 1,
       ArrowRight: 1,

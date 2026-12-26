@@ -123,7 +123,7 @@ internal sealed class RecordingClient : IDeskClient
     public Task MemoryNoteChanged(int memory, string text) => throw new NotSupportedException();
 
     /// <inheritdoc />
-    public Task DeskChanged(DeskState desk) => throw new NotSupportedException();
+    public Task DeskChanged(DeskState desk, DeskParts? changed) => throw new NotSupportedException();
 
     /// <inheritdoc />
     public Task ProjectChanged(ProjectInfo project) => throw new NotSupportedException();

@@ -7,7 +7,9 @@ namespace DmxBox.Server.Core;
 /// stood before, and which fader then held the attribute, and the copies of effects the lights left.
 /// <see cref="ReleaseLights"/> takes the layer off: the faders back where they stood (unless moved by hand since), the
 /// effects that colored or moved the lights do so again, without starting anew for the others, and a copy the lights
-/// left takes them back. In a time, the lights glide from where they are to where that leaves them.
+/// left takes them back. In a time, the lights glide from where they are to where that leaves them: their light and
+/// where they point; wheels and shutters are there at once, and the master and Black out work on the glide as on the
+/// rest. A channel that a hand, a cue or another preset takes meanwhile leaves the glide.
 /// </summary>
 internal sealed partial class Desk
 {
@@ -58,20 +60,21 @@ internal sealed partial class Desk
         lock (_lock)
         {
             double now = Now;
-            byte[] before = OwnOutput(now);   // the glide's start, in the desk's own terms as the glide is
+            byte[] before = ShownNow(now);   // the glide's start
             bool changed = false;
             var gliding = new HashSet<int>();
             foreach (int id in chosen)
             {
+                bool had = false;
                 foreach (string part in new[] { ConsolePreset.ColorKind, ConsolePreset.PositionKind })
                 {
                     if (!_gifts.Remove((id, part), out Gift? gift))
                         continue;
 
-                    changed = true;
+                    had = true;
                     if (gift.Preset != 0)
                         Interlocked.Increment(ref _presetHolds);
-                    foreach ((int index, (byte under, long claim)) in gift.Under)
+                    foreach ((int index, (byte under, long claim, bool byShow)) in gift.Under)
                     {
                         // a fader moved by hand since is the hand's; one the preset's fade still moves is the preset's
                         if (_channels[index] != gift.Given[index] && !_fades.ContainsKey(index))
@@ -80,6 +83,7 @@ internal sealed partial class Desk
                         LeaveFade(index);
                         SetFaded(index, under);
                         _channelClaims[index] = claim;
+                        _movedByShow[index] = byShow;
                     }
 
                     foreach (LiveRun copy in gift.Left)
@@ -108,14 +112,16 @@ internal sealed partial class Desk
 
                 foreach (EffectRun run in _runs.Concat(_liveRuns.Select(live => live.Run)))
                 {
-                    changed |= run.ColorGiven?.Remove(id) == true;
-                    changed |= run.PositionGiven?.Remove(id) == true;
+                    had |= run.ColorGiven?.Remove(id) == true;
+                    had |= run.PositionGiven?.Remove(id) == true;
                 }
 
-                if (_stage.Lights.FirstOrDefault(light => light.Id == id) is { } found)
+                changed |= had;
+                if (had && _stage.Lights.FirstOrDefault(light => light.Id == id) is { } found)
                     gliding.UnionWith(Enumerable.Range(found.Address - 1, found.Channels.Length));
             }
 
+            LeaveReleaseGlides(gliding);
             if (seconds > 0 && gliding.Count > 0)
                 _glides.Add(new Glide(now, seconds, before, [.. gliding.Order()]));
 
@@ -146,8 +152,9 @@ internal sealed partial class Desk
 
             foreach (int index in own)
             {
-                gift.Under.TryAdd(index, (_channels[index], _channelClaims[index]));
+                gift.Under.TryAdd(index, (_channels[index], _channelClaims[index], _movedByShow[index]));
                 gift.Given[index] = given[index];
+                _movedByShow[index] = true;
             }
 
             gift.Left.AddRange(left.Where(each => each.Light == id).Select(each => each.Copy));
@@ -205,12 +212,46 @@ internal sealed partial class Desk
         _glides.Clear();
     }
 
-    // Call with the lock held, on the output near its end: lights handed back in a time glide from where they were (a
-    // pan or a tilt with its fine channel as one value of 16 bits) to where the rest has them now.
-    private void GlideBack(byte[] output, double now)
+    // Call with the lock held. Lights handed back in a time glide from where they were (a pan or a tilt with its fine
+    // channel as one value of 16 bits) to where the rest has them now: their light ("light") before the master and Black
+    // out, or where they point, after the effects. What jumps (a wheel, a shutter) is where the rest has it at once: it
+    // passed through every value on the way.
+    private void GlideBack(byte[] output, double now, bool light)
     {
         foreach (Glide glide in _glides.Where(glide => !glide.Cue))
-            PutGlide(output, glide, now);
+            PutGlide(output, glide, now, index => light ? !_roles.Attribute[index] : _roles.Attribute[index] && !_roles.Jumps[index]);
+    }
+
+    // Call with the lock held. What the lights show now, in the terms a release glides in: their light before the master
+    // and Black out, and where the heads point in the desk's own terms.
+    private byte[] ShownNow(double now)
+    {
+        byte[] shown = OwnOutput(now), light = LightGiven(now, [], EffectFrameAt(now, []));
+        for (int index = 0; index < shown.Length; index++)
+        {
+            if (!_roles.Attribute[index])
+                shown[index] = light[index];
+        }
+
+        return shown;
+    }
+
+    // Call with the lock held. Channels (channel 1 at 0) that something else takes now, a hand, a cue or a preset, leave
+    // the way back of a release.
+    private void LeaveReleaseGlides(ICollection<int> channels)
+    {
+        for (int index = _glides.Count - 1; index >= 0; index--)
+        {
+            Glide glide = _glides[index];
+            if (glide.Cue || !glide.Channels.Any(channels.Contains))
+                continue;
+
+            int[] kept = [.. glide.Channels.Where(channel => !channels.Contains(channel))];
+            if (kept.Length == 0)
+                _glides.RemoveAt(index);
+            else
+                _glides[index] = glide with { Channels = kept };
+        }
     }
 
     // Call with the lock held, on the output right after the attributes the faders and the memories give, before the
@@ -223,12 +264,14 @@ internal sealed partial class Desk
     }
 
     // One glide on the output: from where it started to where the rest has the channels now (a pan or a tilt with its
-    // fine channel as one value of 16 bits).
-    private void PutGlide(byte[] output, Glide glide, double now)
+    // fine channel as one value of 16 bits). "takes": which of its channels, all of them when null.
+    private void PutGlide(byte[] output, Glide glide, double now, Func<int, bool>? takes = null)
     {
         double done = Math.Clamp((now - glide.Start) / glide.Seconds, 0, 1);
         foreach (int index in glide.Channels)
         {
+            if (takes?.Invoke(index) == false)
+                continue;
             if (index >= output.Length || index >= glide.From.Length || _roles.CoarseOfFine[index] is int coarse and >= 0 && glide.Channels.Contains(coarse))
                 continue;
 
@@ -261,20 +304,26 @@ internal sealed partial class Desk
     // channels given. A glide of an earlier cue lets go of those channels: the new one starts from where it had them.
     private void StartCueGlide(double at, double seconds, byte[] from, HashSet<int> channels)
     {
+        LeaveCueGlides(channels);
+        _glides.Add(new Glide(at, seconds, from, [.. channels.Order()], Cue: true));
+    }
+
+    // Call with the lock held. The glides that earlier cues started let go of these channels (null: of all of them), which
+    // are then where the faders and the memories have them, at once: a cue without a time for pan and tilt, Next and Back.
+    private void LeaveCueGlides(HashSet<int>? channels)
+    {
         for (int index = _glides.Count - 1; index >= 0; index--)
         {
             Glide glide = _glides[index];
-            if (!glide.Cue || !glide.Channels.Any(channels.Contains))
+            if (!glide.Cue)
                 continue;
 
-            int[] kept = [.. glide.Channels.Where(channel => !channels.Contains(channel))];
+            int[] kept = channels is null ? [] : [.. glide.Channels.Where(channel => !channels.Contains(channel))];
             if (kept.Length == 0)
                 _glides.RemoveAt(index);
-            else
+            else if (kept.Length < glide.Channels.Length)
                 _glides[index] = glide with { Channels = kept };
         }
-
-        _glides.Add(new Glide(at, seconds, from, [.. channels.Order()], Cue: true));
     }
 
     // Call with the lock held, as the stack goes on after a pause: the heads a cue glides go on from where they stood.
@@ -338,13 +387,13 @@ internal sealed partial class Desk
     }
 
     // A preset's gift to one light and part: the channel faders under it, as they stood before it with the stamp of the
-    // fader that held each attribute then; what it gave each; the copies of effects the light left for it; and the preset
+    // fader that held each attribute then, and whether the show or the hand had moved them; what it gave each; the copies of effects the light left for it; and the preset
     // that gave it last (0 once a hand changed what it gave, or for none).
     private sealed class Gift
     {
         public int Preset { get; set; }
 
-        public Dictionary<int, (byte Under, long Claim)> Under { get; } = [];
+        public Dictionary<int, (byte Under, long Claim, bool ByShow)> Under { get; } = [];
 
         public Dictionary<int, byte> Given { get; } = [];
 

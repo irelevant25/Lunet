@@ -1,5 +1,5 @@
 @echo off
-rem Builds the RP2040 firmware of one box on Windows:  build.cmd BOX  (0, 2, 3 or 4)
+rem Builds the RP2040 firmware of one box on Windows:  build.cmd BOX  (0 or 5)
 rem Result: firmware\rp2040\build\boxN\dmxbox.uf2, and a copy of it as
 rem boxes\boxN\firmware\dmxboxN.uf2, next to that box's flash.cmd. The build.cmd
 rem in boxes\boxN\firmware calls this one for its box.

@@ -113,6 +113,22 @@ describe('the layers of an effect', () => {
     expect(withoutLayer(anEffect(), 0)).toBeNull();
   });
 
+  it('when an effect begins is the effect\'s own: it stays with a layer moved to the top, and with layer 1 out', () => {
+    // the layers as the desk keeps them: each begins now, as only the effect begins
+    const effect = anEffect({ beats: 4, begin: 'cycle' }, [{ shape: 'sparkle', begin: 'now' }]);
+    const moved = withLayerMoved(effect, 1, 0)!;
+    expect([moved.shape, moved.begin]).toEqual(['sparkle', 'cycle']);
+    expect(moved.layers?.[0]).toMatchObject({ shape: 'fire', begin: 'now' });
+    const left = withoutLayer(effect, 0)!;
+    expect([left.shape, left.begin]).toEqual(['sparkle', 'cycle']);
+    // chosen while a layer is worked on, it goes to the effect
+    const chosen = withLayerChange(effect, 1, { begin: 'beat' });
+    expect([chosen.begin, chosen.layers?.[0].begin]).toEqual(['beat', 'now']);
+    // an effect from before it has none, and gets none
+    expect(withLayerMoved(anEffect({}, [{}]), 1, 0)?.begin ?? 'now').toBe('now');
+    expect(withoutLayer(anEffect({}, [{}]), 0)?.begin ?? 'now').toBe('now');
+  });
+
   it('an effect alone is never off', () => {
     expect(layerOff(anEffect({ disabled: true }), 0)).toBe(false);
     expect(layerOff(anEffect({ disabled: true }, [{}]), 0)).toBe(true);

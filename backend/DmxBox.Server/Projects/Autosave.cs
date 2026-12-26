@@ -49,6 +49,9 @@ internal sealed class Autosave : BackgroundService
     // file of this run.
     private long? _written;
 
+    // Why the last round could not write; null while it can. Each reason is told once.
+    private string? _failure;
+
     // Whether the autosave keeps anything, and how often; kept in a file next to the autosave file.
     private AutosaveOptions _options = DefaultOptions;
 
@@ -194,11 +197,17 @@ internal sealed class Autosave : BackgroundService
             {
                 Write(project, content);
                 _written = changes;
+                if (_failure is not null)
+                    _log.LogInformation("The unsaved work is kept again in {File}.", _file);
+                _failure = null;
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)
             {
-                // Tried again at the next round; the log says it once a round, which is enough.
-                _log.LogWarning("The unsaved work could not be kept in {File}: {Reason}", _file, e.Message);
+                // Tried again at the next round. An error, which every page shows: a full disk was a warning in the log
+                // only, and nobody knew that the work was no longer kept. Said once for each reason, not every round.
+                if (_failure != e.Message)
+                    _log.LogError("The unsaved work cannot be kept in {File}, so a crash would lose it: save the project. {Reason}", _file, e.Message);
+                _failure = e.Message;
             }
         }
     }

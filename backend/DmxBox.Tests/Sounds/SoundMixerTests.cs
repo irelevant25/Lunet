@@ -269,6 +269,27 @@ public sealed class SoundMixerTests : IDisposable
     }
 
     [Fact]
+    public void ASoundIsAtItsLevelInItsFirstHundredthsOfASecondAndSoftOnlyWhereItSetsInInTheMiddle()
+    {
+        // a shot, a slam or a hard consonant has its sharpest part there: over 40 ms it was 24 dB down after 10 ms
+        string path = Wave("full.wav", _ => 0.8f, 1);
+        SoundMixer mixer = Mixer();
+        mixer.Attach(1, new SoundVoice(SoundOf(path), path, Rate));
+        mixer.SetLevel(1, 1);
+        float[] first = Read(mixer, 0.001);
+        Assert.InRange(first[^1], 0.1f, 0.5f);                    // still a way up: no click where a file is cut in a wave
+        Assert.Equal(0.8f, Read(mixer, 0.004)[^1], 2);            // all of it 5 ms after the start
+
+        var later = new SoundVoice(SoundOf(path), path, Rate) { LevelTarget = SoundVoice.FromTheMiddle };
+        later.Seek(0.5);
+        mixer.Attach(1, later);
+        Read(mixer, 0.01);
+        Read(mixer, 0.01);
+        Assert.InRange(Read(mixer, 0.001)[^1], 0.1f, 0.5f);       // 20 ms on: half way
+        Assert.Equal(0.8f, Read(mixer, 0.03)[^1], 2);
+    }
+
+    [Fact]
     public void ASoundPlaysOnWhereItIsWhenADeviceOfAnotherRateTakesThePlaceOfTheOneBefore()
     {
         // The USB card pulled while Lunet follows Windows' own choice: the PC's own device, of another rate, took its

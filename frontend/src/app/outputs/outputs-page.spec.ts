@@ -367,7 +367,7 @@ describe('the desk page: universes and outputs', () => {
     expect(asked('FindArtNetNodes')).toBe(0);
     expect(asked('GetNetworks')).toBe(0);
 
-    connection.online.set(true);
+    connection.start(); // back, and it asks the desk anew
     await fixture.whenStable();
     expect(asked('FindArtNetNodes')).toBe(1);
     expect(asked('GetNetworks')).toBe(1);

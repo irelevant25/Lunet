@@ -390,6 +390,11 @@ internal sealed class SoundMixer : ISampleProvider
     // so that a fade, which the desk moves a step each tick, goes on smoothly sample by sample instead of in steps.
     private const double LevelSeconds = 0.04;
 
+    // How long a sound that starts at its beginning takes to its level: no more than keeps a click away where its file is
+    // cut in the middle of a wave. A shot, a slam or a hard consonant has its sharpest part in the first hundredths of a
+    // second, and 40 ms took it off (24 dB down after 10 ms).
+    private const double StartSeconds = 0.002;
+
     // Renders one voice into its bus: its fader's level moves sample by sample towards "target" (0 to 1), and the gain is
     // the level squared, as the volume's fader has it (-12 dB half way down, -40 dB at a tenth), times the sound's own.
     // A fade-out half way through was only 6 dB down and then dropped; now it goes down evenly in decibels.
@@ -399,8 +404,9 @@ internal sealed class SoundMixer : ISampleProvider
             voice.Level = 0;   // a new voice comes in from silence, at once on its way up
         if (target != voice.LevelTarget)
         {
+            double seconds = voice.LevelTarget == SoundVoice.FromTheStart ? StartSeconds : LevelSeconds;
             voice.LevelTarget = target;
-            voice.LevelStep = (float)((target - voice.Level) / Math.Max(1, LevelSeconds * WaveFormat.SampleRate));
+            voice.LevelStep = (float)((target - voice.Level) / Math.Max(1, seconds * WaveFormat.SampleRate));
         }
 
         Span<float> stereo = _voiceBuffer.AsSpan(0, frames * 2);
@@ -432,7 +438,7 @@ internal sealed class SoundMixer : ISampleProvider
             voice.Seek(seekTo);
             voice.SeekTo = null;
             voice.Level = 0;
-            voice.LevelTarget = -2;   // in again from silence, at its pace
+            voice.LevelTarget = SoundVoice.FromTheMiddle;   // in again from silence, at its pace
         }
     }
 

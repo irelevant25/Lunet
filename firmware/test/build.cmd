@@ -6,6 +6,8 @@ rem                 the computer at the other end of the cable; as dmxbox 5 (the
 rem                 DMX IN, no MIDI)
 rem   test_net0.exe the same as dmxbox 0 (a Pico, no MIDI, no chain, no DMX IN)
 rem   test_rdm.exe  RDM (search, requests, over the DX protocol and Art-Net) and MIDI bytes
+rem   test_dmx_in.exe  DMX IN from the wire to the frame: the receiver's real PIO program and its
+rem                 interrupt, run on a line drawn cycle by cycle (fake_pio plays the state machine)
 rem The test of box 1's DMX line (the PIC32's) is archived with its firmware, in
 rem ..\archive\pic32-box1\test.
 rem All of them use the lights with RDM of the simulator (..\sim\rdm_lights.c).
@@ -23,7 +25,7 @@ if not defined VSDIR (
 call "%VSDIR%\VC\Auxiliary\Build\vcvars64.bat" >nul 2>&1 || exit /b 1
 
 cd /d "%~dp0"
-for %%d in (net net0 rdm) do if not exist obj\%%d mkdir obj\%%d
+for %%d in (net net0 rdm dmx_in) do if not exist obj\%%d mkdir obj\%%d
 set "SRC=..\rp2040\src"
 set "BOX=..\..\boxes\box5\firmware"
 set "BOX0=..\..\boxes\box0\firmware"
@@ -43,6 +45,8 @@ cl /nologo /std:c11 /O1 /W4 /D_CRT_SECURE_NO_WARNINGS /I"fake_pico" /I"%BOX0%" /
 cl /nologo /std:c11 /O1 /W4 /D_CRT_SECURE_NO_WARNINGS /I"%BOX%" /I"%SRC%" /I"%COMMON%" /I"%SIM%" ^
    /Fo"obj\rdm\\" /Fe"test_rdm.exe" test_rdm.c "%COMMON%\rdm.c" "%COMMON%\ctrl.c" "%COMMON%\artnet.c" "%COMMON%\dmx_in.c" ^
    "%COMMON%\engine.c" "%COMMON%\presets.c" "%COMMON%\midi_parse.c" "%SIM%\rdm_lights.c" || exit /b 1
+cl /nologo /std:c11 /O2 /W4 /D_CRT_SECURE_NO_WARNINGS /I"fake_pio" /I"%BOX%" /I"%SRC%" /I"%COMMON%" ^
+   /Fo"obj\dmx_in\\" /Fe"test_dmx_in.exe" test_dmx_in.c "%SRC%\dmx_in_rx.c" "%COMMON%\dmx_in.c" || exit /b 1
 echo.
 echo test_net:
 "%~dp0test_net.exe" || exit /b 1
@@ -52,3 +56,6 @@ echo test_net0 (dmxbox 0):
 echo.
 echo test_rdm:
 "%~dp0test_rdm.exe" || exit /b 1
+echo.
+echo test_dmx_in:
+"%~dp0test_dmx_in.exe" "%SRC%\dmx_rx.pio" || exit /b 1

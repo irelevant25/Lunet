@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { DeskStore } from '../../desk/desk-store';
 import { NEW_PROJECT_NAME, ProjectFile } from '../../desk/desk-types';
+import { FAULT_MS } from '../../desk/store/desk-store-helpers';
 import { DialogDismiss } from '../../shared/dialog-dismiss';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 import { DeskBackups } from '../desk-backups';
@@ -17,6 +18,7 @@ export type LoadTab = 'recent' | 'folder' | 'examples' | 'earlier';
  * or for confirming that a new, empty project is wanted. Load has a tab for the projects opened or saved last
  * (wherever they are), one for the projects folder and one for the examples, and on the PC Open file, which
  * shows Windows' Open window there. A project from elsewhere saves back to its own file while its name stays.
+ * While it saves or loads it says so; it can be closed meanwhile, and the work goes on.
  */
 @Component({
   imports: [DatePipe, DialogDismiss, LampButton],
@@ -53,6 +55,13 @@ export class ProjectDialog {
   protected readonly opening = signal(false);
   protected readonly error = signal('');
   protected readonly busy = signal(false);
+  /** What the window says while it works: a show with a gigabyte of sounds takes a while. */
+  protected readonly working = computed(() => (this.busy() ? WORKING[this.task()] : ''));
+  /**
+   * Counts the times the window was opened. What a Save, a Load or Open file does at its end is for the window it was
+   * pressed in: that one may be closed by then, and even opened anew for something else.
+   */
+  private opened = 0;
 
   /** Saving a project from outside the projects folder under its own name writes back to its file. */
   protected readonly savesInPlace = computed(() => {
@@ -95,6 +104,7 @@ export class ProjectDialog {
   });
 
   async open(task: ProjectTask): Promise<void> {
+    this.opened++;
     const current = this.store.project();
     this.task.set(task);
     this.error.set('');
@@ -128,6 +138,17 @@ export class ProjectDialog {
     this.dialog().nativeElement.close();
   }
 
+  // True while the window that was opened as number `opened` is the one that is open.
+  private stillOpen(opened: number): boolean {
+    return opened === this.opened && this.dialog().nativeElement.open;
+  }
+
+  // Why a Save, a Load or Open file did not work: in its window, or at the foot of the page when that is closed.
+  private failed(opened: number, title: string, error: unknown): void {
+    if (this.stillOpen(opened)) this.error.set(messageOf(error));
+    else this.store.tell(`${title}: ${messageOf(error)}`, FAULT_MS);
+  }
+
   protected onNameInput(event: Event): void {
     this.name.set((event.target as HTMLInputElement).value);
   }
@@ -152,14 +173,15 @@ export class ProjectDialog {
 
   /** Shows Windows' Open window on the PC; a file chosen there is loaded, and the window closes. */
   protected async openFile(): Promise<void> {
+    const opened = this.opened;
     this.opening.set(true);
     this.error.set('');
     try {
-      if (await this.store.openProjectFile()) this.close();
+      if ((await this.store.openProjectFile()) && this.stillOpen(opened)) this.close();
     } catch (error) {
-      this.error.set(messageOf(error));
+      this.failed(opened, TITLES.load, error);
     } finally {
-      this.opening.set(false);
+      if (opened === this.opened) this.opening.set(false);
     }
   }
 
@@ -167,6 +189,8 @@ export class ProjectDialog {
     event.preventDefault(); // the form must not close the window before the backend has answered
     if (!this.canConfirm()) return;
 
+    const opened = this.opened;
+    const title = this.title();
     const name = this.name().trim();
     const chosen = this.chosen();
     this.busy.set(true);
@@ -181,11 +205,11 @@ export class ProjectDialog {
       else if (chosen?.from === 'recent') await this.store.loadRecentProject(chosen.key);
       else if (chosen?.from === 'earlier') await this.store.loadEarlierVersion(chosen.key);
       else if (chosen) await this.store.loadProject(chosen.key);
-      this.close();
+      if (this.stillOpen(opened)) this.close();
     } catch (error) {
-      this.error.set(messageOf(error));
+      this.failed(opened, title, error);
     } finally {
-      this.busy.set(false);
+      if (opened === this.opened) this.busy.set(false);
     }
   }
 
@@ -201,6 +225,9 @@ const TITLES: Record<ProjectTask, string> = {
   load: 'Load project',
   new: 'New project',
 };
+
+/** What the window says while it works; a new project is there at once. */
+const WORKING: Record<ProjectTask, string> = { save: 'Saving…', load: 'Loading…', new: '' };
 
 const CONFIRM_LABELS: Record<ProjectTask, { key: string; name: string }> = {
   save: { key: 'Save', name: 'Save project' },

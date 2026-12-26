@@ -420,7 +420,12 @@ def save():
     """Writes the model to ../3d/NAME.blend with only the scenes and what they use. Blender keeps the folders of
     its file browsers (a folder of the user's) in the window layout, which a plain save takes along; and the
     render path is a fixed buffer that keeps the end of a longer path behind a shorter one, so it is filled
-    first."""
+    first. "Smooth by Angle" comes from Blender's own library, which the file names by its folder on this PC: it is
+    made the file's own, and the library is let go."""
+    for group in [g for g in bpy.data.node_groups if g.library]:
+        group.make_local()
+    while bpy.data.libraries:                    # one may take another with it
+        bpy.data.libraries.remove(bpy.data.libraries[0])
     for scene in bpy.data.scenes:
         scene.render.filepath = "_" * 1000
         scene.render.filepath = "//render"

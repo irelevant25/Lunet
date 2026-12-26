@@ -50,6 +50,8 @@ static rdm_t              g_rdm;
 static dmx_in_t           g_dmx_in;      // what a console sends to DMX IN (boxes with BOX_DMX_IN)
 static critical_section_t g_cs;
 
+#define SPOILED_LOG_MS 10000    // the log counts DMX IN's dropped frames at most this often
+
 static inline uint32_t now_ms(void) { return to_ms_since_boot(get_absolute_time()); }
 
 // ---------------------------------------------------------------- platform hooks
@@ -199,6 +201,7 @@ int main(void) {
            g_settings.quiet == QUIET_DARK ? "dark" : g_settings.quiet == QUIET_PRESET ? "a preset" : "hold the look");
 
     bool connected = false, searching = g_rdm.discovering, out_powered = false, console = false;
+    uint32_t spoiled = 0, spoiled_at = 0;    // DMX IN's dropped frames, as the log last said
     // The watchdog restarts a box whose processor hangs: core 0 feeds it on every round
     // of this loop, as long as core 1 still works out frames. A save of the presets
     // stops both for up to about a second, well inside its time.
@@ -257,6 +260,12 @@ int main(void) {
         if (sending != console) {
             console = sending;
             printf("DMX IN: %s\n", sending ? "a console sends" : "quiet");
+        }
+        if (g_dmx_in.spoiled != spoiled && (uint32_t)(now - spoiled_at) >= SPOILED_LOG_MS) {
+            spoiled = g_dmx_in.spoiled;
+            spoiled_at = now;
+            printf("DMX IN: %lu frames dropped so far (a bad line, or a save of the presets), %lu taken\n",
+                   (unsigned long)spoiled, (unsigned long)g_dmx_in.frames);
         }
         if (out_powered != board_out_powered()) {
             out_powered = board_out_powered();

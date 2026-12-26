@@ -3,10 +3,14 @@ box's make_board.py, which says where every part goes and calls main(). Needs Ki
 
 What the box's make_board.py gives (D below): W, H (the board, mm), GAP_X1, GAP_X2 (the isolation gap: logic left,
 isolated right), PLACE {ref: (x, y, rotation)}, EP_VIAS [(x, y)] (ground vias in exposed pads), SILK [(text, x, y,
-size[, angle])], REF_AT {ref: (x, y)}, named(ref) (whether its name is printed), set_models(fp, ref), DATE (optional:
+size[, angle])], REF_AT {ref: (x, y[, angle])}, named(ref) (whether its name is printed), set_models(fp, ref), DATE (optional:
 the date in the drawings' title block), TIDY_REFS (True:
 part names that touch other silkscreen, a pad or a part are moved beside their part, see tidy_refs),
 POWER_NETS and SUPPLY_NETS (net name patterns of the wider tracks) and FOOTPRINTS (the box's own footprints).
+Optional, for tracks the router must not lay (box 5's fast USB pairs): TRACKS [(net, layer, width, [(x, y), ...])] and
+VIAS [(net, x, y, diameter, drill)], laid by hand and locked; WHOLE_GROUND [(name, [(x, y), ...])], areas of the bottom
+layer that no other track and no via may cut; PAIR_NETS with PAIR_WIDTH and PAIR_GAP, the net class of such pairs;
+RULES, design rules of the board's own (KiCad's .kicad_dru); POWER_WIDTH, the width of POWER_NETS' tracks (0.4 mm).
 """
 import json
 import os
@@ -87,13 +91,14 @@ def outline(board, r=2.0):
     add_arc(board, r, H - r, r, H, 90, e)
 
 
-def rule_area(board, name, pts, tracks=True, vias=True, pour=True):
+def rule_area(board, name, pts, tracks=True, vias=True, pour=True, layers=(pcbnew.F_Cu, pcbnew.B_Cu)):
+    """An area with a name where no track, no via and no pour may be (each unless it is said to be False)."""
     z = pcbnew.ZONE(board)
     z.SetIsRuleArea(True)
     z.SetZoneName(name)
     ls = pcbnew.LSET()
-    ls.AddLayer(pcbnew.F_Cu)
-    ls.AddLayer(pcbnew.B_Cu)
+    for layer in layers:
+        ls.AddLayer(layer)
     z.SetLayerSet(ls)
     z.SetDoNotAllowTracks(tracks)
     z.SetDoNotAllowVias(vias)
@@ -131,6 +136,51 @@ def add_ep_vias(board, gnd):
         v.SetNet(gnd)
         v.SetIsFree(True)
         board.Add(v)
+
+
+def net_named(board, short):
+    """The net of the board that the box's scripts call SHORT, or None: KiCad puts the sheet's name before a name that
+    is used on one sheet only ("/USB, power and hub/VBUS_IN")."""
+    for name, ni in board.GetNetsByName().items():
+        if str(name) == short or str(name).endswith("/" + short):
+            return ni
+    return None
+
+
+def _net_to_lay(board, short):
+    ni = net_named(board, short)
+    if ni is None:
+        raise KeyError(f"laid by hand: no net {short} on the board")
+    return ni
+
+
+def lay_by_hand(board):
+    """The box's own TRACKS and VIAS, locked: the router takes them as they are and goes round them."""
+    layers = {"F.Cu": pcbnew.F_Cu, "B.Cu": pcbnew.B_Cu}
+    for net, layer, width, points in getattr(D, "TRACKS", ()):
+        for a, b in zip(points, points[1:]):
+            t = pcbnew.PCB_TRACK(board)
+            t.SetStart(pt(*a))
+            t.SetEnd(pt(*b))
+            t.SetWidth(mm(width))
+            t.SetLayer(layers[layer])
+            t.SetNet(_net_to_lay(board, net))
+            t.SetLocked(True)
+            board.Add(t)
+    for net, x, y, diameter, drill in getattr(D, "VIAS", ()):
+        v = pcbnew.PCB_VIA(board)
+        v.SetPosition(pt(x, y))
+        v.SetWidth(mm(diameter))
+        v.SetDrill(mm(drill))
+        v.SetNet(_net_to_lay(board, net))
+        v.SetLocked(True)
+        board.Add(v)
+
+
+def whole_ground(board):
+    """Areas of the bottom layer where only the ground pour may be, so that it stays whole under the tracks above."""
+    for name, points in getattr(D, "WHOLE_GROUND", ()):
+        rule_area(board, name, points, pour=False, layers=(pcbnew.B_Cu,))
 
 
 def build(netlist):
@@ -191,6 +241,8 @@ def build(netlist):
     # the isolation gap: no track, via or pour crosses it (pads of the parts that bridge it may)
     x1, x2 = D.GAP_X1, D.GAP_X2
     rule_area(board, "isolation gap", [(x1, -1), (x2, -1), (x2, D.H + 1), (x1, D.H + 1)])
+    whole_ground(board)
+    lay_by_hand(board)
     apply_silk(board)
     title_block(board)
     if getattr(D, "TIDY_REFS", False):
@@ -215,7 +267,10 @@ def apply_silk(board):
         silk_text(board, s, x, y, size, *angle)
     for fp in board.GetFootprints():
         if fp.GetReference() in D.REF_AT:
-            fp.Reference().SetPosition(pt(*D.REF_AT[fp.GetReference()]))
+            x, y, *angle = D.REF_AT[fp.GetReference()]
+            fp.Reference().SetPosition(pt(x, y))
+            if angle:
+                fp.Reference().SetTextAngleDegrees(angle[0])
 
 
 def title_block(board):
@@ -319,8 +374,20 @@ def tidy_refs(board, gap=0.15):
     return moved, stuck
 
 
+def pair_class():
+    """The net class of the box's fast pairs (its PAIR_NETS), if it has any."""
+    if not getattr(D, "PAIR_NETS", ()):
+        return []
+    return [{"name": "Pair", "clearance": 0.15, "track_width": D.PAIR_WIDTH, "via_diameter": 0.6, "via_drill": 0.3,
+             "diff_pair_gap": D.PAIR_GAP, "diff_pair_width": D.PAIR_WIDTH, "diff_pair_via_gap": 0.25,
+             "microvia_diameter": 0.3, "microvia_drill": 0.1, "bus_width": 12, "wire_width": 6,
+             "line_style": 0, "pcb_color": "rgba(0, 0, 0, 0.000)", "schematic_color": "rgba(0, 0, 0, 0.000)",
+             "priority": 2}]
+
+
 def project_file():
     """Design rules for JLCPCB's standard two-layer boards, and the net classes."""
+    power_width = getattr(D, "POWER_WIDTH", 0.4)
     return {
         "board": {
             "design_settings": {
@@ -352,17 +419,18 @@ def project_file():
                  "microvia_diameter": 0.3, "microvia_drill": 0.1, "bus_width": 12, "wire_width": 6,
                  "line_style": 0, "pcb_color": "rgba(0, 0, 0, 0.000)", "schematic_color": "rgba(0, 0, 0, 0.000)",
                  "priority": 1},
-                {"name": "Power", "clearance": 0.2, "track_width": 0.4, "via_diameter": 0.8, "via_drill": 0.4,
+                {"name": "Power", "clearance": 0.2, "track_width": power_width, "via_diameter": 0.8, "via_drill": 0.4,
                  "diff_pair_gap": 0.15, "diff_pair_width": 0.2, "diff_pair_via_gap": 0.25,
                  "microvia_diameter": 0.3, "microvia_drill": 0.1, "bus_width": 12, "wire_width": 6,
                  "line_style": 0, "pcb_color": "rgba(0, 0, 0, 0.000)", "schematic_color": "rgba(0, 0, 0, 0.000)",
                  "priority": 0},
-            ],
+            ] + pair_class(),
             "meta": {"version": 5},
             "netclass_assignments": None,
             "netclass_patterns": (
                 [{"netclass": "Power", "pattern": p} for p in D.POWER_NETS]
-                + [{"netclass": "Supply", "pattern": p} for p in D.SUPPLY_NETS]),
+                + [{"netclass": "Supply", "pattern": p} for p in D.SUPPLY_NETS]
+                + [{"netclass": "Pair", "pattern": p} for p in getattr(D, "PAIR_NETS", ())]),
         },
         "pcbnew": {"page_layout_descr_file": ""},
         "sheets": [], "text_variables": {}, "boards": [], "libraries": {"pinned_footprint_libs": [],
@@ -380,6 +448,9 @@ def main(design, netlist):
         return 1
     with open(os.path.join(box.OUT, box.NAME + ".kicad_pro"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(project_file(), f, indent=2)
+    if getattr(D, "RULES", ""):
+        with open(os.path.join(box.OUT, box.NAME + ".kicad_dru"), "w", encoding="utf-8", newline="\n") as f:
+            f.write(D.RULES)
     pcbnew.SaveBoard(box.BOARD, board)
     print("wrote", box.BOARD, len(list(board.GetFootprints())), "footprints")
     return 0

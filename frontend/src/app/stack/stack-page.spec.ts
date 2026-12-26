@@ -20,7 +20,7 @@ describe('the desk page: the stack', () => {
   let fixture: ComponentFixture<App>;
   let page: HTMLElement;
   let store: DeskStore;
-  const { show, button, buttonIn, memoryKey, press, stackStands, aSound, choose } = deskPageHelpers(() => ({
+  const { show, button, buttonIn, memoryKey, press, stackStands, aSound, choose, until } = deskPageHelpers(() => ({
     connection,
     fixture,
     page,
@@ -885,6 +885,15 @@ describe('the desk page: the stack', () => {
     const withBox = page.querySelector<HTMLInputElement>('input[aria-label="Cue 2.0 goes with the cue before it"]')!;
     await press(withBox);
     expect(connection.last('UpdateStackStep')).toEqual([12, { ...step(2, 128, { target: 'memory', wait: 3 }), with: true }]);
+    expect(withBox.checked).toBe(true);
+    // a cue with a moment of a sound: the desk refuses With and says why, and the box goes back
+    store.updateStackStep(12, step(2, 128, { target: 'memory', wait: 3 }));
+    await fixture.whenStable();
+    connection.stepRefusal = 'Cue 2.0 comes at a moment of a sound.';
+    await press(withBox);
+    await until(() => store.notice() === connection.stepRefusal);
+    await until(() => !withBox.checked);
+    connection.stepRefusal = null;
 
     // ⧉: a copy right after it, the same but its number
     await press(button('Copy cue 1.0 right after it'));
@@ -951,6 +960,28 @@ describe('the desk page: the stack', () => {
     expect(cells(1).slice(0, 4)).toEqual(['2.0', 'Memory 2', 'Wash', '128']);
     expect(cells(1)[6]).toBe('3 s');
     expect(cells(1)[8]).toBe('1:15.50 of Bell'); // the moment of a sound it comes at
+
+    // a cue that goes with the one before it says which, past a skipped one; the wait of the one it goes with does not count
+    const [first, second] = connection.stack.steps;
+    connection.emit('StackChanged', {
+      steps: [
+        { ...first, id: 1, cue: '1.0', with: true }, // the first goes with none
+        { ...first, id: 2, cue: '2.0', wait: 5 },
+        { ...first, id: 3, cue: '3.0', disabled: true, wait: 2 },
+        { ...second, id: 4, cue: '4.0', with: true, add: true, wait: 0 },
+        { ...second, id: 5, cue: '5.0', with: true, wait: 0 },
+        { ...second, id: 6, cue: '6.0', wait: 0 },
+      ],
+    });
+    await fixture.whenStable();
+    expect([0, 1, 2, 3, 4, 5].map((index) => [cells(index)[4], cells(index)[6]])).toEqual([
+      ['', 'GO'],
+      ['', '–'],
+      ['', '2 s'], // skipped: struck through, as it is
+      ['With cue 2.0, Add', '–'],
+      ['With cue 4.0', 'GO'],
+      ['', 'GO'],
+    ]);
 
     const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
     await press(button('Print'));

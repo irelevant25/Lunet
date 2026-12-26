@@ -22,6 +22,7 @@ internal partial class Desk
             LeaveFade(channel - 1);
             LetGoOfPresets(channel - 1, level);
             _channels[channel - 1] = (byte)level;
+            _movedByShow[channel - 1] = false;
             ClaimChannel(channel);
             _outputChanges++;
         }
@@ -43,10 +44,15 @@ internal partial class Desk
         {
             _moves.Remove(new Fader(Memory: true, memory));
             LeaveCrossfade(new Fader(Memory: true, memory));
+            _pointingLetGo.Remove(memory - 1);
             MoveMemoryFader(memory, (byte)level);
             _outputChanges++;
         }
     }
+
+    // The channel faders that a cue of the stack or a preset of the console moved last, and not the hand: Update leaves
+    // them where they are (channel 1 at 0).
+    private readonly bool[] _movedByShow = new bool[MaxChannels];
 
     /// <summary>The level of one fader as the desk holds it now: a channel, a memory, or the master.</summary>
     /// <param name="memory">True for a memory, false for a channel.</param>
@@ -250,7 +256,9 @@ internal partial class Desk
         ShowState? before = TakeShowState();
         lock (_lock)
         {
-            _beforeClear = before;
+            // a second Clear within the time (a double press) clears nothing: what the first one cleared is kept
+            if (AnythingToClear() || _beforeClear is null || Now - _clearedAt > PutBackSeconds)
+                _beforeClear = before;
             _clearedAt = Now;
             ZeroFaders();
             StopStack();
@@ -261,15 +269,31 @@ internal partial class Desk
     /// <summary>How long after Clear <see cref="PutBackCleared"/> still puts it back, in seconds.</summary>
     public const double PutBackSeconds = 10;
 
-    // What Clear cleared, as the way back after a crash keeps a show, and when; null once put back or too old.
+    // What Clear cleared, as the way back after a crash keeps a show, and when; null once put back or too old, and with
+    // another project, whose lights and memories it is not from.
     private ShowState? _beforeClear;
     private double _clearedAt;
+
+    // Call with the lock held. True while a fader is up, a cue is on, or something plays that Clear would end.
+    private bool AnythingToClear()
+    {
+        return _currentId is not null
+            || _on.Count > 0
+            || _channels.AsSpan(0, Channels).ContainsAnyExcept((byte)0)
+            || _memoryLevels.AsSpan().ContainsAnyExcept((byte)0)
+            || _runs.Any(run => run.Running || run.Level > 0 || run.Moving)
+            || _soundRuns.Any(run => run.Voice || run.Level > 0 || run.Moving)
+            || _liveRuns.Count > 0
+            || _gifts.Count > 0;
+    }
 
     /// <summary>
     /// Puts back what Clear cleared, within <see cref="PutBackSeconds"/> after it: every fader, the stack where it stood
     /// with its fades and waits, the sequences and effects where they were in their cycles, the sounds where they
     /// played (coming in over half a second). One wrong press in a show had no way back: Undo keeps what is stored,
-    /// not the faders.
+    /// not the faders. What Clear leaves alone stays as it is now: the master, Black out, the volume and MUTE, RATE and
+    /// the tempo, PULSE, Learn of the stack, and the clocks and beat buttons of the console; a stack switched off since
+    /// stays off.
     /// </summary>
     /// <returns>False when there is nothing to put back: too late, or put back already.</returns>
     public bool PutBackCleared()
@@ -287,7 +311,7 @@ internal partial class Desk
             _beforeClear = null;
         }
 
-        RestoreShowState(state, soundFade: 0.5);
+        RestoreShowState(state, soundFade: 0.5, onlyCleared: true);
         return true;
     }
 
@@ -308,6 +332,7 @@ internal partial class Desk
     private void ZeroFaders()
     {
         Array.Clear(_channels);
+        Array.Clear(_movedByShow);
         Array.Clear(_memoryLevels);
         EndSequenceHolds();
         _fades.Clear();
@@ -321,8 +346,10 @@ internal partial class Desk
     // Call with the lock held, where every memory fader goes to zero at once rather than one by one through
     // MoveMemoryFader: the sequences stop, and with them Learn and Pause, as when a fader is taken down. Left on, a
     // Learn sent the playback 30 times a second after Clear, and refused GO for that sequence once the stack was live.
+    // What a memory let go of on its way down is over with it too.
     private void EndSequenceHolds()
     {
+        _pointingLetGo.Clear();
         _sequenceLearn = null;
         Array.Clear(_sequencePauses);
     }

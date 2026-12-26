@@ -767,6 +767,45 @@ The boxes' own decisions are in [hardware.md](hardware.md#decisions-and-their-da
   longer wires before five boxed labels, the LED, C30, C35, R25, R27 and R29 moved a little. Box 0's schematic had
   the same LED and C30 flaws and was made again with the same moves; its board drawings were not.
 
+## 2026-12-24: the second review's fixes
+
+The owner asked for what "should be done as soon as possible" to be picked from the second review and fixed: 60 findings.
+What the fixes left open was decided here:
+
+- **Cues:** in a crossfade each light goes in the time of what brings it up or held it, not all in one. Cues that go With
+  one another are one change of the light. A second GO within a quarter of a second is a double press also after a cue
+  without times; while Learn blinks every press counts. Update takes only faders the hand put up. Undo and Redo work while
+  the stack is live for what was changed while it was; other steps wait until it is off, and the keys say so; undoing
+  Update brings its faders back up. A cue with a moment of a sound takes no With, and its box goes back.
+- **Put it back** brings back what Clear took and nothing else: the master, Black out, the volume, the rate, PULSE and the
+  clocks stay, a stack switched off meanwhile stays off; after a second Clear still what the first one took.
+- **Heads:** a release with a time for pan and tilt lets go of where they point at once, so that they glide; Next, Back and
+  a cue without that time end a glide; Stack off lets a paused one go on. Another console points a head that only rests
+  at its home here. A Release preset in a time goes through the master and Black out, wheels and shutters at once; a color
+  in a time starts from the color an effect shows.
+- **Files and the disk:** Save, a backup and an export leave 100 MB free (1 GB stays for what comes in). A failure of the
+  autosave or of the kept show is said on every page, once for each reason. A damaged sound in a ZIP is left out and
+  named. Import takes a project of up to 16 MB of text (8 before). The log takes ten refused requests a minute and 50 MB
+  a day. A number over 9,999,999 in another console's file makes a line that is not read.
+- **Boxes and inputs:** a spare box takes the universes of a missing one until it is back. An Art-Net sender counts as gone
+  after 10 s (4 before). A box's cable is told by the boxes' range, the PC at .2 and no router.
+- **Pages:** a page notices a lost desk after 10 s; another device than the PC then says that it does not reach the desk,
+  and nothing of a restart. A flash or a solo held by a device that drops out is let go within about 15 s, unless another
+  hand moved that fader since. A press that is a shortcut works nothing else, but for Backspace in Edit of the Stage
+  view. Edit of the console and of the Stage stays off after a scene. Curves go with what a channel does when a light gets
+  other channels; those without such a channel are gone and named. A solo of a channel on the console moves no fader, as
+  on Main. A sound file goes to the sound it was chosen for, or is left out. The cue sheet names the cue a cue goes with
+  and has – for a wait that does not count.
+- **Box 5's board** (not built yet): R51, 1 kΩ from POWER's 5 V to ground, takes D1's leak, 5 mA more from a charger.
+  The hub always says it has a supply of its own (R48 to 3.3 V, R49 gone), also when it lives off the PC: only so
+  Windows takes a second box behind the first; each box then says 100 mA for itself, and nothing in USB knows what a
+  chain draws, so POWER is for chains, as before. Static: USBLC6-2SC6 at IN and OUT (SOT-23-6, by hand), SA5.0A at
+  POWER. The hub is turned by 90° and J1 to J3 stand with pin 1 at the bottom, so that D+ and D− run side by side
+  without crossing; both pairs are laid by hand, and so is the main way of the 5 V, 1 to 1.5 mm wide.
+- **Firmware 3.4** (not tried on a real box yet): a break on DMX IN counts from 81 µs, a frame with a broken byte is
+  dropped and logged; the look a box goes to when Lunet is quiet lets go of Art-Net as well; the DMX direction pin drives
+  12 mA.
+
 ## Waiting for the owner
 
 Offered or half done, each waiting for their word; ask before building.

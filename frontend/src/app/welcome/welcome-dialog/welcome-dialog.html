@@ -1,4 +1,4 @@
-<dialog #dialog lmDialog aria-labelledby="welcome-title" (dismiss)="later()">
+<dialog #dialog lmDialog aria-labelledby="welcome-title" (dismiss)="close()" (close)="onClosed()">
   @if (stage() === 'choose') {
     <form (submit)="use($event)">
       <h2 id="welcome-title">{{ first() ? 'Welcome to Lunet' : 'Setup of this device' }}</h2>
@@ -25,7 +25,7 @@
       <p class="views"><span class="label">Views:</span> {{ views() }}</p>
 
       <div class="actions">
-        <button lmLamp type="button" tone="system" (click)="later()">Later</button>
+        <button lmLamp type="button" tone="system" (click)="close()">Later</button>
         <button lmLamp type="submit" tone="system" aria-label="Use this setup" [level]="3">
           Use
         </button>
@@ -63,7 +63,7 @@
     class="dialog-close"
     aria-label="Close the window"
     title="Close"
-    (click)="later()"
+    (click)="close()"
   >
     ✕
   </button>

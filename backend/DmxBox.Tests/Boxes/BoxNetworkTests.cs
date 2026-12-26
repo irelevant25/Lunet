@@ -86,6 +86,28 @@ public sealed class BoxNetworkTests : IDisposable
     }
 
     [Fact]
+    public async Task ASpareBoxPluggedInForOneThatLeftPlaysItsUniverseUntilThatOneIsBack()
+    {
+        // the box that left kept its place, and the spare one beside it played nothing
+        _desk.SetChannel(1, 11);
+        BoxNetwork network = Start();
+        await Wait.UntilAsync(() => network.Boxes.Count(box => box.Connected) == 1, "The first box did not connect.");
+        Assert.Equal([1], network.Boxes[0].Universes);
+
+        _pico.Unplug();
+        await Wait.UntilAsync(() => !network.Boxes[0].Connected, "The first box did not count as gone.");
+        FakeBox spare = Plug("10.1.3.1", outputs: 1);
+        _pc.Have(IPAddress.Parse("10.1.3.2"), PretendPc.HomeAddress);
+        network.Refresh();
+        await Wait.UntilAsync(() => spare.Levels.Length > 0 && spare.Levels[0] == 11, "The spare box did not get the light.");
+        Assert.Equal([(PicoBox, false, 0), ("10.1.3.1", true, 1)], network.Boxes.Select(box => (box.Address, box.Connected, box.Universes[0])));
+
+        _pico.PlugIn();
+        await Wait.UntilAsync(() => network.Boxes[0].Connected, "The first box did not come back.");
+        Assert.Equal([(PicoBox, true, 1), ("10.1.3.1", true, 0)], network.Boxes.Select(box => (box.Address, box.Connected, box.Universes[0])));
+    }
+
+    [Fact]
     public async Task OutputsBeyondTheUniversesOfTheProjectPlayNoneUntilThereAreMore()
     {
         FakeBox second = Plug("10.1.3.1", outputs: 2);

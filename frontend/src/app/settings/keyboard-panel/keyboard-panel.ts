@@ -121,6 +121,8 @@ export class KeyboardPanel {
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       if (this.resetTimer !== null) clearTimeout(this.resetTimer);
+      // the tab is left while a shortcut waits for its keys: nothing on the other views would say that it waits
+      this.keyboard.cancelRecording();
     });
 
     // A key picked by listening, or chosen to record: its kind opens, and its row comes into the

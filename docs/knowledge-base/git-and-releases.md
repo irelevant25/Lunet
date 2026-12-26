@@ -59,6 +59,8 @@ The repo is on GitHub and **public**. The steps are in the release and preflight
 - A new script under `linux/` needs `git update-index --chmod=+x` so that it is executable on Linux.
 - Binaries can hide private paths: a Blender file once held a folder of the owner's PC in its saved window layout.
   `render3d.save()` writes only the scenes since then, and the privacy scan unpacks .blend, ZIP, PDF and PNG text.
+  Blender 5.3 also names its own library ("Smooth by Angle") by the folder it is installed in: `save()` lets go of it
+  since 2026-12-24, and the scan looks for any path from a drive's letter on in a binary file.
 - The privacy scan once never ended (2026-12-23): Git for Windows turns a PDF into text for `git diff` (its
   `astextplain` helper), and that helper hung for good on a PDF with much text (box 5's schematic). The scan's diff
   runs with `--no-textconv` since then; the PDFs are read whole as binary files anyway. A scan that takes more

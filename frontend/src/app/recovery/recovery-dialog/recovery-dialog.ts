@@ -43,6 +43,15 @@ export class RecoveryDialog {
     event.preventDefault();
   }
 
+  /**
+   * It closed while the show still waits: it opens again. A browser lets a page refuse Esc only once for each press or
+   * click on it, so on a page not touched yet, or by a second Esc, the window closes all the same.
+   */
+  protected openAgain(): void {
+    const dialog = this.dialog().nativeElement;
+    if (this.offer() && !dialog.open) dialog.showModal();
+  }
+
   protected continueShow(): void {
     this.store.continueShow();
   }

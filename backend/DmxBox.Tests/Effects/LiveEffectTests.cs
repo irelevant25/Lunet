@@ -280,6 +280,83 @@ public sealed class LiveEffectTests
     }
 
     [Fact]
+    public void ReleaseInATimeGoesThroughTheMasterAndBlackOutAndItsWheelsAndShuttersAreThereAtOnce()
+    {
+        // the spot of the effect tests at 61-67: pan, its fine part, tilt, its fine part, dimmer, shutter, color wheel
+        _desk.SetStage(EffectRuleTests.Plan(EffectRuleTests.Spot(), EffectRuleTests.Par()));
+        _desk.SetChannel(1, 255);                              // the PAR's dimmer
+        _desk.SetChannel(65, 255);
+        _desk.SetChannel(66, 10);                              // open
+        _desk.SetChannel(67, 5);                               // white
+        _desk.GiveLights([1], ConsolePreset.ColorKind, [2, 3, 4], [255, 0, 0], 0);
+        _desk.GiveLights([5], ConsolePreset.ColorKind, [66, 67], [200, 25], 0);   // a strobe, in blue
+        Assert.Equal([255, 255, 0, 0], Output(1, 4));
+
+        _desk.ReleaseLights([1, 5], 4);
+        Assert.Equal([10, 5], Output(66, 2));                  // not through every value between
+        Pass(1);
+        Assert.Equal([255, 191, 0, 0], Output(1, 4));          // its red a quarter of the way down
+
+        _desk.SetMaster(128);
+        Assert.Equal([128, 96], Output(1, 2));                 // the master works on the way too
+        _desk.SetMaster(255);
+        _desk.SetBlackout(true);
+        Assert.Equal([0, 0, 0, 0], Output(1, 4));              // and Black out: they glowed until the release was over
+        Assert.Equal(0, Output(65, 1)[0]);
+        _desk.SetBlackout(false);
+
+        _desk.SetChannel(2, 40);                               // a hand takes the red: its level, at once
+        Assert.Equal(40, Output(2, 1)[0]);
+        Pass(4);
+        Assert.Equal([255, 40, 0, 0], Output(1, 4));
+        Assert.False(_desk.Animating);
+
+        _desk.ReleaseLights([1], 4);                           // nothing to hand back: nothing moves
+        Assert.False(_desk.Animating);
+    }
+
+    [Fact]
+    public void AColorInATimeSetsOffFromTheColorAnEffectHasTheLightIn()
+    {
+        _desk.SetStage(EffectRuleTests.Plan(EffectRuleTests.Head(3, 31), EffectRuleTests.Head(6, 41), EffectRuleTests.Par(), EffectRuleTests.Wash()));
+        _desk.GiveLiveEffect(3, [2]);                          // the wash at 11-13, red by the effect alone: its faders are at zero
+        Pass(0.25);
+        Assert.Equal([255, 0, 0], Output(11, 3));
+
+        _desk.GiveLights([2], ConsolePreset.ColorKind, [11, 12, 13], [0, 0, 255], 2);
+        Assert.Equal([255, 0, 0], Output(11, 3));              // it went dark here, and came up in blue
+        Pass(1);
+        Assert.Equal([128, 0, 128], Output(11, 3));
+        Pass(1.1);
+        Assert.Equal([0, 0, 255], Output(11, 3));
+
+        _desk.ReleaseLights([2], 0);                           // what stood under it is what the faders had: nothing
+        Pass(0.1);
+        Assert.Equal(0, _desk.GetState().Channels[12]);
+    }
+
+    [Fact]
+    public void StopEndsEveryCopyOfItsLightsAndTheOneThatFadesOutTellsWhenItIsOver()
+    {
+        _desk.SetEffect(new Effect(1, "Pan swing", Effect.MovementKind, "pan") { Size = 40, Speed = 60, Spread = 0, FadeOut = 2 });
+        _desk.SetEffect(new Effect(4, "Pulse", Effect.IntensityKind, "pulse") { Speed = 60, Spread = 0 });
+        _desk.GiveLiveEffect(1, [3]);
+        _desk.GiveLiveEffect(4, [3]);
+        Pass(0.25);
+        Assert.Equal([(1, [3]), (4, [3])], Given());
+
+        Assert.True(_desk.StopLiveEffects([3]));
+        Assert.Equal([(1, [3])], Given());                     // the pulse has no fade-out: gone at once; it ran on beside it
+        long before = _desk.LiveEffectsVersion;
+        Pass(1);
+        Assert.Equal([(1, [3])], Given());
+        Assert.Equal(before, _desk.LiveEffectsVersion);
+        Pass(1.1);
+        Assert.Empty(Given());
+        Assert.NotEqual(before, _desk.LiveEffectsVersion);     // the clock tells the pages: the button goes dark
+    }
+
+    [Fact]
     public void APresetOfAColorOrAPositionHoldsItsLightsUntilAnotherReleaseOrClear()
     {
         // The buttons of colors and positions light for the lights they hold (the owner's word, 2026-12-23).

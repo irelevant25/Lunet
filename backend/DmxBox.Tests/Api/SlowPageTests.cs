@@ -19,7 +19,7 @@ public sealed class SlowPageTests
         for (int round = 1; round <= 30; round++)
         {
             var watch = System.Diagnostics.Stopwatch.StartNew();
-            await ui.InvokeAsync("SetNotes", $"{round} {new string('x', 150_000)}");
+            await ui.InvokeAsync("SetNotes", $"{round} {new string('x', 150_000)}", 0);
             Assert.True(watch.Elapsed < TimeSpan.FromSeconds(2), $"Call {round} took {watch.Elapsed.TotalSeconds:0.0} s.");
         }
     }
@@ -33,14 +33,14 @@ public sealed class SlowPageTests
 
         // More than the connection of the page asleep can hold on the way, so that its pings wait behind it.
         for (int round = 1; round <= 30; round++)
-            await ui.InvokeAsync("SetNotes", $"{round} {new string('x', 150_000)}");
+            await ui.InvokeAsync("SetNotes", $"{round} {new string('x', 150_000)}", 0);
 
         var watch = System.Diagnostics.Stopwatch.StartNew();
         while (!LetGo(server) && watch.Elapsed < TimeSpan.FromSeconds(10))
             await Task.Delay(100);
 
         Assert.True(LetGo(server), "The page asleep was not let go.");
-        await ui.InvokeAsync("SetNotes", "The page that reads goes on.");   // and is not let go itself
+        await ui.InvokeAsync("SetNotes", "The page that reads goes on.", 0);   // and is not let go itself
         Assert.Single(server.Log.Entries, entry => entry.Message.Contains("was let go", StringComparison.Ordinal));
     }
 

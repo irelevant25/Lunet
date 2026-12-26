@@ -251,8 +251,8 @@ should be (Exit in the tray), it keeps nothing.
   that a program that stops as it starts is not started for ever (`guard.log` beside the autosave says when,
   and the log in `logs` beside it why: the error that ended it is written there first). On a Raspberry Pi
   systemd starts it again.
-* **Work in the background that fails** (the autosave, the look for boxes, an output, a sound file that
-  cannot be read further) never ends the desk program: that part goes on as best it can, and a notice at the
+* **Work in the background that fails** (the autosave, the show it keeps, the look for boxes, an output, a sound
+  file that cannot be read further) never ends the desk program: that part goes on as best it can, and a notice at the
   foot of every page says what failed (see [A report](#a-report-when-something-goes-wrong)).
 * **As it starts** it opens the show's project (the autosave brings unsaved work back first) and sends
   nothing to the lights. Every page asks: **The show stopped**, with the project, the time it was kept and the
@@ -275,7 +275,8 @@ should be (Exit in the tray), it keeps nothing.
 * **A desk program that does not respond** (it runs, but stopped answering): after 3 seconds every page says
   so. On the PC a countdown of 7 seconds runs, after which the guard ends it and it starts again, and the
   show comes back as above. **Keep waiting** gives it 10 seconds more, every time it is pressed; **Restart
-  now** restarts it at once. A phone or a tablet only waits.
+  now** restarts it at once. A phone or a tablet cannot tell a weak Wi-Fi from a desk program that stopped: it
+  says that it does not reach the desk, and connects by itself as soon as it can; the desk plays on without it.
 
 ## What is on the page
 
@@ -366,7 +367,10 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
 * **Clear** cancels an unfinished function and brings every channel fader, memory fader and effect fader to
   zero, so every effect stops too. For ten seconds after it, **Put it back** at the bottom of the page brings
   all of it back: the faders, the stack at its cue with its fade, the sequences and effects where they were, the
-  sounds where they played. One wrong press in a show has its way back (Undo keeps what is stored, not faders).
+  sounds where they played; after a second press of Clear still what the first one took. The master, Black out, the
+  volume, MUTE, the rate, PULSE and the clocks stay as they are, a stack switched off meanwhile stays off, and once
+  another project is open nothing comes back. One wrong press in a show has its way back (Undo keeps what is
+  stored, not faders).
 * **Black out** darkens every light but leaves the desk as it is; the key blinks while it is active. The
   attributes of the fixtures of the stage plan (a pan, a tilt, a wheel) stay as they are, so no moving head
   moves; a light without a dimmer and colors (a scanner, a discharge head) goes dark by its shutter, which
@@ -424,7 +428,9 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   master, the playbacks of the effects and the settings are no steps; changes of one kind in quick
   succession (the moves of a speed fader) are one.
   Up to 100 steps are kept, for the whole desk, whichever device made a change. Loading a project, a new
-  one and an import start afresh, and while the stack is live they are locked. Ctrl + Z and Ctrl + Y are
+  one and an import start afresh. While the stack is live they take back what was changed while it was live (Update,
+  the text or the moment of a cue, a cue skipped, how a sound sounds, the outputs); a change from before waits
+  until the stack is off, and their tooltip says so. Ctrl + Z and Ctrl + Y are
   their shortcuts until the Keyboard tab of Settings gives them others.
 * **Stack** (across the top of the three columns at the right) is the stack at hand on Main: its keys stand
   in a column at the left, over the master section. Stack takes it live, Back, GO, Pause and Next go
@@ -501,8 +507,8 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     level in the cell's field, Enter or F2 open the fields as a double click does, and Enter in them keeps what
     was typed and gives the keyboard back to the cell; Delete or Backspace put the level at 0. A drag over
     cells, Shift and a click, or Shift and the arrows choose a range of channels in their order (tinted): a
-    level typed then goes to all of them as one step of Undo (its field alone shows: no note changes), and
-    Delete puts them at 0; Ctrl + A chooses the whole universe, Esc ends the range, and Ctrl + C copies their
+    level typed then goes to all of them as one step of Undo (its field alone shows: no note changes; Enter
+    without a level typed changes nothing), and Delete puts them at 0; Ctrl + A chooses the whole universe, Esc ends the range, and Ctrl + C copies their
     levels as text, a line for each row of the table. So a drag over the table no longer selects its text.
     While the stack is live the arrows still move, and Backspace is Back of the stack, as everywhere.
 
@@ -574,7 +580,9 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     **Full**. Each choice moves the faders at once; Esc, ✕ or a press outside closes the window. **On the way out**
     gives a channel a curve: **As it is**; **Switch**, for a relay, a fan or a motor: off below half, full from half
     on; or **Floor**, a per cent (5 at first, up to 50) it keeps at least, also at 0 and in Black out, to keep a
-    filament lamp warm. Saved as file version 29.
+    filament lamp warm. Saved as file version 29. A light that gets other channels (another mode, kind or number
+    of cells) keeps each curve on the channel that does the same thing; one without such a channel is gone, and the
+    page says which.
   * **Three keys** over the faders at the right, lit while they are on; the device keeps them:
     * **Only the chosen light**: only the faders of the light chosen on the map (with none chosen, none).
     * **Colors as one**: the red, green, blue, white and amber of each light on one fader (of each cell of a bar),
@@ -863,7 +871,8 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   and tablets have no Open file. The project open last opens again at the next start (Settings, Start), also
   one from elsewhere. Save says when a sound went without its file (the desk program does not have it): its
   notice names those files, for longer, as Backup does. A save that fails leaves the old file as it was, and no
-  half file beside it. **Earlier versions:** the file a Save replaces is kept in a folder "Earlier versions" beside
+  half file beside it; one that would leave less than 100 MB free on the disk is refused, as a backup and Export are.
+  While a project is saved or loaded its window says so; it can be closed meanwhile, and a notice says when it failed. **Earlier versions:** the file a Save replaces is kept in a folder "Earlier versions" beside
   it (one folder for each project), the last three of each project; the **Earlier** tab of Load lists them, and one
   comes back as its project, with its name and its file, marked not saved: Save makes it the project again. It holds the memories (looks and sequences), the effects, the stack, the notes under
   the faders and of the Notes view, the stage plan and what the independent keys are bound to, not the fader
@@ -977,8 +986,10 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   be checked, and says "not in this file"), and **Import**. It also takes a saved project (its ZIP), a backup
   (see [Backup](#backup)), a file of Export of before 2026-11-26 (one JSON file, or a ZIP of it with its
   sounds) and a project file of before ("Show.json"). A ZIP goes to the desk program as it is chosen, which
-  keeps its sounds (they change nothing until a project uses them). **Project** comes in place of the open
-  one, as with Load, called after the file and not saved until Save. The parts of a project (Memories to
+  keeps its sounds (they change nothing until a project uses them; one that was damaged in the ZIP is left out, and
+  the window names it). **Project** comes in place of the open
+  one, as with Load, called after the file and not saved until Save. A project of more than 16 MB without its sounds
+  is too large to import: Load opens it on the PC, with Open file. The parts of a project (Memories to
   Outputs) come into the open project in place of its own, all of them as one step of Undo: the project keeps
   its name and its file, the faders stay where they are, and where a part reaches into universes the project
   does not have, it gets them. Any part comes alone, the memories need not come with it. The console of
@@ -990,7 +1001,7 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
   alone, from a file of Export of before 2026-12-16, comes in place of the patch and the stage the same way.
   Settings and
   shortcuts become this device's, and the MIDI the PC's. The window then says what came in. The show of a theatre console is a file
-  of its own, taken whole: a file in the USITT ASCII format (`.asc` or `.txt`, up to 8 MB), the plain text in
+  of its own, taken whole: a file in the USITT ASCII format (`.asc` or `.txt`, up to 16 MB), the plain text in
   which consoles such as ETC Eos, Ion and Express, the ETC (AVAB) SmartFade or the Strand consoles hand a show
   on (on an Eos: File, Export, USITT ASCII; a SmartFade saves its shows in this format). It becomes the
   project, like Load replacing the open one, and the window warns when that has changes that are not saved
@@ -1032,7 +1043,7 @@ numbers on the keys as they are, and the Console view as a whole, whose texts ar
     written by hand to show all of this: a patch, a blackout, a cue in two parts with a delay, a storm whose
     cues follow on by themselves, a fade of 1:30, submasters and groups. Import it from the `examples` folder
     with .ASC checked.
-* **A workspace of QLC+** (the open lighting desk; `.qxw`, up to 8 MB) is taken whole as well. Chosen, it is
+* **A workspace of QLC+** (the open lighting desk; `.qxw`, up to 16 MB) is taken whole as well. Chosen, it is
   read at once: the window looks for the kinds of its fixtures (a workspace names them only by maker, model
   and mode) in QLC+'s fixture library, which the Stage view reads too, and says how many it found. For a kind
   the library does not have, **Fixture files** adds its `.qxf` file: QLC+ keeps such files in its own fixtures
@@ -1178,7 +1189,9 @@ number. Their lights with RDM are in the RDM tab of Settings (see [RDM](#rdm)).
 
 * **Automatic:** while the project lists no boxes, every box that answers plays by itself: the box with the
   Pico first, then the others in the order of the numbers on their switches, each output the next universe
-  (U1, U2 and on). Outputs beyond the project's universes play none.
+  (U1, U2 and on). Outputs beyond the project's universes play none. A box keeps its universes while its cable is out,
+  so that a touched cable never makes the next box play on its lights; one that has nothing to play (a spare one
+  plugged in for it) takes them over until the missing one is back.
 * **The project's list:** the first change of a box (another universe on an output, a box added or taken
   off) makes the boxes that answer the project's list, with what they play then and the change on top. From
   then on the project keeps which box plays which universe, also on another PC.
@@ -1254,13 +1267,13 @@ channels of heads and colors too). They are near the bottom of the Outputs tab, 
   universe (1 to 63999), and **into** which universe of the project it goes. ✕ takes it out. A project has 16
   inputs at most, and no two come as the same Port-Address or the same sACN universe.
 * **Its state:** **Receiving**, with who sends (an address; for sACN with the name the console gives itself,
-  "House (192.0.2.5)"); **Quiet** once nothing came for 2.5 seconds (sACN) or 4 seconds (Art-Net): the light it gave
+  "House (192.0.2.5)"); **Quiet** once nothing came for 2.5 seconds (sACN) or 10 seconds (Art-Net): the light it gave
   goes out, the desk's own stays, and the line says who sent last; **Cannot listen**, with why, when the port cannot
   be had. Of several sACN senders of one universe those of the highest priority count; of several senders the
   highest level wins.
 * **What mixes where:** the master, Black out (its key or the first box 0's button) and the fade as Lunet ends take down the other
   console's light too, so Black out always makes the stage dark; where heads point and their wheels come as the other
-  console sends them, and a parked channel stays at its level. The desk's own rules for its lights (limits, curves, a
+  console sends them (also those of a head that only rests at its home here), and a parked channel stays at its level. The desk's own rules for its lights (limits, curves, a
   head turned round) are not the other console's. Record, Update and a button from the stage take the desk's own light
   only. Main, Stage and 3D show the desk's own light; the **Monitor** of an output shows the mix that goes out.
 * The desk listens only for the inputs the project has: Art-Net on the port it sends from (6454, which other Art-Net
@@ -1483,13 +1496,15 @@ The project has one stack: a list of cues for a show. The stack moves the real f
 going to a cue moves the fader of its channel or memory up to the cue's value, leaving it moves that fader
 back to zero. A memory that holds a sequence starts running, because its fader goes up. A fader the hand moves,
 or a key presses, while a cue fades it is the hand's from then on: the cue leaves it alone (an effect's key too:
-stopped during the cue's fade, it stays stopped).
+stopped during the cue's fade, it stays stopped). From one look to the next every light goes straight from its level
+to the new one, in the up time of what brings it up or the down time of what held it.
 
 ![The Stack view, live: the previous, the current and the next cue over the table of the 14 cues](docs/screenshots/stack.png)
 
 * **Cue sheet** (at the right of the view's title) shows the stack as a sheet to print, for rehearsals and
-  for whoever calls the cues: every cue with its number, what it plays and its note, its value, Add,
-  Continue, Mute and its time for pan and tilt ("Pan/tilt in 2 s"), its up, wait and down (a wait of 0 says GO: the cue waits for GO), the moment of a sound it
+  for whoever calls the cues: every cue with its number, what it plays and its note, its value, the cue it goes
+  with ("With cue 2.0"), Add, Continue, Mute and its time for pan and tilt ("Pan/tilt in 2 s"), its up, wait and down
+  (a wait of 0 says GO: the cue waits for GO; – where the next cue goes with it), the moment of a sound it
   comes at (At), skipped cues struck through, and a column **Called on** with the cue's own text (else empty, to
   write in). **Print** hands it to the browser's printing, which
   can save it as a PDF too; the rest of the desk is left out, black on white.
@@ -1504,8 +1519,9 @@ stopped during the cue's fade, it stays stopped).
   **Go to cue…** (at the right of the view's title, and a shortcut of its own in the Keyboard tab, on any view)
   takes the number of a cue from the keyboard (5 is 5.0) and goes there the same way.
 * **With** (the box after Go, on every cue but the first): the cue goes with the cue before it, on the same GO,
-  on top of what is on (as Add), for light and a sound together. Several in a row go together. Back goes to
-  before the cue they go with; such a cue has no moment of a sound of its own (At). Saved as file version 29.
+  on top of what is on (as Add), for light and a sound together. Several in a row go together, as one change of the
+  light, each in its own times. Back goes to before the cue they go with; such a cue has no moment of a sound of its
+  own (At), so a cue that has one takes With only after its moment is taken away. Saved as file version 29.
 * **⧉** (among the keys at the end of a row): a copy of the cue right after it, the same but its number, its
   moment of a sound and With.
 * **One time for several cues:** a press on the grip (⠿) of a cue chooses it (the grip turns amber); a press
@@ -1524,7 +1540,8 @@ stopped during the cue's fade, it stays stopped).
   change the cues.
 * **GO** goes to the next cue, or goes on after Pause. Also while a fade or a wait runs: a cue called early comes
   then, with its own times. A second press within a quarter of a second of a GO (or of the stack going live,
-  which starts the first cue) is taken for a double press and does nothing. **Pause** holds a fade or a wait where it is, and
+  which starts the first cue) is taken for a double press and does nothing, also after a cue without times; while
+  Learn blinks every press counts. **Pause** holds a fade or a wait where it is, and
   the sounds of the cues that are on (or on their way down) where they are, silent; GO, Next, Back and
   Stack off let them go on. Sounds played by hand or by a sequence play on.
   **Next** and **Back** go to the next or the previous cue at once, and without the cues' times: the
@@ -1582,7 +1599,7 @@ stopped during the cue's fade, it stays stopped).
   light still comes in the cue's up time, and a movement effect on those heads moves them from where they
   glide. It counts for the pans and tilts the cue gives: those of its memory's look or sequence, of its
   fixture or group, or of its own channel; for a release, those of the cue it takes down. Pause holds the heads
-  where they are; Next, Back and a jump of a sound take them there at once. A cue of an effect or a sound has
+  where they are; Next, Back, a jump of a sound and a cue without this time take them there at once. A cue of an effect or a sound has
   none, nor has a step of a sequence. A project with such a cue is a file of version 27.
 * **At** (the column after Pan/tilt) lets a cue come at a moment of a sound instead of GO, or at a time of a
   timecode. Press it, choose the sound and type the moment (`1:15.5`, or `75.5` in seconds), or press **Now**
@@ -1608,8 +1625,9 @@ stopped during the cue's fade, it stays stopped).
   it was, and Undo takes a learned moment back.
 * **Update** (after Learn, while the stack is live): in a run-through, the channel faders the hand put up over
   the cue that is on go into the look of its memory (the latest cue on that plays a memory's look), and back to
-  zero, so that the stage stays as it is and the memory has it from now on. The notice says which memory took
-  how many faders; Undo brings it all back. Its shortcut is in the Keyboard tab.
+  zero, so that the stage stays as it is and the memory has it from now on. Only faders the hand moved go in, not
+  those of a cue, a preset or a flash; without any the memory stays as it is, and the notice says so. The notice says
+  which memory took how many faders; Undo brings it all back, the faders too, also while the stack is live. Its shortcut is in the Keyboard tab.
 * **Disabled** (the box at the end of a row) skips a cue without taking it out: the stack passes over it
   with GO, Next, Back and when it goes on by itself, and going live starts at the first cue that is not
   skipped. It can be switched while the stack is live too, as a way out when something goes wrong, but not
@@ -1965,7 +1983,8 @@ play. A file of more than two outputs (5.1, say) is folded into two.
 * **To add sounds,** choose a number without a sound (its key or its dash), press **Choose files…** and
   choose one file or several, or drop files onto the view. Each file goes to the desk program and becomes a
   sound named after the file, in an empty number only: the chosen one, then the next empty numbers after it
-  (after the last number shown, from 1 again); no sound is replaced. Several files go in the order of their
+  (after the last number shown, from 1 again); no sound is replaced, also not one that comes to that number from
+  another device while the file is on its way. Several files go in the order of their
   names (2 before 10), and a notice at the bottom of the page says which numbers they took; those that find
   no empty number shown are left out, and the notice says so too. While a file is on its way, the view says
   which and how big it is, with **Stop** beside it: Stop ends that file and the ones after it (those already
@@ -1986,7 +2005,8 @@ play. A file of more than two outputs (5.1, say) is folded into two.
   * **Name:** what the key, the steps and the cards call it.
   * **File:** its name and how long it is. **Another file…** puts another file in its place, and the sound
     takes the name of that file, as a new sound does; the rest stays, and a sound that plays starts again
-    with it.
+    with it. The file goes to the sound it was chosen for, whichever is chosen when it is in; when that sound is gone
+    or has another file by then, or the stack went live, it is left out, and a notice says so.
   * **Plays from** and **to**, in seconds of the file: empty "to" is the end of the file. **Loop**: after
     its end it starts again from its start, until it is stopped. A sound that stops before the end of its
     file, without a loop, fades out in its last hundredth of a second, so that it does not click.
@@ -2157,7 +2177,8 @@ every channel, memory and effect fader to zero), **Groups**, **Presets** and **E
   a frame drawn from beside the lights adds those whose middle is in it; a click beside them chooses none. So
   several are chosen the same way on a PC, a phone and a tablet. A light at several places of the plan is one
   light. Under the plan, **All** chooses every light, and a key for every group of the patch adds its lights (or
-  takes them out when all of them are chosen); Enter or Space on a light adds it or takes it out. The line over the plan says how many are chosen, and the lights show the color they give
+  takes them out when all of them are chosen); Enter on a light adds it or takes it out (Space too, where it is no
+  shortcut: at first it is GO). The line over the plan says how many are chosen, and the lights show the color they give
   as it changes, as on the Stage view: a flash on every beat shows, and a light never flashes more than 3 times a
   second there; a moving head shows where it points as on the Stage view, a line from it that turns as
   it moves (dashed while it gives no light). What is chosen belongs to the device: another phone chooses its own.
@@ -2204,7 +2225,7 @@ the pars amber, each chosen and given in two presses.
     them is taken away (their faders back where they stood before, unless moved by hand since; a memory that
     held a head holds it again), the effects that colored or moved them take them again, without starting anew
     for the others, and a copy of an effect they left takes them back. In its time they glide back from where
-    they are. A color given to a copy of an effect with a movement layer leaves the heads moving. A project
+    they are, their light too, under the master and Black out as always; wheels and shutters go back at once. A color given to a copy of an effect with a movement layer leaves the heads moving. A project
     with a Release preset is a file of version 26.
 * A button of a preset gives it at a press; it has no Toggle or Flash. Without lights chosen, it says to choose
   some first.
@@ -2269,7 +2290,8 @@ output: + and - change its tempo, S gives silence.
 ### Laying it out
 
 **Edit** shows the squares of the grid and a panel at the right. It goes off when the stack goes live, also from
-another device: the controls play again at once (the console is not changed while the stack is live). With no control chosen, the panel has the
+another device: the controls play again at once, and go on after the scene until Edit is pressed again (the console
+is not changed while the stack is live). With no control chosen, the panel has the
 page shown: its name, its **Grid** (squares across and down, 1 to 32 across and 1 to 20 down), **←** and
 **→** to move it among the pages, **Copy** for a copy of it with its controls right after it ("Opener copy"),
 **Del** to take it away (one with controls after a question), **+ Page** for a new one, and under **Add** the kinds
@@ -2424,7 +2446,10 @@ The desk program answers every move of a channel, a memory or the master with th
 shows that: a key pressed while a cue fades its fader stays where the key put it.
 
 A key held by a keyboard shortcut (under SOLO, or a flash of the console) is let go when the window loses the
-focus or the page is hidden, and a flash held on the console is let go when its page changes under the finger.
+focus or the page is hidden, and a flash held on the console is let go when its page changes under the finger. When a
+phone or a tablet that holds a flash or a solo drops out (its Wi-Fi, its battery), the desk lets it go within about 15
+seconds, and leaves a fader that somebody moved since where it is.
+A press that is a shortcut does nothing else: with the space bar as GO, the key clicked last is not pressed by it.
 While the desk program is away or does not respond, the shortcuts and the keys of MIDI controllers press nothing:
 they would all fire at once when it is back.
 
@@ -2568,7 +2593,7 @@ links to their notices, which Lunet carries. Lunet itself keeps all rights
 
 The desk program writes its log into files as well, one for each day, in the folder `logs` beside its
 autosave file (`%LOCALAPPDATA%\Lunet\logs` on Windows, `~/.local/share/Lunet/logs` on Linux), and keeps the
-last 7 days. An error that ends it is
+last 7 days (up to 50 MB of each). An error that ends it is
 written there first. **Save a report** on the About tab downloads one ZIP with that log, the notes of the
 guard (when it started the desk program again, and why), the versions of Lunet and of the system, and the open
 project without its sound files: send it with a question. It goes nowhere by itself. On the PC only, as the

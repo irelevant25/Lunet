@@ -33,10 +33,11 @@ internal static class Program
     private const string DeskHubPath = HubsPath + "/desk";
 
     /// <summary>
-    /// The largest message a UI may send to the hub: room for a show file of 8 MB, the largest
-    /// the UI sends (its IMPORT_LIMIT_BYTES), in JSON.
+    /// The largest message a UI may send to the hub: room for the text of a project of 16 MB (every channel of 16
+    /// universes in 512 looks is about 12), the largest the UI sends (its IMPORT_LIMIT_BYTES), in JSON, where each of
+    /// its quotes takes two characters.
     /// </summary>
-    public const long MaxMessageBytes = 10 * 1024 * 1024;
+    public const long MaxMessageBytes = 32 * 1024 * 1024;
 
     // The name under which SignalR logs the hub calls that failed.
     private const string HubCallLog = "Microsoft.AspNetCore.SignalR.Internal.DefaultHubDispatcher";
@@ -391,6 +392,7 @@ internal static class Program
             try
             {
                 string[] missing = await Task.Run(() => SoundPack.Write(pack, json, store), context.RequestAborted);
+                DiskRoom.RequireLeft(Path.GetTempPath(), "the export");
                 if (missing.Length > 0)
                     context.Response.Headers["X-Missing-Sounds"] = Uri.EscapeDataString(string.Join("\n", missing));
                 pack.Position = 0;
@@ -825,6 +827,12 @@ internal static class Program
             // A show file to import comes in one message (see DeskHub.ImportProject). SignalR's
             // limit of 32 KB would close the connection for a show of a few dozen cues.
             options.MaximumReceiveMessageSize = MaxMessageBytes;
+
+            // A page that lost its Wi-Fi noticed after half a minute. The desk program says something every 2 s now, so a
+            // page takes 10 s of silence for a dead link (desk-connection.ts), and the page in turn every 3 s: one quiet
+            // for 15 s is gone, and what a hand held on it is let go.
+            options.KeepAliveInterval = TimeSpan.FromSeconds(2);
+            options.ClientTimeoutInterval = TimeSpan.FromSeconds(15);
         });
 
         // No send waits for a page, and a page that takes in nothing for 10 s is let go: a page that stops
@@ -896,15 +904,14 @@ internal static class Program
     private static void RefuseForeignHosts(WebApplication app, AllowedHosts hosts)
     {
         ThisPc pc = app.Services.GetRequiredService<ThisPc>();
+        var refusals = new RefusalLog(app.Logger);
         app.Use(async (context, next) =>
         {
             HostString host = context.Request.Host;
             if (!hosts.Allows(host, pc))
             {
-                app.Logger.LogWarning(
-                    "Refused a request for {Path} under the host name {Host}: it is not a name of this PC, nor in AllowedHosts.",
-                    context.Request.Path,
-                    host.Value);
+                refusals.Say(
+                    $"Refused a request for {RefusalLog.Short(context.Request.Path)} under the host name {RefusalLog.Short(host.Value)}: it is not a name of this PC, nor in AllowedHosts.");
                 context.Response.StatusCode = StatusCodes.Status400BadRequest;
                 return;
             }
@@ -921,6 +928,7 @@ internal static class Program
     // sound files until the disk was full.
     private static void RefuseOtherPages(WebApplication app, AllowedOrigins origins)
     {
+        var refusals = new RefusalLog(app.Logger);
         app.Use(async (context, next) =>
         {
             HttpRequest request = context.Request;
@@ -931,10 +939,8 @@ internal static class Program
                 && !origins.Allows(origin)
                 && !AllowedOrigins.IsServerItself(origin, $"{request.Scheme}://{request.Host}"))
             {
-                app.Logger.LogWarning(
-                    "Refused a request to {Path} from the web page {Origin}: it is not in Server:AllowedOrigins.",
-                    request.Path,
-                    origin);
+                refusals.Say(
+                    $"Refused a request to {RefusalLog.Short(request.Path)} from the web page {RefusalLog.Short(origin)}: it is not in Server:AllowedOrigins.");
                 context.Response.StatusCode = StatusCodes.Status403Forbidden;
                 return;
             }

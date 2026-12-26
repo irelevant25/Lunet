@@ -8,8 +8,10 @@ strips; its own USB-C takes a short cable with a USB-C plug from the board (J5),
 The owner's choices (2026-12-23): every part soldered by hand, through-hole where there is one; the USB sockets of
 the box wall are panel sockets on cables with 6-pin JST PH plugs (IN and POWER: a kind whose CC wires have 5.1 kOhm
 to ground inside; OUT: a kind with plain CC wires, so the board's own pull-ups say there is 5 V to take); the hub an
-FE1.1s (SSOP-28); THVD2410 transceivers (SOIC-8) with PSM712 protection; a printed case. From the review: a soft
-start on OUT (H1) and a 1 MOhm high-voltage resistor between the two grounds (H9).
+FE1.1s (SSOP-28); THVD2410 transceivers (SOIC-8) with PSM712 protection; a printed case. From the first review: a
+soft start on OUT (H1) and a 1 MOhm high-voltage resistor between the two grounds (H9). From the second (2026-12-24):
+1 kOhm from POWER's 5 V to ground (R51), the hub that always says it has its own power (R48), protection of the
+three USB sockets against static (D8, D9, D10), and D+ and D- of IN and OUT laid by hand (make_board.py).
 
 The parts that do what box 4's do keep box 4's names (Q1 to Q4, U2, U5 to U12 ...), and box 0's DMX side keeps
 box 0's through-hole values.
@@ -37,6 +39,7 @@ ELKO_BIG = "Capacitor_THT:CP_Radial_D6.3mm_P2.50mm"
 DIP8 = "Package_DIP:DIP-8_W7.62mm_Socket"
 SOIC8 = "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm"
 SOT23 = "Package_TO_SOT_SMD:SOT-23"
+SOT23_6 = "Package_TO_SOT_SMD:SOT-23-6"
 JST6 = "Connector_JST:JST_PH_B6B-PH-K_1x06_P2.00mm_Vertical"
 JST4 = "Connector_JST:JST_PH_B4B-PH-K_1x04_P2.00mm_Vertical"
 HEADER3 = "Connector_PinHeader_2.54mm:PinHeader_1x03_P2.54mm_Vertical"
@@ -75,10 +78,17 @@ PARTS = {
     "R6": R("33k", "OUT: CC2 pull-up"),
     "R7": R("1k", "OUT: CC1 to the RP2040 (sees whether a box is plugged in)"),
     "R8": R("1k", "OUT: CC2 to the RP2040"),
+    # static at the sockets goes to ground before the hub: the data and the 5 V of IN and OUT, the 5 V of POWER
+    "D8": part("Power_Protection:USBLC6-2SC6", SOT23_6, "USBLC6-2SC6", "protection of IN's data and 5 V against static"),
+    "D9": part("Power_Protection:USBLC6-2SC6", SOT23_6, "USBLC6-2SC6", "protection of OUT's data and 5 V against static"),
+    "D10": part("Device:D_Zener", "Diode_THT:D_DO-15_P10.16mm_Horizontal", "SA5.0A",
+                "protection of POWER's 5 V (a 5 V suppressor diode, one way)"),
     # where the 5 V comes from: POWER wins over IN; OUT is switched on by the RP2040, softly
     "Q1": part("Transistor_FET:AO3401A", SOT23, "AO3401A", "5 V from IN, off while a charger is on POWER"),
     "R9": R("1k", "Q1 gate from POWER's 5 V"),
     "R10": R("100k", "Q1 gate to ground: on when POWER is empty"),
+    "R51": R("1k", "POWER's 5 V to ground: what leaks back through D1 stays under 2 V, so Q1 stays on without a "
+                   "charger; empties C2 when one is pulled out"),
     "D1": part("Device:D_Schottky", "Diode_THT:D_DO-201AD_P15.24mm_Horizontal", "1N5822",
                "5 V from POWER (Schottky, 3 A)"),
     "Q2": part("Transistor_FET:AO3401A", SOT23, "AO3401A", "OUT switch, first half"),
@@ -94,7 +104,9 @@ PARTS = {
     "C3": C("47u", "+5V", fp=ELKO_BIG, sym="Device:C_Polarized_Small"),
     "C4": C("100n", "+5V"),
     "C5": C("4.7u", "OUT 5 V"),
-    # the USB hub: port 1 OUT, port 2 the module; it knows whether a computer is there (VBUSM) and a charger (BUSJ)
+    # the USB hub: port 1 OUT, port 2 the module; it knows whether a computer is there (VBUSM). It always says it has
+    # its own power (BUSJ high), charger or not: a hub that lives off the cable may not hang behind another one, and
+    # Windows keeps to that, so a chain of boxes would end at the second
     "U2": part("Interface_USB:FE1.1s", "Package_SO:SSOP-28_3.9x9.9mm_P0.635mm", "FE1.1s",
                "USB 2.0 hub (Terminus FE1.1s, SSOP-28): port 1 OUT, port 2 the module"),
     "Y2": part("Device:Crystal", "Crystal:Crystal_HC49-4H_Vertical", "12MHz HC-49/S",
@@ -109,8 +121,7 @@ PARTS = {
     "R45": R("10k", "hub over-current input (OVCJ) high: OUT has its own switch"),
     "R46": R("10k", "hub VBUSM from IN: it connects only while a computer is there"),
     "R47": R("100k", "hub VBUSM to ground without a computer"),
-    "R48": R("10k", "hub BUSJ from POWER: self-powered while a charger is there"),
-    "R49": R("100k", "hub BUSJ to ground: bus-powered"),
+    "R48": R("10k", "hub BUSJ to its own 3.3 V: it says it has its own power, so boxes chain without a charger too"),
     # LEDs
     "D4": part("Device:LED_Small", "LED_THT:LED_D3.0mm", "green", "USB: on = computer"),
     "D5": part("Device:LED_Small", "LED_THT:LED_D3.0mm", "yellow", "DMX"),
@@ -176,7 +187,8 @@ PARTS = {
 
 
 def _jst_usb(ref, vbus, dm=None, dp=None, cc1=None, cc2=None):
-    """The six pins of a panel socket's JST PH plug: 5 V, ground, and D-, D+, CC1, CC2 where they are used."""
+    """The six pins of a panel socket's JST PH plug: 5 V, ground, and D-, D+, CC1, CC2 where they are used. Pairs of
+    data nets end in - and +, as KiCad knows them."""
     nets = {vbus: [f"{ref}.1"], "GND": [f"{ref}.2"]}
     for pin, net in ((3, dm), (4, dp), (5, cc1), (6, cc2)):
         if net:
@@ -212,19 +224,20 @@ PICO_GPIO_PIN = {0: 1, 1: 2, 2: 4, 3: 5, 4: 6, 5: 7, 6: 9, 7: 10, 8: 11, 9: 12, 
                  14: 19, 15: 20, 16: 21, 17: 22, 18: 24, 19: 25, 20: 26, 21: 27, 22: 29, 26: 31, 27: 32, 28: 34}
 
 NETS = _merge(
-    _jst_usb("J1", "VBUS_IN", "USB_IN_DM", "USB_IN_DP"),
-    _jst_usb("J2", "VBUS_OUT", "USB_OUT_DM", "USB_OUT_DP", "CC1_OUT", "CC2_OUT"),
+    _jst_usb("J1", "VBUS_IN", "USB_IN_D-", "USB_IN_D+"),
+    _jst_usb("J2", "VBUS_OUT", "USB_OUT_D-", "USB_OUT_D+", "CC1_OUT", "CC2_OUT"),
     _jst_usb("J3", "VBUS_PWR"),
     {
         "GND": ["U1.3", "U1.8", "U1.13", "U1.18", "U1.23", "U1.28", "U1.38", "J5.2", "J7.1",
                 "R10.2", "Q4.1", "R12.2", "R13.2", "C1.2", "C2.2", "C3.2", "C4.2", "C5.2",
-                "U2.1", "C9.2", "C10.2", "C11.2", "C38.2", "C39.2", "R43.2", "R47.2", "R49.2",
+                "U2.1", "C9.2", "C10.2", "C11.2", "C38.2", "C39.2", "R43.2", "R47.2",
+                "D8.2", "D9.2", "D10.2", "R51.2",
                 "D4.1", "D5.1", "D6.1",
                 "SW1.1", "SW1.2", "SW1.3", "SW1.4", "SW1.5", "SW1.6", "SW1.7", "SW1.8",
                 "U5.2", "C26.2", "U8.5", "C32.2", "U12.5", "C36.2", "R50.1"],
         # the power path
-        "VBUS_IN": ["Q1.3", "C1.1", "R46.1"],
-        "VBUS_PWR": ["R9.1", "D1.2", "C2.1", "R48.1"],
+        "VBUS_IN": ["Q1.3", "C1.1", "R46.1", "D8.5"],
+        "VBUS_PWR": ["R9.1", "D1.2", "C2.1", "R51.1", "D10.1"],
         "Q1_G": ["Q1.1", "R9.2", "R10.1"],
         "+5V": ["Q1.2", "D1.1", "Q2.3", "C3.1", "C4.1", "U2.20", "C9.1", "J5.1",
                 "U5.1", "C26.1", "U8.8", "U8.7", "C32.1", "U12.8", "U12.7", "C36.1"],
@@ -232,7 +245,7 @@ NETS = _merge(
         "OUT_S": ["Q2.2", "Q3.2", "R11.2"],
         "OUT_DRV": ["R42.2", "Q4.3"],
         "OUT_EN": ["Q4.2", "R12.1"],
-        "VBUS_OUT": ["Q3.3", "R13.1", "C5.1", "C37.2"],
+        "VBUS_OUT": ["Q3.3", "R13.1", "C5.1", "C37.2", "D9.5"],
         "CC1_OUT": ["R5.1", "R7.1"], "CC2_OUT": ["R6.1", "R8.1"],
         "CC1_SENSE": ["R7.2"], "CC2_SENSE": ["R8.2"],
         # the module's own 3.3 V for the board
@@ -240,7 +253,7 @@ NETS = _merge(
         "RUN": ["U1.30", "J7.2"],
         "LOG_TX": ["J7.3"],
         # the hub
-        "HUB_3V3": ["U2.21", "U2.13", "C10.1", "C11.1", "R44.1", "R45.1"],
+        "HUB_3V3": ["U2.21", "U2.13", "C10.1", "C11.1", "R44.1", "R45.1", "R48.1"],
         "HUB_1V8": ["U2.12", "U2.28", "C38.1", "C39.1"],
         "HUB_REXT": ["U2.14", "R43.1"],
         "HUB_XI": ["U2.3", "Y2.1"],
@@ -248,10 +261,10 @@ NETS = _merge(
         "HUB_RST": ["U2.17", "R44.2"],
         "HUB_OVC": ["U2.26", "R45.2"],
         "HUB_VBUSM": ["U2.18", "R46.2", "R47.1"],
-        "HUB_BUSJ": ["U2.19", "R48.2", "R49.1"],
-        "USB_IN_DM": ["U2.15"], "USB_IN_DP": ["U2.16"],
-        "USB_OUT_DM": ["U2.10"], "USB_OUT_DP": ["U2.11"],
-        "MOD_USB_DM": ["U2.8", "J5.3"], "MOD_USB_DP": ["U2.9", "J5.4"],
+        "HUB_BUSJ": ["U2.19", "R48.2"],
+        "USB_IN_D-": ["D8.3", "D8.4", "U2.15"], "USB_IN_D+": ["D8.1", "D8.6", "U2.16"],
+        "USB_OUT_D-": ["D9.3", "D9.4", "U2.10"], "USB_OUT_D+": ["D9.1", "D9.6", "U2.11"],
+        "MOD_USB_D-": ["U2.8", "J5.3"], "MOD_USB_D+": ["U2.9", "J5.4"],
         # LEDs
         "LED_USB": ["R21.1"], "LED_USB_A": ["R21.2", "D4.2"],
         "LED_DMX": ["R22.1"], "LED_DMX_A": ["R22.2", "D5.2"],

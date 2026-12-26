@@ -44,6 +44,19 @@ describe('the desk page: a show that stopped', () => {
     expect(hellos()).toBe(before + 1);
   });
 
+  it('a window the browser closed all the same (Esc on a page not touched yet) opens again while the show waits, and not after the choice', async () => {
+    connection.emit('RecoveryChanged', offer);
+    await fixture.whenStable();
+    for (let press = 0; press < 2; press++) {
+      dialog().close(); // Chrome and Edge let a page refuse Esc once for each press or click on it
+      await fixture.whenStable();
+      expect(dialog().open).toBe(true);
+    }
+    connection.emit('RecoveryChanged', null);
+    await fixture.whenStable();
+    expect(dialog().open).toBe(false);
+  });
+
   it('a page that connects while a show waits shows it; Start clean is the way out of one that cannot continue', async () => {
     connection.recovery = { ...offer, cue: null, problem: 'The project of the show, “Spring show”, cannot be opened.' };
     connection.takeAllAgain();

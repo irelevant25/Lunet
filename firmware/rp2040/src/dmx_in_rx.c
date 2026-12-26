@@ -12,17 +12,19 @@ static const PIO g_pio = pio1;       // pio0 sends (dmx_tx.pio)
 static uint      g_sm;
 static dmx_in_t *g_in;
 
-// The RX FIFO has words: every byte that came, with its framing error (dmx_rx.pio).
+// The RX FIFO has words: every byte and every break that came (dmx_rx.pio, dmx_in.h).
 static void on_rx(void) {
     uint32_t now = to_ms_since_boot(get_absolute_time());
+    while (!pio_sm_is_rx_fifo_empty(g_pio, g_sm)) dmx_in_word(g_in, pio_sm_get(g_pio, g_sm), now);
+
+    // The FIFO was full (interrupts were off, a flash write) and the state machine waited with its next
+    // word: bytes were lost. What was read just now is from before that gap, a break among it too; what
+    // comes next is from after it. So the frame coming in is dropped here, behind those words: dropped
+    // before them, a break among them would begin a frame that goes on with bytes from after the gap.
     uint32_t stalled = 1u << (PIO_FDEBUG_RXSTALL_LSB + g_sm);
-    if (g_pio->fdebug & stalled) {   // the FIFO was full (interrupts were off, a flash write): bytes were lost
-        g_pio->fdebug = stalled;
+    if (g_pio->fdebug & stalled) {
+        g_pio->fdebug = stalled;     // a 1 written clears the flag
         dmx_in_lost(g_in);
-    }
-    while (!pio_sm_is_rx_fifo_empty(g_pio, g_sm)) {
-        uint32_t w = pio_sm_get(g_pio, g_sm);
-        dmx_in_byte(g_in, (uint8_t)(w >> 23), (w >> 31) != 0, now);
     }
 }
 

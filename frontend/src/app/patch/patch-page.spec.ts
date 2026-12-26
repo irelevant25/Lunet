@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { App } from '../app';
+import { DeskSettings } from '../desk/desk-settings';
 import { DeskStore } from '../desk/desk-store';
 import { EMPTY_STAGE, FixtureType, StageLight, StagePlan } from '../desk/desk-types';
 import { deskPageHelpers, FakeConnection, LIVE, startDeskPage } from '../testing/desk-page.testing';
@@ -404,6 +405,106 @@ describe('the desk page: the Patch view', () => {
     await press(button('Take out'));
     expect(store.stage().lights.map((light) => light.name)).toEqual(['Head 1']);
     expect(said()).toBe('Head 2 is out of the patch; Undo brings it back.');
+  });
+
+  it('the arrow keys move a light of the map by a channel, but not a press that a shortcut took', async () => {
+    await patchWith(stageLight(1, 'Spot', 10, 'PTD', null, 2, 2));
+    TestBed.inject(DeskSettings).setShortcuts({ 'page.channel.next': 'ArrowRight' });
+    await show('/patch');
+    const type = async (key: string) => {
+      page
+        .querySelector('lm-patch-map .light[data-light="1"]')!
+        .dispatchEvent(new KeyboardEvent('keydown', { code: key, key, bubbles: true, cancelable: true }));
+      await fixture.whenStable();
+    };
+    await type('ArrowRight');
+    expect(store.stage().lights[0].address).toBe(10);
+    await type('ArrowLeft');
+    expect(store.stage().lights[0].address).toBe(9);
+  });
+
+  it('a light that gets other channels keeps each curve on the channel that does the same thing, and the page names those that are gone', async () => {
+    // a light of a library in three modes: its fan is channel 6, 2 and none
+    const channel = (name: string, code: string) => ({ name, code, fine: null, ranges: [], top: null });
+    const [pan, tilt, dimmer] = [channel('Pan', 'P'), channel('Tilt', 'T'), channel('Dimmer', 'D')];
+    const [gobo, color, fan, strobe] = [channel('Gobo', 'X'), channel('Color', 'X'), channel('Fan', 'X'), channel('Strobe', 'S')];
+    const modes = [
+      { name: 'Seven', channels: [pan, tilt, dimmer, gobo, color, fan, strobe] },
+      { name: 'Eight', channels: [dimmer, fan, strobe, color, gobo, pan, tilt, channel('Reset', 'X')] },
+      { name: 'Three', channels: [pan, tilt, dimmer] },
+    ];
+    const source = 'maker/fan';
+    vi.stubGlobal('fetch', async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({ library: 'ofl', source, maker: 'Maker', model: 'Fan head', categories: [], modes }),
+    }));
+    connection.emit('StageChanged', {
+      ...EMPTY_STAGE,
+      types: [{ id: 1, maker: 'Maker', model: 'Fan head', mode: 'Seven', source, channels: modes[0].channels }],
+      lights: [
+        {
+          ...stageLight(1, 'Head', 1, 'PTDXXXS', null, 2, 2),
+          type: 1,
+          curves: [
+            { channel: 3, kind: 'floor', percent: 10 },
+            { channel: 6, kind: 'switch' },
+            { channel: 7, kind: 'switch' },
+          ],
+        },
+        {
+          ...stageLight(2, 'Bar', 101, 'RGBRGB', null, 4, 2),
+          curves: [
+            { channel: 2, kind: 'switch' },
+            { channel: 5, kind: 'floor', percent: 5 },
+            { channel: 6, kind: 'floor', percent: 7 },
+          ],
+        },
+      ],
+    } satisfies StagePlan);
+    await show('/patch');
+    const curves = (id: number) => (connection.last('SetStage')?.[0] as StagePlan).lights[id - 1].curves;
+    const setMode = async (mode: string) => {
+      const select = page.querySelector<HTMLSelectElement>('lm-patch-light select')!;
+      await until(() => [...select.options].some((option) => option.value === mode));
+      select.value = mode;
+      select.dispatchEvent(new Event('change'));
+      await until(() => store.stage().types[0].mode === mode);
+      await fixture.whenStable();
+    };
+
+    // as many channels or more, in another order: the switch of the fan never comes to the pan
+    await press(page.querySelector<HTMLButtonElement>('lm-patch-map .light[data-light="1"]'));
+    await setMode('Eight');
+    expect(curves(1)).toEqual([
+      { channel: 1, kind: 'floor', percent: 10 },
+      { channel: 2, kind: 'switch' },
+      { channel: 3, kind: 'switch' },
+    ]);
+    expect(said()).toBe('Head has 8 channels now: 1 to 8 (U1).');
+    // fewer: the desk takes the plan, as no curve is left for a channel it does not have
+    await setMode('Three');
+    expect(curves(1)).toEqual([{ channel: 3, kind: 'floor', percent: 10 }]);
+    expect(said()).toBe('Head has 3 channels now: 1 to 3 (U1). The curves of channels 2 (Fan) and 3 (Strobe) are gone.');
+
+    // letters: the second green stays the second green, also behind a dimmer
+    await press(page.querySelector<HTMLButtonElement>('lm-patch-map .light[data-light="2"]'));
+    const selects = () => [...page.querySelectorAll<HTMLSelectElement>('lm-patch-light select')];
+    selects()[1].value = 'first';
+    selects()[1].dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(store.stage().lights[1].channels).toBe('DRGBRGB');
+    expect(curves(2)?.map((curve) => [curve.channel, curve.kind])).toEqual([[3, 'switch'], [6, 'floor'], [7, 'floor']]);
+    // one cell: only the first green is left
+    await type('lm-patch-light input.number[max="16"]', '1');
+    expect(curves(2)).toEqual([{ channel: 3, kind: 'switch' }]);
+    expect(said()).toContain('The curves of channels 6 (Green 2) and 7 (Blue 2) are gone.');
+    // another kind without green
+    selects()[0].value = 'dimmer';
+    selects()[0].dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    expect(curves(2)).toEqual([]);
+    expect(said()).toBe('Bar has 1 channel now: 101 (U1). The curve of channel 3, Green, is gone.');
   });
 
   it('lights that share channels (a project from before the patch) are red, and the view says so', async () => {

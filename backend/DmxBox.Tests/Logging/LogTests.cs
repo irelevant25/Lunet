@@ -41,6 +41,41 @@ public sealed class LogTests : IDisposable
     }
 
     [Fact]
+    public void ADayThatFillsItsFileSaysSoAndTheNextDayWritesAgain()
+    {
+        DateTime now = new(2026, 12, 1, 20, 15, 0);
+        using var log = new LogFile(_folder.FullName, () => now, most: 1 << 20);
+        for (int line = 0; line < 400; line++)
+            log.Write(LogLevel.Warning, "Test", new string('x', 6000));
+
+        string file = Assert.Single(log.Files());
+        Assert.InRange(new FileInfo(file).Length, 1 << 20, (1 << 20) + 7000);
+        Assert.EndsWith("The log of this day is full (1 MB): nothing more of it is written.", ReadShared(file).TrimEnd(), StringComparison.Ordinal);
+
+        now = now.AddDays(1);
+        log.Write(LogLevel.Warning, "Test", "the next day");
+        Assert.Contains("the next day", ReadShared(log.Files()[^1]), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RefusedRequestsAreWrittenTenAMinuteAndTheRestCounted()
+    {
+        using var lines = new RecordingLog();
+        long now = 0;
+        var refusals = new RefusalLog(lines.CreateLogger("Test"), () => now);
+        for (int request = 0; request < 4000; request++)
+            refusals.Say($"Refused {RefusalLog.Short("/" + new string('a', 6000))}");
+
+        Assert.Equal(RefusalLog.MostInARound, lines.Entries.Count);
+        Assert.All(lines.Entries, entry => Assert.True(entry.Message.Length < 250));
+        Assert.Contains("only counted", lines.Entries[^1].Message, StringComparison.Ordinal);
+
+        now = 60_000;
+        refusals.Say("Refused again");
+        Assert.Equal(["3990 more requests were refused since.", "Refused again"], lines.Entries.Skip(RefusalLog.MostInARound).Select(entry => entry.Message));
+    }
+
+    [Fact]
     public void AnErrorIsWrittenWithItsTrace()
     {
         using var log = new LogFile(_folder.FullName);

@@ -22,7 +22,7 @@ export interface CellEdit {
  * A cell of the Memories view's table while it is changed (a double click on it): the level the
  * memory gives the channel, and under it the two lines of the channel's note, each a field. The
  * field of the part that was double-clicked has the focus. Enter, or a click anywhere else, keeps
- * what was typed; Escape changes nothing. The view lays it over the cell.
+ * what was typed; Escape changes nothing, and so does a field left as it opened. The view lays it over the cell.
  */
 @Component({
   imports: [NumberField],
@@ -64,6 +64,8 @@ export class CellEditor {
   protected readonly lineLength = NOTE_LINE_LENGTH;
   protected readonly maxLevel = MAX_LEVEL;
   private finished = false;
+  /** True once the level was typed in, or stepped with the arrow keys: a range gets only such a level (see finish). */
+  private levelTyped = false;
 
   constructor() {
     afterNextRender(() => {
@@ -74,8 +76,13 @@ export class CellEditor {
       if (typed !== null && field === fields[0] && !this.levelLocked()) {
         field.value = typed;
         field.setSelectionRange(typed.length, typed.length);
+        this.levelTyped = true;
       } else field?.select();
     });
+  }
+
+  protected onLevelTyped(): void {
+    this.levelTyped = true;
   }
 
   protected onKey(event: KeyboardEvent): void {
@@ -106,9 +113,10 @@ export class CellEditor {
 
     const [level, first, second] = Array.from(this.host.querySelectorAll('input'));
     if (this.count() > 1) {
-      // a range: the level alone, the note of no channel changes
+      // a range: the level alone, the note of no channel changes. The field opened with the level of one cell: left
+      // as it is, it changes nothing, or all of the range would get that cell's level
       const typed = levelFrom(level?.value ?? '') ?? Math.round(Number(level?.value));
-      if (level?.value.trim() === '' || !Number.isFinite(typed)) this.done.emit(null);
+      if (!this.levelTyped || level?.value.trim() === '' || !Number.isFinite(typed)) this.done.emit(null);
       else this.done.emit({ level: Math.min(MAX_LEVEL, Math.max(0, typed)), note: this.note() });
       return;
     }

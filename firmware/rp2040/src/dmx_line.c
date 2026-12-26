@@ -67,6 +67,9 @@ void dmx_line_init(void) {
     gpio_init(PIN_DMX_DE);
     gpio_set_dir(PIN_DMX_DE, GPIO_OUT);
     gpio_put(PIN_DMX_DE, 1);
+    // Low, the pin sinks the LED current of its optocoupler (about 10 mA), as PIN_DMX_TX does. At
+    // the 4 mA a pin starts with, the LED could get too little to switch the driver off for sure.
+    gpio_set_drive_strength(PIN_DMX_DE, GPIO_DRIVE_STRENGTH_12MA);
 
     // The answers come in on UART0's RX. Its TX is the log, set up by main.c
     // at the same speed (LOG_BAUD).

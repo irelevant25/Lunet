@@ -3,7 +3,7 @@
 One DMX output with RDM, one DMX input (a console plays the desk), a USB hub with IN, OUT for the next box and
 POWER, and the box-number switch. A Waveshare RP2040-Plus in socket strips does the work; no MIDI. Every part is
 soldered by hand on a bare board from JLCPCB, and the three USB-C sockets are panel sockets on cables in the front
-wall of a printed case. Drawn 2026-12-23, not built yet. It takes over from boxes 1 to 4 (now in
+wall of a printed case. Drawn 2026-12-23, changed 2026-12-24, not built yet. It takes over from boxes 1 to 4 (now in
 [../archive/](../archive/README.md)).
 
 | File or folder | What |

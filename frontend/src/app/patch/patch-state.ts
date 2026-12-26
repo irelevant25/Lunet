@@ -11,9 +11,17 @@ import {
   libraryFixture,
   libraryIndex,
 } from '../fixtures/fixture-library';
-import { NEW_HEAD_HOME } from '../fixtures/fixtures';
+import { NEW_HEAD_HOME, typeOf } from '../fixtures/fixtures';
 import { LIGHT_TYPES, LightType, channelRange, lettersOf, formOf } from '../stage/stage-lights';
-import { blockerAt, freeAddress, lastChannel, nextMark, nextName } from './patch';
+import {
+  blockerAt,
+  curvesKept,
+  freeAddress,
+  goneCurvesSaid,
+  lastChannel,
+  nextMark,
+  nextName,
+} from './patch';
 
 /** A light of the list at the left of the Patch view: a generic one of letters, or one of a library. */
 export type PatchItem =
@@ -274,7 +282,8 @@ export class PatchState {
 
   /**
    * Gives a light other channels (another mode, kind or number of cells): where they do not fit, it moves to the first
-   * free channels after it. False when it could not have them: the field that asked goes back.
+   * free channels after it. The curves of its channels go with what the channels do; one that finds no such channel is
+   * gone, and the page says so. False when it could not have them: the field that asked goes back.
    */
   rechannel(
     light: StageLight,
@@ -298,12 +307,20 @@ export class PatchState {
       }
       address = free;
     }
+    const before = typeOf(plan, light);
+    const { curves, gone } = curvesKept(
+      light,
+      before,
+      channels,
+      plan.types.find((each) => each.id === type),
+    );
     const changed = {
       ...light,
       channels,
       type,
       address,
       color: type === null ? light.color : null,
+      ...(light.curves ? { curves } : {}),
     };
     this.store.setStage(
       pruned({
@@ -312,12 +329,11 @@ export class PatchState {
       }),
     );
     this.showUniverse(universeOf(address));
-    this.say(
+    const now =
       address === light.address
         ? `${light.name || 'The light'} has ${channels.length === 1 ? '1 channel' : `${channels.length} channels`} now: ${channelRange(changed)}.`
-        : `${light.name || 'The light'} moved to channels ${channelRange(changed)}: its ${channels.length} channels did not fit at ${channelSpan(light.address, light.address)}.`,
-      false,
-    );
+        : `${light.name || 'The light'} moved to channels ${channelRange(changed)}: its ${channels.length} channels did not fit at ${channelSpan(light.address, light.address)}.`;
+    this.say([now, goneCurvesSaid(light, before, gone)].filter(Boolean).join(' '), false);
     return true;
   }
 

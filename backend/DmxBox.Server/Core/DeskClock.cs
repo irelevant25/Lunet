@@ -27,6 +27,7 @@ internal sealed class DeskClock : BackgroundService
 
     // What the presets held when the pages last heard of it (Desk.GivenPresetsVersion).
     private long _presetsSent;
+    private long _copiesSent;
 
     // When the last round was gone through, on Environment.TickCount64: /api/alive asks whether time passes.
     private long _lastRound = Environment.TickCount64;
@@ -87,6 +88,14 @@ internal sealed class DeskClock : BackgroundService
         {
             _presetsSent = holds;
             await _everyUi.GivenPresetsChanged(_desk.GivenPresets);
+        }
+
+        // the copies of effects given live: one that Stop faded out ends in the desk's own time, and its button goes dark
+        long ends = _desk.LiveEffectsVersion;
+        if (ends != _copiesSent)
+        {
+            _copiesSent = ends;
+            await _everyUi.LiveEffectsChanged(_desk.LiveEffects);
         }
 
         // while something moves, the rounds come on time (Windows' 1 ms timer); when all stands still, the usual one

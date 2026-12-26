@@ -129,6 +129,8 @@ export class FakeConnection {
     boxes: [],
     project: { name: 'Untitled', path: null, unsaved: false },
   };
+  /** While set, "Hello" waits for it: the link is there, the desk's answer still on its way. */
+  helloWait: Promise<void> | null = null;
 
   /** What the stored memories hold, as the backend answers "GetMemories". */
   readonly looks: Record<number, number[]> = {};
@@ -177,6 +179,8 @@ export class FakeConnection {
 
   /** The notes of the project, as the backend answers "GetNotes": none at first. */
   notes = '';
+  /** What "SetNotes" waits for before it answers: the notes are on their way; one that fails refuses them. */
+  takesNotes: () => Promise<void> = () => Promise.resolve();
   /** The open project as its file says it, as the backend answers "ExportProject". */
   projectFile = JSON.stringify({
     format: 'lumenet-project',
@@ -281,6 +285,9 @@ export class FakeConnection {
   rdmBoxes: RdmBoxView[] = [];
   /** The lights with RDM as "GetRdmLight" answers them, by "<box> <id>". */
   rdmLights: Record<string, RdmLightView> = {};
+  /** What the desk refuses "UpdateStackStep" with; null: it takes the step. */
+  stepRefusal: string | null = null;
+
   /** What a light refuses "SetRdmLight" with; null: it takes the change. */
   rdmRefusal: string | null = null;
   /** The steps "InstallUpdate" answers with: the download, then the version it starts again as. */
@@ -310,11 +317,21 @@ export class FakeConnection {
 
   async invoke(method: string, ...args: unknown[]): Promise<unknown> {
     this.calls.push({ method, args });
-    if (method === 'Hello') return this.welcome;
+    if (method === 'Hello') {
+      if (this.helloWait) await this.helloWait;
+      return this.welcome;
+    }
     // a fader moved by hand: the desk holds what the hand set, and answers with it
     if (method === 'SetChannel' || method === 'SetMemoryLevel') return args[1];
     if (method === 'SetMaster') return args[0];
     if (method === 'GetMemories') return this.looks;
+    if (method === 'GetMemoriesOf') {
+      const asked = args[0] as readonly number[];
+      return Object.fromEntries(
+        asked.filter((memory) => this.looks[memory]).map((memory) => [memory, this.looks[memory]]),
+      );
+    }
+    if (method === 'UpdateStackStep' && this.stepRefusal) throw new Error(this.stepRefusal);
     if (method === 'GetSequences') return this.sequences;
     if (method === 'GetStack') return this.stack;
     if (method === 'GetPlayback') return this.playback;
@@ -343,6 +360,7 @@ export class FakeConnection {
     }
     if (method === 'GetNotes') return this.notes;
     if (method === 'SetNotes') {
+      await this.takesNotes();
       this.notes = args[0] as string;
       return undefined;
     }
@@ -557,6 +575,7 @@ export class FakeConnection {
 export const QUESTIONS = [
   'Hello',
   'GetMemories',
+  'GetMemoriesOf',
   'GetSequences',
   'GetStack',
   'GetPlayback',

@@ -253,6 +253,7 @@ internal sealed partial class Backups
                 Directory.CreateDirectory(folder);
                 using (var output = new FileStream(partial, FileMode.Create, FileAccess.Write, FileShare.None))
                     missing = SoundPack.Write(output, json, _store);
+                DiskRoom.RequireLeft(folder, "the backup");
                 File.Move(partial, path, overwrite: true);
             }
             catch (Exception e) when (e is IOException or UnauthorizedAccessException)

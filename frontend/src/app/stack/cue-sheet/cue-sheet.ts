@@ -24,9 +24,9 @@ interface SheetLine {
 
 /**
  * The cue sheet: the stack on paper, for rehearsals and for whoever calls the cues. Every cue with its
- * number, what it plays and its note, its value, Add, Continue, Mute and its time for pan and tilt, its three times (a wait of 0:
- * it waits for GO), the moment of a sound it comes at, skipped cues struck through, and a column left
- * empty to write in. On the screen it
+ * number, what it plays and its note, its value, the cue it goes with, Add, Continue, Mute and its time for pan and
+ * tilt, its three times (a wait of 0: it waits for GO; none where the next cue goes with it), the moment of a sound
+ * it comes at, skipped cues struck through, and a column left empty to write in. On the screen it
  * looks like the paper; Print hands it to the browser's printing (Save as PDF too), which leaves out
  * the rest of the desk (styles.css, @media print).
  */
@@ -45,9 +45,15 @@ export class CueSheet {
     timeStyle: 'short',
   });
 
-  protected readonly lines = computed<readonly SheetLine[]>(() =>
-    this.store.stack().steps.map((step) => this.lineOf(step)),
-  );
+  protected readonly lines = computed<readonly SheetLine[]>(() => {
+    const steps = this.store.stack().steps;
+    return steps.map((step, index) => {
+      // as the stack plays them: a cue goes with the last one before it that is not skipped, never round from the end
+      const before = steps.slice(0, index).filter((other) => !other.disabled);
+      const next = steps.slice(index + 1).find((other) => !other.disabled);
+      return this.lineOf(step, step.with ? before.at(-1) : undefined, !step.disabled && next?.with === true);
+    });
+  });
 
   /** "14 cues, 2 of them skipped". */
   protected readonly count = computed(() => {
@@ -61,7 +67,8 @@ export class CueSheet {
     window.print();
   }
 
-  private lineOf(step: StackStep): SheetLine {
+  // One cue's line: `goesWith` is the cue it goes with, `led` true when the next cue goes with it, whose wait counts then.
+  private lineOf(step: StackStep, goesWith: StackStep | undefined, led: boolean): SheetLine {
     const release = step.target === 'release';
     return {
       id: step.id,
@@ -70,6 +77,7 @@ export class CueSheet {
       note: release ? '' : this.store.stepNote(step),
       value: release ? '' : String(step.value),
       with: [
+        goesWith ? `With cue ${goesWith.cue}` : '',
         step.add ? 'Add' : '',
         step.continue ? 'Continue' : '',
         step.muted ? 'Muted' : '',
@@ -78,7 +86,7 @@ export class CueSheet {
         .filter(Boolean)
         .join(', '),
       up: release ? '' : seconds(step.up),
-      wait: step.wait > 0 ? seconds(step.wait) : 'GO',
+      wait: led ? '–' : step.wait > 0 ? seconds(step.wait) : 'GO',
       down: seconds(step.down),
       at: step.at ? momentWords(step.at, this.store.soundsByNumber()) : '',
       calledOn: step.text ?? '',

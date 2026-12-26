@@ -44,6 +44,12 @@ public sealed record DeskState(
     /// <summary>How many universes the project has, 1 to 16: the channels are 512 for each.</summary>
     public int Universes { get; init; } = 1;
 
+    /// <summary>
+    /// Which project is open, as a number: one more with every project that is opened. Notes come back with it, so that
+    /// those written for one project never go into the next (<see cref="Desk.SetNotes"/>).
+    /// </summary>
+    public int ProjectNumber { get; init; }
+
     /// <summary>The effect, 1-64, each of the 32 effect keys of the independents is bound to; key 1 is at index 0.</summary>
     public int[] EffectIndependents { get; init; } = [];
 

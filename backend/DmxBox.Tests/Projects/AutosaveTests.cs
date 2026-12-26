@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace DmxBox.Tests.Projects;
@@ -128,6 +129,33 @@ public sealed class AutosaveTests : IDisposable
         (_, ProjectStore projects, Autosave autosave) = StartDesk();
         Assert.True(autosave.Restore());
         Assert.Null(projects.Current.Path);   // saving asks for a name in the projects folder
+    }
+
+    [Fact]
+    public void WorkThatCannotBeKeptIsAnErrorForEveryPageOnceAndTheLogSaysWhenItCanAgain()
+    {
+        // a warning goes to the log only: on a full disk nobody knew that the work was no longer kept
+        using var log = new RecordingLog();
+        var desk = new Desk();
+        var projects = new ProjectStore(desk, _folder.FullName);
+        using var factory = Microsoft.Extensions.Logging.LoggerFactory.Create(builder => builder.AddProvider(log));
+        var autosave = new Autosave(desk, projects, AutosaveFile, factory.CreateLogger<Autosave>());
+        Directory.CreateDirectory(AutosaveFile);     // no file can take this place
+        for (int round = 1; round <= 3; round++)
+        {
+            desk.SetChannelNote(1, $"Front {round}");
+            autosave.Keep();
+        }
+
+        LogEntry told = Assert.Single(log.Entries);
+        Assert.Equal(LogLevel.Error, told.Level);
+        Assert.Contains("a crash would lose it", told.Message, StringComparison.Ordinal);
+
+        Directory.Delete(AutosaveFile);
+        autosave.Keep();
+        Assert.True(File.Exists(AutosaveFile));
+        Assert.Equal(LogLevel.Information, log.Entries[^1].Level);
+        Assert.Contains("kept again", log.Entries[^1].Message, StringComparison.Ordinal);
     }
 
     private (Desk Desk, ProjectStore Projects, Autosave Autosave) StartDesk()

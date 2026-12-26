@@ -2,6 +2,7 @@ import { computed, signal } from '@angular/core';
 import { actionLamp, ActionLamp } from '../action-lamps';
 import { actionWithId } from '../desk-actions';
 import type { DeskStore } from '../desk-store';
+import type { FlashReturn } from '../hub-contract';
 import { MAX_LEVEL, StageLight } from '../desk-types';
 import { channelLamp, LampLevel, memoryLamp } from '../lamps';
 import { effectLamp } from '../../effects/effects';
@@ -314,7 +315,7 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
       });
       return;
     }
-    this.beatHeld.set(id, this.flashOn(target));
+    this.beatHeld.set(id, this.flashOn(id, target));
   }
 
   protected async fetchConsole(): Promise<void> {
@@ -470,7 +471,7 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
       if (this.consoleHeld.has(control.id)) return;
       const solo =
         control.mode === 'solo' && (target.kind === 'memory' || target.kind === 'channel');
-      this.consoleHeld.set(control.id, solo ? this.soloOn(target) : this.flashOn(target));
+      this.consoleHeld.set(control.id, solo ? this.soloOn(target) : this.flashOn(control.id, target));
       this.startGroupClocks(control.group);
       return;
     }
@@ -607,14 +608,42 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
 
   // A flash: what the button drives is on at once, and goes back as it was when the button is let go. Both go out at
   // once, not after the outbox's moment: a beat's flash is down and up within 0.2 s, and the two would meet in the
-  // outbox as one, the newest, so that the flash never reached the lights.
-  private flashOn(target: ConsoleTarget): () => void {
+  // outbox as one, the newest, so that the flash never reached the lights. The desk hears with it where each fader goes
+  // back: a tablet that loses its Wi-Fi with a finger on the button would leave the light at full.
+  private flashOn(button: number, target: ConsoleTarget): () => void {
+    const stood = { memories: this.memoryLevels(), channels: this.channels() };
+    const playing = this.playingLevel(target);
     const restore = this.flashTo(target);
+    const back: FlashReturn[] = playing === null ? [] : [playing];
+    this.memoryLevels().forEach((held, index) => {
+      const before = stood.memories[index];
+      if (held !== before) back.push({ kind: 'memory', number: index + 1, held, before });
+    });
+    this.channels().forEach((held, index) => {
+      const before = stood.channels[index];
+      if (held !== before) back.push({ kind: 'channel', number: index + 1, held, before });
+    });
+    if (back.length > 0) this.run('HoldFlash', button, back);
     this.sendWaiting();
     return () => {
       restore();
       this.sendWaiting();
+      if (back.length > 0) this.run('LetFlashGo', button);
     };
+  }
+
+  // Where the level of an effect or a sound stands that a flash puts to full (per cent); null for any other target.
+  private playingLevel(target: ConsoleTarget): FlashReturn | null {
+    const number = target.number;
+    if (target.kind === 'effect' && this.effectsByNumber().has(number)) {
+      const run = this.effectPlaybacks().get(number);
+      return { kind: 'effect', number, held: 100, before: run?.running ? run.level : 0 };
+    }
+    if (target.kind === 'sound' && this.soundsByNumber().has(number)) {
+      const run = this.soundPlaybacks().get(number);
+      return { kind: 'sound', number, held: 100, before: run?.playing ? run.level : 0 };
+    }
+    return null;
   }
 
   // What waits in the outbox goes out now.
@@ -662,22 +691,37 @@ export abstract class DeskStoreConsole extends DeskStoreProject {
     }
   }
 
-  // A solo of a memory or a channel: its fader at full and every other light dark, as SOLO UP does.
+  // A solo of a memory or a channel: its light at full and every other light dark, as SOLO UP does. The desk, told
+  // first, lets a channel out at full by itself; a memory's fader moves, for its sequence and the attributes of its
+  // lights, and the desk puts it back should this page go away meanwhile.
   private soloOn(target: ConsoleTarget): () => void {
     const kind = target.kind === 'memory' ? 'memory' : 'channel';
     const number = target.number;
     // A solo is for the light: an attribute (a pan, a tilt) does not move with it.
     if (kind === 'channel' && this.roles().attribute[number - 1]) return () => undefined;
-    const before =
-      kind === 'memory'
-        ? (this.memoryLevels()[number - 1] ?? 0)
-        : (this.channels()[number - 1] ?? 0);
-    this.setLevel(kind, number, MAX_LEVEL);
+    const before = this.memoryLevels()[number - 1] ?? 0;
     this.holdSolo(true, kind, number, true);
+    if (kind === 'memory') this.setLevel(kind, number, MAX_LEVEL);
     return () => {
-      this.setLevel(kind, number, before);
+      if (kind === 'memory') this.setLevel(kind, number, before);
       this.holdSolo(true, kind, number, false);
     };
+  }
+
+  /** What the steps and the effects name, and the controls and the presets of the console too. */
+  protected override numbersNamed(target: 'fixture' | 'group'): number[] {
+    const plan = this.consolePlan();
+    return [
+      ...super.numbersNamed(target),
+      ...plan.pages
+        .flatMap((page) => page.controls)
+        .flatMap((control) => control.targets)
+        .filter((item) => item.kind === target)
+        .map((item) => item.number),
+      ...(target === 'fixture'
+        ? plan.presets.flatMap((preset) => preset.heads.map((head) => head.light))
+        : []),
+    ];
   }
 
   /** The lights a control plays: those of a group, or the one light, as the stage plan has them now. */

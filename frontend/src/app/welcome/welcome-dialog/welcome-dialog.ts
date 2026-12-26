@@ -80,12 +80,6 @@ export class WelcomeDialog {
     this.stage.set('start');
   }
 
-  /** Later, Esc, ✕ or a press outside: nothing changes, and a first start is not asked again. */
-  protected later(): void {
-    this.settings.welcomed();
-    this.close();
-  }
-
   /** A first step: a view of the desk. */
   protected go(url: string): void {
     this.close();
@@ -100,5 +94,10 @@ export class WelcomeDialog {
 
   protected close(): void {
     this.dialog().nativeElement.close();
+  }
+
+  /** The window closed, by Later, Esc, ✕ or a press outside too: nothing changes, and a first start is not asked again. */
+  protected onClosed(): void {
+    this.settings.welcomed();
   }
 }

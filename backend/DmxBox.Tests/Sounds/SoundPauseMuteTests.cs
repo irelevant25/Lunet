@@ -54,10 +54,12 @@ public sealed class SoundPauseMuteTests
         _desk.StackPause();   // once is enough
         Assert.Single(_player.Calls, call => call == "pause 1");
 
+        _time.Pass(Desk.DoublePress);
         _desk.StackPlay();    // GO goes on where it was, on the same cue
         Assert.Equal("resume 1", _player.Calls[^1]);
         Assert.Equal((false, first, false), (Stack.Paused, Stack.CurrentId, Playing(1).Paused));
 
+        _time.Pass(Desk.DoublePress);
         _desk.StackPlay();    // and then on to the next cue
         Assert.NotEqual(first, Stack.CurrentId);
     }
@@ -167,6 +169,7 @@ public sealed class SoundPauseMuteTests
         Assert.Equal((true, 255, true), (Playing(1).Playing, Playing(1).Level, Playing(1).Muted));   // it runs, its fader up
         Assert.Equal(0, _player.Levels[0]);                                                           // but nothing goes out
 
+        _time.Pass(Desk.DoublePress);
         _desk.StackPlay();
         _desk.Tick();
         Assert.Equal((204, false), (Playing(1).Level, Playing(1).Muted));
@@ -181,6 +184,7 @@ public sealed class SoundPauseMuteTests
         int light = _desk.AddStackStep(ChannelStep(5));
         _desk.SetStackLive(true);
         _desk.Tick();
+        _time.Pass(Desk.DoublePress);
         _desk.StackPlay();   // the cue of the sound goes, its sound down in its down time
         _time.Pass(1);
         _desk.Tick();
@@ -213,6 +217,7 @@ public sealed class SoundPauseMuteTests
         _desk.AddStackStep(SoundStep(2) with { Add = true });
         _desk.SetStackLive(true);
         _desk.Tick();
+        _time.Pass(Desk.DoublePress);
         _desk.StackPlay();
         _desk.Tick();
         Assert.Equal(["start 1", "start 2"], _player.Calls);

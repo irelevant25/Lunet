@@ -7,6 +7,16 @@ namespace DmxBox.Tests.Import;
 public class UsittAsciiTests
 {
     [Fact]
+    public void ANumberNoConsoleCountsToIsAnUnreadLineAndNoFault()
+    {
+        // cut to a whole number for a memory of a SmartFade, it threw, and the import ended in the program's own words
+        string text = SmartFadeFile.Text.Replace("GROUP 2\n", "GROUP 999999999999999999999\n", StringComparison.Ordinal).Replace("GROUP 2\r\n", "GROUP 999999999999999999999\r\n", StringComparison.Ordinal);
+        Assert.NotEqual(SmartFadeFile.Text, text);
+        Assert.NotEmpty(UsittAscii.Read(text).UnreadLines);
+        ShowImport.Read("SmartFade.asc", text);
+    }
+
+    [Fact]
     public void HugeFileIsReadQuicklyAndKeepsAtMostMaxKeptOfOneKind()
     {
         var text = new StringBuilder();

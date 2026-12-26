@@ -83,6 +83,87 @@ public sealed class CueMoveTests
     }
 
     [Fact]
+    public void AReleaseWithAMoveTimeGlidesTheHeadsBackWhileItsLightFades()
+    {
+        _desk.AddStackStep(new Step(Step.Memory, 1, 255, Up: 0, Wait: 0, Down: 0));
+        int second = _desk.AddStackStep(new Step(Step.Memory, 2, 255, Up: 0, Wait: 0, Down: 0) { Add = true });
+        _desk.AddStackStep(new Step(Step.Release, second, 0, Up: 0, Wait: 0, Down: 4) { Move = 2 });
+        _desk.SetStackLive(true);
+        _time.Pass(1);
+        _desk.StackPlay();
+        _desk.Tick();
+        Assert.Equal([0x90, 0, 0xA0, 0], Head());
+
+        _time.Pass(1);
+        _desk.StackPlay();                              // the release: its light in 4 s, its heads in 2 s
+        _desk.Tick();
+        Assert.Equal([0x90, 0, 0xA0, 0], Head());
+        _time.Pass(1);
+        _desk.Tick();
+        Assert.Equal([0x50, 0, 0x60, 0], Head());       // half way back to memory 1's
+        _time.Pass(1.5);
+        _desk.Tick();
+        Assert.Equal([0x10, 0, 0x20, 0], Head());       // there, while memory 2's fader is still on its way down
+        Assert.InRange(_desk.GetState().MemoryLevels[1], 1, 254);
+        Assert.Equal(25, Out(Wheel));                   // its wheel stays until its light is out, as ever
+        _time.Pass(2);
+        _desk.Tick();
+        Assert.Equal([0x10, 0, 0x20, 0], Head());
+        Assert.Equal(5, Out(Wheel));
+
+        _desk.StackPrevious();                          // memory 2 comes on again and points its heads again
+        _desk.Tick();
+        Assert.Equal([0x90, 0, 0xA0, 0], Head());
+    }
+
+    [Fact]
+    public void NextAndACueWithoutAMoveTimeEndTheGlideOfTheCueBefore()
+    {
+        Store(3, pan: 0xD0, tilt: 0xE0, wheel: 45);
+        _desk.AddStackStep(new Step(Step.Memory, 1, 255, Up: 0, Wait: 0, Down: 0));
+        _desk.AddStackStep(new Step(Step.Memory, 2, 255, Up: 0, Wait: 0, Down: 0) { Move = 2 });
+        _desk.AddStackStep(new Step(Step.Memory, 3, 255, Up: 0, Wait: 0, Down: 0));
+        _desk.SetStackLive(true);
+        foreach (bool next in new[] { true, false })
+        {
+            _time.Pass(1);
+            _desk.StackPlay();
+            _time.Pass(1);
+            _desk.Tick();
+            Assert.Equal([0x50, 0, 0x60, 0], Head());   // half way to cue 2
+
+            if (next)
+                _desk.StackNext();
+            else
+                _desk.StackPlay();
+            _desk.Tick();
+            Assert.Equal([0xD0, 0, 0xE0, 0], Head());   // cue 3 has no time for them: there at once
+            _time.Pass(3);
+            _desk.StackNext();                          // round to cue 1
+            _desk.Tick();
+        }
+    }
+
+    [Fact]
+    public void AGlideThatPauseHoldsGoesOnFromThereWhenTheStackGoesOff()
+    {
+        _desk.AddStackStep(new Step(Step.Memory, 1, 255, Up: 0, Wait: 0, Down: 0));
+        _desk.AddStackStep(new Step(Step.Memory, 2, 255, Up: 0, Wait: 0, Down: 0) { Move = 2 });
+        _desk.SetStackLive(true);
+        _time.Pass(1);
+        _desk.StackPlay();
+        _time.Pass(1);
+        _desk.StackPause();
+        _time.Pass(9);
+        _desk.SetStackLive(false);
+        _desk.Tick();
+        Assert.Equal([0x50, 0, 0x60, 0], Head());
+        _time.Pass(0.5);
+        _desk.Tick();
+        Assert.Equal([0x70, 0, 0x80, 0], Head());
+    }
+
+    [Fact]
     public void ACueWithoutAMoveTimeJumpsAsBefore()
     {
         _desk.AddStackStep(new Step(Step.Memory, 1, 255, Up: 0, Wait: 0, Down: 0));

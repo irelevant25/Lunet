@@ -22,8 +22,8 @@ are archived (2026-12-23).
 * Both: RDM, the number switch (box n is 10.1.n.1 and plays Art-Net universe n), three LEDs, no push buttons on the
   box, a black printed case, one firmware (`firmware/rp2040`).
 * Box 5 keeps box 4's names for the parts that do what box 4's did (Q1 to Q4, U2, U5 to U12 ...) and box 0's
-  through-hole values on its DMX side. Five kinds of part have no through-hole form and are SMD: the FE1.1s
-  (SSOP-28), the THVD2410 (SOIC-8), PSM712 and AO3401A (SOT-23).
+  through-hole values on its DMX side. Six kinds of part have no through-hole form and are SMD: the FE1.1s
+  (SSOP-28), the THVD2410 (SOIC-8), PSM712 and AO3401A (SOT-23), the USBLC6-2SC6 (SOT-23-6).
 * Box 5's USB-C sockets are panel sockets on cables with 6-pin JST PH plugs (J1 IN, J2 OUT, J3 POWER; pins 5 V, GND,
   D−, D+, CC1, CC2). The common kind has 5.1 kΩ from CC to ground inside: right for IN and POWER, wrong for OUT,
   whose 33 kΩ pull-ups on the board must see the next box's own 5.1 kΩ. OUT needs a cable with plain CC wires.
@@ -52,7 +52,9 @@ Nothing in KiCad is drawn by hand. `scripts/circuit.py` lists every part (with i
 and every net; each script says at its top how to run it:
 
 1. `make_schematic.py` writes the schematic; `kicad-cli` exports the net list and runs ERC; `check.py` compares.
-2. `make_board.py` (KiCad's Python) places the parts, the outline, the isolation gap and the silkscreen.
+2. `make_board.py` (KiCad's Python) places the parts, the outline, the isolation gap and the silkscreen, and lays the
+   tracks the router may not choose (box 5: D+ and D− of IN and OUT, the main way of the 5 V; `TRACKS`, `VIAS`).
+   Rules KiCad's own settings have no place for go to `dmxboxN.kicad_dru` (`RULES`).
 3. `route.py` routes with the FreeRouting CLI (v2.6.0, downloaded at the owner's word; not installed), pours GND
    and GND_ISO and adds stitching vias; then DRC with `--schematic-parity`.
 4. `make_jlcpcb.py` (Gerbers; BOM and placement for a board JLCPCB fits), `make_drawings.py` (PDFs).
@@ -74,7 +76,7 @@ its USB-C).
   plugging in (box 5, the lid off; box 0: the Pico's BOOTSEL).
 * **Box 1** (archived): its PIC32 firmware is `firmware/archive/pic32-box1`, XC32 v6.00 with the Pico SDK's
   TinyUSB, written with a programmer; it builds on today's `firmware/common`.
-* `firmware/common/config.h` holds what all boxes share, `box.h` what one has; firmware 3.3. MIDI stays in the code
+* `firmware/common/config.h` holds what all boxes share, `box.h` what one has; firmware 3.4. MIDI stays in the code
   (`BOX_MIDI`) though no box has MIDI sockets now.
 * **Since 3.3:** the presets in two copies written in turn with a save count (a power cut in a save leaves the
   other copy), settings of the box's own (what it does when the desk is quiet, the RDM search at power-up; DX
@@ -84,8 +86,12 @@ its USB-C).
   answers matched to their request, fades that end marked as over (no repeat after 49.7 days). The first box 0's
   firmware (`firmware/archive/pico`) gets the same fade fix and a mark after break of 17 µs, built only: flashing it
   is the owner's.
-* `firmware\test\build.cmd` runs the PC tests (`test_net` as box 5, `test_net0` as box 0, `test_rdm`), also in the
-  release workflow; `sim.cmd dmxbox` gives the desk a simulated box 5 with RDM lights. The firmware is C, commented
+* **Since 3.4** (2026-12-24, after the second review): DMX IN measures a break (a level of 0 with a bad stop bit began a
+  frame with its levels at the wrong channels) and drops the frame a flash write cut only after the words from before
+  it; a box that goes to its preset when the desk is quiet lets go of Art-Net's last look too; the direction pin
+  drives its optocoupler with 12 mA, as the data pin does. Not on a real box yet.
+* `firmware\test\build.cmd` runs the PC tests (`test_net` as box 5, `test_net0` as box 0, `test_rdm`, and
+  `test_dmx_in`, which runs the DMX IN receiver's real PIO program on a drawn line), also in the release workflow; `sim.cmd dmxbox` gives the desk a simulated box 5 with RDM lights. The firmware is C, commented
   generously (the owner reads it with effort); everything that runs on the PC is .NET.
 
 ## How the desk talks to a box
@@ -122,6 +128,7 @@ its USB-C).
 | 2026-12-07 | Black boxes: black PETG with white labels, the aluminium case black anodized | The desk became Lunet; the boxes stay dmxbox |
 | 2026-12-22 | Boxes 1 to 4 obsolete; box 5 next: a Waveshare RP2040-Plus, DMX IN and OUT, USB-C for power, to the PC and to the next box, no MIDI, one firmware | Asked with the review's H1 (soft start on OUT) and H9 (1 MΩ between the grounds), which went into box 5 only |
 | 2026-12-23 | Box 5: every part by hand (through-hole where there is one), a printed case only; the module's USB by a short cable inside, a plug on a 4-pin header; USB-C panel sockets on 6-pin JST PH cables, OUT's without CC resistors; the FE1.1s hub (SSOP-28); THVD2410 with PSM712; boxes 1 to 4 archived | No through-hole USB hub exists; the owner had the panel cables in mind and named the FE1.1s |
+| 2026-12-24 | "Select what should be done as soon as possible" of the second review, "and you can do it": four of the 60 were box 5's (H10, H14, H15, H16) | R51 across POWER's 5 V, protection against static at the three sockets (D8, D9, D10), D+ and D− laid by hand as pairs, and the hub always says it has its own supply; the details in decisions.md |
 
 The address 10.1.n.1 gives each box a network of its own, with the number in the third place, away from what home
 networks use (192.168.0.x, 192.168.1.x, 10.0.x.x).
@@ -152,7 +159,14 @@ networks use (192.168.0.x, 192.168.1.x, 10.0.x.x).
   names what it could not route. Box 3 took box 4's tracks after two failed runs at the RP2040. Without stitching
   vias the bottom GND_ISO pour floated. It sees a round or custom pad as a polygon a hair inside the real one: on
   box 5 one track passed a ground pad of the module 0.002 mm too near at every attempt, so `routing.py` gives it
-  0.01 mm more clearance than the rules (`ROUTER_MARGIN`) and tries again when a track is still too near.
+  0.01 mm more clearance than the rules (`ROUTER_MARGIN`) and tries again when a track is still too near. A net class
+  of 0.8 mm wide tracks made it lay the 5 V 0.15 mm wide wherever 0.8 mm did not fit: the class stays at 0.4 mm and
+  the main way is laid by hand. It gives a via the size of the wrong class now and then: `routing.py` puts that right
+  first and looks at the clearances after. Given the same board it finds the same tracks again, faults and all, so
+  each further attempt asks for a hair more clearance (`MARGIN_STEP`). Under a minute a run.
+* **USB pairs:** FreeRouting lays D+ and D− as two tracks like any others (on box 5 IN's two were 50 and 60 mm long, with
+  two vias each). `boxes/scripts/pairs.py` works out both tracks from the line between them, and an
+  area without tracks on the other layer keeps the ground under them whole (`WHOLE_GROUND`).
 * **pcbnew:** swap a footprint on a routed board in place (same pads), never by routing again; keep removed items
   referenced in Python, or SWIG frees them.
 * **Schematic texts:** `schematic.py` checks its drawing by boxes it works out, not by KiCad: since 2026-12-23 also
@@ -186,6 +200,8 @@ networks use (192.168.0.x, 192.168.1.x, 10.0.x.x).
 
 * Nothing of boxes 0 and 5 is built: the hub chain, OUT's 5 V and its soft start, RDM with real lights, the line's
   timing and the DMX IN receiver wait for the first boards.
+* Box 5: two and three boxes in a row on Windows and on a Raspberry Pi (the hub says it has its own supply since
+  2026-12-24); J3's 5 V pin with IN alone, which must stay under 0.3 V also when the board is warm (R51).
 * Box 5: USB 2.0's high speed over the panel cables' loose wires (outside what USB asks of a cable); the FE1.1s with
   its crystal (no load capacitance in its datasheet; 12 to 20 pF named in BOM.md); the cables' order of wires
   (checked by hand); whether an FE1.1s and an OUT cable with plain CC wires can be bought.

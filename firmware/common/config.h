@@ -10,7 +10,7 @@
 #include "box.h"
 
 #define FW_VERSION_MAJOR 3
-#define FW_VERSION_MINOR 3
+#define FW_VERSION_MINOR 4
 #define WATCHDOG_MS      4000u  // a box whose processor hangs restarts after this long (RP2040; the PIC32's is 4.1 s)
 
 // ---------------------------------------------------------------- network (inside the USB cable)

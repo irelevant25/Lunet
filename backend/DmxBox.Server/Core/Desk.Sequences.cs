@@ -499,7 +499,10 @@ internal sealed partial class Desk
         if (level == 0 && _sequenceLearn?.Memory == memory)
             _sequenceLearn = null;   // the sequence stops, and with it its Learn
         if (level == 0)
+        {
             _sequencePauses[memory - 1] = null;   // and a pause: it starts anew when the fader goes up
+            _pointingLetGo.Remove(memory - 1);
+        }
 
         _memoryLevels[memory - 1] = level;
     }

@@ -110,7 +110,7 @@ internal sealed class NetworkOutputs : IDisposable
     /// <param name="networks">The networks of this PC.</param>
     public static PcNetwork? NetworkFor(OutputPlan plan, IReadOnlyList<PcNetwork> networks)
     {
-        List<PcNetwork> usable = [.. networks.Where(network => !BoxNetwork.IsBoxCable(network.Address))];
+        List<PcNetwork> usable = [.. networks.Where(network => !BoxNetwork.IsBoxCable(network))];
         return plan.Network.Length == 0
             ? usable.FirstOrDefault(network => network.Router) ?? usable.FirstOrDefault()
             : usable.FirstOrDefault(network => network.Network == plan.Network);

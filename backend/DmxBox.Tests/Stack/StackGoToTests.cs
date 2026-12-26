@@ -113,10 +113,12 @@ public sealed class StackGoToTests
         _desk.Tick();
         _player.Position[0] = 31.5;
         _desk.Tick();
+        _time.Pass(Desk.DoublePress);
         _desk.StackPlay();          // cue 2 at 31.5 s of the music
         _desk.Tick();
         _player.Position[0] = 40.25;
         _desk.Tick();
+        _time.Pass(Desk.DoublePress);
         _desk.StackPlay();          // cue 3 at 40.25 s: noted, rather than its moment 83 s
         _desk.Tick();
         Assert.Equal(new Dictionary<int, double> { [1] = 31.5 }, _desk.GetCuePlaces()["2.0"]);

@@ -63,11 +63,15 @@ export class NotesView {
   // went to the tool key.
   private range: Range | null = null;
   private sendTimer: ReturnType<typeof setTimeout> | null = null;
+  /** What the desk program keeps, as far as this view knows: the notes Edit found, then the last text it took. */
+  private readonly kept = signal('');
   /**
-   * The notes as Edit found them and every text this view sent since: the desk sends each back to every page, an
-   * older one perhaps after a newer was sent, and none of them means that the notes changed elsewhere.
+   * The texts this view sent since that one, the oldest first: the desk sends each back to every page, an older one
+   * perhaps after a newer was sent. One it refused, or one the connection went with, stays until it takes a later one.
    */
-  private readonly own = new Set<string>();
+  private readonly sent = signal<readonly string[]>([]);
+  /** The project the notes are written for: the one that was open as Edit went on. */
+  private writtenFor = 0;
 
   constructor() {
     // While Edit is off, the notes are shown as the desk program keeps them; while it is on, the
@@ -89,10 +93,13 @@ export class NotesView {
 
     // The notes changed elsewhere while Edit is on: another project loaded, New, Import, Undo, or another device.
     // Edit goes off without sending, and the view shows them: what this view wrote must never go into a project
-    // that was loaded meanwhile. What this view sent itself comes back the same, and changes nothing.
+    // that was loaded meanwhile. The text kept last and those on their way change nothing; any other does, also one
+    // that Edit found or this view sent before: New brings a show without notes again, Undo an older text. Another
+    // project ends Edit also when its notes are the same (mostly none), and before they are here.
     effect(() => {
       const notes = this.store.notes();
-      if (!untracked(this.editing) || this.own.has(notes)) return;
+      const same = this.store.projectNumber() === this.writtenFor;
+      if (!untracked(this.editing) || (same && (notes === this.kept() || this.sent().includes(notes)))) return;
       this.dropEdit();
       this.error.set('The notes were changed elsewhere (a project opened, Undo, another device): Edit went off, and they show as they are now.');
     });
@@ -111,8 +118,9 @@ export class NotesView {
     if (this.store.live()) return;
 
     this.error.set('');
-    this.own.clear();
-    this.own.add(this.store.notes());
+    this.kept.set(this.store.notes());
+    this.sent.set([]);
+    this.writtenFor = this.store.projectNumber();
     this.editing.set(true);
     const editor = this.editor().nativeElement;
     // Once the text can be written in: the keyboard goes there, with the cursor at the end. Marks
@@ -224,8 +232,15 @@ export class NotesView {
 
     const notes = cleanNotes(this.editor().nativeElement.innerHTML);
     if (notes === this.store.notes()) return;
-    this.own.add(notes);
-    this.store.setNotes(notes).catch((error: Error) => this.error.set(error.message));
+    this.sent.update((sent) => [...sent, notes]);
+    this.store.setNotes(notes, this.writtenFor).then(
+      () => {
+        // the desk answers in the order of the calls: no text sent before this one is on its way any more
+        this.kept.set(notes);
+        this.sent.update((sent) => sent.slice(sent.indexOf(notes) + 1));
+      },
+      (error: Error) => this.error.set(error.message),
+    );
   }
 
   /** Edit goes off without sending what was written: the notes changed elsewhere meanwhile. */

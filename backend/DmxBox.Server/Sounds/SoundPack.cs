@@ -165,9 +165,22 @@ internal static class SoundPack
     /// <param name="pack">The ZIP; it must be seekable, and it stays open.</param>
     /// <param name="store">The sound files of the desk program.</param>
     /// <param name="cancel">Stops it.</param>
-    /// <returns>The text of Export, and the names of the files that could not be taken (no sound, too big).</returns>
-    /// <exception cref="DeskException">It is no ZIP, holds no file of Export, or a newer Lunet made it.</exception>
+    /// <returns>The text of Export, and the names of the files that could not be taken (no sound, too big, damaged).</returns>
+    /// <exception cref="DeskException">It is no ZIP, it is damaged, holds no file of Export, or a newer Lunet made it.</exception>
     public static async Task<(string Json, string[] LeftOut)> ReadAsync(Stream pack, SoundStore store, CancellationToken cancel)
+    {
+        try
+        {
+            return await ReadWholeAsync(pack, store, cancel);
+        }
+        catch (InvalidDataException)
+        {
+            // the directory of the ZIP, or the head of one of its files: the library finds it only as it comes to it
+            throw new DeskException("The ZIP is damaged and cannot be read. Export it again, or take another backup.");
+        }
+    }
+
+    private static async Task<(string Json, string[] LeftOut)> ReadWholeAsync(Stream pack, SoundStore store, CancellationToken cancel)
     {
         ZipArchive zip;
         try
@@ -185,6 +198,9 @@ internal static class SoundPack
                 ? TextOfParts(zip, manifest)
                 : await TextOfBeforeAsync(zip, cancel);
 
+            // What the project names for its files: a sound is filed under the sum of its bytes, so one that was damaged in
+            // the ZIP would lie in the store under another one, and the project's sound would have no file, without a word.
+            HashSet<string> named = ParseExport(json)["project"] is JsonObject whole ? [.. SoundsOf(whole).Select(sound => sound.Hash)] : [];
             var leftOut = new List<string>();
             foreach (ZipArchiveEntry entry in zip.Entries)
             {
@@ -195,9 +211,9 @@ internal static class SoundPack
                 try
                 {
                     await using Stream from = entry.Open();
-                    await store.AddAsync(from, entry.Name, cancel);
+                    await store.AddAsync(from, entry.Name, cancel, named.Count > 0 ? named : null);
                 }
-                catch (DeskException)
+                catch (Exception e) when (e is DeskException or InvalidDataException)
                 {
                     leftOut.Add(entry.Name);
                 }

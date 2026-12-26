@@ -59,8 +59,11 @@ internal sealed class SoundVoice : IDisposable
     /// <summary>Where its fader stands for the mixer right now, 0 to 1, moved sample by sample towards what the desk asks.</summary>
     public float Level { get; set; }
 
+    /// <summary>Of <see cref="LevelTarget"/>: a voice not heard yet, that starts at its beginning (up almost at once), or in the middle (softly).</summary>
+    public const float FromTheStart = -1, FromTheMiddle = -2;
+
     /// <summary>The level the desk asked for last, and how far the level moves each frame on its way there.</summary>
-    public float LevelTarget { get; set; } = -1;
+    public float LevelTarget { get; set; } = FromTheStart;
 
     public float LevelStep { get; set; }
 

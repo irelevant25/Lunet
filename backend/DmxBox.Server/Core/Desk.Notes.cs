@@ -26,14 +26,19 @@ internal sealed partial class Desk
     /// something to save; like everything that is stored, they cannot change while the stack is live.
     /// </summary>
     /// <param name="notes">The notes as the UI wrote them; null or empty for none.</param>
+    /// <param name="projectNumber">The project they were written for (<see cref="DeskState.ProjectNumber"/>); null for
+    /// the open one, whichever it is.</param>
     /// <returns>True if they differ from the notes the desk had.</returns>
-    /// <exception cref="DeskException">They are too long, or the stack is live.</exception>
-    public bool SetNotes(string? notes)
+    /// <exception cref="DeskException">They are too long, the stack is live, or another project was opened since.</exception>
+    public bool SetNotes(string? notes, int? projectNumber = null)
     {
         string kept = ProjectNotes.Checked(notes);
 
         lock (_lock)
         {
+            if (projectNumber is { } number && number != _projectNumber)
+                throw new DeskException("Another project was opened meanwhile: the notes written for the one before were left out.");
+
             RequireUnlocked();
             if (kept == _notes)
                 return false;

@@ -26,8 +26,8 @@ internal partial class Desk
             }
 
             AdvanceStack(now);
-            if (_phase is not (Idle or Holding) && !_learning && now - _lastGoAt < DoublePress)
-                return;   // the second of two presses a moment apart
+            if (_phase != Idle && !_learning && now - _lastGoAt < DoublePress)
+                return;   // the second of two presses a moment apart, also after a cue without times, which is up at once
 
             StackEntry? next = EntryBeside(+1);
             _lastGoAt = now;
@@ -37,7 +37,7 @@ internal partial class Desk
         }
     }
 
-    /// <summary>How soon after a GO another press counts as a double press, in seconds, while the cue it went to fades.</summary>
+    /// <summary>How soon after a GO another press counts as a double press, in seconds.</summary>
     public const double DoublePress = 0.25;
 
     // When GO went last: a press soon after it is a double press.
@@ -172,6 +172,8 @@ internal partial class Desk
         _currentId = null;
         _on.Clear();
         _phase = Idle;
+        if (_paused)
+            ShiftCueGlides(Now - _pausedAt);
         _paused = false;
         ResumeSounds();
     }
@@ -347,8 +349,32 @@ internal partial class Desk
         Enter(target, at, rebuild ? OnAt(target) : OnAfter([.. _on], target), atOnce);
     }
 
-    // Call with the lock held. As above, with the steps that are to be on once "target" is gone to.
+    // Call with the lock held. As above, with the steps that are to be on once "target" is gone to. The cues that go with
+    // it (Step.With) come on the same GO, at once, each on top of what is on; all of them make one crossfade: before,
+    // each made one of its own out of the one before it, in its own times, and cut the fade of "target" short.
     private void Enter(StackEntry target, double at, List<int> after, bool atOnce = false)
+    {
+        Dictionary<Fader, Holder> was = HoldersOf([.. _on]);
+        var moving = new HashSet<Fader>();
+        EnterOne(target, at, after, atOnce, moving);
+        for (StackEntry last = target; CueAfter(last) is { Step.With: true } with; last = with)
+            EnterOne(with, at, OnAfter([.. _on], with), atOnce, moving);
+
+        if (atOnce)
+        {
+            _crossfade = null;
+            return;
+        }
+
+        Dictionary<Fader, Holder> will = HoldersOf(_on);
+        List<Fader> leaving = [.. was.Where(held => !held.Value.Jump && !will.ContainsKey(held.Key)).Select(held => held.Key)];
+        Fader[] coming = [.. moving.Where(fader => will.ContainsKey(fader) && (!was.TryGetValue(fader, out Holder then) || then.Jump))];
+        StartCrossfade(leaving, coming, [.. moving], at);
+    }
+
+    // Call with the lock held. One step comes in, with the steps that are to be on then. "moving" gets the faders it sets
+    // on their way in a time, which may take part in a crossfade.
+    private void EnterOne(StackEntry target, double at, List<int> after, bool atOnce, HashSet<Fader> moving)
     {
         List<int> before = [.. _on];
         Dictionary<Fader, Holder> was = HoldersOf(before), will = HoldersOf(after);
@@ -358,7 +384,8 @@ internal partial class Desk
         // A time for pan and tilt: where the lights of the cue point glides from where they point now. A channel fader of
         // theirs that the cue moves jumps under the glide, which goes in 16 bits.
         double move = atOnce ? 0 : step.Move ?? 0;
-        HashSet<int> gliding = move > 0 ? PointedBy(step) : [];
+        HashSet<int> pointed = PointedBy(step);
+        HashSet<int> gliding = move > 0 ? pointed : [];
         byte[]? pointing = gliding.Count > 0 ? PositionsNow(Now) : null;
         bool Glides(Fader fader) => fader.Channel && gliding.Contains(fader.Number - 1);
 
@@ -367,7 +394,6 @@ internal partial class Desk
         if (step.IsSound && _soundRuns[step.Number - 1] is { Ended: true, Voice: false } over)
             over.Ended = false;
 
-        var moving = new List<Fader>();
         foreach ((Fader fader, Holder holder) in will)
         {
             bool held = was.TryGetValue(fader, out Holder then);
@@ -388,21 +414,19 @@ internal partial class Desk
                 moving.Add(fader);
         }
 
-        var leaving = new List<Fader>();
         foreach ((Fader fader, Holder then) in was)
         {
             if (will.ContainsKey(fader) || then.Jump)
                 continue;
 
-            leaving.Add(fader);
             StartMove(fader, to: 0, atOnce || Glides(fader) ? 0 : step.IsRelease ? step.Down : then.Entry.Step.Down, at);
+
+            // a release with a time for pan and tilt: the memory it takes down lets go of where the heads point at once, so
+            // that they glide to what is under it, not stand until its fader is down and jump then
+            if (step.IsRelease && fader.Memory && gliding.Count > 0)
+                LetGoOfPointing(fader.Number, gliding);
         }
 
-        Fader[] coming = [.. moving.Where(fader => !was.TryGetValue(fader, out Holder then) || then.Jump)];
-        if (atOnce)
-            _crossfade = null;
-        else
-            StartCrossfade(leaving, coming, [.. moving], comeIn, at);
         _on.Clear();
         _on.AddRange(after);
         MarkUnheardSounds();
@@ -413,10 +437,8 @@ internal partial class Desk
         NoteCuePlaces(target);
         if (pointing is not null)
             StartCueGlide(at, move, pointing, gliding);
-
-        // the cues that go with this one (Step.With): on the same GO, at once, each on top of what is on
-        if (CueAfter(target) is { Step.With: true } with)
-            Enter(with, at, rebuild: false, atOnce);
+        else
+            LeaveCueGlides(atOnce ? null : pointed);   // no time for pan and tilt: the heads are there at once, also out of a glide
     }
 
     // Call with the lock held. The cue right after "target" in the stack that is not skipped; null at the end (a cue goes
@@ -441,7 +463,12 @@ internal partial class Desk
             return null;
 
         while (at > 0 && _stack[at].Step.With)
-            at--;
+        {
+            // the cue it goes with is the one before it that is not skipped, as for GO (CueAfter)
+            do
+                at--;
+            while (at > 0 && _stack[at].Step.Disabled);
+        }
 
         for (int step = 1; step < _stack.Count; step++)
         {
@@ -453,29 +480,29 @@ internal partial class Desk
         return null;
     }
 
-    // Call with the lock held, right after the faders of a new step started to move. "leaving":
-    // the faders that go down to zero; "coming": those that come up from zero; "moving": all
-    // faders that started to move. A fader that moves from one level to another needs no
-    // crossfade, unless one is running already: then everything that took part in it goes on
-    // taking part, from where its light is at this moment. A channel that rises does so in "up";
-    // one that falls in the down time of the fader that holds it up highest.
-    private void StartCrossfade(List<Fader> leaving, Fader[] coming, Fader[] moving, double up, double at)
+    // Call with the lock held, right after the faders of a new step (and of those that go with it) started to move.
+    // "leaving": the faders that go down to zero; "coming": those that come up from zero; "moving": all faders set on
+    // their way. A fader that moves from one level to another needs no crossfade, unless one is running already: then
+    // everything that took part in it goes on taking part, from where its light is at this moment and in the time its own
+    // faders have left, so that a cue on top of a fade changes only what it lights itself.
+    private void StartCrossfade(List<Fader> leaving, Fader[] coming, Fader[] moving, double at)
     {
         Crossfade? running = _crossfade;
         var faders = new HashSet<Fader>(leaving.Concat(coming).Where(GivesLook));
         if (running is not null)
         {
-            faders.UnionWith(running.Faders.Keys);
             faders.UnionWith(moving.Where(GivesLook));
+            if (faders.Count == 0)
+                return;   // nothing of the step gives a look (a sound, an effect): the crossfade goes on as it was
+
+            faders.UnionWith(running.Faders.Keys);
         }
         else if (!ShareChannel(leaving, coming))
         {
-            _crossfade = null;
             return;
         }
 
-        double SecondsDown(Fader fader) => _moves.TryGetValue(fader, out FaderMove move) ? move.Seconds : 0;
-        var cross = new Crossfade(at, up, leaving.Select(SecondsDown).DefaultIfEmpty(0).Max(), Channels);
+        var cross = new Crossfade(at, Channels);
         foreach (Fader fader in faders)
         {
             byte from = LevelOf(fader);
@@ -484,7 +511,7 @@ internal partial class Desk
 
         foreach ((Fader fader, (byte from, byte to)) in cross.Faders)
         {
-            if (running is null || !running.Faders.ContainsKey(fader))
+            if (running is null || !running.Faders.ContainsKey(fader) || running.OnTheirOwn.Contains(fader))
                 Contribute(cross.From, fader, from);
             Contribute(cross.To, fader, to);
         }
@@ -495,26 +522,79 @@ internal partial class Desk
                 cross.From[channel] = Math.Max(cross.From[channel], running.ValueAt(channel));
         }
 
-        // Steps that go can have down times of their own: a channel that falls takes that of the
-        // fader holding it up highest (the longest, if two hold it as high).
-        byte[] gives = new byte[Channels];
-        var found = new bool[Channels];
-        foreach (Fader fader in leaving.Where(cross.Faders.ContainsKey))
+        TimeCrossfade(cross);
+        _crossfade = cross;
+    }
+
+    // Call with the lock held. How long each channel of a crossfade takes, counted from its start: one that rises arrives
+    // with the fader that brings it highest (the first, when several bring it as high), one that falls with the fader
+    // that held it up highest (the last, when several did). "only", if given: the channels to work out, the others keep
+    // their times. A fader that comes up sooner than a channel it lights rises counts on its own as well.
+    private void TimeCrossfade(Crossfade cross, bool[]? only = null)
+    {
+        double Takes(Fader fader) =>
+            _moves.TryGetValue(fader, out FaderMove move) ? Math.Max(0, move.Start + move.Seconds - cross.Start) : 0;
+
+        int channels = cross.From.Length;
+        byte[] gives = new byte[channels], held = new byte[channels];
+        var timed = new bool[channels];
+        double longestDown = 0;
+        foreach ((Fader fader, (byte from, byte to)) in cross.Faders)
         {
+            double takes = Takes(fader);
             Array.Clear(gives);
-            Contribute(gives, fader, cross.Faders[fader].From);
-            double seconds = SecondsDown(fader);
-            for (int channel = 0; channel < gives.Length && channel < cross.From.Length; channel++)
+            Contribute(gives, fader, to);
+            for (int channel = 0; channel < channels; channel++)
             {
-                if (gives[channel] == 0 || gives[channel] < cross.From[channel])
+                if (gives[channel] == 0 || gives[channel] < cross.To[channel] || cross.To[channel] < cross.From[channel] || only?[channel] == false)
                     continue;
 
-                cross.DownOf[channel] = found[channel] ? Math.Max(cross.DownOf[channel], seconds) : seconds;
-                found[channel] = true;
+                cross.Seconds[channel] = timed[channel] ? Math.Min(cross.Seconds[channel], takes) : takes;
+                timed[channel] = true;
+            }
+
+            if (to >= from)
+                continue;
+
+            longestDown = Math.Max(longestDown, takes);
+            Array.Clear(gives);
+            Contribute(gives, fader, from);
+            for (int channel = 0; channel < channels; channel++)
+            {
+                if (gives[channel] == 0 || gives[channel] < held[channel] || cross.To[channel] >= cross.From[channel] || only?[channel] == false)
+                    continue;
+
+                cross.Seconds[channel] = gives[channel] == held[channel] ? Math.Max(cross.Seconds[channel], takes) : takes;
+                held[channel] = gives[channel];
+                timed[channel] = true;
             }
         }
 
-        _crossfade = cross;
+        // light that falls though no fader on its way down held it (what is left of a fade before): with the last of them
+        for (int channel = 0; channel < channels; channel++)
+        {
+            if (!timed[channel] && only?[channel] != false)
+                cross.Seconds[channel] = cross.To[channel] < cross.From[channel] ? longestDown : 0;
+        }
+
+        cross.OnTheirOwn.Clear();
+        foreach ((Fader fader, (byte from, byte to)) in cross.Faders)
+        {
+            if (to <= from)
+                continue;
+
+            double takes = Takes(fader);
+            Array.Clear(gives);
+            Contribute(gives, fader, to);
+            for (int channel = 0; channel < channels; channel++)
+            {
+                if (gives[channel] > cross.From[channel] && cross.Seconds[channel] > takes + 0.0005)
+                {
+                    cross.OnTheirOwn.Add(fader);
+                    break;
+                }
+            }
+        }
     }
 
     // True if the faders that go down light a channel that the faders that come up light too:
@@ -577,7 +657,7 @@ internal partial class Desk
     // its light as it stands, and the rest of the crossfade goes on without it.
     private void LeaveCrossfade(Fader fader)
     {
-        if (_crossfade is not { } cross || !cross.Faders.Remove(fader))
+        if (_crossfade is not { } cross || !cross.Faders.Remove(fader, out (byte From, byte To) part))
             return;
 
         if (cross.Faders.Count == 0)
@@ -586,13 +666,27 @@ internal partial class Desk
             return;
         }
 
-        Array.Clear(cross.From);
-        Array.Clear(cross.To);
+        // the channels it lit are worked out anew from the faders that are left; the others go on as they were
+        byte[] gave = new byte[cross.From.Length], start = new byte[cross.From.Length], end = new byte[cross.From.Length];
+        Contribute(gave, fader, Math.Max(part.From, part.To));
         foreach ((Fader other, (byte from, byte to)) in cross.Faders)
         {
-            Contribute(cross.From, other, from);
-            Contribute(cross.To, other, to);
+            Contribute(start, other, from);
+            Contribute(end, other, to);
         }
+
+        var lit = new bool[gave.Length];
+        for (int channel = 0; channel < gave.Length; channel++)
+        {
+            if (gave[channel] == 0)
+                continue;
+
+            lit[channel] = true;
+            cross.From[channel] = start[channel];
+            cross.To[channel] = end[channel];
+        }
+
+        TimeCrossfade(cross, lit);
     }
 
     // Call with the lock held. The faders a step of the stack moves, and to what: the fader of its
@@ -618,12 +712,19 @@ internal partial class Desk
     private void StartMove(Fader fader, int to, double seconds, double now)
     {
         _moves[fader] = HomedMove(fader, LevelOf(fader), to, seconds, now);
+        if (fader.Memory && to > 0)
+        {
+            _pointingLetGo.Remove(fader.Number - 1);
+            if (_glides.Count > 0 && _memories[fader.Number - 1] is { } look)
+                LeaveReleaseGlides([.. Enumerable.Range(0, Channels).Where(index => look[index] > 0)]);   // the cue's own times
+        }
 
         // A channel fader the stack starts to move takes its channel, like one moved by hand, out of a fade too.
         if (fader.Channel)
         {
             ClaimChannel(fader.Number);
             LeaveFade(fader.Number - 1);
+            _movedByShow[fader.Number - 1] = true;
         }
     }
 

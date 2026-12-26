@@ -155,7 +155,7 @@ export class Knob {
   }
 
   protected onKey(event: KeyboardEvent): void {
-    if (this.disabled()) return;
+    if (this.disabled() || event.defaultPrevented) return; // a shortcut's press turns nothing
     const steps: Record<string, number> = {
       ArrowUp: 1,
       ArrowRight: 1,

@@ -3,7 +3,7 @@ import { App } from '../app';
 import { DeskSettings } from '../desk/desk-settings';
 import { DeskStore } from '../desk/desk-store';
 import { EMPTY_STAGE, StageLight, StagePlan } from '../desk/desk-types';
-import { deskPageHelpers, FakeConnection, LIVE, startDeskPage } from '../testing/desk-page.testing';
+import { deskPageHelpers, FakeConnection, LIVE, NOT_LIVE, startDeskPage } from '../testing/desk-page.testing';
 import { Stage3d } from './stage-3d/stage-3d';
 
 describe('the desk page: the Stage view', () => {
@@ -548,6 +548,38 @@ describe('the desk page: the Stage view', () => {
     expect(store.stage().lights.map((light) => light.places.length)).toEqual([0, 1, 0]);
   });
 
+  it('a press that a shortcut took does nothing to the light that has the focus: GO by the space bar chooses none; Backspace in Edit still takes it off the plan', async () => {
+    await planWith(stageLight(1, 'Par', 11, 'D', null, 2, 2), stageLight(2, 'Spot', 5, 'D', null, 8, 5));
+    TestBed.inject(DeskSettings).setShortcuts({
+      'stack.play': 'Space',
+      'stack.previous': 'Backspace',
+      'page.channel.next': 'ArrowRight',
+    });
+    await show('/stage');
+    const type = async (code: string, key: string) => {
+      page
+        .querySelector('[data-light="1"]')!
+        .dispatchEvent(new KeyboardEvent('keydown', { code, key, bubbles: true, cancelable: true }));
+      await fixture.whenStable();
+    };
+    const chosen = () =>
+      [...page.querySelectorAll('lm-stage-view .light[aria-pressed="true"]')].map((light) => light.getAttribute('data-light'));
+    await pressLight(2);
+    await type('Space', ' ');
+    expect(chosen()).toEqual(['2']);
+    await type('Enter', 'Enter');
+    expect(chosen()).toEqual(['1']);
+
+    await press(button('Edit the plan'));
+    const place = () => store.stage().lights[0].places[0];
+    await type('ArrowRight', 'ArrowRight');
+    expect([place().x, place().y]).toEqual([2, 2]);
+    await type('ArrowDown', 'ArrowDown');
+    expect([place().x, place().y]).toEqual([2, 2.5]);
+    await type('Backspace', 'Backspace');
+    expect(store.stage().lights[0].places).toEqual([]);
+  });
+
   it('a double click puts the faders of a light to full and back; Clear does what Clear on Main does', async () => {
     await planWith(
       stageLight(1, 'Par', 11, 'DRGBS', null, 2, 8),
@@ -748,6 +780,14 @@ describe('the desk page: the Stage view', () => {
     expect(textOf('lm-stage-view .nothing')).toBe(
       'No lights yet: Patch puts them on their channels, then they come onto the plan here.',
     );
+
+    // the stack is off again: Edit stays off until it is pressed
+    await stackStands(NOT_LIVE);
+    expect(button('Edit the plan').disabled).toBe(false);
+    expect(button('Edit the plan').getAttribute('aria-pressed')).toBe('false');
+    expect(page.querySelector('#stage-width')).toBeNull();
+    await press(button('Edit the plan'));
+    expect(page.querySelector('#stage-width')).toBeTruthy();
   });
 
   it('the Stage view hides the stack with its key Left panel, and the plan takes its room', async () => {

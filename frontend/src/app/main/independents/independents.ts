@@ -170,9 +170,21 @@ export class Independents {
     this.store.holdIndependent(kind, key, true);
   }
 
+  /** The key that the keyboard holds, and what holds it, Space or Enter ("channel 3 Enter"); null while none is. */
+  private heldBy: string | null = null;
+
   /** The same with Space or Enter on a key that has the focus. */
   protected holdByKey(kind: StepTarget, key: number, event: KeyboardEvent, down: boolean): void {
-    if ((event.key === ' ' || event.key === 'Enter') && !event.repeat) this.store.holdIndependent(kind, key, down);
+    const held = `${kind} ${key} ${event.key}`;
+    if (down) {
+      // a press that a shortcut took is not this key's: the space bar is GO also while the key clicked last has the focus
+      if ((event.key !== ' ' && event.key !== 'Enter') || event.repeat || event.defaultPrevented) return;
+      this.heldBy = held;
+    } else {
+      if (held !== this.heldBy) return; // nor is its end
+      this.heldBy = null;
+    }
+    this.store.holdIndependent(kind, key, down);
   }
 
   /** A new channel was typed onto a channel key: "113 U2", or "113" in the universe of its channel (see universes.ts). */

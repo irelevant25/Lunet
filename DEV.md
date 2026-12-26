@@ -133,9 +133,9 @@ and buy, and how to put it together: [boxes/box5/BOM.md](boxes/box5/BOM.md). Dra
 [at an angle](boxes/box5/3d/dmxbox5_angle.png), [USB side](boxes/box5/3d/dmxbox5_usb_side.png),
 [DMX side](boxes/box5/3d/dmxbox5_dmx_side.png).
 
-The parts are through-hole where there is such a part. Five kinds have none and are surface-mount, all on the top
-side: the hub chip (SSOP-28, pins 0.635 mm apart), the two transceivers (SOIC-8), the line protections and three
-transistors (SOT-23). A Waveshare RP2040-Plus (the Pico's size and pins, a USB-C socket, 4 or 16 MB of flash) sits
+The parts are through-hole where there is such a part. Six kinds have none and are surface-mount, all on the top
+side: the hub chip (SSOP-28, pins 0.635 mm apart), the two transceivers (SOIC-8), the DMX lines' protection and three
+transistors (SOT-23), and IN's and OUT's protection (SOT-23-6). A Waveshare RP2040-Plus (the Pico's size and pins, a USB-C socket, 4 or 16 MB of flash) sits
 in two socket strips; its own USB-C takes a short cable with a USB-C plug from the board's J5. The three USB-C
 sockets are panel sockets on cables with 6-pin JST PH plugs, to J1 (IN), J2 (OUT) and J3 (POWER); the DMX sockets
 sit in the back wall, on cables to the pin headers J4 and J8 (pin n is pin n of the socket).
@@ -158,14 +158,20 @@ board, and three light pipes bring the LEDs to the lid. Pictures: [front](boxes/
   RP2040 sees a device there: 33 kΩ pull-ups on OUT's CC wires against the next box's 5.1 kΩ give about 0.44 V,
   which the RP2040 measures (GPIO 26, 27). A computer or a charger plugged into OUT by mistake pulls nothing down
   and gets no 5 V; that is why OUT's panel socket must have plain CC wires. R42 and C37 make OUT's 5 V rise over
-  about 3 ms (since 2026-12-23): the next box's capacitors no longer pull this box's 5 V down for a moment. The
-  module measures its own VSYS (a third of it on GPIO 29), so the desk sees the supply (PING).
+  about 3 ms (since 2026-12-23): the next box's capacitors no longer pull this box's 5 V down for a moment. R51
+  (1 kΩ from POWER's 5 V to ground, since 2026-12-24) takes what leaks back through D1: without it a warm board could
+  half close Q1 with no charger there. The module measures its own VSYS (a third of it on GPIO 29), so the desk sees
+  the supply (PING).
 * **USB:** a Terminus FE1.1s hub (its 12 MHz crystal Y2 outside, the crystal's capacitors, its regulators and its
   reset inside). Its upstream port goes to IN, port 1 to OUT (the next box), port 2 to the module; ports 3 and 4
-  stay free. It watches IN's 5 V (VBUSM), and says it is powered by itself while a charger is on POWER (BUSJ). So
-  each box is one hub deep: USB allows five hubs in a row behind a computer's port, which makes about five boxes on
-  one port (fewer when the computer's own port is behind a hub already). The USB wires go over the panel cables'
-  loose wires, which a built box has to show it takes at USB 2.0's high speed.
+  stay free. It watches IN's 5 V (VBUSM), and always says it has a supply of its own (BUSJ high, R48; since
+  2026-12-24): a hub that lives off the cable may not hang behind another one, and Windows would refuse the second
+  box of a chain. Each box is one hub deep: USB allows five hubs in a row behind a computer's port, which makes about
+  five boxes on one port (fewer when the computer's own port is behind a hub already). Static at the sockets goes to
+  ground before the hub: a USBLC6-2SC6 at IN (D8) and at OUT (D9), a suppressor diode at POWER (D10). D+ and D− of IN
+  and of OUT are laid by hand as pairs of about 90 Ω (0.4 mm wide, 0.17 mm apart): 44 and 42 mm long, 0.7 mm apart in
+  length, without a via, over ground that only the box's 5 V crosses once. In the box the USB wires go over the panel
+  cables' loose wires, which a built box has to show it takes at USB 2.0's high speed.
 * **The module:** the RP2040 with its flash, its 3.3 V regulator, its BOOT and RESET buttons (and a battery
   connector the box leaves free), on the Pico's pins.
 * **DMX, isolated:** the DC-DC module (Recom RKK-0505S/H, 1 W, 4 kV, as on box 0) gives the DMX side its own 5 V
@@ -217,15 +223,15 @@ fits it) and every net, and the scripts make the rest from it. Each box has the 
 folder, run from there; each says at its top how to run it. Where the parts go is the box's own
 (`make_schematic.py`, `make_board.py`, `case_layout.py`, `make_3d.py`); the rest is code in `boxes/scripts` that
 every box uses (`schematic.py`, `board.py`, `routing.py`, `checks.py`, `footprintlib.py`, `jlcpcb.py`,
-`drawings.py`, `partscheck.py`, `printcase.py`, `render3d.py`), and `box.py` tells it which box it is.
+`drawings.py`, `partscheck.py`, `printcase.py`, `render3d.py`, `pairs.py`), and `box.py` tells it which box it is.
 
 | Script | Makes |
 |---|---|
 | `make_schematic.py` | the schematic, a title sheet and its A3 sheets (box 5: USB and power, the module, DMX OUT, DMX IN); it refuses to write when two nets would touch, when texts overlap each other, a part or its pins and their numbers, when something crosses the border of a block, leaves the frame or lies over the title block, or when a title is too long for the title block |
 | `check.py` | compares KiCad's net list with `circuit.py`, and reads the reports of ERC and DRC (`kicad-cli sch erc`, `kicad-cli pcb drc --schematic-parity`) |
 | `footprints.py` | the footprints KiCad does not have, in the box's own library (`dmxbox5.pretty`): the Recom DC-DC module's SIP7 with 4 pins, from Recom's datasheet; `make_board.py` runs it |
-| `make_board.py` | the board: every part at its place, the outline, the isolation gap, the silkscreen texts, the design rules of JLCPCB; on box 5 (`TIDY_REFS`) each part name that touches other silkscreen, a pad or a part moves beside its part, as KiCad's own check of overlapping silkscreen is off in the rules |
-| `route.py` | the tracks, with FreeRouting (which gets 0.01 mm more clearance than the rules: it sees a round pad as a polygon a hair inside it), then the ground pours (GND left of the gap, GND_ISO right) and the vias that join each net's pours on the two layers, kept off the printed texts |
+| `make_board.py` | the board: every part at its place, the outline, the isolation gap, the silkscreen texts, the design rules of JLCPCB; on box 5 (`TIDY_REFS`) each part name that touches other silkscreen, a pad or a part moves beside its part, as KiCad's own check of overlapping silkscreen is off in the rules. Box 5 also lays tracks by hand there (`TRACKS`, `VIAS`: the fast USB pairs and the wide way of the 5 V), names the ground that must stay whole under the pairs (`WHOLE_GROUND`), and writes rules of its own for KiCad's check (`dmxbox5.kicad_dru`: the pairs on the top layer, no via, the same length to 1 mm) |
+| `route.py` | the tracks, with FreeRouting (which gets 0.01 mm more clearance than the rules: it sees a round pad as a polygon a hair inside it), then the ground pours (GND left of the gap, GND_ISO right) and the vias that join each net's pours on the two layers, kept off the printed texts. Tracks laid by hand are locked: the router goes round them |
 | `make_jlcpcb.py` | `jlcpcb/`: the Gerber ZIP (boxes 0 and 5 come bare; for a board JLCPCB fits, also the BOM and the placement file, with the rotations JLCPCB's library wants) |
 | `make_drawings.py` | the three PDFs; the board at 1.5 : 1 on A4, box 5's at 1.2 : 1 so that it stays clear of the title block |
 | `make_3d.py` | the pictures, in Blender from the board exported as GLB, and the board in its case |
@@ -326,7 +332,8 @@ MIDI port, with `BOX_CHAIN 0` it leaves OUT's switch alone, with `BOX_DMX_IN 0` 
 * **DMX IN:** `dmxbox -H 10.1.n.1 input` shows whether a console sends, and its first levels.
 * **The log:** a 3.3 V USB-serial adapter on J7 (its RX to LOG, its GND to GND) at 250000 baud shows what the
   firmware says: its address and RDM ID at the start, the computer coming and going, the lights RDM found, 5 V
-  on OUT switched on and off, a console on DMX IN sending or quiet.
+  on OUT switched on and off, a console on DMX IN sending or quiet, and how many of its frames were dropped (at most
+  every 10 seconds, when there were more).
 * **LEDs:**
 
 | LED | Meaning |
@@ -350,10 +357,13 @@ MIDI port, with `BOX_CHAIN 0` it leaves OUT's switch alone, with `BOX_DMX_IN 0` 
   The waits are those of E1.20: an answer starts within 2.8 ms; after a search question the line stays quiet
   5.8 ms; after a lost answer 3 ms. A break before an answer is left out; framing errors mark it as spoiled.
 * **`dmx_rx.pio`, `dmx_in_rx.c` and `dmx_in.c`:** DMX IN. A state machine of PIO 1 reads the line at 250 kbaud
-  (8 cycles a bit) and pushes every byte with a flag for a low stop bit (a break, or a broken byte); an
-  interrupt of core 0 hands them to `dmx_in.c` (in `common/`), which makes frames of them: a break, start code 0,
-  up to 512 levels, complete at the next break or at the 512th. Other start codes are passed over; a broken
-  byte, or bytes lost while interrupts were off (a flash write), spoil the frame. The desk asks for the last
+  (8 cycles a bit) and pushes every byte and every break as one word that says which it is; an interrupt of core 0
+  hands them to `dmx_in.c` (in `common/`), which makes frames of them: a break, start code 0, up to 512 levels,
+  complete at the next break or at the 512th. Other start codes are passed over. **A break is measured** (low for
+  81 µs and more; the standard's shortest is 88 µs): a level of 0 whose stop bit went wrong looks like the start of
+  one, and taken for it, it would begin a frame with every level at a wrong channel. Such a broken byte spoils the
+  frame, and so do bytes lost while interrupts were off (a flash write): the interrupt first takes the words that
+  waited, which are from before the gap, and drops the frame after them. The desk asks for the last
   frame with the number of the one it has (`GET_INPUT`); a copy taken while a new frame is stored is taken again.
 * **`rdm.c` (in `common/`, so the simulator and the tests run it too):** the box is the RDM controller of its
   line. At power-on, and when the desk or an Art-Net program asks, it searches the line: DISC_UN_MUTE to all, then
@@ -416,8 +426,14 @@ them too.
   to 64 lights, also with IDs from all over the 48 bits; requests, refusals, lights that do not answer, a line
   that never reports back; RDM over the DX protocol (answers that come later, repeats, busy) and over Art-Net; the
   MIDI bytes both ways; DMX IN: frames from the receiver's bytes, and `GET_INPUT` (261 checks).
+* `test_dmx_in` runs DMX IN from the wire to the frame (525 checks): it reads the receiver's own program
+  (`dmx_rx.pio`) and runs it cycle by cycle on a line it draws (`fake_pio/` plays the state machine), with the real
+  interrupt of `dmx_in_rx.c` behind it: whole and short frames, breaks of 88 µs and of a second, a level of 0 with a
+  bad stop bit, and interrupts switched off for 30 ms from each byte of a frame. The receiver of firmware 3.3 fails 12
+  of them.
 
-On Linux or macOS use the `cc` lines at the top of `test_net.c` and `test_rdm.c`. The test of box 1's DMX line
+On Linux or macOS use the `cc` lines at the top of `test_net.c` and `test_rdm.c` (`test_dmx_in.c` in the same way, with
+`fake_pio` first on the include path). The test of box 1's DMX line
 (`test_line`) is archived with its firmware: [firmware/archive/pic32-box1](firmware/archive/pic32-box1/README.md).
 
 ---
@@ -640,6 +656,22 @@ state as soon as a box answers.
   so what waits for it stays small, also for a page that reads a trickle and falls ever further behind. It
   connects again by itself with the whole desk once it reads. (A page that read nothing at all was closed by
   the server itself after about 9 s in the tests.) `SlowPageTests` keeps both.
+* **A page asks only for what changed** (2026-12-24, the second review's PG22): `DeskChanged(desk, changed)` says with
+  `DeskParts` (`Api/DeskParts.cs`) what else of the project may be another one: null for all of it (a project opened,
+  undo), `None` for faders and playback alone (Clear, Put it back, Go to cue, the stack on and off, Load memory:
+  `TellFadersAsync`, which sends the playback too), `Memory(n)` for one memory and its sequence, `Looks(n)` for its look.
+  `takeDesk` then asks for those looks alone (`GetMemoriesOf`), or for nothing: every Clear made every page fetch every
+  look, the sequences, the stack, the plan and the console.
+* **Which project is open** (V1): `DeskState.ProjectNumber` goes up with every project that is opened, not with Undo or an
+  import into the open one. The Notes view ends Edit when it changes, and `SetNotes(notes, projectNumber)` refuses notes
+  written for another one: a line typed for one show went into the next when that had no notes either.
+* **How soon a lost connection is noticed** (PG17, W3): the desk pings every 2 s and lets a page go that said nothing for
+  15 s (`KeepAliveInterval`, `ClientTimeoutInterval` in `Program.cs`); a page says something every 3 s and counts the desk
+  as lost after 10 s of silence (`desk-connection.ts`; SignalR's own are 30 s). A page counts as connected again only once
+  `Hello` was answered (`loaded`, PG24): until then it shows the desk of before, and its keys would go by that.
+* **A flash that is held** (`Core/Desk.Flashes.cs`, W3): the page tells the desk what a flash (or a solo of a memory) took
+  up and from which level (`HoldFlash(button, back)`, `LetFlashGo(button)`). When its connection goes, `DropFlashes` puts
+  back each fader that still stands where the flash put it, the flash held last first; one that a hand moved since stays.
 * **Universes:** a project has 1 to 16 (`Desk.Universes`, project file version 5: `universes`; more than 8,
   version 14); the channels are numbered on through them inside, 1 to 8192, and the arrays are made for 8192
   once. The user never
@@ -868,6 +900,14 @@ state as soon as a box answers.
   A sequence without Add, releases or effects plays exactly as before. One frame needs the moment of a
   sequence for its light, its effects and the attributes: `KnownMoment` keeps it while the sequence, its
   time and its seed are the same. The page gets the steps that are on in `Playback.SequenceOn`.
+* **A crossfade of the stack** (`Core/Desk.StackParts.cs`; per channel since 2026-12-24, the second review's
+  C17): a cue's faders move in its times, but the light goes straight from the look at GO to the look at the end,
+  without a dip where one memory falls and another rises. Each channel takes the seconds of the fader that brings it up
+  highest, or of the one that held it up highest (`TimeCrossfade`); one time for all of them held a quick light back
+  behind a slow one. The cues that go With one another make one crossfade, and a cue on top of a running one works out
+  anew only the channels it lights itself. A fader that comes up sooner than a channel it lights, and one that a hand
+  took, counts on its own as well, highest wins (`OnTheirOwn`). GO keeps a second press within `DoublePress` (0.25 s) from
+  passing a cue, also when the cue has no times and is up at once; not while Learn, where every press is a moment.
 * **The steps of a sequence are numbered as the cues of the stack** (2026-12-16, at the owner's word):
   `Step.Cue` ("1.0", "2.1"), `SequenceNumbers` (`Numbered`, `WithNew`, `Inserted`, `Moved`, `Renumbered`,
   with the stack's `CueNumbers` rules) keeps them rising and re-sorts the steps by them, remapping a release's
@@ -930,7 +970,10 @@ state as soon as a box answers.
   every adapter of the PC with an address 10.1.n.x, where a box with the number n on its switch gives the PC
   10.1.n.2. A box says its outputs in its ping (channels / 512). `BoxWiring` says what each output plays:
   while the project lists none, the boxes that answer in their order (192.168.7.1, then by address), each
-  output the next universe; else as the list says, and a box that is not on it plays zeros. A link sends one
+  output the next universe; else as the list says, and a box that is not on it plays zeros. While it plays by itself a box keeps its universes when
+  its cable goes; one that would play nothing takes those of a missing one until it is back (O20: a spare box
+  plugged in for a broken one stayed dark). The cable of a box is known by the boxes' range with the PC at .2 and no
+  router behind it, not by the range alone (O22), as a home network may use 10.1.x too. A link sends one
   SET of 512 per output, so that no packet is split on the way. The pages get all boxes at once
   (`BoxesChanged`), and `SetBoxes` changes the list (undoable). A test desk beside the real one gets
   `--Box:Discover=false`, so it never finds the real boxes.
@@ -1001,8 +1044,9 @@ state as soon as a box answers.
   or dropped its groups; one that still has a group refuses, which is no fault). The socket is closed after the lock
   is let go: its thread may wait for the lock with a packet in hand. `InputPackets` reads both (a preview packet of sACN, or a start code other than 0, is no
   light). Of an input's senders, the sACN ones of the highest priority count, and highest wins among them (Art-Net:
-  all, highest wins); a late sACN packet is passed over by its sequence number; a sender quiet for 2.5 s (sACN) or 4 s
-  (Art-Net), or one that says Stream_Terminated, is let go. What every input into a universe gives, highest wins,
+  all, highest wins); a late sACN packet is passed over by its sequence number; a sender quiet for 2.5 s (sACN) or 10 s
+  (Art-Net; 4 s until 2026-12-24: a console may repeat a look that stands still only about every 4 s, and its light
+  blinked), or one that says Stream_Terminated, is let go. What every input into a universe gives, highest wins,
   goes to `Desk.SetInputLevels`, and `Desk.PutInputs` mixes it into `GetOutput` after the desk's own output
   (`OwnOutput`), its turns and its curves, and before the parked channels; the light of an input goes through the
   master, Black out, the come-back and the exit fade as the desk's own does (the owner's word: Black out makes the
@@ -1128,6 +1172,10 @@ state as soon as a box answers.
   one cell in the order of Tab and the arrows moving it) keeps its arrows, Home, End and Ctrl with A, C, Home or End
   from the shortcuts while a cell has the focus; with `data-own-keys="all"` (not while the stack is live) also Enter,
   F2, Delete, Backspace (Back of the stack by default), Escape and the digits. Space stays GO.
+* **A press that a shortcut took** (PG18) has `defaultPrevented` when it comes to the element with the focus: whatever
+  listens to keys itself (a fader, a knob, a key held for a solo, a clock, a light of the plan) looks at it first and
+  does nothing. The space bar as GO also held the key clicked last for a solo, and Page Down moved the fader moved last.
+  Backspace in Edit of the Stage view is the exception: Back does nothing while the stack is off.
 * **Faders chosen together** (`channel-section`): Ctrl (⌘) and a click on a channel's key (`fader-strip`'s
   `pickable`, `keyPick`, no hold of a solo then), Shift and a click for a run; a fader of the chosen moved sends
   them all at its level (`setChannels`). Esc lets them go. Only Main's channels have it.
@@ -1136,7 +1184,11 @@ state as soon as a box answers.
   (`DeskAlive.stuck`). A console button that goes away while a finger holds it lets go itself (`DestroyRef`).
 * **The page's own connection** (`desk-connection.ts`): a start or a reconnect that the desk refuses with 401 (the
   LAN password changed, or its cookie ran out) loads the page again, once in 30 s at most, which brings the
-  password page; SignalR's own sentence for a call while offline becomes "The desk program is not connected now".
+  password page (SignalR has the number only at the end of its error's text, `asksForPassword`; read from a field that is
+  not there, it never came, PG4); SignalR's own sentence for a call while offline becomes "The desk program is not
+  connected now: nothing was done.", and one for a call that was on its way "The connection was lost before the desk
+  answered: look whether it was done." (PG6). Another device than the PC says that it does not reach the desk, as its
+  Wi-Fi may be all that is wrong (`elsewhere` in app.ts and `NotAnswering`), and nothing of a restart.
   `App` refuses a file dropped where no view takes it (`dragover` and `drop` with `dropEffect = 'none'`), so the
   browser never opens it in place of the desk.
 * **A slow link** (`DeskAlive.slowLink`, the review's PG14): the time `/api/alive` takes to answer, the middle of the
@@ -1224,7 +1276,9 @@ state as soon as a box answers.
   the next autosave, and a WAV with a cut last frame at its end. The project reader refuses numbers that are
   not finite (`FiniteNumbers`).
 * The log goes into files as well (`Logging/LogFile.cs`): `logs/lunet-<day>.log` beside the autosave file, a
-  week of them, every line written through; `WatchCrashes` writes an error nothing caught before it ends the
+  week of them, every line written through, up to 50 MB a day (`LogFile.MostBytes`), and of the requests refused before
+  the desk knows who sends them the first ten of a minute and how many more there were (`RefusalLog`; S17: a loop in the
+  network wrote 6 MB a second); `WatchCrashes` writes an error nothing caught before it ends the
   program. `Logging/PageFaults.cs` sends each error the desk program logs about its own work (category
   `DmxBox.*` but the hub's failed calls, which their page hears of, and the host's "BackgroundService failed")
   to every page as `Fault`, the same text once a minute at most; the page shows it in a notice at its foot for 15 s.
@@ -1759,7 +1813,7 @@ playing, ending and the positions work the same.
   sound being sent as the page has it.
 * **Files:** `SoundStore.cs` keeps each file once, under the start of its SHA-256 (32 hex digits), in
   `sounds` beside the LAN password (`--Sound:Folder`). A page sends a file with `POST /api/sounds?name=`
-  (SignalR would take 10 MB at most), one at a time, its name and size shown with Stop beside it (`uploadSoundFile`'s
+  (SignalR would take 32 MB at most), one at a time, its name and size shown with Stop beside it (`uploadSoundFile`'s
   `AbortSignal`; what came of it is deleted, `AddAsync`'s `finally`; fetch tells nothing of how far a file is, so
   there is no bar), and `GET /api/sounds/{hash}` gives it back. Save writes the project's
   files into its ZIP (in `sounds/`); Load takes them into the store. A project file of before had them in
@@ -2048,7 +2102,10 @@ boxes the desk knows (a page cannot make it send to another address), off the hu
   (`ParkedChannels`), given to `Desk.SetParked` at the start and on each change; set last of all on the output.
   The page marks them above the faders of Main (`fader-strip`'s `parked`, from the PC's start options).
 * **Put it back** (C14): `Clear` keeps `TakeShowState()` of before it for `PutBackSeconds` (10);
-  `PutBackCleared` gives it to `RestoreShowState` (sounds in over 0.5 s). The page that pressed Clear offers the key
+  `PutBackCleared` gives it to `RestoreShowState` (sounds in over 0.5 s) with `onlyCleared`: what Clear leaves alone (the
+  master, Black out, the volume, the rate, PULSE, the clocks) stays as it is by then, and a stack switched off meanwhile
+  stays off (C27). A second Clear within the time keeps the state of the first; a project opened or another patch
+  leaves nothing to put back. The page that pressed Clear offers the key
   (`putBackOffered`, `PUT_BACK_MS`) in place of its notice.
 
 ### Listening in the network only while LAN is lit
@@ -2088,7 +2145,10 @@ room (`DiskRoom.Of`, a `DriveInfo` of the folder's root on Windows, of the folde
 is read again every 256 KB as a file comes (the review of batch 8d: uploads at the same time all saw the room of their
 start); nothing waits for another file (the review of batch 8e: a gate of two let a slow sender hold up every upload,
 and Load with them). A kept file of the same hash that is not `Whole` (its length and the start of its
-SHA-256) gives way to the new one, its kept wave with it. `Size` and `ClearUnused(keep)` count and delete the sound
+SHA-256) gives way to the new one, its kept wave with it. A Save, a backup and an export leave `DiskRoom.KeepForWork` (100 MB) free
+  (F16): written beside its place first, the file is refused when it leaves less, for the autosave and the kept show. In a
+  ZIP that comes in, a sound file that is not the bytes its project names is left out and named (F24), and a ZIP cut on
+  its way is refused in plain words. `Size` and `ClearUnused(keep)` count and delete the sound
 files of the store (the hub's `GetSoundStore` and `ClearUnusedSounds`, PC only, keep the hashes of the open project
 and of `UndoHistory.SoundHashes`); Settings, Sound shows them. `FixtureLibrary.UpdateAsync` refuses newer lists
 in which a library has more than `MostLost` (a tenth) fewer lights than the lists in use or those Lunet carries
@@ -2102,7 +2162,11 @@ Since 2026-12-22 (the review's C8), what grew with a big show on a small compute
 * **Undo** (`UndoHistory`) keeps 100 steps, each the project as it was. `GetProject` gives out the copy of a look
   it gave out before while the look is the same (`LookCopy`, `_lookCopies`), so the steps share every look that
   did not change: each copied every look, 4 MB a step with 512 memories on 16 universes. Nobody changes a look
-  that was given out; `PutProject` copies what it takes in (`Widened`).
+  that was given out; `PutProject` copies what it takes in (`Widened`). A step made while the stack is live (`MadeLive`:
+  Update, a cue's text, moment, Mute or Disabled, how a sound sounds, the outputs) can be taken back while it is live too
+  (C20): `Desk.PutBackLive` puts back only what may change then, as putting the whole project in place would end the
+  cues that play. Update's step keeps the faders it took to zero, which go up again where no hand moved them since.
+  `HistoryState.UndoLive` and `RedoLive` tell the page whether the next step is such a one.
 * **The parts of the lights each memory holds** (`PartsHeldBy`, `_partsHeld`) are worked out when a memory
   is first asked about after a change of the project (`_projectChanges`), of the plan (`_roles`), a sequence
   put in (`StoreSequence`) or a project put in (`PutProject`), not in `LatestMemory` for every frame and part.
@@ -2132,7 +2196,9 @@ Since 2026-12-22 (the review's F4, F7, F8, F12): the kept show also holds what t
 in 16 bits where a fine channel goes with them), the sequences paused (`SequencesPaused`), cut by Next or Back
 (`SequenceCuts`) and learned (`SequenceLearn`), all in the time of the sequence, and of every effect run its
 `StartPhase` and the lights presets took out of it (`PositionGiven`, `ColorGiven`). `ShowStateFieldsTests` names
-every field of the desk as kept or not, with why: a new field fails it until it is one or the other.
+every field of the desk as kept or not, with why: a new field fails it until it is one or the other. A light is named in
+  it by its place in the patch, as in the project file (F15): the numbers lights have while the program runs are given
+  anew when a project is opened, and by them a preset's effect came back on another light.
 `ShowRecovery.Keep` writes a state that did not change (`Shape`: the state as text without its `Now`) only once
 a minute while nothing moves (`Desk.Animating`): the time it was kept still tells a box that restarted from one
 that held the look. `OpenProjectOf` loads a project from elsewhere on the PC by its path when it is among the
@@ -2389,7 +2455,7 @@ when publishing, so the tests on GitHub see no repository). Without a way to rep
 
 ### Tests
 
-`dotnet test backend/DmxBox.sln` (1440 tests; the preview's map of an 8-bit head round to 16 bits; the lamps of colors and positions: a preset holds its lights until another, Release, Clear or a hand that changes what it gave (not a dimmer), kept by Continue and told by the clock; a beat of the music putting the effects on the beat while RATE is lit; example 9's rig in 3D, its positions and Beat flash; the clock asking Windows for its 1 ms timer only while something moves; the inputs from other consoles mixed highest wins with their light through the master and Black out, where heads point as sent, a scanner's shutter closed by Black out kept closed and a parked channel kept, checked, changed while live, kept by the file as version 30 and taken by Import with the outputs, ArtDmx and sACN packets read, Art-Net and sACN heard over loopback with the higher sACN priority winning, a sender that stops or goes quiet let go, a late sACN packet and a cut or bent one passed over, an input taken out while it is sent to let go at once, a socket without the port of Art-Net said, the desk's own sACN and its own Art-Net passed over and let go at once when an output comes to send there, levels let go at a load, the outputs part exported and imported with its inputs, a turned head's timed preset starting where it points; a cue that goes with the cue before on one GO and Back to before it, Update into the memory of the cue that is on; a head's pan and tilt turned round or swapped and a channel that switches or keeps a floor, on the way out after the limits, kept by the file as version 29; the backups listed by project and one deleted, never another file; the monitor of the outputs, a USB interface noting its frames; a step of a sequence changed or taken out by its number, the sequence going on and Learn too; a crossfade sent with its lit channels only; the text of a cue, kept in one line, changed while the stack is live, refused for a step of a sequence and kept by the file as version 28; the address setting from the source that counts most; the network listened at only while LAN is lit, "--urls" taken out of the command line; a ZIP of the Load list opened again only when it changed; the last three versions of a project kept as Save replaces its file and one brought back not saved, the room of the disk read again as a file comes; a sound file refused that would leave too little room, a kept file not whole replaced, Clear unused keeping the project's and the undo steps' files, newer light lists that lost a tenth refused and Built-in lists, a show kept while Learn waits for its first GO; the kept show with what presets gave live, fades on their way, paused, cut and learned sequences, every field of the desk named as kept or not, written once a minute while nothing changes, a project from elsewhere found again, what the start could not bring back told to a page that comes in, a save naming its sounds without files and leaving no half file; a cue's pans and tilts gliding in its own time (file version 27), standing while the stack is paused, jumping with Next and Back; undo sharing the looks that did not change, the channel faders of a round in one message, the playback with only the effects and sounds that changed and whole every 30th round, a level from the Memories table sent alone; Release handing lights back to their effects and to what held them, in a glide, a head's own place in a position preset, copies of effects in their fades and gone with their effect or lights, an effect's times from its start and one-shots that end themselves, Begins on the next beat or cycle (file version 26), a color fading in on a light without color, wings that mirror, a wandering shape that swings, live values ending at a stop, a homed pan or tilt going by its home, a stale plan refused and a new overlap of lights refused, a frame of 612 cells under 25 ms; the keys of the show pressed by the desk itself from a controller or OSC, page or not, and by the PC's page while it gives them a meaning of its own; the frame at rest at the socket after a cue, a preset, a sequence and an effect, the light faded out or held as the desk program ends, Art-Net ports ended dark, the timecode and the nodes' answers on one socket, a USB interface found again by its serial number, Open DMX frames never closer than 24 ms, MIDI devices opened again when the devices change, a box that drops out leaving a gap, one output's socket failing alone, outputs changed while live; Learn and Pause of a sequence ended by Clear and the stack going live, an effect's key that wins over a cue's fade, the level a fader call answers with, a memory held for a solo put back when its page goes, the attributes a sequence gives named in the playback, the report on the PC only; nothing in the background ends the program (a voice of the mixer that fails, a WAV with a cut last frame, the host told to go on), the log in files and the report, the last frame of a sequence counted, a box sent its output again after a second, a start of a sound at its place through the real engine, each part of a project imported alone with its lights by their places, backups per project and none without a project, requests of other pages refused but GET; the rig in 3D (trusses, heights, how a light hangs, the file of version 25,
+`dotnet test backend/DmxBox.sln` (1490 tests; each channel of a crossfade in its own time, cues With one another as one crossfade, a hand on a fader and a cue on top of a fade; undo, redo and Update while the stack is live; a second GO within a quarter of a second; Put it back leaving the master and the rate alone; a flash held by a page that drops out let go; notes for a project that is no longer open refused; the kept show's lights by their places; a spare box in place of a missing one; the port asked for without a connection to it; refusals counted in the log and a day's file that is full; a damaged ZIP, a damaged sound and a full disk; the starts of sounds; the preview's map of an 8-bit head round to 16 bits; the lamps of colors and positions: a preset holds its lights until another, Release, Clear or a hand that changes what it gave (not a dimmer), kept by Continue and told by the clock; a beat of the music putting the effects on the beat while RATE is lit; example 9's rig in 3D, its positions and Beat flash; the clock asking Windows for its 1 ms timer only while something moves; the inputs from other consoles mixed highest wins with their light through the master and Black out, where heads point as sent, a scanner's shutter closed by Black out kept closed and a parked channel kept, checked, changed while live, kept by the file as version 30 and taken by Import with the outputs, ArtDmx and sACN packets read, Art-Net and sACN heard over loopback with the higher sACN priority winning, a sender that stops or goes quiet let go, a late sACN packet and a cut or bent one passed over, an input taken out while it is sent to let go at once, a socket without the port of Art-Net said, the desk's own sACN and its own Art-Net passed over and let go at once when an output comes to send there, levels let go at a load, the outputs part exported and imported with its inputs, a turned head's timed preset starting where it points; a cue that goes with the cue before on one GO and Back to before it, Update into the memory of the cue that is on; a head's pan and tilt turned round or swapped and a channel that switches or keeps a floor, on the way out after the limits, kept by the file as version 29; the backups listed by project and one deleted, never another file; the monitor of the outputs, a USB interface noting its frames; a step of a sequence changed or taken out by its number, the sequence going on and Learn too; a crossfade sent with its lit channels only; the text of a cue, kept in one line, changed while the stack is live, refused for a step of a sequence and kept by the file as version 28; the address setting from the source that counts most; the network listened at only while LAN is lit, "--urls" taken out of the command line; a ZIP of the Load list opened again only when it changed; the last three versions of a project kept as Save replaces its file and one brought back not saved, the room of the disk read again as a file comes; a sound file refused that would leave too little room, a kept file not whole replaced, Clear unused keeping the project's and the undo steps' files, newer light lists that lost a tenth refused and Built-in lists, a show kept while Learn waits for its first GO; the kept show with what presets gave live, fades on their way, paused, cut and learned sequences, every field of the desk named as kept or not, written once a minute while nothing changes, a project from elsewhere found again, what the start could not bring back told to a page that comes in, a save naming its sounds without files and leaving no half file; a cue's pans and tilts gliding in its own time (file version 27), standing while the stack is paused, jumping with Next and Back; undo sharing the looks that did not change, the channel faders of a round in one message, the playback with only the effects and sounds that changed and whole every 30th round, a level from the Memories table sent alone; Release handing lights back to their effects and to what held them, in a glide, a head's own place in a position preset, copies of effects in their fades and gone with their effect or lights, an effect's times from its start and one-shots that end themselves, Begins on the next beat or cycle (file version 26), a color fading in on a light without color, wings that mirror, a wandering shape that swings, live values ending at a stop, a homed pan or tilt going by its home, a stale plan refused and a new overlap of lights refused, a frame of 612 cells under 25 ms; the keys of the show pressed by the desk itself from a controller or OSC, page or not, and by the PC's page while it gives them a meaning of its own; the frame at rest at the socket after a cue, a preset, a sequence and an effect, the light faded out or held as the desk program ends, Art-Net ports ended dark, the timecode and the nodes' answers on one socket, a USB interface found again by its serial number, Open DMX frames never closer than 24 ms, MIDI devices opened again when the devices change, a box that drops out leaving a gap, one output's socket failing alone, outputs changed while live; Learn and Pause of a sequence ended by Clear and the stack going live, an effect's key that wins over a cue's fade, the level a fader call answers with, a memory held for a solo put back when its page goes, the attributes a sequence gives named in the playback, the report on the PC only; nothing in the background ends the program (a voice of the mixer that fails, a WAV with a cut last frame, the host told to go on), the log in files and the report, the last frame of a sequence counted, a box sent its output again after a second, a start of a sound at its place through the real engine, each part of a project imported alone with its lights by their places, backups per project and none without a project, requests of other pages refused but GET; the rig in 3D (trusses, heights, how a light hangs, the file of version 25,
 example 3 in 3D); how phones and tablets reach the PC as Windows has it, with a pretend
 Windows: the network's profile, and Windows Firewall's rules for the program or for its port, a block rule winning
 and the default where no rule speaks; projects from anywhere through a pretend Open window: the file kept, Save
@@ -2479,7 +2545,7 @@ download checked by size and SHA-256, the stream of its steps, a GitHub that doe
 run.cmd; Pause of the stack's sounds (a paused voice of the mixer), muted
 cues (Stack off stops them), and how a sound sounds changed while the stack is live; and the contract of the hub,
 `hub-contract.ts`), and in `frontend/`:
-`npm test -- --watch=false` (564 tests of the page; the map's path of an 8-bit head from where the desk program says it points; the lamps of the buttons of colors and positions, Ambient kept for the device, `HeldLooks`; the Stage's guide in 3D, shown while the Stage shows 3D; the Inputs section of the Outputs tab, adding, setting and taking out inputs, a number out of range refused, what comes read every two seconds, and its helpers; With, ⧉, one time for chosen cues, Update and Go to cue on the Stack view, the uses of a memory said as Del empties it; Invert pan, Swap and a channel's curve on Patch, the page's output turning and curving as the desk's; the backups listed by project with Delete after asking; the monitor of an output; axe on every view; a field or ✕ of a numbered step of a sequence sent alone, by its number; a playback message that changes nothing keeping the page's lists; a crossfade's lit channels taken; a cue's own text in its Notes cell, also while live, on Main and the cue sheet; a change of an effect sent at once and the newest a moment later, the page's own copy kept meanwhile; a slow link marked in the version's place; the settings of another window taken, only what differs from the defaults kept; a sound file on its way stopped by Stop, files added meanwhile told; the plan's beam of a head turned as 3D turns it; a view that cannot be fetched said at the foot; Export's save window before the desk is asked; the window of a desk that does not respond taking the focus and giving it back; a click on the console's Stage adding a light, beside them clearing; a light's key on Fixtures by its own level; ▲ and ▼ keeping the focus; a time just under a minute as 1:00.0; the Earlier tab of Load; the sound files kept on the PC with Clear unused, Built-in lists on the Patch view; a save naming the sound files it went without; the Pan/tilt column of the Stack view kept through every edit of a cue and written on the cue sheet, a partial playback merged with what the page has, the channel faders of a round and a level of a look taken alone; the Begins row of an effect on the beat, a Release button, never an exact 0 for a position; a beat's flash of an effect sent down and up at once, a hidden page sending at once, the page telling when the keys of the faders are its own; When Lunet ends on the Outputs tab, on the PC only; news of a fader on its way is old, a solo that moves no channel fader, a fader of colors that keeps its mix, the notes left in Edit when they change elsewhere, Edit of the console off when the stack goes live, a flash let go with its button, keys let go on blur and none while offline, a dropped file refused, the notches of the wheel; a notice says what failed in the background; the stage in 3D (the plan in meters, frames, beams, trusses, the
+`npm test -- --watch=false` (594 tests of the page; the connection over a pretended network (`desk-connection.spec.ts`: the password page, a silent desk lost after ten seconds, the words for a call that was lost), a press that a shortcut took working nothing else, `next-light.spec.ts` (no new light or group with a number something still names), Edit of the notes ended by another project, the curves of a light that gets other channels, files of sounds for a number that got one meanwhile, With and the waits on the cue sheet; the map's path of an 8-bit head from where the desk program says it points; the lamps of the buttons of colors and positions, Ambient kept for the device, `HeldLooks`; the Stage's guide in 3D, shown while the Stage shows 3D; the Inputs section of the Outputs tab, adding, setting and taking out inputs, a number out of range refused, what comes read every two seconds, and its helpers; With, ⧉, one time for chosen cues, Update and Go to cue on the Stack view, the uses of a memory said as Del empties it; Invert pan, Swap and a channel's curve on Patch, the page's output turning and curving as the desk's; the backups listed by project with Delete after asking; the monitor of an output; axe on every view; a field or ✕ of a numbered step of a sequence sent alone, by its number; a playback message that changes nothing keeping the page's lists; a crossfade's lit channels taken; a cue's own text in its Notes cell, also while live, on Main and the cue sheet; a change of an effect sent at once and the newest a moment later, the page's own copy kept meanwhile; a slow link marked in the version's place; the settings of another window taken, only what differs from the defaults kept; a sound file on its way stopped by Stop, files added meanwhile told; the plan's beam of a head turned as 3D turns it; a view that cannot be fetched said at the foot; Export's save window before the desk is asked; the window of a desk that does not respond taking the focus and giving it back; a click on the console's Stage adding a light, beside them clearing; a light's key on Fixtures by its own level; ▲ and ▼ keeping the focus; a time just under a minute as 1:00.0; the Earlier tab of Load; the sound files kept on the PC with Clear unused, Built-in lists on the Patch view; a save naming the sound files it went without; the Pan/tilt column of the Stack view kept through every edit of a cue and written on the cue sheet, a partial playback merged with what the page has, the channel faders of a round and a level of a look taken alone; the Begins row of an effect on the beat, a Release button, never an exact 0 for a position; a beat's flash of an effect sent down and up at once, a hidden page sending at once, the page telling when the keys of the faders are its own; When Lunet ends on the Outputs tab, on the PC only; news of a fader on its way is old, a solo that moves no channel fader, a fader of colors that keeps its mix, the notes left in Edit when they change elsewhere, Edit of the console off when the stack goes live, a flash let go with its button, keys let go on blur and none while offline, a dropped file refused, the notches of the wheel; a notice says what failed in the background; the stage in 3D (the plan in meters, frames, beams, trusses, the
 scene, the rules of editing it, a light beside its truss on an arm, in `three-d.spec.ts`; the keys 2D and 3D, the slider
 Handles, the panel's 3D with its sliders and truss keys and trusses, a light on a truss moved on the plan); the marks of what each channel does over the Patch view's
 faders (`channel-roles.spec.ts`: letters, the names and ranges of a library's channels, fine channels), a press on one for its
@@ -2826,6 +2892,21 @@ receivers listen at 5568 and the desk sends from a port of its own.
 
 ## Verification status
 
+* **The second review's fixes (2026-12-24):** the backend's 1490 tests pass, the page's 594 with lint, and the firmware's
+  (`test_net` 232 checks, `test_net0` 228, `test_rdm` 261, `test_dmx_in` 525; the DMX receiver of before fails 12 of
+  those). On a test copy the review's own scripts ran again in a browser: the space bar is GO alone while a solo is lit,
+  a shortcut that waits ends with its tab, Enter twice on a range of a look sends nothing, notes stay in their show, the
+  first start and the window of a stopped show answer Esc as they should; every view at 1366, 1600, 1920 and on a phone
+  has no error and does not scroll sideways. Not tried: firmware 3.4 on a real box (DMX IN from a real console above
+  all), and a tablet that drops out of a real Wi-Fi with a flash held.
+* **dmxbox 5's board after the second review (2026-12-24):** `circuit.py` (90 parts, 64 nets) gives a schematic whose
+  net list matches it and whose ERC has only the known MAX485E warnings; DRC, with the nets of the schematic and the
+  rules for the USB pairs (`dmxbox5.kicad_dru`), has nothing to report. KiCad does read those rules: on a copy with a
+  via and 3 mm of the bottom layer added to one pair it named all three. IN's D+ and D− are 43.6 and 44.2 mm long, OUT's
+  42.3 and 41.7 mm, on the top layer without a via; their 90 Ω are worked out (finite differences: 90 Ω, 87 with the
+  solder mask), not measured. Every sheet of the PDFs, both copper layers and every picture were looked at. Box 0's board
+  comes out of the changed scripts as it was (each part's and text's place, the areas, the net classes compared).
+  Nothing of box 5 is built: see what to try first in its BOM.md.
 * **dmxbox 5, boxes 1 to 4 archived (2026-12-23, the owner's word):** boxes 1 to 4 went to `boxes/archive/` (their
   scripts find `boxes/scripts` from there), box 1's firmware to `firmware/archive/pic32-box1`, where its line test
   passes (56 checks). Box 5 is made with the shared scripts: `circuit.py` (87 parts, 64 nets) gives a schematic

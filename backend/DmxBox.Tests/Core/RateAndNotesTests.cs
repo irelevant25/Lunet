@@ -146,6 +146,30 @@ public sealed class RateAndNotesTests
     }
 
     [Fact]
+    public void NotesWrittenForOneProjectNeverGoIntoTheNext()
+    {
+        int first = _desk.GetState().ProjectNumber;
+        Assert.True(_desk.SetNotes(Notes, first));
+
+        // Another show is opened, also one without notes: what was still on its way for the one before is left out.
+        _desk.StartNewProject();
+        Assert.NotEqual(first, _desk.GetState().ProjectNumber);
+        var late = Assert.Throws<DeskException>(() => _desk.SetNotes(Notes, first));
+        Assert.Equal("Another project was opened meanwhile: the notes written for the one before were left out.", late.Message);
+        Assert.Equal("", _desk.Notes);
+
+        int second = _desk.GetState().ProjectNumber;
+        _desk.ReplaceProject(_desk.GetProject().Content);
+        Assert.NotEqual(second, _desk.GetState().ProjectNumber);
+
+        // Undo brings back the same project as it was: it keeps its number.
+        int third = _desk.GetState().ProjectNumber;
+        _desk.RestoreProject(_desk.GetProject().Content);
+        Assert.Equal(third, _desk.GetState().ProjectNumber);
+        Assert.True(_desk.SetNotes(Notes, third));
+    }
+
+    [Fact]
     public void NotesHaveASensibleSize()
     {
         Assert.Equal("", ProjectNotes.Checked(null));

@@ -5,6 +5,7 @@ import {
   afterNextRender,
   computed,
   inject,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -122,8 +123,11 @@ interface Drag {
 export class ConsoleView {
   protected readonly store = inject(DeskStore);
 
-  /** Edit as pressed; it counts only while it may be used (see `editing`). */
-  private readonly editMode = signal(false);
+  /**
+   * Edit as pressed; it counts only while it may be used (see `editing`), and a stack that goes live ends it for good:
+   * after the scene the buttons play, and none moves under a finger, until Edit is pressed again.
+   */
+  private readonly editMode = linkedSignal({ source: this.store.live, computation: () => false });
   /**
    * Edit counts only while the console can be changed, as on the Stage view: a stack that goes live (on this device
    * or another) ends it, and the controls play again at once instead of waiting under a lit Edit that cannot be

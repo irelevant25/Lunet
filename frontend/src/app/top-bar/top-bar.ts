@@ -59,6 +59,12 @@ export class TopBar {
     return lan?.local ? lan : null;
   });
 
+  /** What the Undo (or Redo) key says: what it would do, or why it waits. */
+  protected historyTitle(does: 'Undo' | 'Redo', what: string | null, waits: boolean): string {
+    if (!what) return `Nothing to ${does.toLowerCase()}`;
+    return waits ? `${does} ${what}: when Stack is off, for it was done before the stack went live` : `${does} ${what}`;
+  }
+
   /**
    * The line under the box light while LAN is lit: the address to open on a phone (the one
    * chosen in Settings, or the best one), and the password.

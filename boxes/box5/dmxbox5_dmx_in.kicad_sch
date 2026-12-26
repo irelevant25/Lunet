@@ -6,7 +6,7 @@
 	(paper "A3")
 	(title_block
 		(title "dmxbox 5: DMX IN")
-		(date "2026-12-23")
+		(date "2026-12-24")
 		(rev "1")
 		(company "Lunet")
 		(comment 2 "Made by boxes/box5/scripts/make_schematic.py from circuit.py:")

@@ -121,8 +121,10 @@ export class SoundsView {
   /**
    * Files become sounds, in the order of their names (2 before 10), under empty numbers only: the
    * chosen number when it is empty, and the next empty numbers after it; no sound is replaced. Each file
-   * goes to the desk program first; one it does not take ends the row, and the page says why. The page
-   * says where they went when that is not the chosen number alone.
+   * goes to the desk program first; one it does not take ends the row, and the page says why. A number
+   * can get a sound while its file is on its way (from another device, or a project loaded): the file
+   * takes the next empty one then. The page says where they went when that is not the chosen number
+   * alone.
    */
   private async add(chosen: File[]): Promise<void> {
     if (chosen.length === 0 || this.store.live()) return;
@@ -161,15 +163,17 @@ export class SoundsView {
           this.store.tell(info);
           return;
         }
-        this.store.setSound(newSound(number, info));
-        added.push(number);
+        const free: number | null = this.store.soundsByNumber().has(number) ? this.nextFree(number) : number;
+        if (free === null) {
+          this.store.tell(leftOutText(added, files.length - index));
+          return;
+        }
+        this.store.setSound(newSound(free, info));
+        added.push(free);
         if (index === files.length - 1) break;
-        const next = this.nextFree(number);
+        const next = this.nextFree(free);
         if (next === null) {
-          this.store.tell(
-            `${addedText(added)} Every sound shown has a file now: ${files.length - index - 1} ` +
-              `${files.length - index - 1 === 1 ? 'file was' : 'files were'} left out.`,
-          );
+          this.store.tell(leftOutText(added, files.length - index - 1));
           return;
         }
         number = next;
@@ -198,6 +202,12 @@ function addedText(numbers: readonly number[]): string {
   return numbers.length === 1
     ? `The file is sound ${numbers[0]} now.`
     : `The ${numbers.length} files are sounds ${numberList(numbers)} now.`;
+}
+
+/** Where files went, if any did, and how many found no empty number: "Every sound shown has a file now: 1 file was left out." */
+function leftOutText(added: readonly number[], left: number): string {
+  const before = added.length > 0 ? `${addedText(added)} ` : '';
+  return `${before}Every sound shown has a file now: ${left} ${left === 1 ? 'file was' : 'files were'} left out.`;
 }
 
 /** Numbers as people write them: three or more in a row as "9 to 13", the last after "and". */

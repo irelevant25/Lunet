@@ -66,6 +66,12 @@ export class DeskMidi {
   private readonly waitingFaders = new Map<string, number>();
   private faderTimer: ReturnType<typeof setTimeout> | null = null;
   private claimedAt = Number.NEGATIVE_INFINITY;
+
+  // How often the desk program said who presses the keys. After it started again it names this page as before, and
+  // knows neither its pages nor its lamps nor its faders: with every answer they go again.
+  private readonly named = signal(0);
+  // The pages the desk program has, as text; empty when it has none of this page.
+  private sentPages = '';
   private awake = false;
   private started = false;
 
@@ -75,7 +81,12 @@ export class DeskMidi {
     connection.on('MidiMessages', (lines) =>
       this.lines.update((kept) => [...kept, ...lines].slice(-KEPT_LINES)),
     );
-    connection.on('MidiKey', (key, down) => this.keyboard.midiKey(key, down));
+    connection.on('MidiKey', (key, down) => {
+      this.keyboard.midiKey(key, down);
+      // Behind another tab Angular's effects wait for a timer that the browser runs once a second: a page key pressed
+      // on the controller reaches the desk program now, before its next fader moves.
+      this.sendPages();
+    });
     connection.on('MidiFader', (fader, position) =>
       this.store.moveConsoleFaderNamed(fader, position),
     );
@@ -84,13 +95,17 @@ export class DeskMidi {
       this.waiting.clear();
       this.sentFaders.clear();
       this.waitingFaders.clear();
+      this.sentPages = '';
       this.keys.set(role.keys ?? []);
       this.controls.set(role.controls);
+      this.named.update((times) => times + 1);
+      this.sendPages();
     });
     connection.whenConnected(() => void this.connected());
 
     // While this page presses the keys: how they are lit, as they change.
     effect(() => {
+      this.named();
       if (!this.controls()) return;
       const path = this.path();
       const lamps = this.keys().map((key): MidiLamp => ({
@@ -103,6 +118,7 @@ export class DeskMidi {
     // While this page presses the keys: where the faders of the console stand that it moves itself
     // (a group, a light, a pad), for the pickup and the motors of the controllers.
     effect(() => {
+      this.named();
       if (!this.controls()) return;
       const positions = this.store.consolePageFaders();
       untracked(() => this.sendFaders(positions));
@@ -110,19 +126,28 @@ export class DeskMidi {
 
     // While this page presses the keys: the pages of faders it shows, for the slots.
     effect(() => {
-      if (!this.controls()) return;
-      const pages: MidiPages = {
-        firstChannel: this.store.firstChannel(),
-        channelsPerPage: this.store.channelsPerPage(),
-        firstMemory: this.store.firstMemory(),
-        memoriesPerPage: this.store.memoriesPerPage(),
-        firstEffect: this.store.firstEffect(),
-        effectsPerPage: this.store.effectsPerPage(),
-        // a solo lit, or a record key that waits: the keys of the faders are this page's; else the desk presses them
-        keysOwn: this.store.soloMode() !== null || this.store.mode().kind !== 'idle',
-      };
-      untracked(() => this.connection.send('ReportMidiPages', pages));
+      this.named();
+      this.sendPages();
     });
+  }
+
+  // The pages of faders this page shows, to the desk program, when it has others: only while this page presses the keys.
+  private sendPages(): void {
+    if (!this.controls()) return;
+    const pages: MidiPages = {
+      firstChannel: this.store.firstChannel(),
+      channelsPerPage: this.store.channelsPerPage(),
+      firstMemory: this.store.firstMemory(),
+      memoriesPerPage: this.store.memoriesPerPage(),
+      firstEffect: this.store.firstEffect(),
+      effectsPerPage: this.store.effectsPerPage(),
+      // a solo lit, or a record key that waits: the keys of the faders are this page's; else the desk presses them
+      keysOwn: this.store.soloMode() !== null || this.store.mode().kind !== 'idle',
+    };
+    const said = JSON.stringify(pages);
+    if (said === this.sentPages) return;
+    this.sentPages = said;
+    untracked(() => this.connection.send('ReportMidiPages', pages));
   }
 
   /** Starts: a page on the PC takes the keys of the controllers whenever it is used. The page calls it once. */

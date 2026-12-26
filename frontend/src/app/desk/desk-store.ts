@@ -1,6 +1,7 @@
 import { Service } from '@angular/core';
 import { DEFAULT_BPM } from './tempo';
 import { DeskState, MEMORY_COUNT, NO_SOLO } from './desk-types';
+import type { DeskParts } from './hub-contract';
 import { NO_LISTEN } from '../sounds/sounds';
 import { DEFAULT_PULSE_LEVEL, NO_SOUND_TO_LIGHT } from '../sounds/sound-to-light';
 import { allFalse, FAULT_MS, withItem, zeros } from './store/desk-store-helpers';
@@ -54,7 +55,7 @@ export class DeskStore extends DeskStoreConsole {
       if (!this.faderNewsOld('master')) this.master.set(level);
     });
     connection.on('BlackoutChanged', (on) => this.blackout.set(on));
-    connection.on('DeskChanged', (desk) => this.takeDesk(desk));
+    connection.on('DeskChanged', (desk, changed) => this.takeDesk(desk, changed));
     connection.on('BoxesChanged', (boxes) => this.boxes.set(boxes));
     connection.on('OutputsChanged', (outputs) => this.outputs.set(outputs));
     connection.on('ProjectChanged', (project) => this.project.set(project));
@@ -161,8 +162,14 @@ export class DeskStore extends DeskStoreConsole {
     location.reload();
   }
 
-  protected takeDesk(desk: DeskState): void {
+  /**
+   * The whole desk, and what else of the project changed with it: a page asks only for that again. Clear and Go to cue
+   * change none of it, a stored memory its own look. Without `changed` (a connect, a project opened, undo) all of it
+   * may be another one.
+   */
+  protected takeDesk(desk: DeskState, changed?: DeskParts | null): void {
     this.universes.set(desk.universes ?? 1);
+    this.projectNumber.set(desk.projectNumber ?? 0);
     this.channels.set(desk.channels);
     this.memoryLevels.set(desk.memoryLevels);
     this.memoryStored.set(desk.memoryStored);
@@ -199,8 +206,11 @@ export class DeskStore extends DeskStoreConsole {
     this.channelClaims.set(channelClaims);
     this.memoryClaims.set(memoryClaims);
     this.claimCount = Math.max(this.claimCount, ...channelClaims, ...memoryClaims);
-    // The whole desk comes when a memory was stored, copied or emptied, or a project loaded:
-    // exactly when a look, a sequence or the stack may be another one.
+    if (changed) {
+      if (changed.memories.length > 0) void this.fetchLooksOf(changed.memories);
+      if (changed.sequences) void this.fetchSequencesAndStack();
+      return;
+    }
     void this.fetchMemoryLooks();
     void this.fetchSequencesAndStack();
     void this.fetchStage();

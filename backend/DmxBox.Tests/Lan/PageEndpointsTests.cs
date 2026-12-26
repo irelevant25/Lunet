@@ -81,4 +81,21 @@ public sealed class PageEndpointsTests
     }
 
     private static string? NoVariables(string name) => null;
+
+    [Fact]
+    public void APortThatAnotherProgramHasAtThisPcIsSeenBeforeTheDeskStarts()
+    {
+        // Lunet.exe asks, or its boxes and outputs start beside those of the desk that has the port. The desk listens at this
+        // PC's own address only while LAN is off, where Windows calls the port free on "every address".
+        foreach (IPAddress address in new[] { IPAddress.Loopback, IPAddress.Any })
+        {
+            var other = new System.Net.Sockets.TcpListener(address, 0);
+            other.Start();
+            int port = ((IPEndPoint)other.LocalEndpoint).Port;
+            Assert.Equal($"http://localhost:{port}", new PageEndpoints($"http://*:{port}").Taken());
+            Assert.Equal($"http://127.0.0.1:{port}", new PageEndpoints($"http://127.0.0.1:{port}").Taken());
+            other.Stop();
+            Assert.Null(new PageEndpoints($"http://*:{port}").Taken());
+        }
+    }
 }

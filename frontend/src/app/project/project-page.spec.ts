@@ -83,6 +83,20 @@ describe('the desk page: the project', () => {
     connection.emit('HistoryChanged', { undo: 'storing memory 4', redo: null });
     await stackStands(LIVE);
     expect(button('Undo').disabled).toBe(true);
+    expect(button('Undo').title).toContain('when Stack is off');
+    store.undo(); // by its shortcut
+    expect(connection.methods()).toEqual(['Undo', 'Redo']);
+
+    // What was changed while it is live (Update, the text of a cue) can be taken back while it is.
+    connection.emit('HistoryChanged', {
+      undo: 'an update of the memory of the cue that is on',
+      redo: null,
+      undoLive: true,
+    });
+    await fixture.whenStable();
+    expect(button('Undo').disabled).toBe(false);
+    await press(button('Undo'));
+    expect(connection.methods()).toEqual(['Undo', 'Redo', 'Undo']);
   });
 
   it('says once that the work which was not saved when the desk program stopped is back', async () => {
@@ -262,14 +276,34 @@ describe('the desk page: the project', () => {
   it('import takes no file larger than the desk takes, and sends nothing', async () => {
     await press(button('Import'));
     const file = new File(['Cue 1'], 'huge.asc');
-    Object.defineProperty(file, 'size', { value: 9 * 1024 * 1024 });
+    Object.defineProperty(file, 'size', { value: 17 * 1024 * 1024 });
     await pick(file);
 
     expect(textOf('lm-import-dialog .error')).toBe(
-      '"huge.asc" has 9.0 MB. A file can have up to 8.0 MB.',
+      '"huge.asc" has 17.0 MB. A file can have up to 16.0 MB.',
     );
     expect(button('Import the file').disabled).toBe(true);
     expect(connection.methods()).not.toContain('ImportProject');
+  });
+
+  it('import measures the text of a project, without the spaces of its file, and says when it is too large', async () => {
+    const project = JSON.parse(connection.projectFile) as Record<string, unknown>;
+    await press(button('Import'));
+
+    // most of a saved file is spaces and line ends: 20 MB of them are no trouble
+    await pick(new File([JSON.stringify(project), ' '.repeat(20 * 1024 * 1024)], 'spaces.json'));
+    await until(() => page.querySelector('lm-import-dialog .parts') !== null);
+    expect(textOf('lm-import-dialog .error')).toBeFalsy();
+
+    // the desk program takes a message of 32 MB: a larger one closed the connection, without a word
+    const notes = 'x'.repeat(17 * 1024 * 1024);
+    await pick(new File([JSON.stringify({ ...project, notes })], 'huge.json'));
+    await until(() => textOf('lm-import-dialog .error')?.includes('huge.json') === true);
+    expect(textOf('lm-import-dialog .error')).toBe(
+      'The project in "huge.json" is too large to import: 17.0 MB without its sounds, and up to 16.0 MB fit. On the PC, Load opens such a file (Open file).',
+    );
+    expect(button('Import the file').disabled).toBe(true);
+    expect(connection.methods()).not.toContain('ImportProjectFile');
   });
 
   it('import lists the parts of the file, and takes those that are checked', async () => {
@@ -494,7 +528,7 @@ describe('the desk page: the project', () => {
           line.textContent?.trim(),
         ),
       ).toEqual([
-        'These files of the ZIP are no sounds the desk program can play: notes.wav.',
+        'These sound files of the ZIP could not be taken (damaged, or no sounds the desk program can play): notes.wav.',
         'The project "Concert" is open. Save keeps it in the projects folder.',
       ]);
     } finally {
@@ -551,6 +585,7 @@ describe('the desk page: the project', () => {
     await press(edit);
     expect(connection.last('SetNotes')).toEqual([
       '<div><b>Cue 1</b> at the bell</div><div>Cue 2 <u>after the song</u>!</div>',
+      0, // the project they were written for
     ]);
     expect(text.getAttribute('contenteditable')).toBe('false');
     expect(edit.className).toContain('level-1');
@@ -577,6 +612,145 @@ describe('the desk page: the project', () => {
     await stackStands(LIVE);
     expect(text.getAttribute('contenteditable')).toBe('false');
     expect(edit.disabled).toBe(true);
+  });
+
+  /**
+   * The Notes view with Edit lit, in a show with these notes: its text, and what happens to it. The typing rests at
+   * once here, not after the 0.6 s it has in the view.
+   */
+  async function editNotes(notes: string) {
+    const timer = globalThis.setTimeout;
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation(((run: () => void, ms?: number) =>
+      timer(run, ms === 600 ? 0 : ms)) as typeof setTimeout);
+    connection.notes = notes;
+    connection.emit('DeskChanged', connection.welcome.desk);
+    await show('/notes');
+    await until(() => store.notes() === notes);
+    await press(button('Edit the notes'));
+    const text = page.querySelector<HTMLElement>('lm-notes-view .text')!;
+    const sent = () => connection.calls.filter((call) => call.method === 'SetNotes').map((call) => call.args[0]);
+    return {
+      text,
+      sent,
+      edited: () => text.getAttribute('contenteditable') === 'true',
+      /** A text written in place of what is there, until it goes to the desk program. */
+      write: async (html: string) => {
+        const before = sent().length;
+        text.innerHTML = html;
+        text.dispatchEvent(new Event('input'));
+        await until(() => sent().length > before);
+        expect(sent().slice(before)).toEqual([html]);
+      },
+    };
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('Notes: New, or Undo back to a text this page sent before, ends Edit: what was written never goes into the next show', async () => {
+    const [line, more] = ['<div>A line of the old show</div>', '<div>A line of the old show, and more</div>'];
+    // the whole desk comes, as after New and Undo, with these notes
+    const comes = async (notes: string) => {
+      connection.notes = notes;
+      connection.emit('DeskChanged', connection.welcome.desk);
+      await until(() => store.notes() === notes);
+      await fixture.whenStable();
+    };
+
+    // a show begun without notes, a line written and kept, then New: a show without notes again
+    const { text, sent, edited, write } = await editNotes('');
+    await write(line);
+    expect(edited()).toBe(true);
+    await comes('');
+    expect(edited()).toBe(false);
+    expect(text.innerHTML).toBe('');
+    expect(textOf('lm-notes-view .error')).toContain('changed elsewhere');
+
+    // two texts written, then Undo: the first is there again
+    await press(button('Edit the notes'));
+    expect(page.querySelector('lm-notes-view .error')).toBeNull();
+    await write(line);
+    await write(more);
+    expect(edited()).toBe(true);
+    await comes(line);
+    expect(edited()).toBe(false);
+    expect(text.innerHTML).toBe(line);
+
+    // nothing more goes, also not when the view is left
+    await show('/sounds');
+    expect(sent()).toEqual([line, line, more]);
+  });
+
+  it('Notes: another project ends Edit before its notes are here, also when they are the same, and what was not sent yet stays out', async () => {
+    const { text, sent, edited } = await editNotes('');
+    vi.mocked(globalThis.setTimeout).mockRestore(); // typing rests only after its 0.6 s again
+    text.innerHTML = '<div>Not sent yet</div>';
+    text.dispatchEvent(new Event('input'));
+    expect(edited()).toBe(true);
+
+    // New on another device: a show without notes too, and the desk has not said its notes yet
+    connection.welcome.desk.projectNumber = 7;
+    const answers = connection.invoke.bind(connection);
+    connection.invoke = (method, ...args) => (method === 'GetNotes' ? new Promise<never>(() => undefined) : answers(method, ...args));
+    connection.emit('DeskChanged', connection.welcome.desk);
+    await fixture.whenStable();
+    expect(edited()).toBe(false);
+    expect(textOf('lm-notes-view .error')).toContain('changed elsewhere');
+    await new Promise((resolve) => setTimeout(resolve, 700));
+    expect(sent()).toEqual([]);
+
+    // Edit again: what is written now goes with the number of the project that is open
+    await press(button('Edit the notes'));
+    text.innerHTML = '<div>For the new show</div>';
+    text.dispatchEvent(new Event('input'));
+    await press(button('Edit the notes'));
+    expect(connection.last('SetNotes')).toEqual(['<div>For the new show</div>', 7]);
+  });
+
+  it('Notes: Edit stays on while its own texts come back, when the desk refuses one, and when the connection goes meanwhile', async () => {
+    const [found, line, more, long] = ['Doors at 7', 'One line', 'One line, and more', 'Far too long'].map((words) => `<div>${words}</div>`);
+    const { text, edited, write } = await editNotes(found);
+
+    // two texts on their way: the desk sends the first back to every page after the second was sent
+    let answer = () => undefined as void;
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    connection.takesNotes = () => answered;
+    await write(line);
+    await write(more);
+    for (const back of [line, more]) {
+      connection.emit('NotesChanged', back);
+      await fixture.whenStable();
+      expect(edited()).toBe(true);
+    }
+    answer();
+    await fixture.whenStable();
+    expect(edited()).toBe(true);
+
+    // refused: the notes are the desk's again, the text stays to be made shorter, and the page says why
+    connection.takesNotes = () => Promise.reject(new Error('The notes are too long.'));
+    await write(long);
+    await until(() => textOf('lm-notes-view .error') === 'The notes are too long.');
+    expect(store.notes()).toBe(more);
+    expect([edited(), text.innerHTML]).toEqual([true, long]);
+
+    // the connection goes while a text is on its way: every call fails until it is back
+    const invoke = connection.invoke.bind(connection);
+    connection.invoke = (method, ...args) =>
+      connection.online() ? invoke(method, ...args) : Promise.reject(new Error('Not connected.'));
+    connection.takesNotes = async () => {
+      connection.online.set(false);
+      throw new Error('The connection was lost.');
+    };
+    await write(line);
+    expect([edited(), text.innerHTML]).toEqual([true, line]);
+
+    // back, with the notes as the desk has them: what is written goes with the next letter
+    connection.takesNotes = () => Promise.resolve();
+    connection.start();
+    await until(() => store.notes() === more);
+    expect([edited(), text.innerHTML]).toEqual([true, line]);
+    await write(line);
+    expect(connection.notes).toBe(line);
+    expect(edited()).toBe(true);
   });
 
   it('Load shows the examples in a tab of their own; one opens as a project without a file', async () => {
@@ -679,6 +853,107 @@ describe('the desk page: the project', () => {
       () => page.querySelector('lm-project-dialog dialog')?.hasAttribute('open') === false,
     );
     expect(textOf('lm-top-bar .name strong')).toBe('Tour 2027');
+  });
+
+  it('a Save or a Load that works says so in its window; one that fails after the window was closed is said at the foot, and its end closes no window opened anew', async () => {
+    connection.projectList = {
+      ...connection.projectList,
+      projects: [{ name: 'Hamlet', path: 'C:\\Lunet\\Hamlet.zip', modified: '2026-12-01T18:00:00Z' }],
+    };
+    // the desk program answers when the test lets it
+    const works: { method: string; ends: (project: unknown) => void; fails: (reason: string) => void }[] = [];
+    const ask = connection.ask.bind(connection);
+    connection.ask = (method, ...args) =>
+      method === 'SaveProject' || method === 'LoadProject'
+        ? new Promise((resolve, reject) =>
+            works.push({ method, ends: resolve, fails: (reason) => reject(new Error(reason)) }),
+          )
+        : ask(method, ...args);
+    const dialog = () => page.querySelector<HTMLDialogElement>('lm-project-dialog dialog')!;
+    const confirmKey = () => page.querySelector<HTMLButtonElement>('lm-project-dialog button[type="submit"]')!;
+    const working = () => textOf('lm-project-dialog [role="status"]');
+    const settle = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      await fixture.whenStable();
+    };
+    const save = async (name: string) => {
+      await press(button('Save project'));
+      const field = page.querySelector<HTMLInputElement>('#project-name')!;
+      field.value = name;
+      field.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+      await press(confirmKey());
+    };
+    const FULL = 'The project could not be saved as C:\\Lunet\\Show.zip. The disk is full.';
+
+    // it fails while its window is open: the window says why, as before
+    await save('Show');
+    expect(working()).toBe('Saving…');
+    expect(confirmKey().disabled).toBe(true);
+    works[0].fails(FULL);
+    await settle();
+    expect(working()).toBeUndefined();
+    expect(textOf('lm-project-dialog .error')).toBe(FULL);
+    expect(store.notice()).toBe('');
+
+    // closed meanwhile: the reason is said at the foot, and the next window knows nothing of it
+    await press(confirmKey());
+    await press(buttonIn('lm-project-dialog', 'Close the window'));
+    works[1].fails(FULL);
+    await settle();
+    expect(dialog().open).toBe(false);
+    expect(textOf('.notice')).toBe(`Save project: ${FULL}`);
+
+    // opened anew for something else while a save works: the end of the save leaves that window as it is
+    await save('Show');
+    await press(buttonIn('lm-project-dialog', 'Close the window'));
+    await press(button('Load project'));
+    await until(() => page.querySelector('lm-project-dialog #load-list button') !== null);
+    expect(page.querySelector('lm-project-dialog .error')).toBeNull();
+    await press(page.querySelector<HTMLButtonElement>('lm-project-dialog #load-list button'));
+    await press(confirmKey());
+    expect(works.map((work) => work.method)).toEqual(['SaveProject', 'SaveProject', 'SaveProject', 'LoadProject']);
+    works[2].ends({ name: 'Show', path: 'C:\\Lunet\\Show.zip', unsaved: false });
+    await settle();
+    expect(store.notice()).toBe('Project "Show" saved');
+    expect(dialog().open).toBe(true);
+    expect(working()).toBe('Loading…'); // its own work goes on
+    expect(confirmKey().disabled).toBe(true);
+    works[3].ends({ name: 'Hamlet', path: 'C:\\Lunet\\Hamlet.zip', unsaved: false });
+    await settle();
+    expect(dialog().open).toBe(false);
+    expect(textOf('lm-top-bar .name strong')).toBe('Hamlet');
+  });
+
+  it('a file chosen in Windows after the page\'s window was closed loads, and closes no window opened anew; one that cannot be opened is said at the foot', async () => {
+    connection.projectList = { ...connection.projectList, canOpenFile: true };
+    const OPEN = 'Open a project file from anywhere on this PC';
+    const dialog = () => page.querySelector<HTMLDialogElement>('lm-project-dialog dialog')!;
+    const openFile = async () => {
+      let chosen: (file: string) => void = () => undefined;
+      let refused: (error: Error) => void = () => undefined;
+      connection.openedFile = new Promise((resolve, reject) => {
+        chosen = resolve;
+        refused = reject;
+      });
+      await press(button('Load project'));
+      await until(() => page.querySelector('lm-project-dialog .open-file') !== null);
+      await press(button(OPEN));
+      await press(buttonIn('lm-project-dialog', 'Close the window'));
+      return { chosen, refused };
+    };
+
+    let file = await openFile();
+    await press(button('Save project'));
+    file.chosen('D:\\Downloads\\Tour 2027.zip');
+    await until(() => textOf('lm-top-bar .name strong') === 'Tour 2027.zip');
+    expect(dialog().open).toBe(true);
+    await press(buttonIn('lm-project-dialog', 'Close the window'));
+
+    file = await openFile();
+    file.refused(new Error('song.zip is no project file.'));
+    await until(() => store.notice() !== '');
+    expect(textOf('.notice')).toBe('Load project: song.zip is no project file.');
   });
 
   it('Load has no Open file on another device than the PC', async () => {

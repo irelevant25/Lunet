@@ -161,6 +161,54 @@ public sealed class UndoHistoryTests
     }
 
     [Fact]
+    public void WhatChangedWhileTheStackIsLiveCanBeTakenBackWhileItIsLive()
+    {
+        _desk.SetChannel(1, 100);
+        Change("storing memory 1", () => _desk.SaveMemory(1));
+        _desk.SetChannel(1, 0);
+        int first = _desk.AddStackStep(new Step("memory", 1, 255, 0, 0, 0));
+        int second = _desk.AddStackStep(new Step("memory", 1, 255, 0, 0, 0));
+        _desk.SetStackLive(true);
+        _desk.Tick();
+        Assert.False(_history.State.UndoLive);
+
+        // Update, in the run-through it is made for
+        _desk.SetChannel(20, 180);
+        using (UndoHistory.Scope change = _history.Change("an update"))
+            change.Took(_desk.UpdateCueMemory().Taken);
+        Change("skipping cue 2", () => _desk.SetStackStepDisabled(second, true));
+        Change("the text of cue 1", () => _desk.SetStackStepText(first, "on the door"));
+        Assert.True(_history.State.UndoLive);
+
+        Assert.Equal("the text of cue 1", _history.Undo());
+        Assert.Equal("skipping cue 2", _history.Undo());
+        Assert.False(_desk.GetStack().Steps[1].Disabled);
+        Assert.Equal(180, _desk.GetMemoryLooks()[1][19]);
+        Assert.Equal("an update", _history.Undo());
+        Assert.Equal(0, _desk.GetMemoryLooks()[1][19]);
+        Assert.Equal(180, _desk.GetState().Channels[19]);              // the fader is back under the hand
+        Assert.Equal(first, _desk.GetPlayback().Stack.CurrentId);       // and the show goes on, its cues as they were
+        Assert.Equal([first, second], _desk.GetStack().Steps.Select(step => step.Id));
+
+        // what was made before it went live is refused, as before
+        Assert.False(_history.State.UndoLive);
+        Assert.Contains("The stack is live", Assert.Throws<DeskException>(() => _history.Undo()).Message);
+
+        // redo: the memory takes the fader again
+        Assert.True(_history.State.RedoLive);
+        Assert.Equal("an update", _history.Redo());
+        Assert.Equal(180, _desk.GetMemoryLooks()[1][19]);
+        Assert.Equal(0, _desk.GetState().Channels[19]);
+
+        // with the stack off, Undo puts both back too; a fader the hand moved since stays the hand's
+        _desk.SetStackLive(false);
+        _desk.SetChannel(20, 60);
+        Assert.Equal("an update", _history.Undo());
+        Assert.Equal(60, _desk.GetState().Channels[19]);
+        Assert.Equal(0, _desk.GetMemoryLooks()[1][19]);
+    }
+
+    [Fact]
     public void ClearForgetsEveryStep()
     {
         Change("storing memory 1", () => _desk.SaveMemory(1));

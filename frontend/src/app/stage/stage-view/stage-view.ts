@@ -1,4 +1,4 @@
-import { Component, DestroyRef, ElementRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, effect, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { DeskSettings } from '../../desk/desk-settings';
 import { DeskStore } from '../../desk/desk-store';
@@ -143,7 +143,8 @@ export class StageView {
   protected readonly settings = inject(DeskSettings);
   private readonly planBox = viewChild.required<ElementRef<HTMLElement>>('plan');
 
-  private readonly editMode = signal(false);
+  /** Edit as pressed; a stack that goes live ends it for good: once it is off again, Edit has to be pressed again. */
+  private readonly editMode = linkedSignal({ source: this.store.live, computation: () => false });
 
   constructor() {
     // Opened from Patch (On the plan): the light it names is chosen, at its first place; Edit is on when it is
@@ -761,6 +762,9 @@ export class StageView {
    * plan (the light stays in the patch); one of several chosen together moves and goes with all of them.
    */
   protected onLightKey(event: KeyboardEvent, item: ShownLight): void {
+    // A press that a shortcut took is not the light's: the space bar is GO also while the light clicked last has the
+    // focus. But for Backspace in Edit: Back of the stack does nothing while the stack is off.
+    if (event.defaultPrevented && !(this.editing() && event.key === 'Backspace')) return;
     const at = { id: item.light.id, index: item.index };
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();

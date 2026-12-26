@@ -2,11 +2,14 @@
 
 ## The tests
 
-- **The desk program:** `dotnet test backend/DmxBox.sln` (xUnit, about 2.5 minutes, 1,256 tests on 2026-12-21).
+- **The desk program:** `dotnet test backend/DmxBox.sln` (xUnit, about 2.5 minutes in one go, 1,490 tests on 2026-12-24;
+  built once and run in parts side by side, `dotnet test DmxBox.Tests --no-build --filter "FullyQualifiedName~DmxBox.Tests.Core"`
+  and so on by the folders, it takes 40 seconds).
   Tests set the time by hand (`ManualTime`) and call `Desk.Tick()` to let the clock move fades, the stack and
   sequences. `Support/` has the test server, a client of the hub and a recording client. The counts are kept in
   DEV.md, "Tests".
-- **The page:** in `frontend/`, `npx ng test --watch=false` (vitest in jsdom, 55 files, 487 tests on 2026-12-21). Specs drive the real
+- **The page:** in `frontend/`, `npx ng test --watch=false` (vitest in jsdom, 63 files, 594 tests on 2026-12-24, about
+  25 seconds). Specs drive the real
   views against a fake connection (`src/app/testing/desk-page.testing.ts`): `connection.emit(event, ...)` plays the
   desk program, `connection.last(method)` shows what the page asked it. One file:
   `--include src/app/console/console-page.spec.ts`. Then `npx ng lint`.
@@ -40,7 +43,10 @@ memories or levels above zero mean someone is using that desk.
 ## Checks in a browser
 
 - `.claude/scripts/cdp.mjs` drives a headless Edge or Chrome and talks to the test desk's hub (the ui-checker
-  agent uses it). Measure rather than guess: places and sizes from `getBoundingClientRect`, values from the hub.
+  agent uses it). Measure rather than guess: places and sizes from `getBoundingClientRect`, values from the hub. It opens
+  the browser without the PC's extensions (`--disable-extensions`): they come into every new profile, and one that opens
+  a page of its own hid the page under test. A check of what a device keeps (shortcuts, the first start) needs a profile
+  folder that is new, or it finds what the last run left.
 - **axe** (`frontend/CLAUDE.md`: no AXE violation): `node .claude/scripts/axe-views.mjs` runs all of axe on every
   view at the four sizes on the test desk, and on the Console view laid out (`/console#edit`: Edit lit, two controls
   chosen), exit code 1 while anything fails; `SIZES`, `VIEWS`, `EXAMPLE`. In Edit a control's frame is no key: a key

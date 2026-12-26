@@ -131,6 +131,25 @@ describe('the desk page: MIDI controllers', () => {
     expect(changed).toContainEqual({ key: 'memory.2', level: 2, blink: true });
     expect(changed.map((lamp) => lamp.key)).not.toContain('master.clear');
 
+    // the desk program started again (an update, a crash): it names this page as before, and knows nothing of it
+    store.pressFunction('save');
+    store.showMemoryPage(store.memoriesPerPage() + 1);
+    await lamps();
+    const before = connection.calls.length;
+    connection.emit('MidiRole', { controls: true, keys: ['master.clear', 'master.blackout'] });
+    const again = await lamps();
+    const said = connection.calls.slice(before);
+    expect(said.filter((call) => call.method === 'ReportMidiPages').length).toBe(1);
+    expect((connection.last('ReportMidiPages')?.[0] as MidiPages).firstMemory).toBe(
+      store.memoriesPerPage() + 1,
+    );
+    expect(said.filter((call) => call.method === 'ReportMidiLamps').length).toBe(1);
+    expect(again.map((lamp) => lamp.key).sort()).toEqual(['master.blackout', 'master.clear']);
+
+    // behind another tab Angular's round comes up to a second late: a page key of the controller tells its page at once
+    connection.emit('MidiKey', 'page.memory.previous', true);
+    expect((connection.last('ReportMidiPages')?.[0] as MidiPages).firstMemory).toBe(1);
+
     // another page is used now: this one tells nothing more
     connection.emit('MidiRole', { controls: false, keys: [] });
     const told = connection.calls.length;

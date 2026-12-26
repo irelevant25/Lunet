@@ -2,7 +2,7 @@ import { Component, ElementRef, Injector, afterNextRender, computed, inject, sig
 import { DeskMidi } from '../../midi/desk-midi';
 import { DeskSettings } from '../../desk/desk-settings';
 import { DeskStore } from '../../desk/desk-store';
-import { IMPORT_LIMIT_BYTES } from '../../desk/desk-types';
+import { IMPORT_LIMIT_BYTES, PROJECT_FILE_LIMIT_BYTES } from '../../desk/desk-types';
 import type { MidiSetup } from '../../midi/midi';
 import { readShowFile } from '../show-file';
 import { QlcFixtureFile, QlcKindsFound, QlcWorkspaceView, findQlcKinds, qlcKindName, qlcWorkspaceOf } from '../qlc-workspace';
@@ -70,7 +70,7 @@ export class ImportDialog {
   /** What became of the file, sentence by sentence; null until it is imported. */
   protected readonly report = signal<string[] | null>(null);
 
-  /** The files of a ZIP that are no sounds the desk program can play. */
+  /** The sound files of a ZIP that could not be taken: damaged, or no sounds the desk program can play. */
   private leftOut: readonly string[] = [];
 
   /** A workspace of QLC+: its fixtures by kind; null for any other file. */
@@ -118,10 +118,16 @@ export class ImportDialog {
     () => (this.asc() || this.qxw() || this.chosen().has('project')) && this.store.project().unsaved,
   );
 
-  /** A file larger than the desk takes in one go; a ZIP brings its sounds, and the desk program takes it in pieces. */
-  private readonly tooLarge = computed(
-    () => this.kind() !== 'zip' && (this.file()?.size ?? 0) > IMPORT_LIMIT_BYTES,
-  );
+  /**
+   * The largest file taken: what goes to the desk program as it is (another console's show), or a project file, whose
+   * text is measured once it is read. A ZIP brings its sounds, and the desk program takes it in pieces: no limit here.
+   */
+  private readonly fileLimit = computed(() => {
+    const kind = this.kind();
+    if (kind === 'zip') return Number.POSITIVE_INFINITY;
+    return kind === 'asc' || kind === 'qxw' ? IMPORT_LIMIT_BYTES : PROJECT_FILE_LIMIT_BYTES;
+  });
+  private readonly tooLarge = computed(() => (this.file()?.size ?? 0) > this.fileLimit());
 
   protected readonly canImport = computed(
     () =>
@@ -191,7 +197,7 @@ export class ImportDialog {
     this.error.set('');
     if (this.tooLarge()) {
       this.error.set(
-        `"${file.name}" has ${megabytes(file.size)} MB. A file can have up to ${megabytes(IMPORT_LIMIT_BYTES)} MB.`,
+        `"${file.name}" has ${megabytes(file.size)} MB. A file can have up to ${megabytes(this.fileLimit())} MB.`,
       );
       return;
     }
@@ -207,7 +213,15 @@ export class ImportDialog {
       const unpacked = kind === 'zip' ? await unpackImport(file) : null;
       if (this.file() !== file) return; // another file was chosen meanwhile
       this.leftOut = unpacked?.leftOut ?? [];
-      this.source.set(readImportFile(file.name, unpacked?.text ?? (await readShowFile(file))));
+      const source = readImportFile(file.name, unpacked?.text ?? (await readShowFile(file)));
+      if (this.file() !== file) return;
+      // the desk program takes a project in one message: a larger one would only cut the connection
+      const size = new Blob([source.project ?? source.stage ?? '']).size;
+      if (size > IMPORT_LIMIT_BYTES)
+        throw new Error(
+          `The project in "${file.name}" is too large to import: ${megabytes(size)} MB without its sounds, and up to ${megabytes(IMPORT_LIMIT_BYTES)} MB fit. On the PC, Load opens such a file (Open file).`,
+        );
+      this.source.set(source);
     } catch (error) {
       if (this.file() === file) this.error.set(error instanceof Error ? error.message : String(error));
     } finally {
@@ -314,7 +328,7 @@ export class ImportDialog {
     const chosen = this.chosen();
     const report: string[] = [];
     if (this.leftOut.length) {
-      report.push(`These files of the ZIP are no sounds the desk program can play: ${this.leftOut.join(', ')}.`);
+      report.push(`These sound files of the ZIP could not be taken (damaged, or no sounds the desk program can play): ${this.leftOut.join(', ')}.`);
     }
     const parts = PROJECT_PARTS.filter((part) => chosen.has(part) && source.projectParts.has(part));
     if (chosen.has('project') && source.project !== null && source.whole) {

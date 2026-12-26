@@ -23,7 +23,7 @@ internal partial class DeskHub
         using (_history.Change($"the sequence of memory {memory}"))
             _desk.SetSequence(memory, sequence);
 
-        return TellDeskAsync();
+        return TellDeskAsync(DeskParts.Memory(memory));
     }
 
     /// <summary>
@@ -79,7 +79,7 @@ internal partial class DeskHub
         using (_history.Change($"a step of the sequence in memory {memory}"))
             _desk.AddSequenceStep(memory, step);
 
-        return TellDeskAsync();
+        return TellDeskAsync(DeskParts.Memory(memory));
     }
 
     /// <summary>
@@ -96,7 +96,7 @@ internal partial class DeskHub
         using (_history.Change($"a step of the sequence in memory {memory}"))
             place = _desk.AddSequenceStepAfter(memory, after, step);
 
-        await TellDeskAsync();
+        await TellDeskAsync(DeskParts.Memory(memory));
         return place;
     }
 
@@ -109,7 +109,7 @@ internal partial class DeskHub
         using (_history.Change($"moving a step of the sequence in memory {memory}"))
             _desk.MoveSequenceStep(memory, step, after);
 
-        return TellDeskAsync();
+        return TellDeskAsync(DeskParts.Memory(memory));
     }
 
     /// <summary>Gives a step of a sequence the number its owner typed, see <see cref="Desk.RenumberSequenceStep"/>.</summary>
@@ -121,7 +121,7 @@ internal partial class DeskHub
         using (_history.Change($"the number of a step of the sequence in memory {memory}"))
             _desk.RenumberSequenceStep(memory, step, cue);
 
-        return TellDeskAsync();
+        return TellDeskAsync(DeskParts.Memory(memory));
     }
 
     /// <summary>
@@ -165,7 +165,7 @@ internal partial class DeskHub
         if (went.Raised)
             await Clients.All.MemoryLevelChanged(memory, Desk.MaxLevel);
         if (went.Learned)
-            await TellDeskAsync();
+            await TellDeskAsync(DeskParts.Memory(memory));
         await Clients.All.PlaybackChanged(_desk.GetPlayback());
     }
 
@@ -208,7 +208,7 @@ internal partial class DeskHub
                 return Task.CompletedTask;
         }
 
-        return TellDeskAsync();
+        return TellDeskAsync(DeskParts.Memory(memory));
     }
 
     /// <summary>Takes one step out of a sequence, named by its number, see <see cref="Desk.DeleteSequenceStep"/>.</summary>
@@ -219,7 +219,7 @@ internal partial class DeskHub
         using (_history.Change($"taking step {cue} out of the sequence in memory {memory}"))
             _desk.DeleteSequenceStep(memory, cue);
 
-        return TellDeskAsync();
+        return TellDeskAsync(DeskParts.Memory(memory));
     }
 
     /// <summary>
@@ -237,6 +237,6 @@ internal partial class DeskHub
                 return Task.CompletedTask;
         }
 
-        return TellDeskAsync();
+        return TellDeskAsync(DeskParts.Memory(memory));
     }
 }

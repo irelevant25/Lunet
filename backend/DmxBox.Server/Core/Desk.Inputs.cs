@@ -86,15 +86,39 @@ internal sealed partial class Desk
         }
     }
 
+    // Call with the lock held. What the inputs give a channel (channel 1 at 0; -1 for none) now, as it comes in.
+    private byte InputAt(int index)
+    {
+        return index >= 0 && _inputLevels.TryGetValue((index / UniverseSize) + 1, out byte[]? levels) && index % UniverseSize < levels.Length
+            ? levels[index % UniverseSize]
+            : (byte)0;
+    }
+
     // Call with the lock held, on the output after the desk's own, its turns and its curves: what the inputs give, highest
     // wins. A channel that gives light (no attribute of a light of the plan, a channel no light has too) goes through the
     // master, Black out, the light coming back after a restart and the fade as Lunet ends; an attribute comes as it is.
     // A shutter that Black out or the master at zero closes (Desk.cs) stays closed. The desk's own rules of its lights
-    // (their limits, a dimmer's top, a head's turns, the curves) are not the other console's: they do not apply.
-    private void PutInputs(byte[] output, double now)
+    // (their limits, a dimmer's top, a head's turns, the curves) are not the other console's: they do not apply. A pan or
+    // a tilt that only stands at the home of its light ("resting") is no value of the desk's that could win: the other
+    // console points it wherever it sends, also below the home.
+    private void PutInputs(byte[] output, double now, HashSet<AxisHome>? resting)
     {
         if (_inputLevels.Count == 0)
             return;
+
+        foreach (AxisHome home in resting ?? [])
+        {
+            // where the axis goes out: a head whose pan and tilt are swapped has its home on the other one's channels
+            (int coarse, int fine) = _roles.AxisTurns.FirstOrDefault(turn => turn.Swap && (turn.Pan == home.Coarse || turn.Tilt == home.Coarse)) is { } swapped
+                ? swapped.Pan == home.Coarse ? (swapped.Tilt, swapped.TiltFine) : (swapped.Pan, swapped.PanFine)
+                : (home.Coarse, home.Fine);
+            if (InputAt(coarse) == 0 && InputAt(fine) == 0)
+                continue;
+
+            output[coarse] = 0;
+            if (fine >= 0 && fine < output.Length)
+                output[fine] = 0;
+        }
 
         bool[] attribute = _roles.Attribute;
         double through = BlackoutFactor(now);

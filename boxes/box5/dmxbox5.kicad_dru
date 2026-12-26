@@ -1,0 +1,12 @@
+(version 1)
+# The two fast USB pairs (IN and OUT): KiCad's check of the board watches what make_board.py laid by hand
+(rule "USB pairs: on the top layer only"
+  (layer "B.Cu")
+  (condition "A.hasNetclass('Pair')")
+  (constraint disallow track))
+(rule "USB pairs: no vias"
+  (condition "A.hasNetclass('Pair')")
+  (constraint disallow via))
+(rule "USB pairs: D+ and D- the same length to 1 mm"
+  (condition "A.hasNetclass('Pair')")
+  (constraint skew (max 1mm) (within_diff_pairs)))

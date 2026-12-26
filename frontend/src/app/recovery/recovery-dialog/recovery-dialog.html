@@ -1,6 +1,6 @@
 <!-- A show stopped, and the desk waits with the output held. Esc and a press outside do not close
      the window: one of the two choices is needed. -->
-<dialog #dialog aria-labelledby="recovery-title" (cancel)="keepOpen($event)">
+<dialog #dialog aria-labelledby="recovery-title" (cancel)="keepOpen($event)" (close)="openAgain()">
   @if (offer(); as offer) {
     <h2 id="recovery-title">The show stopped</h2>
     <p>

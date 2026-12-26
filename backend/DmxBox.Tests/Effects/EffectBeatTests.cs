@@ -72,6 +72,28 @@ public sealed class EffectBeatTests
     }
 
     [Fact]
+    public void AOneShotThatACueBringsUpInATimePlaysItsTimesOnce()
+    {
+        // its own end took its fader down, and the cue's way up raised it again on the next tick: it started anew each time
+        _desk.SetEffect(Pulse() with { Speed = 240, Times = 1 });   // over in a quarter of a second
+        _desk.AddStackStep(new Step(Step.EffectTarget, 1, 255, Up: 3, Wait: 0, Down: 0));
+        _desk.SetStackLive(true);
+        int starts = 0;
+        bool ran = false;
+        for (int tick = 0; tick < 40; tick++)
+        {
+            _time.Pass(0.1);
+            _desk.Tick();
+            bool runs = Playback().Running;
+            starts += runs && !ran ? 1 : 0;
+            ran = runs;
+        }
+
+        Assert.Equal(1, starts);
+        Assert.False(ran);
+    }
+
+    [Fact]
     public void ItCanBeginOnTheNextBeatOrWhereItsNextCycleBeginsAndKeepsThatInTheFile()
     {
         _desk.SetRate(true, 120);   // two beats a second

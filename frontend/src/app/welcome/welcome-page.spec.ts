@@ -74,6 +74,16 @@ describe('the desk page: the setups of a first start', () => {
     expect(page.querySelector('lm-project-dialog dialog')?.hasAttribute('open')).toBe(true);
   });
 
+  it('Esc counts as Later: the window does not come back when the page is loaded again', async () => {
+    ({ connection, fixture, page, store } = await startDeskPage(true));
+    await fixture.whenStable();
+    expect(localStorage.getItem(SETTINGS_STORAGE_KEY)).toBeNull();
+    window().close(); // as the browser does on Esc
+    expect(localStorage.getItem(SETTINGS_STORAGE_KEY)).not.toBeNull();
+    expect(TestBed.inject(DeskSettings).fresh()).toBe(false);
+    expect(links()).toEqual(VIEWS.filter((view) => view.name !== 'notes').map((view) => view.label)); // nothing changed
+  });
+
   it('a device that keeps its settings starts without the window', async () => {
     ({ connection, fixture, page, store } = await startDeskPage());
     expect(window().open).toBe(false);

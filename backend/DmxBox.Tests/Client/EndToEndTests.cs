@@ -55,7 +55,7 @@ public sealed class EndToEndTests
 
         PingInfo info = box.Ping();
 
-        Assert.Equal("3.3", info.Firmware);
+        Assert.Equal("3.4", info.Firmware);
         Assert.Equal(512, info.Channels);
         Assert.Equal(255, info.Master);
         Assert.Equal(BoxAbilities.Rdm | BoxAbilities.Chain | BoxAbilities.DmxIn | BoxAbilities.Settings, info.Abilities);   // box 5: no MIDI

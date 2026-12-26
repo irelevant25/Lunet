@@ -49,8 +49,8 @@
       class="undo"
       aria-label="Undo"
       data-action="project.undo"
-      [attr.title]="store.history().undo ? 'Undo ' + store.history().undo : 'Nothing to undo'"
-      [disabled]="!store.history().undo || store.live()"
+      [attr.title]="historyTitle('Undo', store.history().undo, store.undoWaits())"
+      [disabled]="!store.history().undo || store.undoWaits()"
       (click)="store.undo()"
     >
       Undo
@@ -61,8 +61,8 @@
       tone="redo"
       aria-label="Redo"
       data-action="project.redo"
-      [attr.title]="store.history().redo ? 'Redo ' + store.history().redo : 'Nothing to redo'"
-      [disabled]="!store.history().redo || store.live()"
+      [attr.title]="historyTitle('Redo', store.history().redo, store.redoWaits())"
+      [disabled]="!store.history().redo || store.redoWaits()"
       (click)="store.redo()"
     >
       Redo

@@ -379,13 +379,16 @@ internal sealed class ShowRecovery
             }
 
             File.Move(temporary, _path, overwrite: true);
+            if (_writeFailed)
+                _log.LogInformation("The live show is kept again in {File}.", _path);
             _writeFailed = false;
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException or JsonException)
         {
-            // Tried again at the next round; told once, not every second. A value JSON cannot hold is told the same way.
+            // Tried again at the next round; told once, not every second, and as an error, which every page shows. A value
+            // JSON cannot hold is told the same way.
             if (!_writeFailed)
-                _log.LogWarning("The live show cannot be kept in {File}: {Reason}", _path, e.Message);
+                _log.LogError("The live show cannot be kept in {File}, so it could not go on after a crash. {Reason}", _path, e.Message);
             _writeFailed = true;
         }
     }

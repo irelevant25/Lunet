@@ -606,6 +606,37 @@ public sealed class SoundDeskTests : IDisposable
         engine.Mixer.Clear();   // the voice holds its file open; the output that read it has stopped
     }
 
+    [Fact]
+    public async Task ASoundStartedWhileTheDeviceChangesPlaysAtTheRateOfTheNewOne()
+    {
+        // the USB card pulled as a cue came: the voice was made for the old rate and thrown away when the new device read,
+        // and the desk showed the sound playing at its first place for good
+        var store = new SoundStore(Path.Combine(_folder.FullName, "store"));
+        SoundFileInfo info;
+        using (FileStream file = File.OpenRead(Wave("long.wav", seconds: 6)))
+            info = store.Add(file, "long.wav");
+
+        string setupFile = Path.Combine(_folder.FullName, SoundEngine.SetupFileName);
+        using var engine = new SoundEngine(store, setupFile, devices: false, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance);
+        engine.SetLevel(1, 1);
+        engine.Start(new Sound(1, "Long", "long.wav", info.Hash) { Seconds = info.Seconds });
+        int rate = engine.Mixer.WaveFormat.SampleRate == 48000 ? 44100 : 48000;
+        engine.Mixer.Reshape(rate, 2);                            // no device reads meanwhile
+
+        float[] heard = new float[rate / 50 * 2];
+        var waited = System.Diagnostics.Stopwatch.StartNew();
+        while (engine.StateOf(1).Position < 0.05 && waited.Elapsed < TimeSpan.FromSeconds(5))
+        {
+            engine.Mixer.Read(heard);
+            await Task.Delay(5);
+        }
+
+        Assert.True(engine.StateOf(1).Playing);
+        Assert.True(engine.StateOf(1).Position >= 0.05, "the sound never set off");
+        Assert.True(heard.Max(Math.Abs) > 0.1f, "nothing of it is heard");
+        engine.Mixer.Clear();
+    }
+
     // A file of Export whose project has sound 1 and 2 on one file, and sound 3 on a file no store has.
     private static string ExportWithSounds(string hash)
     {

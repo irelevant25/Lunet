@@ -62,7 +62,9 @@ internal static class BoxWiring
     /// <param name="seen">
     /// While the project lists none: the boxes that answered since the project was opened, by address, with their
     /// outputs. One of them that is missing now keeps its place, as a gap: the boxes after it do not move up and
-    /// play its universes (with two boxes, a touched cable once made the second play U1 on the lights of U2).
+    /// play its universes (with two boxes, a touched cable once made the second play U1 on the lights of U2). A box
+    /// that would play nothing takes the universes of one that is missing: a spare one plugged in for it played nothing.
+    /// When the missing one is back, they are its own again.
     /// </param>
     public static BoxView[] Views(
         IReadOnlyList<BoxPlan> listed, IReadOnlyList<BoxStatus> links, int universes, IReadOnlyDictionary<string, int>? seen = null)
@@ -73,7 +75,7 @@ internal static class BoxWiring
             int next = 1;
             Dictionary<string, BoxStatus> connected = links.Where(link => link.Connected)
                 .GroupBy(link => link.Host).ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal);
-            return [.. connected.Keys.Union(seen?.Keys ?? [], StringComparer.Ordinal)
+            BoxView[] automatic = [.. connected.Keys.Union(seen?.Keys ?? [], StringComparer.Ordinal)
                 .OrderBy(host => host, Comparer<string>.Create(Compare))
                 .Select(host =>
                 {
@@ -89,6 +91,19 @@ internal static class BoxWiring
                         }
                         : new BoxView(host, true, link.Firmware, link.Outputs, plays, Automatic, link.Model) { Settings = link.Settings };
                 })];
+
+            for (int spare = 0; spare < automatic.Length; spare++)
+            {
+                BoxView box = automatic[spare];
+                if (!box.Connected || box.Universes.Any(universe => universe > 0))
+                    continue;
+
+                int gone = Array.FindIndex(automatic, other => !other.Connected && other.Outputs == box.Outputs && other.Universes.Any(universe => universe > 0));
+                if (gone >= 0)
+                    (automatic[spare], automatic[gone]) = (box with { Universes = automatic[gone].Universes }, automatic[gone] with { Universes = box.Universes });
+            }
+
+            return automatic;
         }
 
         var views = new List<BoxView>();

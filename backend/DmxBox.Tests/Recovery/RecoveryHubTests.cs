@@ -94,6 +94,7 @@ public sealed class RecoveryHubTests : IDisposable
             await ui.InvokeAsync("AddStackStep", ChannelStep(2));
             await ui.AskAsync("SaveProject", "Show");
             await ui.InvokeAsync("SetStackLive", true);
+            await Task.Delay(TimeSpan.FromSeconds(Desk.DoublePress + 0.05));   // a GO right after it is a double press
             await ui.InvokeAsync("StackPlay");
             await Wait.UntilAsync(() => File.Exists(StateFile) && File.ReadAllText(StateFile).Contains("\"current\":\"2.0\"", StringComparison.Ordinal), "The show was not kept at cue 2.0.");
             kept = File.ReadAllText(StateFile);

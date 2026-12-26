@@ -25,17 +25,20 @@ static void store(dmx_in_t *d, const uint8_t *levels, int count, uint32_t now_ms
     d->changing++;
 }
 
-void dmx_in_byte(dmx_in_t *d, uint8_t b, bool framing_error, uint32_t now_ms) {
-    if (framing_error) {
-        if (b != 0) {                                    // a broken byte: the frame is lost
-            if (d->at > 0) d->spoiled++;
-            d->at = -1;
-            return;
-        }
-        if (d->at > 1) store(d, d->rx, d->at - 1, now_ms);   // a break ends the frame before it
-        d->at = 0;
-        return;
+void dmx_in_word(dmx_in_t *d, uint32_t word, uint32_t now_ms) {
+    switch (word >> 30) {
+    case DMX_IN_WORD_BYTE:  dmx_in_byte(d, (uint8_t)(word >> 22), now_ms); break;
+    case DMX_IN_WORD_BREAK: dmx_in_break(d, now_ms); break;
+    default:                dmx_in_lost(d); break;       // DMX_IN_WORD_BROKEN: the frame is lost with it
     }
+}
+
+void dmx_in_break(dmx_in_t *d, uint32_t now_ms) {
+    if (d->at > 1) store(d, d->rx, d->at - 1, now_ms);   // it ends the frame before it
+    d->at = 0;
+}
+
+void dmx_in_byte(dmx_in_t *d, uint8_t b, uint32_t now_ms) {
     if (d->at < 0) return;                               // waiting for a break
     if (d->at == 0) {                                    // the start code
         d->at = b == 0 ? 1 : -1;

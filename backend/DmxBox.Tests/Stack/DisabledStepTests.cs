@@ -35,6 +35,7 @@ public sealed class DisabledStepTests
         Assert.Equal(fourth, Next());
         Assert.Equal(0, _desk.GetOutput()[0]);
 
+        _time.Pass(Desk.DoublePress);
         _desk.StackPlay();                     // Play over the skipped step
         Assert.Equal(fourth, Current());
         _time.Pass(1.5);                       // its wait goes on by itself, to the step after

@@ -1,6 +1,13 @@
-import { MAX_CHANNELS, StageLight, StagePlan, UNIVERSE_SIZE } from '../desk/desk-types';
+import {
+  ChannelCurve,
+  FixtureType,
+  MAX_CHANNELS,
+  StageLight,
+  StagePlan,
+  UNIVERSE_SIZE,
+} from '../desk/desk-types';
 import { universeOf, universeStart } from '../desk/universes';
-import { typeOf } from '../fixtures/fixtures';
+import { channelName, typeOf } from '../fixtures/fixtures';
 import { LIGHT_TYPES, formOf, hasCells } from '../stage/stage-lights';
 
 /**
@@ -110,6 +117,50 @@ export function freeAddress(
     address = blocker === 'end' ? universeStart(universeOf(address) + 1) : lastChannel(blocker) + 1;
   }
   return null;
+}
+
+/**
+ * The curves of a light that gets other channels (another mode, kind or number of cells), each on the channel that does
+ * the same thing there: the one of the same name in two modes of a library's light, else the one of the same letter,
+ * and of several alike the one in the same place among them (the second green stays the second green). `gone` are those
+ * no channel is left for: at its old number a switch of a fan would sit on the pan, and throw the head about.
+ */
+export function curvesKept(
+  light: Pick<StageLight, 'channels' | 'curves'>,
+  type: FixtureType | undefined,
+  channels: string,
+  newType: FixtureType | undefined,
+): { curves: ChannelCurve[]; gone: ChannelCurve[] } {
+  const byName = type !== undefined && newType !== undefined;
+  const before = byName ? type.channels.map((channel) => channel.name) : [...light.channels];
+  const after = byName ? newType.channels.map((channel) => channel.name) : [...channels];
+  const curves: ChannelCurve[] = [];
+  const gone: ChannelCurve[] = [];
+  for (const curve of light.curves ?? []) {
+    const index = curve.channel - 1;
+    const place = before.slice(0, index).filter((does) => does === before[index]).length;
+    const alike = after.flatMap((does, at) => (does === before[index] ? [at + 1] : []));
+    if (place < alike.length) curves.push({ ...curve, channel: alike[place] });
+    else gone.push(curve);
+  }
+  return { curves: curves.sort((a, b) => a.channel - b.channel), gone };
+}
+
+/** The curves a light lost with its old channels, as a sentence: "The curve of channel 6, Fan, is gone."; empty for none. */
+export function goneCurvesSaid(
+  light: StageLight,
+  type: FixtureType | undefined,
+  gone: readonly ChannelCurve[],
+): string {
+  const named = gone.map((curve) => {
+    const name = channelName(light, curve.channel - 1, type);
+    return { channel: curve.channel, name: name === `Channel ${curve.channel}` ? '' : name };
+  });
+  if (named.length === 0) return '';
+  if (named.length === 1)
+    return `The curve of channel ${named[0].channel}${named[0].name ? `, ${named[0].name},` : ''} is gone.`;
+  const said = named.map(({ channel, name }) => (name ? `${channel} (${name})` : `${channel}`));
+  return `The curves of channels ${said.slice(0, -1).join(', ')} and ${said.at(-1)} are gone.`;
 }
 
 /** Lights that share a channel with another light: those the Patch view shows in red. */

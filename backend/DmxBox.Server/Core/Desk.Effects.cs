@@ -655,8 +655,8 @@ internal sealed partial class Desk
 
             run.Level = run.MoveTo;
             run.Moving = false;
-            if (run.Level == 0)
-                _liveRuns.Remove(live);
+            if (run.Level == 0 && _liveRuns.Remove(live))
+                Interlocked.Increment(ref _liveEnds);
         }
 
         // a copy given live to lights chosen on the console runs as long as it has lights
@@ -803,7 +803,8 @@ internal sealed partial class Desk
 
     // Call with the lock held. An effect with a set number of times, started by its key or its fader, ends itself once it
     // has run them: its fader goes down in its fade-out time, as its key would take it. A bump or a hit lets go; it
-    // stood at its end before, its key lit, until it was stopped by hand. (One a sequence plays is the sequence's.)
+    // stood at its end before, its key lit, until it was stopped by hand. (One a sequence plays is the sequence's.) A cue
+    // that still brings its fader up lets go of it, as when its key is pressed: it started the effect again and again.
     private void EndAfterItsTimes(int index, double now)
     {
         EffectRun run = _runs[index];
@@ -813,6 +814,7 @@ internal sealed partial class Desk
             return;
         }
 
+        _moves.Remove(new Fader(Memory: false, index + 1, Effect: true));
         Go(index + 1, start: false, now);
         if (!run.Running)
         {

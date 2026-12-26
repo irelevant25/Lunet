@@ -310,6 +310,27 @@ public sealed class PlaybackHubTests
         Assert.Equal("GivenPresetsChanged ", pages.Messages[^1]);
     }
 
+    [Fact]
+    public async Task DeskClockTellsThePagesWhenACopyOfAnEffectHasFadedOut()
+    {
+        var time = new ManualTime();
+        var desk = new Desk(time);
+        desk.SetStage(Effects.EffectRuleTests.Plan(Effects.EffectRuleTests.Par()));
+        desk.SetEffect(new Effect(1, "Pulse", Effect.IntensityKind, "pulse") { Speed = 60, Spread = 0, FadeOut = 1 });
+        var pages = new Listener();
+        using var clock = new DeskClock(desk, pages, Microsoft.Extensions.Logging.Abstractions.NullLogger<DeskClock>.Instance, new RecordingFineTimer());
+
+        desk.GiveLiveEffect(1, [1]);
+        desk.StopLiveEffects([1]);
+        await clock.StepAsync();
+        Assert.DoesNotContain(pages.Messages, message => message.StartsWith("LiveEffects", StringComparison.Ordinal));   // on its way out
+
+        time.Pass(1.1);
+        await clock.StepAsync();
+        await clock.StepAsync();
+        Assert.Equal(["LiveEffectsChanged "], pages.Messages.Where(message => message.StartsWith("LiveEffects", StringComparison.Ordinal)));
+    }
+
     // Windows' timer as a test sees it: what the clock asked, in order.
     private sealed class RecordingFineTimer : FineTimer
     {
@@ -570,7 +591,7 @@ public sealed class PlaybackHubTests
 
         public Task BlackoutChanged(bool on) => throw new NotSupportedException();
 
-        public Task DeskChanged(DeskState desk) => throw new NotSupportedException();
+        public Task DeskChanged(DeskState desk, DeskParts? changed) => throw new NotSupportedException();
 
         public Task BoxesChanged(BoxView[] boxes) => throw new NotSupportedException();
 
@@ -594,7 +615,8 @@ public sealed class PlaybackHubTests
 
         public Task PulseChanged(bool on, int level, string input) => throw new NotSupportedException();
 
-        public Task LiveEffectsChanged(LiveEffectView[] effects) => throw new NotSupportedException();
+        public Task LiveEffectsChanged(LiveEffectView[] effects) =>
+            Note($"LiveEffectsChanged {string.Join(' ', effects.Select(given => $"{given.Effect}:{string.Join(',', given.Lights)}"))}");
 
         public Task GivenPresetsChanged(GivenPresetView[] presets) =>
             Note($"GivenPresetsChanged {string.Join(' ', presets.Select(given => $"{given.Preset}:{string.Join(',', given.Lights)}"))}");

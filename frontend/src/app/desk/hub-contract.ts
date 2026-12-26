@@ -41,6 +41,7 @@ export interface DeskHubMethods {
   GetLanReach(): LanReach;
   GetLightsInfo(): LightsInfo;
   GetMemories(): Record<number, number[]>;
+  GetMemoriesOf(memories: readonly number[]): Record<number, number[]>;
   GetMidi(): MidiState;
   GetMidiSetup(): MidiSetup;
   GetNetworks(): NetworkChoice[];
@@ -66,6 +67,7 @@ export interface DeskHubMethods {
   GiveLights(lights: readonly number[], part: string, channels: readonly number[], levels: readonly number[], seconds: number, preset: number): void;
   GiveLiveEffect(effect: number, lights: readonly number[]): void;
   Hello(): HelloAnswer;
+  HoldFlash(button: number, back: readonly FlashReturn[]): void;
   HoldSolo(up: boolean, target: string, number: number, held: boolean): void;
   ImportProject(fileName: string, text: string): ImportAnswer;
   ImportProjectFile(name: string, text: string): ProjectInfo;
@@ -75,6 +77,7 @@ export interface DeskHubMethods {
   KeepEffect(number: number): void;
   LearnMidi(target: string | null): MidiState;
   LearnSequence(memory: number, on: boolean): void;
+  LetFlashGo(button: number): void;
   LoadMemory(memory: number): void;
   MatchSoundLevel(number: number): Sound;
   MoveSequenceStep(memory: number, step: number, after: number | null): void;
@@ -127,7 +130,7 @@ export interface DeskHubMethods {
   SetMidiDevice(name: string, use: boolean): MidiState;
   SetMidiMappings(mappings: readonly MidiMappingSent[]): MidiState;
   SetMidiSetup(setup: MidiSetupSent): MidiState;
-  SetNotes(notes: string): void;
+  SetNotes(notes: string, projectNumber: number): void;
   SetOsc(on: boolean, port: number): MidiState;
   SetOscNetwork(network: boolean, senders: string): MidiState;
   SetOutputs(outputs: readonly OutputPlanSent[]): void;
@@ -208,7 +211,7 @@ export interface DeskClientEvents {
   ConsoleBeatsChanged(lit: number[]): void;
   ConsoleChanged(plan: ConsolePlan): void;
   ConsoleClocksChanged(clocks: ConsoleClock[]): void;
-  DeskChanged(desk: DeskState): void;
+  DeskChanged(desk: DeskState, changed: DeskParts | null): void;
   EffectIndependentChanged(index: number, effect: number): void;
   EffectPlaybackChanged(playback: EffectPlayback): void;
   EffectsChanged(effects: Effect[]): void;
@@ -461,6 +464,11 @@ export interface CueUpdated {
   readonly channels: number;
 }
 
+export interface DeskParts {
+  readonly memories: number[];
+  readonly sequences: boolean;
+}
+
 export interface DeskState {
   readonly channels: number[];
   readonly memoryLevels: number[];
@@ -478,6 +486,7 @@ export interface DeskState {
   readonly channelClaims: number[];
   readonly memoryClaims: number[];
   readonly universes: number;
+  readonly projectNumber: number;
   readonly effectIndependents: number[];
   readonly soundIndependents: number[];
   readonly effects: EffectPlayback[];
@@ -668,6 +677,13 @@ export interface FixtureTypeSent {
   readonly codes?: string;
 }
 
+export interface FlashReturn {
+  readonly kind: string;
+  readonly number: number;
+  readonly held: number;
+  readonly before: number;
+}
+
 export interface FoundNode {
   readonly ip: string;
   readonly shortName: string;
@@ -701,6 +717,8 @@ export interface HelloAnswer {
 export interface HistoryState {
   readonly undo: string | null;
   readonly redo: string | null;
+  readonly undoLive?: boolean;
+  readonly redoLive?: boolean;
 }
 
 export interface ImportAnswer {

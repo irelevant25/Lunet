@@ -7,6 +7,8 @@
   [value]="level()"
   [disabled]="levelLocked()"
   [attr.aria-label]="'Level of ' + channelName() + ' in memory ' + memory()"
+  (input)="onLevelTyped()"
+  (change)="onLevelTyped()"
 />
 @if (count() === 1) {
 <input

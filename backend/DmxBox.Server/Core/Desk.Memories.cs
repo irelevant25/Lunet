@@ -53,12 +53,13 @@ internal partial class Desk
     /// <summary>
     /// Update (the review's V9): the channel faders the hand put above zero go into the look of the memory of the cue
     /// that is on (the latest cue on that plays a memory's look), and back to zero, so that the stage stays as it is and
-    /// the memory has it from now on; the memory takes its parts of the lights again (latest takes precedence). Also
-    /// while the stack is live, which is what it is for: a run-through. Undo brings the memory and the faders back.
+    /// the memory has it from now on; the memory takes its parts of the lights again (latest takes precedence). Faders
+    /// that a cue or a preset of the console moved stay theirs. Also while the stack is live, which is what it is for: a
+    /// run-through. Undo brings the memory and the faders back, also while it is live.
     /// </summary>
-    /// <returns>The memory, and how many channels it took.</returns>
-    /// <exception cref="DeskException">The stack is not live, no cue that plays a look is on, or no channel fader is up.</exception>
-    public (int Memory, int Channels) UpdateCueMemory()
+    /// <returns>The memory, and the faders it took: each channel, from 1, with its level.</returns>
+    /// <exception cref="DeskException">The stack is not live, no cue that plays a look is on, or the hand put no channel fader up.</exception>
+    public (int Memory, IReadOnlyDictionary<int, byte> Taken) UpdateCueMemory()
     {
         lock (_lock)
         {
@@ -72,19 +73,19 @@ internal partial class Desk
 
             int memory = cue.Step.Number;
             byte[] look = Copy(StoredLook(memory));
-            int taken = 0;
+            var taken = new Dictionary<int, byte>();
             for (int channel = 0; channel < Channels && channel < look.Length; channel++)
             {
-                if (_channels[channel] == 0)
+                if (_channels[channel] == 0 || _movedByShow[channel])
                     continue;
 
                 look[channel] = _channels[channel];
+                taken[channel + 1] = _channels[channel];
                 _channels[channel] = 0;
-                taken++;
             }
 
-            if (taken == 0)
-                throw new DeskException($"No channel fader is up: memory {memory} stays as it is.");
+            if (taken.Count == 0)
+                throw new DeskException($"No channel fader was put up by hand: memory {memory} stays as it is.");
 
             _memories[memory - 1] = look;
             _memoryClaims[memory - 1] = ++_claims;   // the memory gives its parts of the lights again

@@ -342,6 +342,28 @@ describe('the desk page: the Keyboard panel', () => {
     expect(connection.last('SetBlackout')).toEqual([true]);
   });
 
+  it('a shortcut being set stops waiting when its tab is left: the next key does what it does, and becomes no shortcut', async () => {
+    const settings = TestBed.inject(DeskSettings);
+    const plays = () => connection.calls.filter((call) => call.method === 'StackPlay').length;
+    const space = () =>
+      document.dispatchEvent(
+        new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true, cancelable: true }),
+      );
+    connection.emit('PlaybackChanged', { ...connection.playback, stack: { ...LIVE } });
+
+    // left for another view, as by a click on Main in the top bar, and for another tab of Settings
+    for (const [index, elsewhere] of ['/', '/settings#sound'].entries()) {
+      await show('/settings#keyboard');
+      if (kind('Views').getAttribute('aria-expanded') !== 'true') await press(kind('Views'));
+      await press(button('Set the shortcut of Main view'));
+      expect(page.querySelector('tr[data-row="view.main"] .waiting')).toBeTruthy();
+      await show(elsewhere);
+      space();
+      expect(plays()).toBe(index + 1);
+      expect(settings.shortcuts()).toEqual(DEFAULT_SHORTCUTS);
+    }
+  });
+
   it('↺ beside the title gives every key the shortcut it has at first, after a second press', async () => {
     const settings = TestBed.inject(DeskSettings);
     await show('/settings#keyboard');

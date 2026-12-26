@@ -142,8 +142,8 @@ export interface Effect {
   high?: number;
   /**
    * Its layers besides itself (up to 3), each an effect of its own kind on lights of its own, played
-   * with it at its speed times the layer's speedFactor; a layer's number, name, speed, fades, run and
-   * times are its effect's.
+   * with it at its speed times the layer's speedFactor; a layer's number, name, speed, fades, run,
+   * times and begin are its effect's.
    */
   layers?: Effect[];
   /** A layer: how fast it runs as a share of its effect's speed (1 when missing). */

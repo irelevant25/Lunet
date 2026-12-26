@@ -1,10 +1,14 @@
 ; DMX IN receiver (dmxbox 5): 250 kbaud, 8 data bits, 2 stop bits, 8 PIO cycles a bit (the PIO
 ; clock 2 MHz), as the uart_rx example of the Pico SDK.
 ;
-; Every byte goes into the RX FIFO as one word: its 8 bits, LSB first, at bits 23 to 30, and bit 31
-; set when its stop bit was low (a framing error). A break shows as a 0 with that bit set; the
-; state machine then waits until the line is high again, so a long break gives one word only.
-; dmx_in_rx.c hands the words to dmx_in.c, which makes frames of them.
+; Every byte and every break goes into the RX FIFO as one word: what it is in bits 30 and 31 (0 a
+; good byte, 1 a byte whose stop bit was low, 3 a break), and a byte's 8 bits, LSB first, in bits
+; 22 to 29. dmx_in_rx.c hands the words to dmx_in.c, which makes frames of them.
+;
+; A break is measured: the line low for 81 us and more (the standard's shortest is 88 us; a byte
+; keeps it low for 36 us, or 40 when its stop bit went wrong). A 0 with a bad stop bit is no break
+; then, and does not begin a frame with its levels at the wrong channels. The state machine waits
+; for the end of a break, so a long one gives one word only.
 
 .program dmx_rx
 start:
@@ -13,12 +17,21 @@ start:
 bitloop:
     in pins, 1
     jmp x-- bitloop [6] ; 8 cycles a bit
-    jmp pin good_stop   ; the stop bit is high: a good byte
-    set x, 1
-    in x, 1             ; marked: a framing error (a break, or a byte that went wrong)
+    jmp pin good        ; the stop bit is high: a good byte
+    set x, 20           ; low since 76 cycles (38 us): 21 rounds of 4 cycles more make a break
+low:
+    jmp pin broken      ; high again too soon: a byte that went wrong
+    jmp x-- low [2]
+    set x, 3
+    in x, 2             ; marked 3: a break
     push
     wait 1 pin 0        ; the end of the break
     jmp start
-good_stop:
-    in null, 1          ; not marked
+broken:
+    set x, 1
+    in x, 2             ; marked 1: a broken byte
+    push
+    jmp start
+good:
+    in null, 2          ; marked 0: a good byte
     push

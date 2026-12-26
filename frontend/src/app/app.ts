@@ -1,4 +1,4 @@
-import { Component, DestroyRef, inject } from '@angular/core';
+import { Component, DestroyRef, computed, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, take } from 'rxjs';
 import { DeskMidi } from './midi/desk-midi';
@@ -26,6 +26,8 @@ export class App {
   protected readonly keyboard = inject(Keyboard);
   /** Whether the desk program answers: asked every second. */
   protected readonly alive = inject(DeskAlive);
+  /** True on another device than the PC, whose own link may be what is gone. */
+  protected readonly elsewhere = computed(() => this.store.lan()?.local === false);
 
   constructor() {
     // The settings of this browser, read before anything is drawn: the font size among them.

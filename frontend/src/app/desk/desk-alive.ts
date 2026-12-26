@@ -90,7 +90,7 @@ export class DeskAlive {
     this.asking = true;
     try {
       if (!this.connection.online()) {
-        // not connected: the page says that the desk program is not running, or starts again
+        // not connected: the page says that the desk program is not running, or starts again, or cannot be reached (app.html)
         this.lastAnswer = now;
         this.stuck.set(false);
         this.guard.set(null);

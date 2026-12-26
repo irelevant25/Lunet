@@ -28,11 +28,15 @@ void ctrl_quiet_poll(ctrl_t *c, uint32_t now, uint32_t last_word_ms) {
     }
     if (c->went_quiet) return;
     c->went_quiet = true;
-    if (s->quiet == QUIET_PRESET && ctrl_preset_go(c, s->quiet_preset, QUIET_FADE_MS, now) == ST_OK) return;
-    // dark (or a preset that is empty): every channel down, and what Art-Net gave let go
-    static const uint8_t dark[DMX_CHANNELS] = {0};
+    if (s->quiet != QUIET_PRESET || ctrl_preset_go(c, s->quiet_preset, QUIET_FADE_MS, now) != ST_OK) {
+        // dark (or a preset that is empty): every channel down
+        static const uint8_t dark[DMX_CHANNELS] = {0};
+        plat_lock();
+        engine_fade(c->eng, now, 0, DMX_CHANNELS, dark, QUIET_FADE_MS);
+        plat_unlock();
+    }
+    // What Art-Net gave is let go either way: mixed in as the highest, its last look would stay on top.
     plat_lock();
-    engine_fade(c->eng, now, 0, DMX_CHANNELS, dark, QUIET_FADE_MS);
     engine_release_artnet(c->eng);
     plat_unlock();
 }

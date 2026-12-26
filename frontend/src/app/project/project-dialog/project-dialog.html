@@ -207,6 +207,8 @@
 
     @if (error()) {
       <p class="error" role="alert">{{ error() }}</p>
+    } @else if (working(); as what) {
+      <p class="hint" role="status">{{ what }}</p>
     }
 
     <div class="actions">

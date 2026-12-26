@@ -402,19 +402,21 @@ internal sealed record AxisHome(int Coarse, int Fine, int Value)
     }
 
     /// <summary>Puts the axis at its home in "levels" where it is 0, coarse and fine: with a fine channel to the 16-bit value, else to the nearest level.</summary>
-    public void Apply(byte[] levels)
+    /// <returns>True when it was: nothing points the axis, it rests.</returns>
+    public bool Apply(byte[] levels)
     {
         if (levels[Coarse] != 0 || (Fine >= 0 && levels[Fine] != 0))
-            return;
+            return false;
 
         if (Fine >= 0)
         {
             levels[Coarse] = (byte)(Value >> 8);
             levels[Fine] = (byte)(Value & 0xff);
-            return;
+            return true;
         }
 
         levels[Coarse] = (byte)Math.Round(Value / 257.0, MidpointRounding.AwayFromZero);
+        return true;
     }
 }
 

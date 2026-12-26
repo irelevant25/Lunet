@@ -21,7 +21,11 @@
 
 @if (!store.online()) {
   <div class="offline" role="status">
-    @if (alive.restarting()) {
+    @if (elsewhere()) {
+      <!-- a phone cannot tell a weak link from a desk program that stopped: it sends nobody to the PC, where the show may well go on -->
+      <h2>This device does not reach the desk</h2>
+      <p>Its Wi-Fi may be weak, and then the desk plays on without it, or the desk program stopped. This page connects by itself as soon as it can.</p>
+    } @else if (alive.restarting()) {
       <h2>The desk program is starting again</h2>
       <p>This page connects by itself once it is back.</p>
     } @else if (alive.guarded()) {
@@ -34,7 +38,7 @@
   </div>
 }
 
-<!-- connected, but the desk program does not answer: the guard's countdown to its restart -->
+<!-- connected, but the desk program does not answer: on the PC the guard's countdown to its restart -->
 <lm-not-answering />
 
 <!-- Go to cue: the number of a cue from the keyboard, on any view -->

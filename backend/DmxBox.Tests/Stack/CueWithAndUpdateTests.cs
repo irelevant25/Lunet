@@ -60,6 +60,67 @@ public sealed class CueWithAndUpdateTests
     }
 
     [Fact]
+    public void BackPassesAGroupThatHasASkippedCueInside()
+    {
+        int first = _desk.AddStackStep(Cue(1));
+        _desk.AddStackStep(Cue(2));
+        int skipped = _desk.AddStackStep(Cue(3));
+        int fourth = _desk.AddStackStep(Cue(4, with: true));
+        _desk.SetStackStepDisabled(skipped, true);
+        _desk.SetStackLive(true);
+        _desk.Tick();
+        Go();   // cue 2, and cue 4 with it
+        Assert.Equal([0, 255, 0, 255], Lit(1, 2, 3, 4));
+        Assert.Equal(fourth, _desk.GetPlayback().Stack.CurrentId);
+
+        _desk.StackPrevious();   // not to cue 2, which would bring cue 4 straight back
+        _desk.Tick();
+        Assert.Equal(first, _desk.GetPlayback().Stack.CurrentId);
+        Assert.Equal([255, 0, 0, 0], Lit(1, 2, 3, 4));
+    }
+
+    [Fact]
+    public void ATickOnWithIsRefusedWhileTheCueHasAMomentOfASound()
+    {
+        // it dropped the moment without a word, and taking the tick away did not bring it back
+        _desk.AddStackStep(Cue(1));
+        int second = _desk.AddStackStep(Cue(2));
+        _desk.SetStackStepAt(second, new SoundTime(1, 2));
+        DeskException refused = Assert.Throws<DeskException>(() => _desk.UpdateStackStep(second, Cue(2, with: true)));
+        Assert.Contains("comes at a moment of a sound", refused.Message, StringComparison.Ordinal);
+        Assert.Equal(new SoundTime(1, 2), _desk.GetStack().Steps[1].At);
+
+        _desk.SetStackStepAt(second, null);
+        _desk.UpdateStackStep(second, Cue(2, with: true));
+        Assert.True(_desk.GetStack().Steps[1].With);
+    }
+
+    [Fact]
+    public void UpdateLeavesTheFadersThatACueOrAPresetMoved()
+    {
+        _desk.SetStage(EffectRuleTests.Plan(EffectRuleTests.Par(address: 21)));
+        _desk.SetChannel(1, 100);
+        _desk.SaveMemory(1);
+        _desk.SetChannel(1, 0);
+        _desk.AddStackStep(new Step(Step.Memory, 1, 255, Up: 0, Wait: 0, Down: 0));
+        _desk.AddStackStep(new Step(Step.Channel, 5, 200, Up: 0, Wait: 0, Down: 0) { Add = true });
+        _desk.SetStackLive(true);
+        Go();   // channel 5 on top of memory 1
+        _desk.GiveLights([1], ConsolePreset.ColorKind, [21, 22], [255, 255], 0, preset: 4);
+        _desk.Tick();
+        Assert.Throws<DeskException>(() => _desk.UpdateCueMemory());   // nothing of the hand's is up
+
+        _desk.SetChannel(2, 180);
+        Assert.Equal([2], _desk.UpdateCueMemory().Taken.Keys);
+        Assert.Equal([0, 0, 0, 0, 200], _desk.GetState().Channels.Take(5));   // the cue's fader stays up
+        Assert.Equal([255, 255], _desk.GetState().Channels.Skip(20).Take(2));   // and the preset's
+        Assert.Equal([100, 180, 0, 0, 0], _desk.GetMemoryLooks()[1].Take(5).Select(level => (int)level));
+
+        _desk.SetChannel(5, 90);   // moved by hand since: the hand's
+        Assert.Equal([5], _desk.UpdateCueMemory().Taken.Keys);
+    }
+
+    [Fact]
     public void OnlyACueOfTheStackGoesWithTheOneBeforeAndItHasNoMomentOfItsOwn()
     {
         Assert.Throws<DeskException>(() => _desk.AddSequenceStep(3, Cue(1, with: true)));
@@ -96,7 +157,9 @@ public sealed class CueWithAndUpdateTests
         _desk.SetChannel(1, 150);
         _desk.SetChannel(2, 200);
         Assert.Equal([150, 200], Lit(1, 2));
-        Assert.Equal((1, 2), _desk.UpdateCueMemory());
+        (int memory, IReadOnlyDictionary<int, byte> taken) = _desk.UpdateCueMemory();
+        Assert.Equal(1, memory);
+        Assert.Equal(new Dictionary<int, byte> { [1] = 150, [2] = 200 }, taken);
         _desk.Tick();
         Assert.Equal([150, 200], Lit(1, 2));                                         // the stage as it was
         Assert.Equal([0, 0], _desk.GetState().Channels.Take(2));                     // the faders back at zero

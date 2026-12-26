@@ -161,6 +161,11 @@ internal sealed class SelfReplace : ISelfReplace
             foreach (string argument in args.Where(argument => !IsUpdateArgument(argument)))
                 start.ArgumentList.Add(argument);
             start.ArgumentList.Add(FellBackArgument + (Value(args, VersionArgument) ?? ""));
+
+            // The Lunet the update came from may still be ending (its lights fade out for up to 5 s): the one put back
+            // waits for it, or it finds that one's signal, takes itself for a second start and ends: no desk ran then.
+            if (Value(args, WaitForArgument) is { } before)
+                start.ArgumentList.Add(WaitForArgument + before);
             using Process? back = Process.Start(start);
             return 0;
         }
@@ -270,6 +275,7 @@ internal sealed class SelfReplace : ISelfReplace
                         watch.ArgumentList.Add(argument);
                     watch.ArgumentList.Add(OpenPageArgument + "false");
                     watch.ArgumentList.Add(WatchArgument + started.Id);
+                    watch.ArgumentList.Add(WaitForArgument + Environment.ProcessId);   // for the one it may put back
                     watch.ArgumentList.Add(VersionArgument + version);
                     using Process? watcher = Process.Start(watch);
                 }

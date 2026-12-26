@@ -5,7 +5,8 @@
 FreeRouting (https://github.com/freerouting/freerouting, the "freerouting-cli" build) reads the board as a
 Specctra DSN file and writes the tracks back as a SES file. The pours come afterwards: GND on both layers left of
 the isolation gap, GND_ISO on both layers right of it, so every part has a ground plane under it, and vias that join
-each net's two pours (stitching vias).
+each net's two pours (stitching vias). Tracks the box lays by hand (make_board.py's TRACKS and VIAS) are locked:
+FreeRouting gets them as fixed and keeps them.
 """
 import os
 import re
@@ -16,18 +17,11 @@ import pcbnew
 import board as layout
 import box
 import make_board
-from board import mm
+from board import mm, net_named
 
 layout.use(make_board)
 BOARD, WORK = box.BOARD, box.WORK
 W, H, GAP_X1, GAP_X2 = make_board.W, make_board.H, make_board.GAP_X1, make_board.GAP_X2
-
-
-def net_named(board, short):
-    for name, ni in board.GetNetsByName().items():
-        if str(name) == short or str(name).endswith("/" + short):
-            return ni
-    return None
 
 
 def pour(board, netinfo, layer, pts, name, priority=0):
@@ -109,17 +103,24 @@ def stitch(board, netinfo, apart=8.0):
                 yard.Inflate(mm(diameter / 2), pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS, mm(0.005))
                 parts.append(yard)
     texts = silk_texts(board, diameter / 2 + 0.1)
+    kept_whole = []                # areas where no via may be: not even the edge of one
+    for z in board.Zones():
+        if z.GetIsRuleArea() and z.GetDoNotAllowVias():
+            area = pcbnew.SHAPE_POLY_SET(z.Outline())
+            area.Inflate(mm(diameter / 2 + 0.05), pcbnew.CORNER_STRATEGY_ROUND_ALL_CORNERS, mm(0.005))
+            kept_whole.append(area)
     taken = [t.GetPosition() for t in board.GetTracks() if t.GetClass() == "PCB_VIA" and t.GetNetCode() == code]
     added = 0
     step = 0.5
     for j in range(int(H / step)):
         for i in range(int(W / step)):
             p = pcbnew.VECTOR2I(mm(i * step), mm(j * step))
-            if not all(room.Contains(p) for room in inside) or any(yard.Contains(p) for yard in parts):
+            # the quick questions first: looking into the pours' outlines takes long
+            if any((p - q).EuclideanNorm() < mm(apart) for q in taken) or any(box.Contains(p) for box in texts):
                 continue
-            if any(box.Contains(p) for box in texts):
+            if any(area.Contains(p) for area in kept_whole) or any(yard.Contains(p) for yard in parts):
                 continue
-            if any((p - q).EuclideanNorm() < mm(apart) for q in taken):
+            if not all(room.Contains(p) for room in inside):
                 continue
             v = pcbnew.PCB_VIA(board)
             v.SetPosition(p)
@@ -133,18 +134,19 @@ def stitch(board, netinfo, apart=8.0):
 
 
 def too_close(board, item):
-    """Whether a track comes nearer to another net's track, via or pad than the clearance of the two."""
-    layer = item.GetLayer()
-    shape = item.GetEffectiveShape(layer)
+    """Whether a track or a via comes nearer to another net's track, via or pad than the clearance of the two."""
     box = item.GetBoundingBox()
     box.Inflate(mm(1))
-    others = [t for t in board.GetTracks() if t.IsOnLayer(layer)]
-    others += [p for fp in board.GetFootprints() for p in fp.Pads() if p.IsOnLayer(layer)]
-    for o in others:
-        if o.GetNetCode() == item.GetNetCode() or not box.Intersects(o.GetBoundingBox()):
+    others = [t for t in board.GetTracks()] + [p for fp in board.GetFootprints() for p in fp.Pads()]
+    others = [o for o in others if o.GetNetCode() != item.GetNetCode() and box.Intersects(o.GetBoundingBox())]
+    for layer in (pcbnew.F_Cu, pcbnew.B_Cu):
+        if not item.IsOnLayer(layer):
             continue
-        if shape.Collide(o.GetEffectiveShape(layer), max(item.GetOwnClearance(layer), o.GetOwnClearance(layer))):
-            return True
+        shape = item.GetEffectiveShape(layer)
+        for o in others:
+            if o.IsOnLayer(layer) and shape.Collide(o.GetEffectiveShape(layer),
+                                                    max(item.GetOwnClearance(layer), o.GetOwnClearance(layer))):
+                return True
     return False
 
 
@@ -178,15 +180,16 @@ def vias_to_the_rules(board):
 
 
 # The router keeps this much (in µm) more from other nets than the rules ask: it sees a round or custom pad as a
-# polygon a hair inside the real shape (the RP2040-Plus's ground pads), and its track then passes 0.002 mm too near
-ROUTER_MARGIN = 10
+# polygon a hair inside the real shape (the RP2040-Plus's ground pads), and its track then passes 0.002 mm too near.
+# Given the same board it finds the same tracks again, faults and all, so each further attempt asks for MARGIN_STEP
+# more, and it has to look for others
+ROUTER_MARGIN, MARGIN_STEP = 10, 3
 
 
-def with_margin(dsn):
-    """Adds ROUTER_MARGIN to every clearance of the DSN file (not to the SMD-to-SMD one, which KiCad sets apart)."""
-    with open(dsn, encoding="utf-8") as f:
-        text = f.read()
-    text = re.sub(r"\(clearance ([\d.]+)\)", lambda m: f"(clearance {float(m.group(1)) + ROUTER_MARGIN:g})", text)
+def with_margin(dsn, text, margin):
+    """Writes the DSN file from its TEXT with MARGIN (µm) added to every clearance (not to the SMD-to-SMD one, which
+    KiCad sets apart)."""
+    text = re.sub(r"\(clearance ([\d.]+)\)", lambda m: f"(clearance {float(m.group(1)) + margin:g})", text)
     with open(dsn, "w", encoding="utf-8") as f:
         f.write(text)
 
@@ -196,8 +199,8 @@ _removed = []
 
 
 def unrouted(board):
-    """The board without tracks, vias and pours, with the free vias in the exposed pads made anew: a routed board's
-    have lost their "free" mark, and the router would move them."""
+    """The board without tracks, vias and pours, but for the box's own tracks laid by hand, and with the free vias in
+    the exposed pads made anew: a routed board's have lost their "free" mark, and the router would move them."""
     for t in list(board.GetTracks()):
         board.Remove(t)
         _removed.append(t)
@@ -206,6 +209,7 @@ def unrouted(board):
             board.Remove(z)
             _removed.append(z)
     layout.add_ep_vias(board, net_named(board, "GND"))
+    layout.lay_by_hand(board)
     return board
 
 
@@ -216,11 +220,13 @@ def main(cli, passes="60"):
     if not pcbnew.ExportSpecctraDSN(unrouted(pcbnew.LoadBoard(BOARD)), dsn):
         print("DSN export failed")
         return 1
-    with_margin(dsn)
-    # FreeRouting does not finish the same way every time: try again when a connection is left open, a track
-    # came out narrower than the rules allow and cannot be widened, or a track passes another net a hair too near
-    # (FreeRouting rounds its clearances a little differently from KiCad's rules)
+    with open(dsn, encoding="utf-8") as f:
+        text = f.read()
+    # Again, with a hair more clearance each time, when a connection is left open, a track came out narrower than the
+    # rules allow and cannot be widened, or a track passes another net too near (FreeRouting rounds its clearances a
+    # little differently from KiCad's rules)
     for attempt in range(1, 9):
+        with_margin(dsn, text, ROUTER_MARGIN + MARGIN_STEP * (attempt - 1))
         if os.path.exists(ses):
             os.remove(ses)
         r = subprocess.run([cli, "-de", dsn, "-do", ses, "-mp", passes], capture_output=True, text=True)
@@ -238,14 +244,14 @@ def main(cli, passes="60"):
         if narrow:
             print(f"   {narrow} track(s) under 0.15 mm, too close to others to be widened: once more")
             continue
-        near = sum(1 for t in board.GetTracks() if t.GetClass() == "PCB_TRACK" and too_close(board, t))
+        vias_to_the_rules(board)            # before the look at the clearances: a via may grow by it
+        near = sum(1 for t in board.GetTracks() if too_close(board, t))
         if near == 0:
             break
-        print(f"   {near} track(s) nearer to another net than the rules allow: once more")
+        print(f"   {near} track(s) or via(s) nearer to another net than the rules allow: once more")
     else:
         print("no routing within the rules in eight attempts: nothing saved")
         return 1
-    vias_to_the_rules(board)
     print("stitching vias between the pours:", add_pours(board))
     pcbnew.SaveBoard(BOARD, board)
     print("routed and saved", BOARD)

@@ -156,11 +156,14 @@ internal static partial class UsittAscii
         return int.TryParse(field, NumberStyles.None, CultureInfo.InvariantCulture, out number);
     }
 
-    // A cue or group number: "12", "12.5", and the more digits after the dot that some consoles allow.
+    // A cue or group number: "12", "12.5", and the more digits after the dot that some consoles allow. One past what any
+    // console counts to is no number: its line is told as unread, not taken for a memory the desk could never have.
     private static bool TryNumber(string field, out decimal number)
     {
-        return decimal.TryParse(field, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out number);
+        return decimal.TryParse(field, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out number) && number <= MaxNumber;
     }
+
+    private const decimal MaxNumber = 9_999_999;
 
     // ETC writes the letters of a label that are not ASCII as "&#8647;", with the decimal number
     // of the character.

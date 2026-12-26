@@ -12,10 +12,11 @@
 #define BOX_CHAIN  1            // a USB hub with an OUT socket for the next box
 #define BOX_DMX_IN 1            // a DMX input: a console's levels for the desk
 
-// The module sits behind the hub chip of the board, on a short USB-C cable. A hub
-// port may give a device 100 mA when the hub takes its own power from the cable;
-// asking for more, the computer would refuse the box. What the board really draws
-// (hub, module, DMX side) is the hub's business, see BOM.md.
+// The module sits behind the hub chip of the board, on a short USB-C cable. 100 mA
+// is what every hub port may give a device, whatever the hub says of its own power
+// (box 5's says it has its own, R48); asking for more, the computer could refuse the
+// box behind another hub. What the board really draws (hub, module, DMX side) is the
+// hub's business, see BOM.md.
 #define USB_MAX_POWER_MA 100
 
 // ---------------------------------------------------------------- pins

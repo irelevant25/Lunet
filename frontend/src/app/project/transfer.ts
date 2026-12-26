@@ -255,7 +255,7 @@ export function readImportFile(fileName: string, text: string): ImportSource {
     const earlier = objectOrNull(content['settings']);
     return {
       name: named,
-      project: text,
+      project: JSON.stringify(content), // without the file's spaces and line ends, most of a large one
       whole: true,
       projectParts: projectPartsIn(content),
       stage: null,

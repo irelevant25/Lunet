@@ -5,7 +5,7 @@ import { DeskStore } from '../desk/desk-store';
 import { EMPTY_STAGE, StagePlan } from '../desk/desk-types';
 import { Keyboard } from '../desk/keyboard';
 import { DeskMidi } from '../midi/desk-midi';
-import { deskPageHelpers, FakeConnection, LIVE, MIDI, startDeskPage } from '../testing/desk-page.testing';
+import { deskPageHelpers, FakeConnection, LIVE, MIDI, NOT_LIVE, startDeskPage } from '../testing/desk-page.testing';
 import type { Effect } from '../effects/effects';
 import type { SoundInputView } from '../sounds/sound-to-light';
 import { CLOCK_HOLD_MS } from './console-clock/console-clock';
@@ -77,6 +77,14 @@ describe('the desk page: the Console view', () => {
     expect(button('Edit the console').getAttribute('aria-pressed')).toBe('false');
     expect(button('Edit the console').disabled).toBe(true);
     expect(page.querySelector('lm-console-view .editing')).toBeNull(); // the controls take the pointer again
+
+    // the scene is over and the stack off: Edit stays off until it is pressed, and the controls play
+    await stackStands(NOT_LIVE);
+    expect(button('Edit the console').disabled).toBe(false);
+    expect(button('Edit the console').getAttribute('aria-pressed')).toBe('false');
+    expect(page.querySelector('lm-console-view .editing')).toBeNull();
+    await press(button('Edit the console'));
+    expect(button('Edit the console').getAttribute('aria-pressed')).toBe('true');
   });
 
   it('says how to begin, and Edit with + Page and a kind under Add lays out the first page', async () => {
@@ -216,6 +224,17 @@ describe('the desk page: the Console view', () => {
     expect(store.channels()[6]).toBe(255);
     await hold(key(1), false);
     expect(store.channels()[6]).toBe(0);
+    // the desk hears with it where the fader goes back, for a page that goes away with the finger down; then it is let go
+    expect(
+      connection.calls
+        .filter((call) => ['HoldFlash', 'SetChannel', 'LetFlashGo'].includes(call.method))
+        .map((call) => [call.method, ...call.args]),
+    ).toEqual([
+      ['SetChannel', 7, 255],
+      ['HoldFlash', 1, [{ kind: 'channel', number: 7, held: 255, before: 0 }]],
+      ['SetChannel', 7, 0],
+      ['LetFlashGo', 1],
+    ]);
 
     const keyboard = TestBed.inject(Keyboard);
     keyboard.midiKey('console.1', true);
@@ -910,6 +929,57 @@ describe('the desk page: the Console view', () => {
     expect(clock.classList).not.toContain('running');
     expect(clock.classList).not.toContain('paused');
     expect(textOf('lm-console-clock .digits')).toBe('00:20:00');
+  });
+
+  it('a shortcut works nothing of the console that was clicked last: GO by the space bar no clock, no Sound to light and no light, Next by an arrow no knob and no pad', async () => {
+    const settings = TestBed.inject(DeskSettings);
+    settings.setShortcuts({ 'stack.play': 'Space', 'stack.next': 'ArrowUp' });
+    connection.stagePlan = {
+      ...EMPTY_STAGE,
+      lights: [
+        { id: 1, name: 'Spot', address: 101, channels: 'PTD', color: null, places: [{ x: 2, y: 2, angle: 0, shape: 'round', width: 1, depth: 1 }] },
+      ],
+    };
+    connection.emit('StageChanged', connection.stagePlan);
+    await consoleWith(
+      control('clock', 1, 1, 1, 4, 2, { show: 'since' }),
+      control('music', 2, 5, 1, 4, 2),
+      control('stage', 3, 1, 3, 8, 6),
+      control('knob', 4, 9, 1, 2, 2, { targets: [target('channel', 7)] }),
+      control('pad', 5, 11, 1, 3, 3, { targets: [target('fixture', 1)] }),
+    );
+    await show('/console');
+    await stackStands(LIVE);
+    const type = async (selector: string, code: string, key: string) => {
+      const element = page.querySelector(selector)!;
+      for (const kind of ['keydown', 'keyup'])
+        element.dispatchEvent(new KeyboardEvent(kind, { code, key, bubbles: true, cancelable: true }));
+      await fixture.whenStable();
+    };
+    const done = () => connection.methods().filter((method) => method !== 'StackPlay' && method !== 'StackNext');
+    const before = done().length;
+
+    for (const clicked of ['lm-console-clock', 'lm-console-music', 'lm-console-stage [data-light="1"]']) await type(clicked, 'Space', ' ');
+    for (const moved of ['lm-console-knob', 'lm-console-pad']) await type(moved, 'ArrowUp', 'ArrowUp');
+    expect(connection.methods().filter((method) => method === 'StackPlay').length).toBe(3);
+    expect(connection.methods().filter((method) => method === 'StackNext').length).toBe(2);
+    expect(done().slice(before)).toEqual([]);
+    expect(store.consoleChosen()).toEqual([]);
+    expect(store.channels()[6]).toBe(0);
+
+    // without the shortcuts these keys work them, as ever
+    settings.setShortcuts({ 'stack.play': '' });
+    await type('lm-console-clock', 'Space', ' ');
+    expect(connection.last('PressConsoleClock')).toEqual([1]);
+    await type('lm-console-music', 'Space', ' ');
+    expect(connection.methods()).toContain('SetSoundInput');
+    await type('lm-console-stage [data-light="1"]', 'Space', ' ');
+    expect(store.consoleChosen()).toEqual([1]);
+    await type('lm-console-knob', 'ArrowUp', 'ArrowUp');
+    expect(store.channels()[6]).toBe(1);
+    const tilt = store.channels()[101];
+    await type('lm-console-pad', 'ArrowDown', 'ArrowDown');
+    expect(store.channels()[101]).not.toBe(tilt);
   });
 
   it('a clock whose click is switched off takes no click, one whose hold is off no hold, and its settings say so', async () => {

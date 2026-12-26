@@ -24,7 +24,7 @@ public sealed class HubTests
     [
         "channels", "memoryLevels", "memoryStored", "master", "blackout", "channelNotes", "memoryNotes", "independents",
         "memorySequence", "memoryIndependents", "bpm", "rateOn", "solo", "channelClaims", "memoryClaims", "universes",
-        "effectIndependents", "soundIndependents", "effects", "sounds", "soundDecibels", "soundMute", "pulseOn", "pulseLevel", "pulseInput", "liveEffects", "givenPresets",
+        "projectNumber", "effectIndependents", "soundIndependents", "effects", "sounds", "soundDecibels", "soundMute", "pulseOn", "pulseLevel", "pulseInput", "liveEffects", "givenPresets",
     ];
 
     [Fact]
@@ -192,11 +192,15 @@ public sealed class HubTests
             JsonElement desk = await NextDeskAsync(client);
             Assert.Equal(0, desk.GetProperty("channels")[0].GetInt32());
             Assert.True(desk.GetProperty("memoryStored")[1].GetBoolean());
+            await NextAsync(client, "PlaybackChanged");   // the sequences and the stack stopped with it
         }
 
         await ui.InvokeAsync("LoadMemory", 2);
         foreach (HubClient client in both)
+        {
             Assert.Equal(9, (await NextDeskAsync(client)).GetProperty("channels")[0].GetInt32());
+            await NextAsync(client, "PlaybackChanged");
+        }
 
         await ui.InvokeAsync("CopyMemory", 2, 3);
         foreach (HubClient client in both)
@@ -226,6 +230,68 @@ public sealed class HubTests
         Assert.True(Flags(desk.GetProperty("memoryStored"))[127]);
         Assert.Equal(33, desk.GetProperty("master").GetInt32());
         Assert.False(desk.GetProperty("blackout").GetBoolean());
+    }
+
+    [Fact]
+    public async Task ThePagesHearWhatElseChangedWithTheDeskAndAskOnlyForThat()
+    {
+        // Every Clear and every Go to cue made each page ask for all looks, the plan, the effects and the sounds again:
+        // close to a megabyte in a show of 200 looks on four universes.
+        await using TestServer server = await TestServer.StartAsync();
+        await using HubClient ui = await server.ConnectAsync();
+        await ui.InvokeAsync("SetChannel", 2, 200);
+
+        await ui.InvokeAsync("SaveMemory", 5);
+        Assert.Equal("""{"memories":[5],"sequences":true}""", await ChangedAsync());
+        JsonElement looks = await ui.InvokeAsync("GetMemoriesOf", new[] { 5, 6 });
+        Assert.Equal("5", Assert.Single(looks.EnumerateObject()).Name);   // 6 holds nothing
+        Assert.Equal(200, looks.GetProperty("5")[1].GetInt32());
+
+        await ui.InvokeAsync("CopyMemory", 5, 7);
+        Assert.Equal("""{"memories":[7],"sequences":true}""", await ChangedAsync());
+
+        const string nothing = """{"memories":[],"sequences":false}""";
+        await ui.InvokeAsync("Clear");
+        Assert.Equal(nothing, await ChangedAsync());
+        Assert.Equal("PlaybackChanged", (await ui.NextMessageAsync()).Name);   // where sequences and stack stand comes with it
+        await ui.InvokeAsync("PutBackCleared");
+        Assert.Equal(nothing, await ChangedAsync());
+        int cue = (await ui.InvokeAsync("AddStackStep", new { target = "memory", number = 5, value = 255, up = 1, wait = 0, down = 1 })).GetInt32();
+        await ui.InvokeAsync("StackGoTo", cue);
+        Assert.Equal(nothing, await ChangedAsync());
+
+        await ui.InvokeAsync("SetStackLive", false);
+        Assert.Equal(nothing, await ChangedAsync());
+        await ui.InvokeAsync("SetUniverses", 2);
+        Assert.Equal("null", await ChangedAsync());   // everything may be another one
+
+        async Task<string> ChangedAsync()
+        {
+            HubMessage message = await ui.NextMessageAsync();
+            while (message.Name != "DeskChanged")
+                message = await ui.NextMessageAsync();
+            return message.Arguments[1].GetRawText();
+        }
+    }
+
+    [Fact]
+    public async Task AFlashOfAPageThatGoesAwayGoesBackAndTheOthersHearOfIt()
+    {
+        // A tablet that lost its Wi-Fi with a finger on a flash button left the memory at full.
+        await using TestServer server = await TestServer.StartAsync();
+        HubClient tablet = await server.ConnectAsync();   // goes away during the test, see below
+        await using HubClient other = await server.ConnectAsync();
+        await tablet.InvokeAsync("SetMemoryLevel", 3, 80);
+        await tablet.InvokeAsync("HoldFlash", 7, new[] { new { kind = "memory", number = 3, held = 255, before = 80 } });
+        await tablet.InvokeAsync("SetMemoryLevel", 3, 255);
+        await tablet.InvokeAsync("HoldFlash", 8, new[] { new { kind = "memory", number = 4, held = 255, before = 0 } });
+        await tablet.InvokeAsync("LetFlashGo", 8);
+        await AssertNextAsync(other, "MemoryLevelChanged", "[3,80]");
+        await AssertNextAsync(other, "MemoryLevelChanged", "[3,255]");
+
+        await tablet.DisposeAsync();
+
+        await AssertNextAsync(other, "MemoryLevelChanged", "[3,80]");
     }
 
     [Fact]
@@ -459,6 +525,7 @@ public sealed class HubTests
 
         await ui.InvokeAsync("Clear");
         Assert.Equal(200, (await NextDeskAsync(ui)).GetProperty("independents")[0].GetInt32());
+        await NextAsync(ui, "PlaybackChanged");
 
         await ui.AskAsync("LoadProject", "show");
         Assert.Equal(100, (await NextDeskAsync(ui)).GetProperty("independents")[0].GetInt32());
@@ -861,12 +928,12 @@ public sealed class HubTests
         await using HubClient other = await server.ConnectAsync();
 
         Assert.Equal("", (await ui.InvokeAsync("GetNotes")).GetString());
-        await ui.InvokeAsync("SetNotes", "<b>Doors</b>");
+        await ui.InvokeAsync("SetNotes", "<b>Doors</b>", 0);
         Assert.Equal("<b>Doors</b>", Assert.Single((await NextAsync(other, "NotesChanged")).Arguments).GetString());
         await AssertNextAsync(other, "ProjectChanged", """[{"name":"Untitled","path":null,"unsaved":true}]""");
 
         // Typing on, the notes go again: the same step of the history.
-        await ui.InvokeAsync("SetNotes", "<b>Doors at 7</b>");
+        await ui.InvokeAsync("SetNotes", "<b>Doors at 7</b>", 0);
         Assert.Equal("""{"undo":"the notes","redo":null}""", (await ui.InvokeAsync("GetHistory")).GetRawText());
 
         // They go into the file and come back with it; undo brings back those from before.
@@ -874,6 +941,12 @@ public sealed class HubTests
         await ui.InvokeAsync("Undo");
         Assert.Equal("", (await ui.InvokeAsync("GetNotes")).GetString());
         await ui.AskAsync("LoadProject", "show");
+        Assert.Equal("<b>Doors at 7</b>", (await ui.InvokeAsync("GetNotes")).GetString());
+
+        // The project opened has a number of its own: notes on their way for the one before do not go into it.
+        Assert.Equal(1, (await ui.InvokeAsync("Hello")).GetProperty("desk").GetProperty("projectNumber").GetInt32());
+        var refused = await Assert.ThrowsAsync<HubCallException>(() => other.InvokeAsync("SetNotes", "<b>Of the show before</b>", 0));
+        Assert.Contains("Another project was opened meanwhile", refused.Message, StringComparison.Ordinal);
         Assert.Equal("<b>Doors at 7</b>", (await ui.InvokeAsync("GetNotes")).GetString());
     }
 
@@ -885,7 +958,7 @@ public sealed class HubTests
 
         await ui.InvokeAsync("SetChannel", 3, 200);
         await ui.InvokeAsync("SaveMemory", 1);
-        await ui.InvokeAsync("SetNotes", "Cue 1 at the bell");
+        await ui.InvokeAsync("SetNotes", "Cue 1 at the bell", 0);
         await ui.AskAsync("SaveProject", "Evening");
 
         // Export hands the project over as its file says it (the files of its parts in its ZIP, joined), and changes nothing.
@@ -1372,7 +1445,7 @@ public sealed class HubTests
     private static async Task<JsonElement> NextDeskAsync(HubClient ui)
     {
         HubMessage message = await NextAsync(ui, "DeskChanged");
-        return Assert.Single(message.Arguments);
+        return message.Arguments[0];
     }
 
     // SignalR puts a sentence of its own in front of the message. The UI cuts it off after "HubException: ".

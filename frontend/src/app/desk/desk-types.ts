@@ -64,6 +64,8 @@ export function pageStart(number: number, perPage: number): number {
 export interface DeskState {
   /** How many universes the project has, 1 to 8: the lists of the channels hold 512 for each. Missing from an older desk program: 1. */
   universes?: number;
+  /** Which project is open, as a number: one more with every project that is opened. Notes go back with it. */
+  projectNumber?: number;
   /** Level of each channel fader, 0 to 255. */
   channels: number[];
   /** Level of each memory fader, 0 to 255. */
@@ -769,6 +771,10 @@ export function lanAddressInUse(lan: LanAccess): string | null {
 export interface HistoryState {
   undo: string | null;
   redo: string | null;
+  /** True when undo works while the stack is live too: the change was made while it was. */
+  undoLive?: boolean;
+  /** True when redo works while the stack is live too. */
+  redoLive?: boolean;
 }
 
 /** Nothing to undo, nothing to redo. */
@@ -956,10 +962,14 @@ export interface ImportAnswer {
 }
 
 /**
- * The largest show file the page sends to import. It goes to the backend in one message, and
- * the backend takes messages of up to 10 MB (Program.MaxMessageBytes): room for the file in JSON.
+ * The most text of a project (or of another console's show) the page sends to import. It goes to the desk program in
+ * one message, which may have 32 MB (Program.MaxMessageBytes): room for the text in JSON, where each of its quotes
+ * takes two characters. A project of 512 full looks on 16 universes has about 13 MB, written without spaces.
  */
-export const IMPORT_LIMIT_BYTES = 8 * 1024 * 1024;
+export const IMPORT_LIMIT_BYTES = 16 * 1024 * 1024;
+
+/** The largest project file the page reads: with the spaces and line ends of a saved file it is several times its text. */
+export const PROJECT_FILE_LIMIT_BYTES = 96 * 1024 * 1024;
 
 /** What the backend answers when the page connects. */
 export interface Welcome {

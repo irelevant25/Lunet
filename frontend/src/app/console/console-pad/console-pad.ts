@@ -75,7 +75,8 @@ export class ConsolePad {
     const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[
       event.key
     ];
-    if (this.editing() || !position || !step) return;
+    // a shortcut's press moves nothing
+    if (this.editing() || event.defaultPrevented || !position || !step) return;
     event.preventDefault();
     this.move(position.x + step[0] * KEY_STEP, position.y + step[1] * KEY_STEP);
   }

@@ -17,7 +17,7 @@ public sealed class ShowStateFieldsTests
         "_pulseLevel", "_claims", "_channelClaims", "_memoryClaims", "_sequenceStarts", "_sequenceSeeds", "_soundStepsSeen",
         "_sequencePauses", "_sequenceCuts", "_sequenceLearn", "_effectStarts", "_runs", "_soundStarts", "_soundRuns", "_live",
         "_currentId", "_on", "_phase", "_phaseEnd", "_paused", "_pausedAt", "_moves", "_crossfade", "_clocks", "_beatsLit",
-        "_liveRuns", "_gifts", "_fades",
+        "_liveRuns", "_gifts", "_fades", "_movedByShow",
     ];
 
     private const string Project = "the project: opened from its file or the autosave";
@@ -42,11 +42,12 @@ public sealed class ShowStateFieldsTests
         ["_parked"] = "a start option of the PC, put in at the start",
         ["_roles"] = Worked, ["_rigs"] = Worked, ["_lightLooks"] = Worked, ["_partsHeld"] = Worked, ["_partsHeldOf"] = Worked,
         ["_lookCopies"] = Worked, ["_moments"] = Worked,
-        ["_projectChanges"] = ForPages, ["_presetHolds"] = ForPages, ["_outputChanges"] = ForPages, ["_outputMoving"] = ForPages, ["_stackChanges"] = ForPages,
+        ["_projectChanges"] = ForPages, ["_projectNumber"] = ForPages, ["_presetHolds"] = ForPages, ["_liveEnds"] = ForPages, ["_outputChanges"] = ForPages, ["_outputMoving"] = ForPages, ["_stackChanges"] = ForPages,
         ["_moved"] = ForPages, ["_movedAt"] = ForPages, ["_frame"] = ForPages, ["_frameAt"] = ForPages, ["_frameChanges"] = ForPages,
         ["_consoleEdits"] = ForPages, ["_consoleRevision"] = ForPages, ["_stageEdits"] = ForPages, ["_stageRevision"] = ForPages,
         ["_lock"] = Program, ["_hearing"] = Program, ["_time"] = Program, ["_born"] = Program, ["_player"] = Program,
         ["_glides"] = Passing + ": heads gliding end where they go",
+        ["_pointingLetGo"] = Passing + ": heads gliding out of a cue that a release takes down end where they go",
         ["_blackoutAt"] = Passing + ": Black out on its way comes back where it goes",
         ["_blackoutFrom"] = Passing + ": Black out on its way comes back where it goes",
         ["_comeBackStart"] = Passing + ": the light coming back in after a restart",
@@ -58,6 +59,7 @@ public sealed class ShowStateFieldsTests
         ["_beforeClear"] = Passing + ": Put it back, for ten seconds after Clear",
         ["_clearedAt"] = Passing + ": Put it back, for ten seconds after Clear",
         ["_soloHolds"] = "held by a hand on a page: let go with the page",
+        ["_flashes"] = "held by a hand on a page: let go with the page",
         ["_soloReturns"] = "held by a hand on a page: let go with the page",
         ["_heard"] = "heard anew: where the sounds are",
         ["_heardSounds"] = "heard anew: where the sounds are",

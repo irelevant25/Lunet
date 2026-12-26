@@ -168,9 +168,10 @@ internal sealed class SoundStore
     /// <param name="content">The file's content; it is read to its end.</param>
     /// <param name="fileName">The name of the file, like "thunder.mp3".</param>
     /// <param name="cancel">Stops the reading.</param>
+    /// <param name="only">The sums of the files that are looked for (as a project names them): any other is refused; null for any file.</param>
     /// <returns>The file as the store keeps it.</returns>
     /// <exception cref="DeskException">It is too big, its name or kind cannot be used, or it cannot be played.</exception>
-    public async Task<SoundFileInfo> AddAsync(Stream content, string? fileName, CancellationToken cancel)
+    public async Task<SoundFileInfo> AddAsync(Stream content, string? fileName, CancellationToken cancel, IReadOnlySet<string>? only = null)
     {
         Interlocked.Increment(ref _taken);
         string name = CheckedFileName(fileName, "The sound");
@@ -190,6 +191,8 @@ internal sealed class SoundStore
                     throw new DeskException($"\"{name}\" is empty.");
 
                 hash = Convert.ToHexStringLower(sha.GetHashAndReset())[..32];
+                if (only?.Contains(hash) == false)
+                    throw new DeskException($"\"{name}\" is not the file the project names: it was damaged on its way.");
             }
 
             // A kept file of this hash is used, unless it is not whole any more (cut short, damaged on the disk): then this

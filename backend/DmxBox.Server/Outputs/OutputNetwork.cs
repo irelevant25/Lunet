@@ -212,7 +212,7 @@ internal sealed class OutputNetwork : BackgroundService
     public NetworkChoice[] Networks()
     {
         return [.. _pc.Networks
-            .Where(network => !BoxNetwork.IsBoxCable(network.Address))
+            .Where(network => !BoxNetwork.IsBoxCable(network))
             .Select(network => new NetworkChoice(network.Network, network.Address.ToString(), network.Adapter, network.Router))];
     }
 

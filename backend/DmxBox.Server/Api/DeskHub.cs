@@ -147,6 +147,10 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
         // A page on the PC that pressed the keys of the MIDI controllers hands that to the one used before it.
         _midi.Leave(Context.ConnectionId);
 
+        // What a button of its console held at full for a flash goes back, as the page would have put it.
+        foreach (FlashReturn back in _desk.DropFlashes(Context.ConnectionId))
+            await PutFlashBackAsync(back);
+
         // Keys it held for a solo are let go with it: no solo stays on by itself, and the faders of the memories it held go
         // back to where they stood.
         if (_desk.DropSolo(Context.ConnectionId, out (int Memory, int Level)[] restored))
@@ -174,6 +178,49 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
         return _desk.HoldSolo(Context.ConnectionId, up, target, number, held)
             ? Clients.All.SoloChanged(_desk.Solo)
             : Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// A flash button of the console went down on a UI, which now puts what it plays at full: where each of those faders
+    /// goes back, for the case that the UI goes away with the finger still down (a tablet out of the Wi-Fi's reach).
+    /// </summary>
+    /// <param name="button">The button's id.</param>
+    /// <param name="back">The faders it holds up: where the flash puts each, and where it stood.</param>
+    public void HoldFlash(int button, FlashReturn[] back)
+    {
+        _desk.HoldFlash(Context.ConnectionId, button, back);
+    }
+
+    /// <summary>The flash button came up again; the UI has put its faders back.</summary>
+    /// <param name="button">The button's id.</param>
+    public void LetFlashGo(int button)
+    {
+        _desk.LetFlashGo(Context.ConnectionId, button);
+    }
+
+    // Puts one fader back that a flash of a UI that went away held up, and the other UIs hear of it. One that another
+    // hand moved since stays where that hand put it, and one that is gone (an effect deleted) is passed over.
+    private async Task PutFlashBackAsync(FlashReturn back)
+    {
+        if (!_desk.StillFlashed(back))
+            return;
+
+        int level = (int)Math.Round(back.Before);
+        switch (back.Kind)
+        {
+            case FlashReturn.Channel:
+                await SetChannel(back.Number, level);
+                break;
+            case FlashReturn.Memory:
+                await SetMemoryLevel(back.Number, level);
+                break;
+            case FlashReturn.Effect:
+                await SetEffectControl(back.Number, "level", back.Before);
+                break;
+            default:
+                await SetSoundControl(back.Number, "level", back.Before);
+                break;
+        }
     }
 
     /// <summary>The first call of a UI: everything it needs to draw itself.</summary>
@@ -295,7 +342,7 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     public Task Clear()
     {
         _desk.Clear();
-        return TellDeskAsync();
+        return TellFadersAsync();
     }
 
     /// <summary>
@@ -308,7 +355,7 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
         if (!_desk.PutBackCleared())
             return false;
 
-        await TellDeskAsync();
+        await TellFadersAsync();
         return true;
     }
 
@@ -319,7 +366,7 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
         using (_history.Change($"storing memory {memory}"))
             _desk.SaveMemory(memory);
 
-        return TellDeskAsync();
+        return TellDeskAsync(DeskParts.Memory(memory));
     }
 
     /// <summary>Sets the channel faders to the look of a memory.</summary>
@@ -327,7 +374,7 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     public Task LoadMemory(int memory)
     {
         _desk.LoadMemory(memory);
-        return TellDeskAsync();
+        return TellFadersAsync();
     }
 
     /// <summary>Copies the look of one memory to another.</summary>
@@ -338,7 +385,7 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
         using (_history.Change($"copying memory {from} to {to}"))
             _desk.CopyMemory(from, to);
 
-        return TellDeskAsync();
+        return TellDeskAsync(DeskParts.Memory(to));
     }
 
     /// <summary>Empties a memory.</summary>
@@ -348,7 +395,7 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
         using (_history.Change($"emptying memory {memory}"))
             _desk.DeleteMemory(memory);
 
-        return TellDeskAsync();
+        return TellDeskAsync(DeskParts.Memory(memory));
     }
 
     /// <summary>
@@ -408,13 +455,21 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     }
 
     /// <summary>
-    /// What every stored memory holds. A UI asks after "Hello" and again after every
-    /// <see cref="IDeskClient.DeskChanged"/>, because that is when a look may have changed.
+    /// What every stored memory holds. A UI asks after "Hello", and again after a
+    /// <see cref="IDeskClient.DeskChanged"/> that says that any look may be another one.
     /// </summary>
     /// <returns>For each stored memory, by its number: 512 levels, channel 1 first.</returns>
     public Dictionary<int, int[]> GetMemories()
     {
         return _desk.GetMemoryLooks();
+    }
+
+    /// <summary>What some memories hold: a UI asks when it heard that only these changed.</summary>
+    /// <param name="memories">Their numbers.</param>
+    /// <returns>As <see cref="GetMemories"/>, of these alone; one that holds nothing is left out.</returns>
+    public Dictionary<int, int[]> GetMemoriesOf(int[] memories)
+    {
+        return _desk.GetMemoryLooks(memories);
     }
 
     // True when the UI that calls runs on this PC; otherwise a refusal with the message.
@@ -425,15 +480,27 @@ internal sealed partial class DeskHub : Hub<IDeskClient>
     }
 
     // After a change that is more than one fader or one note: every UI gets the whole desk
-    // again, also the UI that asked. A changed memory changes the project too. The project may
-    // have other universes, other boxes or other outputs now (undo, load, import): they follow,
-    // and the UIs hear of it if that changes what they play.
-    private async Task TellDeskAsync()
+    // again, also the UI that asked. A changed memory changes the project too. Without what
+    // changed, all of the project may be another one (undo, load, import): other universes, other
+    // boxes or other outputs too, which follow, and the UIs hear of it if that changes what they play.
+    private async Task TellDeskAsync(DeskParts? changed = null)
     {
-        _boxes.Refresh();
-        _outputs.Refresh();
-        _inputs.Refresh();
-        await Clients.All.DeskChanged(_desk.GetState());
+        if (changed is null)
+        {
+            _boxes.Refresh();
+            _outputs.Refresh();
+            _inputs.Refresh();
+        }
+
+        await Clients.All.DeskChanged(_desk.GetState(), changed);
         await TellProjectAsync();
+    }
+
+    // After Clear, Go to cue and the like, which come in the middle of a show: only faders moved, and
+    // what plays. Every UI gets the desk and where the sequences and the stack stand, and asks for nothing.
+    private async Task TellFadersAsync()
+    {
+        await TellDeskAsync(DeskParts.None);
+        await TellPlaybackAsync();
     }
 }

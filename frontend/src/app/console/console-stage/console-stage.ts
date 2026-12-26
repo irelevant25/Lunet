@@ -247,8 +247,9 @@ export class ConsoleStage {
     this.store.chooseConsoleLights([]); // a click beside the lights: none is chosen
   }
 
-  /** Enter or Space on a light: it is added, or taken out. */
+  /** Enter or Space on a light: it is added, or taken out; not by a press that a shortcut took (the space bar as GO). */
   protected onKey(event: Event, light: number): void {
+    if (event.defaultPrevented) return;
     event.preventDefault();
     if (!this.editing()) this.choose(light, true);
   }

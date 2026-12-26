@@ -1,4 +1,4 @@
-import { computed, effect, inject, signal } from '@angular/core';
+import { computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { DeskConnection, HubArgs, HubMethod } from '../desk-connection';
 import { DeskSettings } from '../desk-settings';
 import {
@@ -106,6 +106,8 @@ export abstract class DeskStoreState {
   // ---- what the backend holds
   /** How many universes the project has, 1 to 8 (Settings). */
   readonly universes = signal(1);
+  /** Which project is open, as a number: another one with every project that is opened. */
+  readonly projectNumber = signal(0);
   /** How many channels the project has: 512 for each universe. The lists of the channels are that long. */
   readonly channelCount = computed(() => this.universes() * UNIVERSE_SIZE);
   readonly channels = signal<readonly number[]>(zeros(UNIVERSE_SIZE));
@@ -774,9 +776,13 @@ export abstract class DeskStoreState {
   // True once this page said that unsaved work was brought back.
   protected recoveryTold = false;
 
-  protected readonly loaded = signal(false);
+  /** True once the desk program answered Hello on the connection the page has now: one that goes takes it back. */
+  protected readonly loaded = linkedSignal({ source: this.connection.online, computation: () => false });
 
-  /** True when the page is connected to the desk program and has received its state. */
+  /**
+   * True when the page is connected to the desk program and has received its state. After a connection that was away
+   * only once the desk has answered again: until then the page shows the desk of before, and no key may go by that.
+   */
   readonly online = computed(() => this.connection.online() && this.loaded());
 
   /** Fader moves waiting to be sent: one entry per fader, so only its newest value goes out. */
@@ -889,8 +895,8 @@ export abstract class DeskStoreState {
   }
 
   /** Shows a few words for the owner, as the desk's own notices are shown. */
-  tell(text: string): void {
-    this.say(text);
+  tell(text: string, ms = NOTICE_MS): void {
+    this.say(text, ms);
   }
 
   protected say(text: string, ms = NOTICE_MS): void {

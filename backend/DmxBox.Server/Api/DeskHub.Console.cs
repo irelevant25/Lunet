@@ -46,7 +46,7 @@ internal partial class DeskHub
 
         if (changed)
             await Clients.All.ConsoleChanged(_desk.ConsoleForPages);
-        await TellDeskAsync();
+        await TellDeskAsync(DeskParts.Looks(memory));
     }
 
     /// <summary>The clocks of the console that were started, each with how long it has run and whether it is paused.</summary>

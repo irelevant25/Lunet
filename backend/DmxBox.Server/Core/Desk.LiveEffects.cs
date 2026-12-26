@@ -31,6 +31,12 @@ internal sealed partial class Desk
     // The copies running now, in the order they were given.
     private readonly List<LiveRun> _liveRuns = [];
 
+    // How often a copy ended by itself, faded out: the clock tells the pages when it moves on, as no press does.
+    private long _liveEnds;
+
+    /// <summary>A number that changes whenever a copy of an effect ends by itself: the clock compares it.</summary>
+    public long LiveEffectsVersion => Interlocked.Read(ref _liveEnds);
+
     /// <summary>The effects given live now, in the order they were given.</summary>
     public LiveEffectView[] LiveEffects
     {
@@ -101,7 +107,7 @@ internal sealed partial class Desk
                 }
             }
 
-            changed |= TakeOut([.. stopped.Where(light => !_liveRuns.Any(live => live.Ending && live.Lights.Contains(light)))], kinds: null);
+            changed |= TakeOut(stopped, kinds: null, notEnding: true);
             if (changed)
                 _outputChanges++;
 
@@ -126,7 +132,8 @@ internal sealed partial class Desk
     /// effects that their keys, the stack or a sequence started, which go on with the other lights; an effect that
     /// starts later works on them again. Then these channel faders go to these levels in that many seconds (see
     /// <see cref="FadeChannels"/>); a head that is given a position in a time sets off from where it points now, an
-    /// effect's move and all, so it glides there from where it was seen.
+    /// effect's move and all, so it glides there from where it was seen, and a light given a color in a time from the
+    /// color an effect has it in: its own faders, often at zero, took it to dark first.
     /// </summary>
     /// <param name="lights">The lights, by their numbers in the patch.</param>
     /// <param name="part"><see cref="ConsolePreset.ColorKind"/> or <see cref="ConsolePreset.PositionKind"/>.</param>
@@ -154,6 +161,7 @@ internal sealed partial class Desk
             // where the heads point now, the effects' moves and all, in the desk's own terms (before a head's turns and
             // the curves, without another console's light): the faders start there
             byte[]? before = position && seconds > 0 ? OwnOutput(Now) : null;
+            Dictionary<int, byte> shown = position || seconds <= 0 ? [] : LightOfEffects(Now);
 
             // A copy whose every layer gives what the preset gives lets the lights go; a copy of a layered effect keeps
             // them for its other layers (a color preset on a copy with a movement layer: the heads go on moving), and
@@ -181,20 +189,36 @@ internal sealed partial class Desk
                 }
             }
 
+            foreach (int channel in channels)
+            {
+                if (shown.TryGetValue(channel - 1, out byte level) && !_roles.Attribute[channel - 1])
+                    SetFaded(channel - 1, level);
+            }
+
             Fade(channels, levels, seconds);
             return changed;
         }
     }
 
+    // Call with the lock held. The light on the channels that effects, or the way back of a release, give now, before the
+    // master and Black out: channel 1 at 0.
+    private Dictionary<int, byte> LightOfEffects(double now)
+    {
+        var channels = new HashSet<int>();
+        byte[] light = LightGiven(now, [], EffectFrameAt(now, []), channels);
+        channels.UnionWith(_glides.Where(glide => !glide.Cue).SelectMany(glide => glide.Channels));
+        return channels.Where(index => index < light.Length).ToDictionary(index => index, index => light[index]);
+    }
+
     // Call with the lock held.
     private LiveEffectView[] LiveEffectsNow() => [.. _liveRuns.Select(live => new LiveEffectView(live.Effect, live.Lights))];
 
-    // Call with the lock held. The lights leave the copies of effects of these kinds (every kind: null); a copy
-    // left without lights ends. True when one of them ran one.
-    private bool TakeOut(int[] lights, string[]? kinds, bool whole = false, List<(LiveRun Copy, int Light)>? left = null)
+    // Call with the lock held. The lights leave the copies of effects of these kinds (every kind: null), "notEnding" but
+    // those on their way out, which go with their lights; a copy left without lights ends. True when one of them ran one.
+    private bool TakeOut(int[] lights, string[]? kinds, bool whole = false, List<(LiveRun Copy, int Light)>? left = null, bool notEnding = false)
     {
         bool changed = false;
-        foreach (LiveRun live in _liveRuns.Where(live => kinds is null || kinds.Contains(live.Kind)))
+        foreach (LiveRun live in _liveRuns.Where(live => (kinds is null || kinds.Contains(live.Kind)) && !(notEnding && live.Ending)))
         {
             // whole: only a copy whose every layer is of those kinds
             if (whole && kinds is not null && _effects[live.Effect - 1] is { } effect

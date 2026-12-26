@@ -1,13 +1,15 @@
-import { Component, ElementRef, afterRenderEffect, inject, viewChild } from '@angular/core';
+import { Component, ElementRef, afterRenderEffect, computed, inject, viewChild } from '@angular/core';
 import { DeskAlive } from '../../desk/desk-alive';
+import { DeskStore } from '../../desk/desk-store';
 import { LampButton } from '../../shared/lamp-button/lamp-button';
 
 /**
  * The window of a desk program that does not respond: the page is connected, but the desk program has
  * not answered for three seconds. On the PC the guard beside it counts down seven seconds and then
  * restarts it; Keep waiting gives it ten seconds more each time, Restart now restarts it at once. Another
- * device, and a desk program without a guard (run.cmd), only wait. It takes the focus as it opens (the rest of
- * the page is inert meanwhile) and gives it back as it closes.
+ * device, and a desk program without a guard (run.cmd), only wait: another device says that it does not reach
+ * the desk, as its Wi-Fi may be all that is wrong, and nothing of a restart, which would stop the show. It takes
+ * the focus as it opens (the rest of the page is inert meanwhile) and gives it back as it closes.
  */
 @Component({
   imports: [LampButton],
@@ -17,6 +19,9 @@ import { LampButton } from '../../shared/lamp-button/lamp-button';
 })
 export class NotAnswering {
   protected readonly alive = inject(DeskAlive);
+  private readonly store = inject(DeskStore);
+  /** True on another device than the PC. */
+  protected readonly elsewhere = computed(() => this.store.lan()?.local === false);
   private readonly window = viewChild<ElementRef<HTMLElement>>('window');
   // What had the focus before the window opened: it gets it back.
   private focusedBefore: HTMLElement | null = null;

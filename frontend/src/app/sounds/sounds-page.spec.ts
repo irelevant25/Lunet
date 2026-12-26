@@ -7,7 +7,7 @@ import { Sequence } from '../desk/desk-types';
 import { newSound, quietPlayback, Sound, SoundSetup } from './sounds';
 import { soundChoices } from '../stack/step-choices';
 import { actionLamp } from '../desk/action-lamps';
-import { deskPageHelpers, FakeConnection, startDeskPage, step } from '../testing/desk-page.testing';
+import { deskPageHelpers, FakeConnection, LIVE, startDeskPage, step } from '../testing/desk-page.testing';
 
 describe('the desk page: sounds', () => {
   let connection: FakeConnection;
@@ -224,13 +224,14 @@ describe('the desk page: sounds', () => {
   });
 
   // The desk program as it takes files (POST /api/sounds?name=...): each file a hash of its own; the waves are not
-  // known. What was sent is noted.
-  function takeFiles(sent: string[]): () => void {
+  // known. What was sent is noted; `meanwhile` happens while a file is on its way.
+  function takeFiles(sent: string[], meanwhile: (name: string) => void = () => undefined): () => void {
     const realFetch = globalThis.fetch;
     globalThis.fetch = (async (url: string) => {
       sent.push(url);
       const name = decodeURIComponent(/[?&]name=([^&]*)/.exec(url)?.[1] ?? '');
       if (!name) return new Response('{}', { status: 404 });
+      meanwhile(name);
       const hash = [...name].reduce((sum, letter) => sum + letter.charCodeAt(0), 0);
       return new Response(
         JSON.stringify({
@@ -383,6 +384,91 @@ describe('the desk page: sounds', () => {
     });
     expect(empty.disabled).toBe(true);
     expect(textOf('lm-sounds-view .make .hint')).toContain('The stack is live');
+  });
+
+  it('a sound that comes to the number of a file on its way is not replaced: the file takes the next empty number', async () => {
+    const named = () => store.sounds().map((sound) => [sound.number, sound.name]);
+    connection.emit('SoundsChanged', [aSound(2, { name: 'Rain' })]);
+    await show('/sounds');
+    store.chosenSound.set(3);
+    await fixture.whenStable();
+
+    // while the first file is on its way, another device adds two sounds, one of them where the file was to go
+    const others = [aSound(2, { name: 'Rain' }), aSound(3, { name: 'Bell' }), aSound(5, { name: 'Horn' })];
+    let restore = takeFiles([], (name) => name === 'a.wav' && connection.emit('SoundsChanged', others));
+    try {
+      await addFiles(['a.wav', 'b.wav']);
+      await until(() => store.sounds().length === 5);
+    } finally {
+      restore();
+    }
+    expect(named()).toEqual([
+      [2, 'Rain'],
+      [3, 'Bell'],
+      [4, 'a'],
+      [5, 'Horn'],
+      [6, 'b'],
+    ]);
+    expect(store.notice()).toBe('The 2 files are sounds 4 and 6 now.');
+    await wait(200);
+
+    // no number is empty any more when the file is in: it is left out, with those after it, and the page says so
+    TestBed.inject(DeskSettings).setSoundCount(8);
+    const seven = [1, 2, 3, 4, 5, 6, 7].map((number) => aSound(number));
+    connection.emit('SoundsChanged', seven);
+    store.chosenSound.set(8);
+    await fixture.whenStable();
+    restore = takeFiles([], () => connection.emit('SoundsChanged', [...seven, aSound(8, { name: 'Bell' })]));
+    try {
+      await addFiles(['c.wav', 'd.wav']);
+      await until(() => store.notice().includes('left out'));
+    } finally {
+      restore();
+    }
+    expect(store.notice()).toBe('Every sound shown has a file now: 2 files were left out.');
+    expect(named().at(-1)).toEqual([8, 'Bell']);
+  });
+
+  it('Another file… goes into the sound it was sent for, whatever is chosen when it is in; without that sound it is left out, and the page says so', async () => {
+    const [rain, bell] = [aSound(1, { name: 'Rain' }), aSound(2, { name: 'Bell', hash: 'c'.repeat(32) })];
+    const another = async (meanwhile: () => void) => {
+      connection.emit('SoundsChanged', [rain, bell]);
+      store.chosenSound.set(1);
+      store.notice.set('');
+      await fixture.whenStable();
+      const restore = takeFiles([], meanwhile);
+      try {
+        const picker = page.querySelector<HTMLInputElement>('lm-sound-editor input[type="file"]')!;
+        Object.defineProperty(picker, 'files', { value: [new File(['x'], 'storm.mp3')], configurable: true });
+        picker.dispatchEvent(new Event('change'));
+        await until(() => store.notice() !== '' || store.sounds().some((sound) => sound.file === 'storm.mp3'));
+      } finally {
+        restore();
+      }
+      await wait(100); // past the moment a change of a sound waits for
+      return store.sounds().map((sound) => [sound.number, sound.name, sound.file]);
+    };
+    await show('/sounds');
+
+    // another sound chosen meanwhile, and an empty number, where there is no editor any more
+    for (const chosen of [2, 7]) {
+      expect(await another(() => store.chosenSound.set(chosen))).toEqual([
+        [1, 'storm', 'storm.mp3'],
+        [2, 'Bell', 'rain.wav'],
+      ]);
+      expect(connection.last('SetSound')?.[0]).toMatchObject({ number: 1, file: 'storm.mp3' });
+    }
+
+    // its sound is gone, or another one by now (another project was loaded); the stack went live
+    const before = connection.methods().length;
+    expect(await another(() => connection.emit('SoundsChanged', [bell]))).toEqual([[2, 'Bell', 'rain.wav']]);
+    expect(store.notice()).toBe('Sound 1 is gone: storm.mp3 was left out.');
+    await another(() => connection.emit('SoundsChanged', [{ ...rain, name: 'Horn', hash: 'd'.repeat(32) }]));
+    expect(store.notice()).toBe('Sound 1 has another file now: storm.mp3 was left out.');
+    expect(store.sounds()[0].name).toBe('Horn');
+    await another(() => connection.emit('PlaybackChanged', { ...connection.playback, stack: { ...LIVE } }));
+    expect(store.notice()).toBe('The stack is live: storm.mp3 was left out.');
+    expect(connection.methods().slice(before)).toEqual([]);
   });
 
   it('Another file… gives a sound the name of its new file too', async () => {

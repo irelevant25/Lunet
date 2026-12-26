@@ -224,6 +224,104 @@ public sealed class CrossfadeTests
         AssertLevels(37, 150, 38, 200, 45, 255, 60, 80);
     }
 
+    // ---------------------------------------------------------------- a cue on top of a fade (Add, With)
+
+    [Fact]
+    public void ACueThatGoesWithAnotherLeavesItsCrossfadeInItsTimes()
+    {
+        // the numbers of ASequenceGoesFromStepToStepWithoutADip: before, the cue With it ended the fade at once
+        Step first = new("memory", 1, 255, Up: 0, Wait: 0, Down: 4), second = new("memory", 2, 255, Up: 2, Wait: 0, Down: 2);
+        StackOf(first, second, new Step("channel", 100, 255, Up: 0, Wait: 0, Down: 0) { With = true });
+        _desk.StackPlay();
+        Pass(1);
+        AssertLevels(37, 195, 38, 150, 45, 255, 50, 66, 60, 40, 100, 255);
+        Pass(1);
+        AssertLevels(37, 180, 38, 200, 45, 255, 50, 44, 60, 80);
+        Pass(2);
+        AssertLevels(37, 150, 38, 200, 45, 255, 50, 0, 60, 80);
+        Assert.False(_desk.Animating);
+    }
+
+    [Fact]
+    public void ACueThatAddsWhileACrossfadeRunsChangesOnlyWhatItLights()
+    {
+        StackOf(
+            new Step("memory", 1, 255, Up: 0, Wait: 0, Down: 4),
+            new Step("memory", 2, 255, Up: 2, Wait: 0, Down: 2),
+            new Step("channel", 100, 200, Up: 1, Wait: 0, Down: 0) { Add = true });
+        _desk.StackPlay();
+        Pass(1);
+        _desk.StackPlay();                           // on top, one second into the fade
+        Pass(1);
+        AssertLevels(37, 180, 38, 200, 45, 255, 50, 44, 60, 80, 100, 200);   // 210 to 150 in four seconds, still
+        Pass(2);
+        AssertLevels(37, 150, 38, 200, 45, 255, 50, 0, 60, 80, 100, 200);
+        Assert.False(_desk.Animating);
+    }
+
+    [Fact]
+    public void ACueWithAnotherTakesOverAChannelOfTheCueThatGoesWithoutADip()
+    {
+        // 50 is in the look that goes and in the one that comes With the next cue, not in that cue's own
+        Look(5, (50, 200));
+        StackOf(
+            new Step("memory", 1, 255, Up: 0, Wait: 0, Down: 1),
+            new Step("memory", 2, 255, Up: 2, Wait: 0, Down: 2),
+            new Step("memory", 5, 255, Up: 4, Wait: 0, Down: 0) { With = true });
+        _desk.StackPlay();
+        int last = 88;
+        for (int quarter = 1; quarter <= 16; quarter++)
+        {
+            Pass(0.25);
+            Assert.InRange(_desk.GetOutput()[49], last, 200);
+            last = _desk.GetOutput()[49];
+            if (quarter == 8)
+                Assert.Equal(144, last);             // half way from 88 to 200, in the time of the cue that brings it
+        }
+
+        Assert.Equal(200, last);
+    }
+
+    [Fact]
+    public void ACueOnTopThatIsUpSoonerThanTheFadeShowsAtOnce()
+    {
+        Look(5, (38, 150));
+        StackOf(
+            new Step("memory", 1, 255, Up: 0, Wait: 0, Down: 10),
+            new Step("memory", 2, 255, Up: 10, Wait: 0, Down: 2),
+            new Step("memory", 5, 255, Up: 0, Wait: 0, Down: 0) { With = true });
+        _desk.StackPlay();
+        Pass(1);
+        AssertLevels(37, 204, 38, 150, 50, 79);      // 38 goes from 100 to 200 in ten seconds; the cue on top has it at 150 now
+        Pass(8);
+        AssertLevels(37, 156, 38, 190, 50, 9);
+        Pass(1);
+        AssertLevels(37, 150, 38, 200, 50, 0);
+        Assert.False(_desk.Animating);
+    }
+
+    [Fact]
+    public void AHandOnOneFaderOfAFadeStartedInAFadeMovesNoOtherChannel()
+    {
+        Look(5, (90, 120));
+        StackOf(
+            new Step("memory", 1, 255, Up: 0, Wait: 0, Down: 4),
+            new Step("memory", 2, 255, Up: 2, Wait: 0, Down: 2),
+            new Step("memory", 5, 255, Up: 4, Wait: 0, Down: 0) { Add = true },
+            new Step("memory", 4, 255, Up: 4, Wait: 0, Down: 0));
+        _desk.StackPlay();
+        Pass(1);
+        _desk.StackPlay();
+        Pass(0.5);
+        _desk.StackPlay();                           // memory 4 comes while the two before are on their way
+        Pass(0.5);
+        byte[] before = _desk.GetOutput();
+        _desk.SetMemoryLevel(5, 0);                  // the hand takes memory 5 down
+        byte[] after = _desk.GetOutput();
+        Assert.Equal(0, after[89]);
+        Assert.Equal(before.Take(88), after.Take(88));
+    }
+
     // ---------------------------------------------------------------- the owner's numbers: one channel at 120 and at 150
 
     [Fact]
@@ -337,6 +435,7 @@ public sealed class CrossfadeTests
         Pass(0.1);
         AssertLevels(37, 120, 38, 200);
 
+        Pass(Desk.DoublePress);
         _desk.StackPlay();                           // both go, each in its own down time, down to the new step's levels
         Pass(0.5);
         AssertLevels(37, 90, 38, 181);               // 120 to 60 over 1 s; 200 to 50 over 4 s
@@ -366,7 +465,7 @@ public sealed class CrossfadeTests
             _desk.AddStackStep(step);
 
         _desk.SetStackLive(true);
-        Pass(0.1);
+        Pass(Desk.DoublePress);                      // the first GO is no double press
     }
 
     private void Pass(double seconds)
